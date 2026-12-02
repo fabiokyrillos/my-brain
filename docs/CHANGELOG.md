@@ -1,5 +1,13 @@
 # Technical Changelog
 
+## 2026-12-02 — Conversar answers from the owner's household records (ADR-195)
+
+- A question about money or house chores also asks the `casa` schema: the background model writes a query plan, `casa.brain_query_finances` / `casa.brain_query_chores` compute every figure, and the answer quotes them. No model writes SQL and no model calculates.
+- New: `lib/ai/household-query-schema.ts` (plan contract, prompt, normaliser), `AIProvider.planHouseholdQuery`, `chat/household-intent.ts` (two free gates), `chat/household-facts.ts` (path and printing). `ChatInput.householdFacts` adds a fenced block to the knowledge prompt and a rule to its system prompt, only when present.
+- The citations envelope gains optional `readHousehold`; "Onde procurei" says when Casa was read.
+- The planner is billed as `background`. No migration here: the `casa` functions are applied from `casa-amor-fluxo` (`supabase/casa/brain_queries.sql`), not yet applied hosted.
+- The hosted project is now `dbdbzfffthfuiyiixyhw` in `sa-east-1` (restored from the 2026-12-02 backup; chain head `202611160110`, 110 migrations). The previous project `ulvwzqlpsjyrnqzfxmck` is paused.
+
 ## 2026-11-26 — LB-M5 applied to the hosted project; `process-jobs` v37
 
 - `202611160110` applied with `supabase db push --linked`: hosted parity 110 = 110. Read back: `set_entry_sensitivity` absent, `link_entry_life_area` without the `private` stamp, `security definer`, empty `search_path`, `execute` for `service_role` only. The security advisors name neither function.
