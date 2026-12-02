@@ -335,6 +335,10 @@ export function SourceList({
         <details className="conversation-sources-where">
           <summary>{copy.reachSummary}</summary>
           <p className="conversation-sources-reach">{where.reach}</p>
+          {/* ADR-195: said only for an answer that read the owner's Casa records. */}
+          {citations.readHousehold === true ? (
+            <p className="conversation-sources-reach">{copy.householdReach}</p>
+          ) : null}
           {children}
         </details>
       )}

@@ -410,3 +410,20 @@ describe("Life Brain E.8 (ADR-178): nothing is marked as withheld or sensitive",
     expect(screen.queryByRole("note")).toBeNull();
   });
 });
+
+describe("Household answers (ADR-195): an answer that read the owner's Casa records says so", () => {
+  it("adds the household sentence under where it looked, and only then", () => {
+    const { unmount } = render(<SourceList timeZone={OWNER_TIME_ZONE} citations={{ ...evidenced, readHousehold: true }} locale="pt-BR" sources={[entrySource]} />);
+    expect(screen.getByText(copy.householdReach)).toBeInTheDocument();
+    unmount();
+    render(<SourceList timeZone={OWNER_TIME_ZONE} citations={evidenced} locale="pt-BR" sources={[entrySource]} />);
+    expect(screen.queryByText(copy.householdReach)).not.toBeInTheDocument();
+  });
+
+  it("draws no empty list for an answer that had figures and cited no source", () => {
+    render(<SourceList timeZone={OWNER_TIME_ZONE} citations={{ ...evidenced, sources: [], readHousehold: true }} locale="pt-BR" sources={[]} />);
+    expect(screen.queryByRole("list")).toBeNull();
+    expect(screen.queryByText(copy.insufficient)).not.toBeInTheDocument();
+    expect(screen.getByText(copy.householdReach)).toBeInTheDocument();
+  });
+});
