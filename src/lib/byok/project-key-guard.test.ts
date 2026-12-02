@@ -444,9 +444,10 @@ describe("BYOK-GUARD-002: the provider cannot be constructed without a credentia
     const source = code(read("src/lib/ai/openai-provider.ts"));
     // Four provider calls that generate tokens since Life Brain B.8 added
     // `pickSuggestions` (ADR-163); the embedding call generates none and takes
-    // no ceiling, which is why the count is four and not five.
+    // no ceiling, which is why the count is four and not five. Household
+    // answers (ADR-195) added `planHouseholdQuery`, the fifth.
     const ceilings = source.match(/max_output_tokens:/g) ?? [];
-    expect(ceilings).toHaveLength(4);
+    expect(ceilings).toHaveLength(5);
   });
 });
 
