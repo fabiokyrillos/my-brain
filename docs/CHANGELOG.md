@@ -1,5 +1,11 @@
 # Technical Changelog
 
+## 2026-12-03 — Casa Amor Fluxo moves into `casa/` (ADR-196)
+
+- The tree of `casa-amor-fluxo` at `b0e24ef`, without history, as a separate application: own lockfile, build, tests and `CLAUDE.md`. `tsconfig.json`, ESLint and the Tailwind scan exclude it.
+- `daily-notifications` reads its webhook address from the secret `NOTIFICATION_WEBHOOK_URL`. Owner steps: set that secret and redeploy the function; point the Netlify site at this repository with base directory `casa`; archive the old repository.
+- `vercel.json` skips a build for a commit that touches only `casa/`; `casa/netlify.toml` skips one that touches nothing in it. CI: new `casa` job (unit, build).
+
 ## 2026-12-03 — Conversar sets a marked figure in strong; household answers are laid out
 
 - `chat/prose.tsx` reads one inline mark: a closed `**strong**` pair on one line becomes `<strong>` around a text node (`proseSpans`, pure). Still no HTML parsed and no link made; an unclosed pair, as while an answer streams, is shown as written. The first household answers showed the asterisks around every figure.

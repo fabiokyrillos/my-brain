@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* Casa Amor Fluxo lives in `casa/` with its own Tailwind build (ADR-196).
+   Without this line the automatic source scan would read its classes too. */
+@source not "../../casa";
 /* Papel e Console's token contract (ADR-114). First of all, deliberately: it is
    the only file that may hold a raw colour, and it declares the palette that
    `experience.css` and every feature stylesheet below reads. */

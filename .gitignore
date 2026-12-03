@@ -36,6 +36,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# Casa's .env holds only the publishable Supabase values its Vite build reads.
+!/casa/.env
 
 # vercel
 .vercel

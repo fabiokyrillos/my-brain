@@ -1,0 +1,13 @@
+project_id = "dbdbzfffthfuiyiixyhw"
+
+[functions.import-csv]
+verify_jwt = false
+
+[functions.analyze-csv]
+verify_jwt = false
+
+[functions.financial-forecast]
+verify_jwt = false
+
+[functions.daily-notifications]
+verify_jwt = false
