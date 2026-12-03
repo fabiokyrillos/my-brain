@@ -8,9 +8,17 @@
  * "•") are a list.
  *
  * **It renders text, never markup.** Every piece is a React text node, so
- * model output and owner content stay data: no HTML is parsed, no link is
- * made, and an inline mark such as `**` is shown as written.
+ * model output and owner content stay data: no HTML is parsed and no link is
+ * made.
+ *
+ * One inline mark is read: a closed `**strong**` pair on a single line becomes
+ * a `<strong>` around a text node. The answering model marks the figure the
+ * owner asked for that way, and the pair shown as written was four asterisks
+ * of noise around the one thing worth finding. Anything else, including an
+ * unclosed pair while an answer is still streaming, is shown as written.
  */
+
+import type { ReactNode } from "react";
 
 export type ProseBlock =
   | { readonly kind: "paragraph"; readonly text: string }
@@ -60,13 +68,37 @@ export function proseBlocks(text: string): readonly ProseBlock[] {
   return blocks;
 }
 
+export type ProseSpan = { readonly strong: boolean; readonly text: string };
+
+/** No asterisk, no line break, and no space against either mark. */
+const STRONG = /\*\*(?=\S)([^*\n]+?)(?<=\S)\*\*/g;
+
+/** Pure: a line of text split at its closed `**strong**` pairs. */
+export function proseSpans(text: string): readonly ProseSpan[] {
+  const spans: ProseSpan[] = [];
+  let cursor = 0;
+  for (const match of text.matchAll(STRONG)) {
+    if (match.index > cursor) spans.push({ strong: false, text: text.slice(cursor, match.index) });
+    spans.push({ strong: true, text: match[1]! });
+    cursor = match.index + match[0].length;
+  }
+  if (cursor < text.length) spans.push({ strong: false, text: text.slice(cursor) });
+  return spans;
+}
+
+function inline(text: string): ReactNode {
+  const spans = proseSpans(text);
+  if (spans.every((span) => !span.strong)) return text;
+  return spans.map((span, index) => (span.strong ? <strong key={index}>{span.text}</strong> : span.text));
+}
+
 export function Prose({ className, text }: { className?: string; text: string }) {
   const blocks = proseBlocks(text);
   return (
     <div className={className}>
       {blocks.map((block, index) => {
-        if (block.kind === "paragraph") return <p key={index}>{block.text}</p>;
-        const items = block.items.map((item, position) => <li key={position}>{item}</li>);
+        if (block.kind === "paragraph") return <p key={index}>{inline(block.text)}</p>;
+        const items = block.items.map((item, position) => <li key={position}>{inline(item)}</li>);
         return block.kind === "ordered" ? <ol key={index}>{items}</ol> : <ul key={index}>{items}</ul>;
       })}
     </div>

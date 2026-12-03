@@ -1,5 +1,11 @@
 # Technical Changelog
 
+## 2026-12-03 — Conversar sets a marked figure in strong; household answers are laid out
+
+- `chat/prose.tsx` reads one inline mark: a closed `**strong**` pair on one line becomes `<strong>` around a text node (`proseSpans`, pure). Still no HTML parsed and no link made; an unclosed pair, as while an answer streams, is shown as written. The first household answers showed the asterisks around every figure.
+- `HOUSEHOLD_ANSWER_RULES` now asks for the figure first, a short list past three figures, both sides of paid versus remaining with the next and last dates, locale money and dates, and no markup beyond that one mark.
+- ADR-195 follow-up: `supabase/casa/brain_queries.sql` is applied to the hosted project (2026-12-02) and PR #412 is merged and deployed. The owner asked the three questions signed in on 2026-12-03 (instalments, a month of a category, the last time a chore was done); each figure matched the database and "Onde procurei" named the household read.
+
 ## 2026-12-02 — Conversar answers from the owner's household records (ADR-195)
 
 - A question about money or house chores also asks the `casa` schema: the background model writes a query plan, `casa.brain_query_finances` / `casa.brain_query_chores` compute every figure, and the answer quotes them. No model writes SQL and no model calculates.

@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { Prose, proseBlocks } from "./prose";
+import { Prose, proseBlocks, proseSpans } from "./prose";
 
 describe("a turn is set as prose", () => {
   it("ends a paragraph at a blank line and keeps a single break inside one", () => {
@@ -36,9 +36,31 @@ describe("a turn is set as prose", () => {
   });
 
   it("renders text, never markup", () => {
-    const { container } = render(<Prose className="chat-message-body" text={"<b>oi</b> **forte**\n\n1. <img src=x>"} />);
-    expect(container.querySelector("b, img")).toBeNull();
-    expect(container.querySelector(".chat-message-body > p")?.textContent).toBe("<b>oi</b> **forte**");
+    const { container } = render(<Prose className="chat-message-body" text={"<b>oi</b> **<i>forte</i>**\n\n1. <img src=x>"} />);
+    expect(container.querySelector("b, i, img")).toBeNull();
+    expect(container.querySelector(".chat-message-body > p")?.textContent).toBe("<b>oi</b> <i>forte</i>");
+    expect(container.querySelector(".chat-message-body > p > strong")?.textContent).toBe("<i>forte</i>");
     expect(container.querySelector(".chat-message-body > ol > li")?.textContent).toBe("<img src=x>");
+  });
+
+  it("reads a closed strong pair and drops its marks", () => {
+    expect(proseSpans("Faltam **8 parcelas** de **R$ 488,20** cada.")).toEqual([
+      { strong: false, text: "Faltam " },
+      { strong: true, text: "8 parcelas" },
+      { strong: false, text: " de " },
+      { strong: true, text: "R$ 488,20" },
+      { strong: false, text: " cada." },
+    ]);
+    const { container } = render(<Prose text={"Total: **R$ 4.427,94**\n\n- **Camila**, em 10/07"} />);
+    expect(container.querySelector("p")?.textContent).toBe("Total: R$ 4.427,94");
+    expect(container.querySelector("p > strong")?.textContent).toBe("R$ 4.427,94");
+    expect(container.querySelector("li > strong")?.textContent).toBe("Camila");
+  });
+
+  it("shows anything that is not a closed pair as written", () => {
+    for (const text of ["Faltam **8 parcelas", "2 ** 3 ** 4", "****", "a * b * c", "**um\ndois**", "** solto **"]) {
+      expect(proseSpans(text)).toEqual([{ strong: false, text }]);
+    }
+    expect(proseSpans("")).toEqual([]);
   });
 });

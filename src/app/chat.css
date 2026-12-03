@@ -125,6 +125,8 @@ body .side-rail { overflow-y: auto }
 .chat-message-body > ol { list-style: decimal }
 .chat-message-body > ul { list-style: disc }
 .chat-message-body li::marker { color: var(--text-muted) }
+/* The one inline mark the prose reads: the figure the owner asked for. */
+.chat-message-body strong { font-weight: 600 }
 
 /*
  * The question: on the right, a quiet filled shape in the UI face, its corner
