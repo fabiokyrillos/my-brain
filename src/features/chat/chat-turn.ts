@@ -34,8 +34,9 @@ import { loadAgendaAnswer } from "@/features/assistant/agenda-answer";
 import type { ChatState } from "./chat-state";
 import { loadStructuredSources, type StructuredSourceClient } from "./structured-sources";
 import { retrieveKnowledge, type KnowledgeRpcClient } from "./knowledge-retrieval";
+import { loadHouseholdFacts, type HouseholdRpcClient } from "./household-facts";
 import { byRecency, readTemporalQuestion, temporalWindowFor } from "./temporal-window";
-import { isSupportedTimeZone, localDateOf } from "@/lib/time/local-day";
+import { formatLocalDate, isSupportedTimeZone, localDateOf } from "@/lib/time/local-day";
 import { AI_INPUT_BOUNDS } from "@/lib/ai-input-bounds";
 
 /**
@@ -577,6 +578,37 @@ export async function runChatTurn(
       timezone,
     });
     const sources: ChatSource[] = [...vectorSources, ...structured.sources];
+
+    /*
+     * Household answers (ADR-195). A question about money or house chores also
+     * asks the owner's Casa records: the background model writes a query plan,
+     * the database runs it and computes every figure, and the figures travel in
+     * the prompt as a block of their own. Most questions stop at a free gate
+     * inside `loadHouseholdFacts` and cost nothing; any fault there returns
+     * `null` and this turn answers as it always did.
+     */
+    const householdFacts = await loadHouseholdFacts({
+      client: supabase as unknown as HouseholdRpcClient,
+      question,
+      locale,
+      today: formatLocalDate(localDateOf(new Date(), isSupportedTimeZone(timezone) ? timezone : defaultAgentPreferences.timezone)),
+      plan: async (planInput) => {
+        const background = await supabase.from("agent_preferences").select("background_model").eq("user_id", userId).maybeSingle();
+        return getAIProvider({
+          credential: gate.credential.secret,
+          model: background.data?.background_model ?? "gpt-5-mini",
+        }).planHouseholdQuery(planInput);
+      },
+      recordUsage: (planned) =>
+        recordAIUsage(supabase, {
+          operation: "background",
+          model: planned.model,
+          userId,
+          usage: planned,
+          sourceType: "conversation",
+          sourceId: conversationId,
+        }),
+    });
     /*
      * Life Brain B.1 (`LB-B-008`). Nothing qualified and nothing earlier in the
      * conversation: the model's instruction for this case is to say the sources
@@ -589,7 +621,8 @@ export async function runChatTurn(
      * nothing by itself and is answerable from the turns above it, so refusing
      * it would undo `LB-B-004` for exactly the questions it exists for.
      */
-    const answeredWithoutModel = sources.length === 0 && history.length === 0;
+    // ADR-195: household figures are something to answer from, too.
+    const answeredWithoutModel = sources.length === 0 && history.length === 0 && householdFacts === null;
     let answer: { answer: string; citedSourceIds: string[]; model: string | null; inputTokens?: number; outputTokens?: number };
     if (answeredWithoutModel) {
       answer = { answer: copy.noEvidenceAnswer, citedSourceIds: [], model: null };
@@ -622,6 +655,7 @@ export async function runChatTurn(
           sources,
           responseDetail: preferences?.response_detail ?? "short",
           agentStyle: `${preferences?.personality ?? "proactive"}, ${preferences?.tone ?? "direct"}`,
+          ...(householdFacts === null ? {} : { householdFacts }),
         });
       } catch (error) {
         // ADR-192: a provider response that failed after reporting its bill is
@@ -712,7 +746,7 @@ export async function runChatTurn(
     });
 
     const citations = buildCitationsEnvelope({
-      retrievedAnyQualifyingSource: sources.length > 0,
+      retrievedAnyQualifyingSource: sources.length > 0 || householdFacts !== null,
       sources: references,
       explanation,
       /*
@@ -727,6 +761,8 @@ export async function runChatTurn(
       reach: CHAT_REACH,
       // `LB-B-010`: only when a highly sensitive source reached the prompt.
       readSensitive: readSensitive && !answeredWithoutModel,
+      // ADR-195: the answer was given figures from the owner's Casa records.
+      readHousehold: householdFacts !== null,
     });
 
     const { error: answerError } = await supabase.from("conversation_messages").insert({

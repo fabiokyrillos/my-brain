@@ -182,7 +182,8 @@ export const AI_ROUTE_CONTRACTS = [
     routeKey: "backgroundModel",
     operation: "background",
     disposition: "uncontrolled",
-    callSites: ["src/features/conversation-cards/model-picks.ts"],
+    // ADR-195 added the second reader: the household query plan in a chat turn.
+    callSites: ["src/features/conversation-cards/model-picks.ts", "src/features/chat/chat-turn.ts"],
     fallbackModel: "gpt-5-mini",
   },
 ] as const satisfies readonly AiRouteContract[];

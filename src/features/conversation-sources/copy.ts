@@ -53,6 +53,11 @@ export type ConversationSourcesCopy = {
    */
   readonly wideReach: string;
   readonly wideInsufficient: string;
+  /**
+   * Household answers (ADR-195) — added under the reach sentence when the
+   * answer was given figures from the owner's Casa records.
+   */
+  readonly householdReach: string;
   /** An old row, which recorded neither reach nor evidence state. */
   readonly legacyUnknown: string;
   readonly freshnessLabel: string;
@@ -107,6 +112,8 @@ const COPY: Record<ConversationSourcesLocale, ConversationSourcesCopy> = {
     wideReach: "Procurei nos seus registros e memórias, e nos títulos das suas tarefas e lembretes.",
     wideInsufficient:
       "Não encontrei nada seu sobre isso. O que respondi acima não vem dos seus registros, memórias, tarefas nem lembretes.",
+    householdReach:
+      "Também consultei os dados da sua casa: despesas, receitas e tarefas da casa. Os totais foram calculados pelo banco de dados, não por mim.",
     legacyUnknown: "Esta resposta é de antes de eu passar a anotar onde procurei.",
     freshnessLabel: "De",
     freshnessUnknown: "Sem data",
@@ -137,6 +144,8 @@ const COPY: Record<ConversationSourcesLocale, ConversationSourcesCopy> = {
     wideReach: "I looked in your records and memories, and in the titles of your tasks and reminders.",
     wideInsufficient:
       "I found nothing of yours about this. What I answered above does not come from your records, memories, tasks or reminders.",
+    householdReach:
+      "I also queried your household data: expenses, incomes and house chores. The totals were computed by the database, not by me.",
     legacyUnknown: "This answer predates my keeping track of where I looked.",
     freshnessLabel: "From",
     freshnessUnknown: "No date",

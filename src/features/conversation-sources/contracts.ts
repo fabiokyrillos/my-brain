@@ -233,6 +233,14 @@ const envelopeSchema = z
      * count, rate or existence.
      */
     readSensitive: z.literal(true).optional(),
+    /**
+     * Household answers (ADR-195): the answer was given figures the database
+     * computed from the owner's Casa records (expenses, incomes, chores).
+     * Present only when true, so every earlier envelope parses unchanged. It is
+     * a flag and not a reference: a total is not a row, so there is no id to
+     * cite, and no figure is stored here.
+     */
+    readHousehold: z.literal(true).optional(),
   })
   .strict();
 
@@ -269,6 +277,8 @@ export type ParsedCitations = {
   readonly explanation: AnswerExplanation | null;
   /** Life Brain B.4: the answer read highly sensitive content. Absent means no. */
   readonly readSensitive?: boolean;
+  /** ADR-195: the answer read the owner's Casa records. Absent means no. */
+  readonly readHousehold?: boolean;
   /** True when this row predates the envelope, so the surface can say less. */
   readonly legacy: boolean;
 };
@@ -298,6 +308,7 @@ export function parseCitations(raw: unknown): ParsedCitations {
       sources: envelope.data.sources,
       explanation: envelope.data.explanation ?? null,
       readSensitive: envelope.data.readSensitive === true,
+      ...(envelope.data.readHousehold === true ? { readHousehold: true } : {}),
       legacy: false,
     };
   }
@@ -353,6 +364,8 @@ export function buildCitationsEnvelope(input: {
   readonly reach: readonly AnswerReach[];
   /** Life Brain B.4: set when the answer read highly sensitive content. */
   readonly readSensitive?: boolean;
+  /** ADR-195: set when household figures reached the prompt. */
+  readonly readHousehold?: boolean;
 }): CitationsEnvelope {
   return {
     v: CITATIONS_ENVELOPE_VERSION,
@@ -361,5 +374,6 @@ export function buildCitationsEnvelope(input: {
     sources: [...input.sources],
     ...(input.explanation === undefined ? {} : { explanation: input.explanation }),
     ...(input.readSensitive === true ? { readSensitive: true as const } : {}),
+    ...(input.readHousehold === true ? { readHousehold: true as const } : {}),
   };
 }

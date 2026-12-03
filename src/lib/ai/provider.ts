@@ -6,6 +6,8 @@ import type {
   StreamedChatAnswer,
   ExtractionInput,
   ExtractionResult,
+  HouseholdPlanInput,
+  HouseholdPlanResult,
   SuggestionPickInput,
   SuggestionPickResult,
   TaskCommandParseInput,
@@ -49,4 +51,10 @@ export interface AIProvider {
    * copy, so a provider cannot put a word on the owner's screen.
    */
   pickSuggestions(input: SuggestionPickInput): Promise<SuggestionPickResult>;
+  /**
+   * Household answers (ADR-195). Turns one question into a query plan over the
+   * owner's Casa records. It reads no record, writes no SQL and computes
+   * nothing: the caller bounds the plan and the database runs it.
+   */
+  planHouseholdQuery(input: HouseholdPlanInput): Promise<HouseholdPlanResult>;
 }

@@ -1,4 +1,5 @@
 import type { EntryExtraction } from "./extraction-schema";
+import type { HouseholdPlanAnswer, HouseholdVocabulary } from "./household-query-schema";
 import type { TaskCommandProposal } from "./task-command-schema";
 import type { AIUsageDetails } from "./usage-details";
 
@@ -74,6 +75,35 @@ export type ChatInput = {
   now?: string;
   /** The most recent turns of this conversation, oldest first, bounded by the caller. */
   history?: readonly ChatTurn[];
+  /**
+   * Household answers (ADR-195). Figures the database computed from the
+   * owner's Casa records for this question, already written out as text. The
+   * model quotes them; it is told never to recompute them. Absent for every
+   * question that is not about the household, and the prompt is then
+   * byte-identical to what it was before this field existed.
+   */
+  householdFacts?: string;
+};
+
+/**
+ * Household answers (ADR-195). Everything the planner is given: the question,
+ * the owner's local date, and the vocabulary it may choose from. No record, no
+ * amount and no id.
+ */
+export type HouseholdPlanInput = {
+  readonly question: string;
+  readonly locale: "pt-BR" | "en";
+  /** The owner's local date, `YYYY-MM-DD`. */
+  readonly today: string;
+  readonly vocabulary: HouseholdVocabulary;
+};
+
+/** The plan as the model wrote it. The caller bounds it with `normalizeHouseholdPlan`. */
+export type HouseholdPlanResult = AIUsageDetails & {
+  readonly plan: HouseholdPlanAnswer;
+  readonly model: string;
+  readonly promptVersion: string;
+  readonly strategyVersion: string;
 };
 
 export type ChatResult = AIUsageDetails & {

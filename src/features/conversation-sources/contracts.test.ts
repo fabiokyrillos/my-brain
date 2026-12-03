@@ -239,3 +239,21 @@ describe("Life Brain B.4: the readSensitive flag (LB-B-010)", () => {
     expect(parseCitations(tampered).evidence).toBe("unknown");
   });
 });
+
+describe("Household answers (ADR-195): the envelope records that Casa was read, and nothing of what was read", () => {
+  it("writes the flag only when true, and reads it back", () => {
+    const withFlag = buildCitationsEnvelope({ retrievedAnyQualifyingSource: true, sources: [], reach: ["entry", "memory"], readHousehold: true });
+    expect(withFlag.readHousehold).toBe(true);
+    expect(parseCitations(withFlag).readHousehold).toBe(true);
+
+    const without = buildCitationsEnvelope({ retrievedAnyQualifyingSource: true, sources: [], reach: ["entry", "memory"], readHousehold: false });
+    expect("readHousehold" in without).toBe(false);
+    expect("readHousehold" in parseCitations(without)).toBe(false);
+  });
+
+  it("has nowhere to put a figure: an envelope carrying one is refused whole", () => {
+    const envelope = buildCitationsEnvelope({ retrievedAnyQualifyingSource: true, sources: [], reach: ["entry"], readHousehold: true });
+    expect(parseCitations({ ...envelope, householdTotal: 6346.6 })).toEqual(NO_CITATIONS);
+    expect(parseCitations({ ...envelope, readHousehold: "Total: BRL 6346.60" })).toEqual(NO_CITATIONS);
+  });
+});
