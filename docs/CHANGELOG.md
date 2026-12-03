@@ -5,7 +5,7 @@
 - Planner `household-plan-v2`: `record_expense` and `record_chore`, bounded by `normalizeHouseholdPlan` and refused whole when a field would have to be guessed.
 - `loadHouseholdTurn` returns figures or a proposal; a proposal turn answers with a fixed sentence, stores the proposal in the envelope and calls no answering model.
 - `features/household/`: `proposal.ts`, `proposal-card.tsx`, `actions.ts` (`decideHouseholdProposal`, the one writer; the client sends a message id and a decision).
-- `casa/supabase/casa/brain_writes.sql`: `casa.brain_writes`, `brain_write_vocabulary`, `brain_apply_write`, `brain_write_status`; 28 checks on a disposable Postgres. **To apply by hand on the hosted project.**
+- `casa/supabase/casa/brain_writes.sql`: `casa.brain_writes`, `brain_write_vocabulary`, `brain_apply_write`, `brain_write_status`; 29 checks on a disposable Postgres. **To apply by hand on the hosted project.**
 - Casa's home sums the month up to today (PR #420).
 
 ## 2026-12-03 — Hoje shows a household panel (ADR-198)
