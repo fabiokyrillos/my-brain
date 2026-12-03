@@ -31,7 +31,7 @@ import { useShoppingLists } from "@/hooks/useShoppingLists";
 import { useOrganization } from "@/hooks/useOrganization";
 import { useVisitedCountries, useVisitedStates } from "@/hooks/useVisitedPlaces";
 import { useProfile } from "@/hooks/useProfile";
-import { startOfMonth, endOfMonth, format, isAfter, isBefore, addDays } from "date-fns";
+import { startOfMonth, format, isAfter, isBefore, addDays } from "date-fns";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import UserMenu from "@/components/UserMenu";
 import { NotificationBell } from "@/components/NotificationBell";
@@ -78,7 +78,10 @@ const Home = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const now = new Date();
   const startDate = format(startOfMonth(now), "yyyy-MM-dd");
-  const endDate = format(endOfMonth(now), "yyyy-MM-dd");
+  // The month so far: an instalment or an income dated later this month has
+  // not happened yet, so it is not in "Saldo do mês" or "Despesas do mês".
+  // My Brain's household panel reads the same window.
+  const endDate = format(now, "yyyy-MM-dd");
 
   const { data: incomesData } = useIncomes(startDate, endDate);
   const { data: expensesData } = useExpenses(startDate, endDate);
