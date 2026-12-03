@@ -30,13 +30,16 @@ import { buildAuthCallbackUrl } from "./flow";
  */
 
 /**
- * The owner-selected production origin. Vercel, no custom domain yet.
+ * The owner-selected production origin: the custom domain, on Vercel (2026-12-03).
+ *
+ * `https://my-brain-dusky.vercel.app` still serves the same deployment and its
+ * six callback URLs stay in the hosted allow list until the owner retires it.
  *
  * Not inferred, and deliberately not read from `APP_ORIGIN`: this is the value
  * the *hosted provider* must agree with, and reading it from the environment
  * would make the two agree by construction while proving nothing.
  */
-export const PRODUCTION_ORIGIN = "https://my-brain-dusky.vercel.app";
+export const PRODUCTION_ORIGIN = "https://mybrain.maracatutech.com.br";
 
 /**
  * Local development. Repository truth requires it: the online acceptance suite

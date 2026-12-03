@@ -1,5 +1,10 @@
 # Technical Changelog
 
+## 2026-12-03 — Production origin is `https://mybrain.maracatutech.com.br`
+
+- `PRODUCTION_ORIGIN` (application and `hosted-auth-config.mjs`, pinned by the parity test) and the probe scripts' defaults name the custom domain. Hosted: the domain is on the Vercel project, a DNS-only CNAME at Cloudflare, six exact callback URLs added to the allow list (18 = 6 local + 6 new + 6 old). Owner-side, same day: `APP_ORIGIN` on Vercel and the Auth Site URL.
+- The old `vercel.app` origin still serves the deployment; its six callback URLs are extra to the intended list until retired. Push subscriptions and the installed PWA are per origin: reinstall and re-enable on the new address.
+
 ## 2026-12-03 — Casa Amor Fluxo moves into `casa/` (ADR-196)
 
 - The tree of `casa-amor-fluxo` at `b0e24ef`, without history, as a separate application: own lockfile, build, tests and `CLAUDE.md`. `tsconfig.json`, ESLint and the Tailwind scan exclude it.
