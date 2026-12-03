@@ -2963,3 +2963,18 @@ The surface shows **up to three**. If fewer honestly qualify, it shows fewer —
 - **Decision 4 — The door is a row of the account menu.** A plain anchor to `/casa/` (`household-link.tsx`): a full navigation, not a `NavigationKey`. The rail and the mobile bar stay a closed census of this application's own destinations.
 
 - **Consequences.** Casa's code now runs on this origin, so a script injection in Casa would act with this application's session; its policy is the mitigation, and it is looser than the product's (`unsafe-inline` scripts, any https image). Casa's own domain keeps working and now redirects every old address to `/casa/`. Open: a household panel on Hoje; removing Casa's separate sign-in page under this origin.
+
+## ADR-198 — Hoje shows a household panel, read from Casa by one database function
+
+- **Date:** 2026-12-03
+- **Status:** Accepted on its branch. Owner's request of 2026-12-03. No migration in this application's chain; one function in Casa's schema, applied by hand.
+
+- **Context.** Casa is reachable from the account menu (ADR-197), which is a door and not a view. The owner wants the day's cockpit to say what the house needs: the month's spending, late chores, what is left to buy, the next trip.
+
+- **Decision 1 — One read, computed by the database.** `casa.brain_home_summary(p_today)` (`casa/supabase/casa/brain_home.sql`) returns every figure, `SECURITY INVOKER` under Casa's RLS, on the pattern of ADR-195. "This month" runs from the first day to the owner's local today: an instalment dated later in the month is not spent yet.
+- **Decision 2 — Fail closed to no panel.** `loadHouseholdHomeSummary` validates the answer with Zod and returns `null` for an account without a household, a project without the function, a malformed answer or a failed request. Hoje then draws nothing: no heading, no error line.
+- **Decision 3 — After the projections, in their zone.** The read runs once the work projection has settled and only when it did, because that projection's timezone is the one this page trusts. One extra round trip; no panel when the zone is unknown.
+- **Decision 4 — A slot, not a section of the view.** `HomeView` receives the panel rendered, as it receives `onboarding`. Rows with nothing to report are not drawn. Amounts are in reais in both locales: that is the records' currency.
+- **Decision 5 — No reminder to pay.** The panel reports and never nags. Instalments are card purchases paid with the statement (owner, 2026-12-03); nothing here or later may remind him to pay one.
+
+- **Consequences.** Hoje costs one more query for an owner with a household. Open: household writes from Conversar; reminders from Casa dates.

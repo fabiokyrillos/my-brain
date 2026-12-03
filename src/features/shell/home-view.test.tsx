@@ -493,4 +493,32 @@ describe("HomeView: withheld task content (OD-2L-1 option B)", () => {
 
     expect(screen.getByText("Uma tarefa qualquer")).toBeVisible();
   });
+
+  /**
+   * ADR-198. The household panel is a slot: this view takes no data access, so
+   * the panel arrives rendered or does not arrive. Both halves are asserted,
+   * because the second is the promise that matters: an account with no
+   * household, or a read that failed, leaves no heading and no gap.
+   */
+  it("draws the household slot in the side column, before the day's closing, and nothing when it is absent", () => {
+    const withPanel = render(
+      <HomeView
+        agentName="Brain"
+        locale="pt-BR"
+        view={viewModel({})}
+        capture={<div>captura</div>}
+        household={<section aria-label="Casa">painel da casa</section>}
+        noticeHandlers={noticeHandlerSpies().handlers}
+      />,
+    );
+    const side = withPanel.container.querySelector(".today-side")!;
+    const regions = Array.from(side.querySelectorAll("section")).map((section) => section.getAttribute("aria-label"));
+    expect(regions.indexOf("Casa")).toBeGreaterThanOrEqual(0);
+    expect(regions.indexOf("Casa")).toBeLessThan(regions.indexOf("Encerrar o dia"));
+    withPanel.unmount();
+
+    const without = renderHome(viewModel({}));
+    expect(without.container.querySelector('.today-side section[aria-label="Casa"]')).toBeNull();
+    expect(without.container.textContent).not.toContain("painel da casa");
+  });
 });
