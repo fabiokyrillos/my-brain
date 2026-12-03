@@ -8,6 +8,7 @@ import { Loader2, Plane, Calendar, MapPin } from 'lucide-react';
 import { format, parseISO, differenceInDays, isPast } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { StorageImage } from "@/components/StorageImage";
 
 const useAllVisits = () => {
   return useQuery({
@@ -113,7 +114,7 @@ function TimelineList({ visits, variant }: { visits: any[]; variant: 'future' | 
                   <div className="flex">
                     {dest?.cover_image_url && (
                       <div className="w-24 h-24 sm:w-32 sm:h-28 flex-shrink-0 relative overflow-hidden">
-                        <img src={dest.cover_image_url} alt="" className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                        <StorageImage src={dest.cover_image_url} alt="" className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300" />
                       </div>
                     )}
                     <div className="flex-1 p-3 min-w-0">

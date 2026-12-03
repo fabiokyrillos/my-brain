@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { differenceInDays, parseISO, format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { StorageImage } from "@/components/StorageImage";
 
 export function DestinationCard({ destination, nextTripDate }: { destination: Destination; nextTripDate?: string }) {
   const updateDestination = useUpdateDestination();
@@ -40,7 +41,7 @@ export function DestinationCard({ destination, nextTripDate }: { destination: De
           destination.is_active && 'ring-2 ring-primary ring-offset-2 ring-offset-background')}>
           <div className="relative h-32 overflow-hidden">
             {destination.cover_image_url ? (
-              <img src={destination.cover_image_url} alt={destination.name} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+              <StorageImage src={destination.cover_image_url} alt={destination.name} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
             ) : (
               <div className="h-full w-full bg-gradient-to-br from-primary/60 to-primary/30" />
             )}

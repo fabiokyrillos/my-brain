@@ -7,6 +7,7 @@ import { ptBR } from "date-fns/locale";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Progress } from "@/components/ui/progress";
+import { useSignedStorageUrl } from "@/lib/storageUrl";
 
 const useNextTrip = () => {
   return useQuery({
@@ -48,13 +49,15 @@ const NextTripWidget = () => {
   const { data: trip } = useNextTrip();
   const { data: stats } = useNextTripStats(trip?.id);
 
+  // Before the early return: a hook must run on every render.
+  const coverUrl = useSignedStorageUrl((trip as any)?.destinations?.cover_image_url);
+
   if (!trip) return null;
 
   const destination = (trip as any).destinations;
   const startDate = parseDateToLocal(trip.start_date);
   const endDate = trip.end_date ? parseDateToLocal(trip.end_date) : undefined;
   const daysUntil = differenceInDays(startDate, new Date());
-  const coverUrl = destination?.cover_image_url;
 
   const checklistProgress = stats && stats.checklistTotal > 0
     ? Math.round((stats.checklistChecked / stats.checklistTotal) * 100)
