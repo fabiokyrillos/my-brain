@@ -1,5 +1,11 @@
 # Technical Changelog
 
+## 2026-12-03 — Hoje shows a household panel (ADR-198)
+
+- `casa/supabase/casa/brain_home.sql`: `casa.brain_home_summary(p_today)`, `SECURITY INVOKER`, 13 checks on a disposable Postgres (`tests/brain_home_local.sql`). **Applied by hand to the hosted project.**
+- `features/household/home-summary.ts` (one read, Zod, fail closed to `null`) and `home-panel.tsx` (the month's spending, late chores, shopping, next trip; a row with nothing to report is not drawn). `HomeView` takes it as a slot in the side column.
+- Casa: covers in private buckets are shown through a fresh signed address (PR #418).
+
 ## 2026-12-03 — Casa at `/casa` under this origin, one sign-in (ADR-197)
 
 - `next.config.ts`: rewrites for `/casa` and `/casa/:path*` to Casa's deployment; a Content-Security-Policy of its own on `CASA_SOURCE`, excluded from the base pattern; `csp.test.ts` holds one-source-per-route for the new paths and their look-alikes. `proxy.ts`: the matcher skips `/casa`.

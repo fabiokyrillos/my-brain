@@ -259,6 +259,7 @@ export function HomeView({
   view,
   capture,
   onboarding,
+  household,
   agentName,
   noticeHandlers,
 }: {
@@ -273,6 +274,12 @@ export function HomeView({
    * decision lives in one place rather than two.
    */
   onboarding?: ReactNode;
+  /**
+   * The household panel (ADR-198), already rendered, or nothing. A slot for the
+   * same reason `onboarding` is one: this view takes no data access, and an
+   * optional summary of another application must be absent without a trace.
+   */
+  household?: ReactNode;
   agentName: string;
   /**
    * The five authorities a notice's verbs dispatch to, injected for exactly the
@@ -747,6 +754,10 @@ export function HomeView({
               </div>
             </Section>
           ) : null}
+
+          {/* The household panel (ADR-198), between the queue and the day's
+              closing: it is context for the day, not part of ending it. */}
+          {household}
 
           {/*
             `2J-DAY-002`/`003`/`004`. The day's closing gesture, composed from the

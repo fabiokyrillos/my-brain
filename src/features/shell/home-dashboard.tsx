@@ -16,7 +16,10 @@ import { dismissOnboarding } from "@/features/onboarding/actions";
 import { OnboardingPanel } from "@/features/onboarding/onboarding-panel";
 import { loadOnboardingPath } from "@/features/onboarding/onboarding-view";
 import { NeedsAttentionViewed } from "@/features/product-analytics/interaction-events";
+import { HouseholdHomePanel } from "@/features/household/home-panel";
+import { loadHouseholdHomeSummary } from "@/features/household/home-summary";
 import { requireUser } from "@/lib/auth/require-user";
+import { formatLocalDate, localDateOf } from "@/lib/time/local-day";
 import type { Locale } from "@/lib/preferences";
 import { deriveHomeOperationalStatus } from "./capabilities";
 import { partOfDayIn } from "./greeting";
@@ -280,6 +283,18 @@ export async function HomeDashboard({ locale }: { locale: Locale }) {
   */
   const organizedToday = 0;
 
+  /*
+    The household panel (ADR-198). After the projections rather than among
+    them, because "this month" and "overdue" are the owner's and the only zone
+    this page trusts is the work projection's: when that one fell back, its
+    "UTC" names the wrong day in the evening, and no panel is better than a
+    month that ends three hours early. The loader fails closed to `null`.
+  */
+  const household =
+    workSettled.status === "fulfilled"
+      ? await loadHouseholdHomeSummary(supabase, formatLocalDate(localDateOf(now, workProjection.timezone)))
+      : null;
+
   const view: HomeViewModel = {
     timeZone: workProjection.timezone,
     /*
@@ -362,6 +377,7 @@ export async function HomeDashboard({ locale }: { locale: Locale }) {
             captureSource="home"
           />
         }
+        household={household ? <HouseholdHomePanel locale={locale} summary={household} /> : null}
         onboarding={
           onboarding ? (
             <OnboardingPanel locale={locale} path={onboarding} dismissAction={dismissOnboarding} />

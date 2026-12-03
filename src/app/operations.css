@@ -1253,3 +1253,11 @@ a.entry-outcome-title:focus-visible{outline:3px solid var(--focus-ring);outline-
 .record-footnote>ul{margin:0;padding:0;list-style:none}
 .record-footnote>ul li{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--space-1) var(--space-4);padding:var(--space-3) 0;border-top:1px solid var(--border-default);font:var(--type-caption);color:var(--text-secondary)}
 .record-footnote>ul li strong{flex:1 1 100%;font:var(--type-body);font-weight:500;color:var(--text-primary);overflow-wrap:anywhere}
+/* The household panel on Hoje (ADR-198): a term on the left, its figure and a
+   quieter line of detail on the right. */
+.home-household{margin:0;display:grid;gap:var(--space-3)}
+.home-household>div{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-4)}
+.home-household dt{color:var(--text-secondary);font:var(--type-label);flex:none}
+.home-household dd{margin:0;display:grid;justify-items:end;text-align:right;min-width:0}
+.home-household dd strong{font:var(--type-body);font-weight:600;color:var(--text-primary);font-variant-numeric:tabular-nums}
+.home-household dd small{color:var(--text-muted);font:var(--type-label)}
