@@ -72,8 +72,51 @@ const sharedHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
-/** Everything that is NOT a route carrying the widget. */
-export const BASE_SOURCE = "/((?!pt-BR/auth|en/auth|pt-BR/account/delete|en/account/delete).*)";
+/**
+ * Casa Amor Fluxo (ADR-197), a separate application served under this origin.
+ *
+ * It is a Vite single-page app deployed by Netlify; `rewrites()` below hands
+ * `/casa` to it. Its pages cannot live under the product policy: they draw map
+ * tiles, marker images and stored photos from other hosts, ask a geocoder for
+ * coordinates, and run a service worker. So it gets a policy of its own, and
+ * the base pattern excludes it for the reason this file documents above: two
+ * policies on one response are enforced as their intersection.
+ *
+ * `img-src https:` is deliberately the one broad entry: an image is the lowest
+ * risk a page can load, and the list of hosts (tiles, markers, storage, a
+ * pasted banner) is the kind that grows without anyone remembering this file.
+ * Scripts, connections and frames stay enumerated.
+ */
+export const CASA_ORIGIN = "https://casa-amor-fluxo.netlify.app";
+export const CASA_SOURCE = "/casa/:path*";
+
+function casaContentSecurityPolicy() {
+  return [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data:",
+    [
+      "connect-src 'self'",
+      "https://*.supabase.co",
+      "wss://*.supabase.co",
+      "https://nominatim.openstreetmap.org",
+      // The service worker fetches these images itself to cache them.
+      "https://*.tile.openstreetmap.org",
+      "https://unpkg.com",
+    ].join(" "),
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "frame-src 'none'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join("; ");
+}
+
+/** Everything that is NOT a route carrying the widget, and not Casa. */
+export const BASE_SOURCE = "/((?!pt-BR/auth|en/auth|pt-BR/account/delete|en/account/delete|casa/|casa$).*)";
 /** Exactly the auth routes, both locales. */
 export const AUTH_SOURCE = "/:locale(pt-BR|en)/auth/:path*";
 /**
@@ -98,6 +141,16 @@ export const AUTH_SOURCE = "/:locale(pt-BR|en)/auth/:path*";
 export const ACCOUNT_DELETE_SOURCE = "/:locale(pt-BR|en)/account/delete";
 
 const nextConfig: NextConfig = {
+  /**
+   * `/casa` is another deployment (ADR-197). Both forms are named: without the
+   * bare one, `/casa` would fall through to the locale redirect.
+   */
+  async rewrites() {
+    return [
+      { source: "/casa", destination: `${CASA_ORIGIN}/casa/` },
+      { source: "/casa/:path*", destination: `${CASA_ORIGIN}/casa/:path*` },
+    ];
+  },
   async headers() {
     return [
       {
@@ -130,9 +183,17 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Last on purpose: the guard reads the three rules above by position.
+      {
+        source: CASA_SOURCE,
+        headers: [
+          ...sharedHeaders,
+          { key: "Content-Security-Policy", value: casaContentSecurityPolicy() },
+        ],
+      },
     ];
   },
 };
 
-export { contentSecurityPolicy, TURNSTILE_ORIGIN };
+export { casaContentSecurityPolicy, contentSecurityPolicy, TURNSTILE_ORIGIN };
 export default nextConfig;

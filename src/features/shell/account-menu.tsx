@@ -30,6 +30,7 @@ import { idleSignOutState, type SignOutState } from "@/features/auth/sign-out-st
 import type { Locale } from "@/lib/preferences";
 import { getAccountCopy, languageRowLabel } from "./account-copy";
 import type { AccountIdentity } from "./account-identity";
+import { HouseholdLink } from "./household-link";
 import { LocaleSwitchLink, SHELL_ICON_SIZE, SHELL_ICON_STROKE } from "./navigation-links";
 import { useDismissableDisclosure } from "./use-dismissable-disclosure";
 
@@ -138,6 +139,11 @@ export function AccountMenu({
           <Settings {...ROW_ICON} />
           <span>{copy.settings}</span>
         </Link>
+
+        {/* The household application (ADR-197). Here on every mount and not in
+            the rail or the bar: both are a closed census of this application's
+            own destinations, and this is a door out of it. */}
+        <HouseholdLink className="account-menu-item" iconSize={ROW_ICON.size} iconStroke={ROW_ICON.strokeWidth} locale={locale} onClick={closeOnFollow} />
 
         {/*
           The locale switch, which was a bare "EN" in the top bar of every page.
