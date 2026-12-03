@@ -1,5 +1,11 @@
 # Technical Changelog
 
+## 2026-12-03 — Casa at `/casa` under this origin, one sign-in (ADR-197)
+
+- `next.config.ts`: rewrites for `/casa` and `/casa/:path*` to Casa's deployment; a Content-Security-Policy of its own on `CASA_SOURCE`, excluded from the base pattern; `csp.test.ts` holds one-source-per-route for the new paths and their look-alikes. `proxy.ts`: the matcher skips `/casa`.
+- Account menu: a "Casa" row on every mount, a plain anchor to `/casa/` (`household-link.tsx`).
+- Casa (PR #416): served under `/casa/` on every origin, session in cookies via `@supabase/ssr`, the root service worker retired, the build starting from an empty `dist`.
+
 ## 2026-12-03 — Production origin is `https://mybrain.maracatutech.com.br`
 
 - `PRODUCTION_ORIGIN` (application and `hosted-auth-config.mjs`, pinned by the parity test) and the probe scripts' defaults name the custom domain. Hosted: the domain is on the Vercel project, a DNS-only CNAME at Cloudflare, six exact callback URLs added to the allow list (18 = 6 local + 6 new + 6 old). Owner-side, same day: `APP_ORIGIN` on Vercel and the Auth Site URL.

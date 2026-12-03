@@ -2947,3 +2947,19 @@ The surface shows **up to three**. If fewer honestly qualify, it shows fewer —
 - **Decision 4 — Two deploys, each skipping the other's changes.** Vercel builds the root and skips a commit that touches only `casa/` (`vercel.json`). Netlify builds `casa/` and skips a commit that touches nothing in it (`casa/netlify.toml`). CI gains a `casa` job: unit tests and build. Casa's lint is not a gate yet (244 errors it had before the move).
 
 - **Consequences.** One pull request can change both sides. Open: Casa's schema is still in no migration chain (restored from a dump on 2026-12-02); Casa's lint; serving Casa under this application's domain at `/casa`, which needs a base path, the PWA scope and the session to be worked out.
+
+## ADR-197 — Casa is served under this origin at `/casa`, with one sign-in
+
+- **Date:** 2026-12-03
+- **Status:** Accepted on its branches. Owner's decision of 2026-12-03. No migration.
+
+- **Context.** The owner wants one address and one sign-in for both applications, with this one as the front door (ADR-196 put the code in one repository). Casa is a Vite single-page app on Netlify; this application is server-rendered on Vercel.
+
+- **Alternatives considered.** (a) Sibling subdomains with a shared-domain cookie: two addresses still, and a cookie scoped to the whole registrable domain. (b) Copy Casa's build into this application's `public/`: one deploy, but every Casa change would rebuild and redeploy this application, undoing ADR-196's separation. (c) A rewrite. Chosen.
+
+- **Decision 1 — A rewrite, not a route.** `next.config.ts` rewrites `/casa` and `/casa/:path*` to Casa's Netlify deployment, which serves the application under the same `/casa/` path (Casa: `base`, router `basename`, PWA scope). The proxy's matcher excludes those paths: it would redirect them to a locale and has no session rule for them.
+- **Decision 2 — Casa has its own Content-Security-Policy.** One source per response, as the file already requires: the base pattern excludes `/casa`, and `CASA_SOURCE` carries a policy that enumerates scripts, connections and frames and allows any `https:` image (tiles, markers, stored photos). No `unsafe-eval`, no Turnstile origin.
+- **Decision 3 — One session, in cookies.** Casa's client is `@supabase/ssr`'s browser client, the same cookie format this application's server reads. Signing in or out in either application does so in both. Nothing new is exposed at the database: both already used the same project and the same Auth users, so either session could always reach both schemas within RLS.
+- **Decision 4 — The door is a row of the account menu.** A plain anchor to `/casa/` (`household-link.tsx`): a full navigation, not a `NavigationKey`. The rail and the mobile bar stay a closed census of this application's own destinations.
+
+- **Consequences.** Casa's code now runs on this origin, so a script injection in Casa would act with this application's session; its policy is the mitigation, and it is looser than the product's (`unsafe-inline` scripts, any https image). Casa's own domain keeps working and now redirects every old address to `/casa/`. Open: a household panel on Hoje; removing Casa's separate sign-in page under this origin.

@@ -192,5 +192,11 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  /*
+   * `casa/` and the bare `casa` are another application's paths (ADR-197),
+   * rewritten to its own deployment by `next.config.ts`. This proxy has no
+   * business there: it would send them to a locale that does not exist for
+   * them, and that application does its own session check.
+   */
+  matcher: ["/((?!casa/|casa$|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };

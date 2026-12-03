@@ -3,6 +3,8 @@ import nextConfig, {
   ACCOUNT_DELETE_SOURCE,
   AUTH_SOURCE,
   BASE_SOURCE,
+  CASA_SOURCE,
+  casaContentSecurityPolicy,
   contentSecurityPolicy,
   TURNSTILE_ORIGIN,
 } from "../../../next.config";
@@ -81,6 +83,11 @@ const AUTH_PATHS = [
  * password grant, and hosted GoTrue enforces CAPTCHA on password grants.
  */
 const WIDGET_PRODUCT_PATHS = ["/pt-BR/account/delete", "/en/account/delete"];
+
+/** Casa Amor Fluxo, the separate application rewritten under `/casa` (ADR-197). */
+const CASA_PATHS = ["/casa", "/casa/", "/casa/financeiro/despesas", "/casa/assets/index-abc.js", "/casa/sw.js"];
+/** Share the letters, not the path segment: these stay product routes. */
+const CASA_LOOKALIKES = ["/casablanca", "/pt-BR/casa", "/en/app/casa"];
 
 const PRODUCT_PATHS = [
   "/pt-BR/app",
@@ -180,8 +187,8 @@ describe("SH-CAPTCHA-004: the Turnstile origin is permitted only where the widge
     // Two would mean the browser intersects the policies and the looser one is
     // a no-op -- the exact trap this fix exists to avoid. Zero would mean a
     // route with no CSP at all, which is worse than the bug being fixed.
-    for (const path of [...AUTH_PATHS, ...WIDGET_PRODUCT_PATHS, ...PRODUCT_PATHS]) {
-      const hits = [BASE_SOURCE, AUTH_SOURCE, ACCOUNT_DELETE_SOURCE].filter((source) =>
+    for (const path of [...AUTH_PATHS, ...WIDGET_PRODUCT_PATHS, ...PRODUCT_PATHS, ...CASA_PATHS, ...CASA_LOOKALIKES]) {
+      const hits = [BASE_SOURCE, AUTH_SOURCE, ACCOUNT_DELETE_SOURCE, CASA_SOURCE].filter((source) =>
         matches(source, path),
       );
       expect(hits.length, `${path} matched ${hits.length} sources`).toBe(1);
@@ -197,5 +204,37 @@ describe("SH-CAPTCHA-004: the Turnstile origin is permitted only where the widge
       expect(keys).toContain("Permissions-Policy");
       expect(keys).toContain("Content-Security-Policy");
     }
+  });
+
+  describe("ADR-197: Casa has its own policy, and only Casa", () => {
+    it("serves every Casa path the Casa policy and nothing else", async () => {
+      for (const path of CASA_PATHS) {
+        expect(matches(CASA_SOURCE, path), path).toBe(true);
+        expect(matches(BASE_SOURCE, path), path).toBe(false);
+      }
+      for (const path of [...CASA_LOOKALIKES, ...PRODUCT_PATHS, ...AUTH_PATHS]) {
+        expect(matches(CASA_SOURCE, path), path).toBe(false);
+      }
+    });
+
+    it("enumerates scripts, connections and frames, and never the Turnstile origin", () => {
+      const policy = casaContentSecurityPolicy();
+      expect(policy).toContain("script-src 'self' 'unsafe-inline';");
+      expect(policy).not.toContain("'unsafe-eval'");
+      expect(policy).not.toContain(TURNSTILE_ORIGIN);
+      expect(policy).toContain("frame-src 'none'");
+      expect(policy).toContain("frame-ancestors 'none'");
+      const connect = policy.split("; ").find((part) => part.startsWith("connect-src")) ?? "";
+      expect(connect).not.toMatch(/\shttps:(\s|$)/);
+      expect(connect).not.toContain("*.com");
+    });
+
+    it("rewrites both the bare path and everything under it to the Casa deployment", async () => {
+      const rewrites = await nextConfig.rewrites!();
+      expect(rewrites).toEqual([
+        { source: "/casa", destination: "https://casa-amor-fluxo.netlify.app/casa/" },
+        { source: "/casa/:path*", destination: "https://casa-amor-fluxo.netlify.app/casa/:path*" },
+      ]);
+    });
   });
 });

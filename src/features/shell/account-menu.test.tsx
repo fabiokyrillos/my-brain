@@ -173,15 +173,18 @@ describe("what the panel offers", () => {
 describe("the panel's rows", () => {
   const VARIANTS = ["rail", "overflow", "header"] as const;
 
-  it("are Ajustes, the language, then sign-out — sign-out last, on every mount", () => {
+  it("are Ajustes, the household door, the language, then sign-out — sign-out last, on every mount", () => {
     for (const variant of VARIANTS) {
       renderMenu({ variant });
       const panel = screen.getByRole("group", { name: ptBR.panelLabel });
       const rows = Array.from(panel.querySelectorAll<HTMLElement>(".account-menu-item"));
 
-      expect(rows.map((row) => row.tagName), variant).toEqual(["A", "A", "BUTTON"]);
+      // The household door (ADR-197) sits between them, on every mount.
+      expect(rows.map((row) => row.tagName), variant).toEqual(["A", "A", "A", "BUTTON"]);
       expect(within(panel).getAllByRole("link").map((link) => link.getAttribute("aria-label") ?? link.textContent))
-        .toEqual([ptBR.settings, "Idioma: Português. Mudar para English"]);
+        .toEqual([ptBR.settings, "Casa", "Idioma: Português. Mudar para English"]);
+      // A full navigation to another deployment, never a locale-prefixed route.
+      expect(within(panel).getByRole("link", { name: "Casa" }).getAttribute("href")).toBe("/casa/");
       // The way out is the last control in the panel, in DOM order — which is
       // its visual order and its focus order, because nothing reorders it.
       const controls = Array.from(panel.querySelectorAll("a, button"));
