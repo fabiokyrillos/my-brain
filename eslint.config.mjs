@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "coverage/**",
     "next-env.d.ts",
     "supabase/functions/**",
+    // Casa Amor Fluxo is its own application with its own lint (ADR-196).
+    "casa/**",
   ]),
 ]);
 

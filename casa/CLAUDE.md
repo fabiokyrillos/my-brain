@@ -1,0 +1,74 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Commands
+
+```bash
+npm run dev          # Start dev server on port 8080
+npm run build        # Production build
+npm run build:dev    # Development mode build
+npm run lint         # Run ESLint
+npm run preview      # Preview production build locally
+```
+
+There are no test commands — the project has no automated tests.
+
+## Architecture Overview
+
+**Casa Amor Fluxo** is a household management web app covering finances, travel planning, and experience tracking. Built with React 18 + TypeScript + Vite, backed by Supabase (PostgreSQL + Auth + Storage).
+
+### Key Stack
+
+- **UI:** shadcn-ui (Radix UI primitives) + Tailwind CSS with HSL-based design tokens in `index.css`
+- **Routing:** React Router v6 with protected routes and section-based nested layouts
+- **Server State:** TanStack React Query v5 — all Supabase queries go through custom hooks in `src/hooks/`
+- **Forms:** React Hook Form + Zod validation
+- **Charts:** Recharts; **Maps:** React Leaflet + React Simple Maps
+- **Animations:** Framer Motion
+- **PWA:** vite-plugin-pwa with Workbox caching
+
+### App Sections & Routing
+
+Four main sections, each with a `SectionLayout` sidebar wrapper:
+
+| Prefix | Section |
+|---|---|
+| `/casa/*` | House management (shopping lists, meal plans, organization, dates) |
+| `/financeiro/*` | Finances (expenses, incomes, budgets, recurring costs, CSV import) |
+| `/viagens/*` | Travel (destinations, tips, map, achievements, shopping) |
+| `/experiencias/*` | Experience tracking (places, visits, map, achievements) |
+
+Auth lives at `/auth`; `ProtectedRoute` checks Supabase session on every protected route.
+
+### Data Layer Pattern
+
+All data fetching is encapsulated in custom hooks (`src/hooks/`) using React Query. The typical pattern:
+
+```typescript
+export function useShoppingLists() {
+  const listsQuery = useQuery({
+    queryKey: ["shopping-lists"],
+    queryFn: async () => { /* Supabase query */ }
+  });
+  // mutations for create/update/delete also returned here
+}
+```
+
+Supabase client: `src/integrations/supabase/client.ts`  
+Auto-generated TypeScript types: `src/integrations/supabase/types.ts`
+
+**Multi-user model:** Data is scoped to `households`. Users belong to households; RLS policies enforce isolation.
+
+### Shared State
+
+- **`DateFilterContext`** (`src/contexts/`) — shared date range filter for financial pages, persisted to localStorage
+- No global state manager (no Redux/Zustand) — React Query cache + Context + local `useState` is the full picture
+
+### Path Alias
+
+`@/` maps to `src/` — use this for all internal imports.
+
+### Code Splitting
+
+`vite.config.ts` manually splits vendor chunks: `vendor`, `charts` (recharts), `ui` (radix), `maps` (leaflet/react-simple-maps). Keep heavy dependencies within these groups.

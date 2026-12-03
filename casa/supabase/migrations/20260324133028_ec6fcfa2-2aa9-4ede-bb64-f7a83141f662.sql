@@ -1,0 +1,1 @@
+ALTER TABLE public.recurring_costs ADD COLUMN is_credit_card boolean NOT NULL DEFAULT false;

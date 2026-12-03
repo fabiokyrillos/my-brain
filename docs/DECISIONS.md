@@ -2931,3 +2931,19 @@ The surface shows **up to three**. If fewer honestly qualify, it shows fewer —
 - **Decision 7 — A flag, not a citation.** A total is not a row, so it has no id to cite. The envelope gains an optional `readHousehold: true` (older envelopes parse unchanged) and the "Onde procurei" line adds one sentence saying Casa was read and that the database computed the totals. No figure is stored with the message. A turn with figures and no other source is `evidenced`, and is answered by the model rather than by the fixed no-evidence sentence.
 
 - **Consequences.** Conversar answers money and chore questions with exact figures. A gated question costs one extra background call and two small RPCs before the answer starts. Left open: the figures are not citable, so a household answer links to no row; a failure on the household path is silent (no `error_events` row); the gates are word lists and will miss phrasings; Casa's other areas (recurring costs, trips, tips, shopping) are not queried; the pgTAP suite cannot test the `casa` functions, which are tested by a local harness in the other repository; the signed-in journey is unverified until the functions are applied to the hosted project.
+
+## ADR-196 — Casa Amor Fluxo lives in this repository, in `casa/`, as a separate application
+
+- **Date:** 2026-12-03
+- **Status:** Accepted on its branch. Owner's decision of 2026-12-03. No migration.
+
+- **Context.** Since ADR-195 a single feature can need both sides: the query functions in Casa's schema and their consumer here. With two repositories that was two pull requests and two agent sessions that could not see each other. The owner wants one place to work, with My Brain as the front door and Casa keeping its screens and its second user.
+
+- **Alternatives considered.** (a) Port Casa's screens into this application: months of rewriting 56 tables of working screens, or a lower bar here. (b) A new project: the same cost with nothing gained. (c) Move both under `apps/`: breaks the Vercel root and every guard that reads paths from the repository root, for symmetry only.
+
+- **Decision 1 — Casa is a folder, not a part of this application.** `casa/` keeps its own `package.json`, lockfile, build, lint, tests and agent instructions. `tsconfig.json`, ESLint and Tailwind's source scan exclude it; Vitest never included it. The engineering standards and guards of this application do not apply inside it.
+- **Decision 2 — Imported without history.** This repository is public and Casa's history holds two exports of the owner's finances (`public/Despesa.csv`, `public/Receita.csv`, removed from Casa's `main` on 2026-12-03). The tree was copied at `b0e24ef`; the old repository stays private and archived, with the history.
+- **Decision 3 — Nothing unauthenticated has its address here.** The notification webhook address moved from `daily-notifications` to the function secret `NOTIFICATION_WEBHOOK_URL`; the function answers 500 when it is not set. `casa/.env` is tracked: it holds publishable values only.
+- **Decision 4 — Two deploys, each skipping the other's changes.** Vercel builds the root and skips a commit that touches only `casa/` (`vercel.json`). Netlify builds `casa/` and skips a commit that touches nothing in it (`casa/netlify.toml`). CI gains a `casa` job: unit tests and build. Casa's lint is not a gate yet (244 errors it had before the move).
+
+- **Consequences.** One pull request can change both sides. Open: Casa's schema is still in no migration chain (restored from a dump on 2026-12-02); Casa's lint; serving Casa under this application's domain at `/casa`, which needs a base path, the PWA scope and the session to be worked out.

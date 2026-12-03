@@ -595,7 +595,7 @@ describe("2F-OPERATIONS-003: internal derivations", () => {
   it("reads the workflow's jobs, steps and pgTAP paths from ci.yml", async () => {
     const { readWorkflowSteps, readPgTapPaths } = await load();
     const { jobs } = readWorkflowSteps(REPO);
-    expect([...jobs.keys()].sort()).toEqual(["app", "database", "worker"]);
+    expect([...jobs.keys()].sort()).toEqual(["app", "casa", "database", "worker"]);
     expect(jobs.get("app")).toContain("run: npm test");
     expect(jobs.get("database"))
       .toContain("Rehearse the re-grant rollback (SQL-level only; not a live-ops rehearsal)");

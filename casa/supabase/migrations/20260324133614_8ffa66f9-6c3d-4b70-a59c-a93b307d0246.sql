@@ -1,0 +1,2 @@
+ALTER TABLE public.recurring_costs DROP CONSTRAINT recurring_costs_due_day_check;
+ALTER TABLE public.recurring_costs ADD CONSTRAINT recurring_costs_due_day_check CHECK ((due_day >= 0) AND (due_day <= 31));
