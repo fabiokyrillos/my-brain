@@ -8,6 +8,7 @@ import { DeleteConfirmDialog } from '@/components/travel/DeleteConfirmDialog';
 import type { Subdestination } from '@/types/travel';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { StorageImage } from "@/components/StorageImage";
 
 export function SubdestinationCard({ subdestination }: { subdestination: Subdestination }) {
   const deleteSubdestination = useDeleteSubdestination();
@@ -27,7 +28,7 @@ export function SubdestinationCard({ subdestination }: { subdestination: Subdest
         <Card className={cn('group relative overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1 border-border/50')}>
           <div className="relative h-24 overflow-hidden">
             {subdestination.cover_image_url ? (
-              <img src={subdestination.cover_image_url} alt={subdestination.name} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+              <StorageImage src={subdestination.cover_image_url} alt={subdestination.name} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
             ) : (
               <div className="h-full w-full bg-gradient-to-br from-secondary/60 to-secondary/30" />
             )}

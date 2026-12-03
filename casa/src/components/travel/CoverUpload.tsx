@@ -4,6 +4,7 @@ import { Camera, Loader2, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { getCurrentUserId } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { StorageImage } from "@/components/StorageImage";
 
 interface CoverUploadProps {
   currentUrl?: string | null;
@@ -58,7 +59,7 @@ export function CoverUpload({ currentUrl, onUpload, onRemove, bucket = 'tip-phot
       <input ref={inputRef} type="file" accept="image/*" onChange={handleUpload} className="hidden" />
       {currentUrl ? (
         <div className="relative group">
-          <img src={currentUrl} alt="Capa" className="w-full h-32 object-cover rounded-lg border border-border" />
+          <StorageImage src={currentUrl} alt="Capa" className="w-full h-32 object-cover rounded-lg border border-border" />
           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center gap-2">
             <Button variant="secondary" size="sm" onClick={() => inputRef.current?.click()} disabled={uploading} className="gap-1">
               {uploading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Camera className="h-3 w-3" />}

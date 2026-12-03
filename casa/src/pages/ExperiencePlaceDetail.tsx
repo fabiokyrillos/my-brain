@@ -12,6 +12,7 @@ import { StarRating } from "@/components/maps/StarRating";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
+import { StorageImage } from "@/components/StorageImage";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel,
   AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
@@ -106,7 +107,7 @@ const ExperiencePlaceDetail = () => {
         {/* Cover image */}
         {place.cover_image_url && (
           <div className="relative -mx-4 md:-mx-6 -mt-4 md:-mt-6">
-            <img src={place.cover_image_url} alt={place.name} className="w-full h-48 md:h-64 object-cover" />
+            <StorageImage src={place.cover_image_url} alt={place.name} className="w-full h-48 md:h-64 object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
           </div>
         )}
