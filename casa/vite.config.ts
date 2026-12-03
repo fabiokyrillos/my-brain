@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { VitePWA } from "vite-plugin-pwa";
-import { mkdirSync, writeFileSync } from "fs";
+import { mkdirSync, rmSync, writeFileSync } from "fs";
 
 // Build-time version metadata. Re-evaluated on every `vite build`, giving
 // each deploy a unique version string the user can verify in-app.
@@ -37,6 +37,12 @@ function retireRootWorker() {
   return {
     name: "retire-root-worker",
     apply: "build" as const,
+    // Start from an empty dist. Vite only empties dist/casa, and Netlify keeps
+    // the checkout between builds: without this, the files of the build from
+    // before the move stay at the root and are published again.
+    buildStart() {
+      rmSync(path.resolve(__dirname, "dist"), { recursive: true, force: true });
+    },
     closeBundle() {
       const root = path.resolve(__dirname, "dist");
       mkdirSync(root, { recursive: true });
