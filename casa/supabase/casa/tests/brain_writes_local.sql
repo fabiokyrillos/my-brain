@@ -1,0 +1,137 @@
+-- Local harness for brain_writes.sql. Disposable Postgres only:
+--   psql -v ON_ERROR_STOP=1 -f tests/brain_writes_local.sql
+\set ON_ERROR_STOP 1
+drop schema if exists casa cascade;
+drop schema if exists auth cascade;
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon; end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role; end if;
+end $$;
+create schema auth;
+create function auth.uid() returns uuid language sql stable as
+  $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+grant usage on schema auth to authenticated, anon;
+create schema casa;
+grant usage on schema casa to authenticated, anon;
+
+create function casa.brain_fold(p_text text) returns text language sql immutable set search_path = '' as
+  $$ select translate(lower(coalesce(p_text, '')), 'áàâãäéèêëíìîïóòôõöúùûüçñ', 'aaaaaeeeeiiiiooooouuuucn') $$;
+create table casa.household_members (household_id uuid, user_id uuid, status text);
+create function casa.get_user_household_id(_user_id uuid) returns uuid
+  language sql stable security definer set search_path = 'casa' as
+  $$ select household_id from casa.household_members where user_id = _user_id and status = 'active' limit 1 $$;
+create table casa.profiles (user_id uuid, display_name text);
+grant select on casa.profiles to authenticated;
+create table casa.expenses (id uuid primary key default gen_random_uuid(), date date not null, description text not null,
+  category text not null, origin text not null, amount numeric not null, type text not null,
+  user_id uuid, household_id uuid, created_by_name text);
+create table casa.organization (id uuid primary key default gen_random_uuid(), title text not null, frequency_days int not null,
+  next_due_date date not null, status text not null, updated_at timestamptz default now(), household_id uuid);
+create table casa.organization_records (id uuid primary key default gen_random_uuid(), organization_id uuid not null,
+  completed_date date not null, completed_by text not null, user_id uuid, household_id uuid, created_by_name text);
+do $$ declare t text; begin
+  foreach t in array array['expenses','organization','organization_records'] loop
+    execute format('alter table casa.%I enable row level security', t);
+    execute format('create policy p on casa.%I for all to authenticated using (household_id = casa.get_user_household_id(auth.uid())) with check (household_id = casa.get_user_household_id(auth.uid()))', t);
+    execute format('grant all on casa.%I to authenticated', t);
+  end loop;
+end $$;
+
+insert into casa.household_members values
+  ('aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-0000000000aa','active'),
+  ('bbbbbbbb-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-0000000000bb','active');
+insert into casa.profiles values ('aaaaaaaa-0000-0000-0000-0000000000aa','Fábio Kyrillos'), ('bbbbbbbb-0000-0000-0000-0000000000bb','Outro');
+insert into casa.expenses (date, description, category, origin, amount, type, household_id) values
+  ('2026-11-01','Mercado','Alimentação','Conta da Casa',10,'Despesa','aaaaaaaa-0000-0000-0000-000000000001'),
+  ('2026-11-02','Mercado','Alimentação','Conta da Casa',10,'Despesa','aaaaaaaa-0000-0000-0000-000000000001'),
+  ('2026-11-02','Só de B','Segredo','x',10,'Despesa','bbbbbbbb-0000-0000-0000-000000000001');
+insert into casa.organization (id, title, frequency_days, next_due_date, status, household_id) values
+  ('c0000000-0000-0000-0000-000000000001','Limpar Cooktop',7,'2026-07-17','pending','aaaaaaaa-0000-0000-0000-000000000001'),
+  ('c0000000-0000-0000-0000-000000000002','Tarefa de B',7,'2026-07-17','pending','bbbbbbbb-0000-0000-0000-000000000001');
+insert into casa.organization_records (organization_id, completed_date, completed_by, household_id) values
+  ('c0000000-0000-0000-0000-000000000001','2026-07-10','Camila','aaaaaaaa-0000-0000-0000-000000000001');
+
+\i brain_writes.sql
+
+create function pg_temp.check(label text, ok boolean) returns void language plpgsql as
+  $$ begin if not coalesce(ok, false) then raise exception 'FAILED: %', label; end if; raise notice 'ok: %', label; end $$;
+create function pg_temp.refused(label text, p_id uuid, p_request jsonb) returns void language plpgsql as $$
+begin
+  perform casa.brain_apply_write(p_id, p_request);
+  raise exception 'FAILED (accepted): %', label;
+exception
+  when invalid_parameter_value or insufficient_privilege then raise notice 'ok: refused, %', label;
+end $$;
+
+set role authenticated;
+set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-0000000000aa';
+
+select pg_temp.check('vocabulary: me and people', casa.brain_write_vocabulary() = '{"has_household":true,"me":"Fábio Kyrillos","people":["Camila"]}'::jsonb);
+
+-- An expense.
+select pg_temp.check('expense applied, category in the household spelling',
+  casa.brain_apply_write('e0000000-0000-0000-0000-000000000001',
+    '{"kind":"expense","description":"  Pão  ","amount":"50.456","date":"2026-12-03","category":"alimentacao","today":"2026-12-03"}')
+    #- '{expense,id}' = '{"kind":"expense","already":false,"expense":{"date":"2026-12-03","description":"Pão","category":"Alimentação","amount":50.46}}'::jsonb);
+select pg_temp.check('one row written as Casa writes it',
+  (select count(*) = 1 from casa.expenses where description = 'Pão' and amount = 50.46 and type = 'Despesa' and origin = ''
+     and created_by_name = 'Fábio Kyrillos' and user_id = 'aaaaaaaa-0000-0000-0000-0000000000aa'));
+select pg_temp.check('the same id again changes nothing and says so',
+  (casa.brain_apply_write('e0000000-0000-0000-0000-000000000001', '{"kind":"expense","description":"Outra","amount":999,"date":"2026-12-03","category":"Alimentação","today":"2026-12-03"}') ->> 'already')::boolean
+  and (select count(*) = 3 from casa.expenses));
+select pg_temp.check('a cancelled id can never be applied afterwards',
+  (casa.brain_apply_write('e0000000-0000-0000-0000-000000000002', '{"kind":"cancelled"}') ->> 'kind') = 'cancelled'
+  and (casa.brain_apply_write('e0000000-0000-0000-0000-000000000002', '{"kind":"expense","description":"X","amount":1,"date":"2026-12-03","category":"Alimentação","today":"2026-12-03"}') ->> 'kind') = 'cancelled'
+  and (select count(*) = 3 from casa.expenses));
+
+select pg_temp.refused('amount zero', gen_random_uuid(), '{"kind":"expense","description":"X","amount":0,"date":"2026-12-03","category":"Alimentação","today":"2026-12-03"}');
+select pg_temp.refused('amount not a number', gen_random_uuid(), '{"kind":"expense","description":"X","amount":"dez","date":"2026-12-03","category":"Alimentação","today":"2026-12-03"}');
+select pg_temp.refused('amount too large', gen_random_uuid(), '{"kind":"expense","description":"X","amount":1000001,"date":"2026-12-03","category":"Alimentação","today":"2026-12-03"}');
+select pg_temp.refused('future date', gen_random_uuid(), '{"kind":"expense","description":"X","amount":1,"date":"2026-12-04","category":"Alimentação","today":"2026-12-03"}');
+select pg_temp.refused('date over a year back', gen_random_uuid(), '{"kind":"expense","description":"X","amount":1,"date":"2025-11-01","category":"Alimentação","today":"2026-12-03"}');
+select pg_temp.refused('malformed date', gen_random_uuid(), '{"kind":"expense","description":"X","amount":1,"date":"03/12/2026","category":"Alimentação","today":"2026-12-03"}');
+select pg_temp.refused('empty description', gen_random_uuid(), '{"kind":"expense","description":"   ","amount":1,"date":"2026-12-03","category":"Alimentação","today":"2026-12-03"}');
+select pg_temp.refused('a category nobody uses', gen_random_uuid(), '{"kind":"expense","description":"X","amount":1,"date":"2026-12-03","category":"Inventada","today":"2026-12-03"}');
+select pg_temp.refused('a category only another household uses', gen_random_uuid(), '{"kind":"expense","description":"X","amount":1,"date":"2026-12-03","category":"Segredo","today":"2026-12-03"}');
+select pg_temp.refused('unknown kind', gen_random_uuid(), '{"kind":"delete_everything"}');
+select pg_temp.check('nothing was written by any refusal', (select count(*) = 3 from casa.expenses) and (select count(*) = 2 from casa.brain_writes));
+
+-- A chore.
+select pg_temp.check('chore done by the caller, and the next date counts from the day done',
+  casa.brain_apply_write('e0000000-0000-0000-0000-000000000003', '{"kind":"chore_done","title":"limpar cooktop","date":"2026-12-02","by":"","today":"2026-12-03"}')
+    = '{"kind":"chore_done","already":false,"chore":{"title":"Limpar Cooktop","completed_date":"2026-12-02","by":"Fábio Kyrillos","next_due_date":"2026-12-09"}}'::jsonb);
+-- Read in statements of their own: a subquery beside the call may be planned to run before it.
+select pg_temp.check('the chore moved to its next date', (select next_due_date = '2026-12-09' from casa.organization where title = 'Limpar Cooktop'));
+select pg_temp.check('one completion recorded for the caller', (select count(*) = 1 from casa.organization_records where completed_date = '2026-12-02' and completed_by = 'Fábio Kyrillos'));
+select pg_temp.check('chore done by someone the household records, in their spelling',
+  casa.brain_apply_write('e0000000-0000-0000-0000-000000000004', '{"kind":"chore_done","title":"Limpar Cooktop","date":"2026-12-03","by":"camila","today":"2026-12-03"}') -> 'chore' ->> 'by' = 'Camila');
+select pg_temp.refused('someone the household never recorded', gen_random_uuid(), '{"kind":"chore_done","title":"Limpar Cooktop","date":"2026-12-03","by":"Vizinho","today":"2026-12-03"}');
+select pg_temp.refused('a chore that does not exist', gen_random_uuid(), '{"kind":"chore_done","title":"Pintar a casa","date":"2026-12-03","by":"","today":"2026-12-03"}');
+select pg_temp.refused('another household''s chore', gen_random_uuid(), '{"kind":"chore_done","title":"Tarefa de B","date":"2026-12-03","by":"","today":"2026-12-03"}');
+select pg_temp.refused('chore in the future', gen_random_uuid(), '{"kind":"chore_done","title":"Limpar Cooktop","date":"2026-12-05","by":"","today":"2026-12-03"}');
+
+-- Status.
+select pg_temp.check('status names what became of each id, and nothing for an unknown one',
+  (casa.brain_write_status(array['e0000000-0000-0000-0000-000000000001','e0000000-0000-0000-0000-000000000002','e0000000-0000-0000-0000-0000000000ff']::uuid[]) -> 'e0000000-0000-0000-0000-000000000001' ->> 'kind') = 'expense'
+  and (casa.brain_write_status(array['e0000000-0000-0000-0000-000000000002']::uuid[]) -> 'e0000000-0000-0000-0000-000000000002' ->> 'kind') = 'cancelled'
+  and not (casa.brain_write_status(array['e0000000-0000-0000-0000-0000000000ff']::uuid[]) ? 'e0000000-0000-0000-0000-0000000000ff'));
+
+-- Another household sees and reuses nothing.
+set request.jwt.claim.sub = 'bbbbbbbb-0000-0000-0000-0000000000bb';
+select pg_temp.check('another household cannot see these requests', casa.brain_write_status(array['e0000000-0000-0000-0000-000000000001']::uuid[]) = '{}'::jsonb);
+
+-- No household, no session, anon.
+set request.jwt.claim.sub = 'cccccccc-0000-0000-0000-0000000000cc';
+select pg_temp.refused('no household', gen_random_uuid(), '{"kind":"cancelled"}');
+set request.jwt.claim.sub = '';
+select pg_temp.refused('no session', gen_random_uuid(), '{"kind":"cancelled"}');
+reset role;
+set role anon;
+do $$ begin
+  perform casa.brain_apply_write(gen_random_uuid(), '{"kind":"cancelled"}');
+  raise exception 'FAILED: anon must not execute';
+exception when insufficient_privilege then raise notice 'ok: anon cannot execute';
+end $$;
+reset role;
+\echo ALL CHECKS PASSED
