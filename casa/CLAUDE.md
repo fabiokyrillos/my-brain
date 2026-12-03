@@ -65,6 +65,12 @@ Auto-generated TypeScript types: `src/integrations/supabase/types.ts`
 - **`DateFilterContext`** (`src/contexts/`) — shared date range filter for financial pages, persisted to localStorage
 - No global state manager (no Redux/Zustand) — React Query cache + Context + local `useState` is the full picture
 
+### Served under `/casa/`
+
+The app lives at `/casa/` on every origin (`base` in `vite.config.ts`, router `basename`, PWA scope). The build lands in `dist/casa`; Netlify publishes `dist`. My Brain's domain reaches it through a rewrite. Never write a root-absolute path (`"/maps/x.svg"`, `href="/"`): use `import.meta.env.BASE_URL` or a router link.
+
+The session lives in cookies via `@supabase/ssr` (`src/integrations/supabase/client.ts`), the same format My Brain's server uses, so both apps share one sign-in under My Brain's domain.
+
 ### Path Alias
 
 `@/` maps to `src/` — use this for all internal imports.

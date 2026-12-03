@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { VitePWA } from "vite-plugin-pwa";
+import { mkdirSync, writeFileSync } from "fs";
 
 // Build-time version metadata. Re-evaluated on every `vite build`, giving
 // each deploy a unique version string the user can verify in-app.
@@ -9,7 +10,43 @@ const APP_BUILD_DATE = new Date().toISOString();
 const APP_VERSION = APP_BUILD_DATE.replace(/[-:T]/g, "").slice(0, 12); // e.g. 202604251432
 
 // https://vitejs.dev/config/
+// The app is served under /casa/ on every origin: on its own Netlify domain and,
+// through a rewrite, under My Brain's domain. The build lands in dist/casa so the
+// files sit at that path on Netlify (publish directory: dist).
+const BASE = "/casa/";
+
+// Before the move the service worker was registered at the root scope, with the
+// old index.html in its cache. A browser that still has it would keep serving
+// that copy forever: its update check asks for /sw.js, and a redirect is not an
+// acceptable answer to that request. So the root keeps a real /sw.js whose only
+// job is to remove its own registration and caches and reload the page, which
+// then lands on /casa/ and registers the current worker there.
+const RETIRED_ROOT_WORKER = `self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.map((key) => caches.delete(key)));
+    await self.registration.unregister();
+    const windows = await self.clients.matchAll({ type: "window" });
+    for (const client of windows) client.navigate(client.url);
+  })());
+});
+`;
+
+function retireRootWorker() {
+  return {
+    name: "retire-root-worker",
+    apply: "build" as const,
+    closeBundle() {
+      const root = path.resolve(__dirname, "dist");
+      mkdirSync(root, { recursive: true });
+      writeFileSync(path.join(root, "sw.js"), RETIRED_ROOT_WORKER);
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
+  base: BASE,
   server: {
     host: "::",
     port: 8080,
@@ -20,6 +57,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
+    retireRootWorker(),
     VitePWA({
       registerType: "prompt",
       injectRegister: null,
@@ -32,16 +70,17 @@ export default defineConfig(({ mode }) => ({
         theme_color: "#1a1a1a",
         background_color: "#ffffff",
         display: "standalone",
-        start_url: "/",
+        start_url: BASE,
+        scope: BASE,
         icons: [
           {
-            src: "/pwa-192x192.png",
+            src: `${BASE}pwa-192x192.png`,
             sizes: "192x192",
             type: "image/png",
             purpose: "any maskable",
           },
           {
-            src: "/pwa-512x512.png",
+            src: `${BASE}pwa-512x512.png`,
             sizes: "512x512",
             type: "image/png",
             purpose: "any maskable",
@@ -51,7 +90,7 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff,woff2}"],
-        navigateFallback: "/index.html",
+        navigateFallback: `${BASE}index.html`,
         navigateFallbackDenylist: [/^\/~oauth/, /^\/api/, /\.\w+$/],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
@@ -132,6 +171,7 @@ export default defineConfig(({ mode }) => ({
     },
   },
   build: {
+    outDir: "dist/casa",
     rollupOptions: {
       output: {
         manualChunks: {
