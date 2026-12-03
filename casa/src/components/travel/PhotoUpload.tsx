@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { supabase } from '@/integrations/supabase/client';
 import { Upload, Link, X, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { StorageImage } from "@/components/StorageImage";
 
 export function PhotoUpload({ photos, onChange }: { photos: string[]; onChange: (photos: string[]) => void }) {
   const [newUrl, setNewUrl] = useState('');
@@ -41,7 +42,7 @@ export function PhotoUpload({ photos, onChange }: { photos: string[]; onChange: 
         <div className="flex flex-wrap gap-2">
           {photos.map((url, i) => (
             <div key={i} className="relative group">
-              <img src={url} alt="" className="h-20 w-20 object-cover rounded-lg border border-border" />
+              <StorageImage src={url} alt="" className="h-20 w-20 object-cover rounded-lg border border-border" />
               <button type="button" onClick={() => removePhoto(i)} className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity shadow-md"><X className="h-3 w-3" /></button>
             </div>
           ))}
