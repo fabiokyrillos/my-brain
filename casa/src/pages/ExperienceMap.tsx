@@ -382,7 +382,7 @@ const ExperienceMap = () => {
           ${place.address ? `<p style="margin:0;font-size:12px;color:#6b7280;">${escapeHtml(place.address)}</p>` : ""}
           ${popupCategories ? `<div>${popupCategories}</div>` : ""}
           ${place.visits?.[0]?.rating ? `<p style="margin:0;font-size:12px;font-weight:600;">⭐ ${place.visits[0].rating}</p>` : ""}
-          <a href="/experiencias/local/${place.id}" style="font-size:12px;color:#2563eb;text-decoration:none;">Ver detalhes</a>
+          <a href="${import.meta.env.BASE_URL}experiencias/local/${place.id}" style="font-size:12px;color:#2563eb;text-decoration:none;">Ver detalhes</a>
         </div>
       `;
 

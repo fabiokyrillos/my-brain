@@ -8,8 +8,15 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# Single-page app: serve index.html for client-side routes.
+# The app lives under /casa/ (vite.config.ts). Client-side routes fall back to
+# its index.html; an address from before the move is sent to the same path
+# under /casa/.
+[[redirects]]
+  from = "/casa/*"
+  to = "/casa/index.html"
+  status = 200
+
 [[redirects]]
   from = "/*"
-  to = "/index.html"
-  status = 200
+  to = "/casa/:splat"
+  status = 302

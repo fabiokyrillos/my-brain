@@ -54,7 +54,7 @@ export const BrazilMapSVG = memo(function BrazilMapSVG({ visitedStates, onStateC
       if (!containerRef.current) return;
       
       try {
-        const response = await fetch('/maps/brazil.svg');
+        const response = await fetch(`${import.meta.env.BASE_URL}maps/brazil.svg`);
         const svgText = await response.text();
         
         const tooltip = document.createElement('div');

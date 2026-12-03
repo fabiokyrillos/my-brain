@@ -68,7 +68,7 @@ export const WorldMapSVG = memo(function WorldMapSVG({ visitedCountries, onCount
       if (!containerRef.current) return;
       
       try {
-        const response = await fetch('/maps/world.svg');
+        const response = await fetch(`${import.meta.env.BASE_URL}maps/world.svg`);
         const svgText = await response.text();
         
         const tooltip = document.createElement('div');

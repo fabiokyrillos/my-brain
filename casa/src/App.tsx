@@ -203,7 +203,7 @@ const App = () => {
           <Sonner />
           <OfflineIndicator />
           <TipsRealtimeListener />
-          <BrowserRouter>
+          <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
             <Routes>
               <Route path="/auth" element={<Auth />} />
               <Route
