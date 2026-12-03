@@ -40,6 +40,8 @@ import {
 import type { HouseholdPlanInput, HouseholdPlanResult } from "@/lib/ai/types";
 import type { Locale } from "@/lib/preferences";
 
+import { proposalFromPlan, type HouseholdProposal } from "@/features/household/proposal";
+
 import { concernsHousehold, mayConcernHousehold } from "./household-intent";
 
 type RpcResult = { data: unknown; error: { code?: string } | null };
@@ -54,6 +56,17 @@ const vocabularySchema = z.object({
   expense_categories: z.array(z.string()).max(200),
   income_categories: z.array(z.string()).max(200),
   chores: z.array(z.string()).max(200),
+});
+
+/**
+ * ADR-199. What a record may be built from. Its own function, so a project
+ * that has the query functions and not yet the write ones keeps answering
+ * questions: without this answer there are simply no proposals.
+ */
+const writeVocabularySchema = z.object({
+  has_household: z.literal(true),
+  me: z.string().max(120),
+  people: z.array(z.string().min(1).max(120)).max(12),
 });
 
 const money = z.number().finite();
@@ -229,7 +242,18 @@ export type HouseholdFactsInput = {
   readonly plan: (input: HouseholdPlanInput) => Promise<HouseholdPlanResult>;
   /** Writes the planner's cost to the ledger. Awaited before the plan is used. */
   readonly recordUsage: (result: HouseholdPlanResult) => Promise<unknown>;
+  /** A fresh request id for a proposal (ADR-199). Injected so the path is deterministic under test. */
+  readonly newId?: () => string;
 };
+
+/**
+ * What the household gave this turn: figures to answer a question from
+ * (ADR-195), or a record to propose because the owner said something happened
+ * (ADR-199). Never both, and a proposal is never a write.
+ */
+export type HouseholdTurn =
+  | { readonly kind: "facts"; readonly facts: string }
+  | { readonly kind: "proposal"; readonly proposal: HouseholdProposal };
 
 /**
  * The household figures for this question, or `null` when there are none to
@@ -237,17 +261,38 @@ export type HouseholdFactsInput = {
  * or anything on the path failed.
  */
 export async function loadHouseholdFacts(input: HouseholdFactsInput): Promise<string | null> {
+  const turn = await loadHouseholdTurn(input);
+  return turn?.kind === "facts" ? turn.facts : null;
+}
+
+/**
+ * The same path, with its second ending (ADR-199): when the owner states that
+ * something happened, the plan is a record and the turn is a proposal.
+ * Everything that made the first ending safe holds here too: the free gates,
+ * the ledger before the plan is used, and `null` on any fault.
+ */
+export async function loadHouseholdTurn(input: HouseholdFactsInput): Promise<HouseholdTurn | null> {
   if (!mayConcernHousehold(input.question)) return null;
   try {
     const casa = input.client.schema("casa");
-    const vocabularyResult = await casa.rpc("brain_vocabulary");
+    const [vocabularyResult, writeVocabularyResult] = await Promise.all([
+      casa.rpc("brain_vocabulary"),
+      // Its failure only means no proposals: it must not cost the question its answer.
+      Promise.resolve(casa.rpc("brain_write_vocabulary")).catch(() => ({ data: null, error: { code: "unavailable" } })),
+    ]);
     if (vocabularyResult.error) return null;
     const parsedVocabulary = vocabularySchema.safeParse(vocabularyResult.data);
     if (!parsedVocabulary.success || !parsedVocabulary.data.has_household) return null;
+    const writeVocabulary = writeVocabularyResult.error ? null : writeVocabularySchema.safeParse(writeVocabularyResult.data);
+    const writesAvailable = writeVocabulary?.success === true;
     const vocabulary: HouseholdVocabulary = {
       expenseCategories: parsedVocabulary.data.expense_categories,
       incomeCategories: parsedVocabulary.data.income_categories,
       chores: parsedVocabulary.data.chores,
+      // Everyone but the owner: "null" already means the owner did it.
+      people: writesAvailable
+        ? writeVocabulary.data.people.filter((person) => person !== writeVocabulary.data.me)
+        : [],
     };
     if (!concernsHousehold(input.question, vocabulary.chores)) return null;
 
@@ -260,8 +305,13 @@ export async function loadHouseholdFacts(input: HouseholdFactsInput): Promise<st
     // The ledger first, before the plan is used, as every AI call in the product.
     await input.recordUsage(planned);
 
-    const plan = normalizeHouseholdPlan(planned.plan, vocabulary);
+    const plan = normalizeHouseholdPlan(planned.plan, vocabulary, input.today);
     if (plan === null) return null;
+
+    if (plan.domain === "record_expense" || plan.domain === "record_chore") {
+      if (!writesAvailable) return null;
+      return { kind: "proposal", proposal: proposalFromPlan(plan, (input.newId ?? (() => crypto.randomUUID()))()) };
+    }
 
     if (plan.domain === "chores") {
       const { data, error } = await casa.rpc("brain_query_chores", {
@@ -269,7 +319,7 @@ export async function loadHouseholdFacts(input: HouseholdFactsInput): Promise<st
       });
       if (error) return null;
       const result = choresResultSchema.safeParse(data);
-      return result.success ? formatChoresFacts(result.data) : null;
+      return result.success ? { kind: "facts", facts: formatChoresFacts(result.data) } : null;
     }
 
     const { data, error } = await casa.rpc("brain_query_finances", {
@@ -287,7 +337,7 @@ export async function loadHouseholdFacts(input: HouseholdFactsInput): Promise<st
     });
     if (error) return null;
     const result = financeResultSchema.safeParse(data);
-    return result.success ? formatFinanceFacts(plan, result.data) : null;
+    return result.success ? { kind: "facts", facts: formatFinanceFacts(plan, result.data) } : null;
   } catch {
     return null;
   }

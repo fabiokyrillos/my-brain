@@ -621,3 +621,16 @@ body .side-rail { overflow-y: auto }
     background: rgb(0 0 0 / .32);
   }
 }
+
+/* A household proposal under the message that made it (ADR-199): what would be
+   written, field by field, then the decision or its outcome. */
+.household-proposal{margin-top:var(--space-3);padding:var(--space-4);border:1px solid var(--border-default);border-radius:var(--radius-md);max-width:32rem;display:grid;gap:var(--space-3)}
+.household-proposal h3{margin:0;font:var(--type-label);color:var(--text-secondary)}
+.household-proposal dl{margin:0;display:grid;gap:var(--space-2)}
+.household-proposal dl>div{display:flex;justify-content:space-between;gap:var(--space-4)}
+.household-proposal dt{color:var(--text-secondary);font:var(--type-label)}
+.household-proposal dd{margin:0;font:var(--type-body);text-align:right;font-variant-numeric:tabular-nums}
+.household-proposal-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
+.household-proposal-actions p{flex-basis:100%;margin:0;font:var(--type-label);color:var(--tone-risk-fg)}
+.household-proposal-outcome{margin:0;font:var(--type-label);color:var(--text-secondary)}
+.household-proposal[data-state="cancelled"] dl{opacity:.6}

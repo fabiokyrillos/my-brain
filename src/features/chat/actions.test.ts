@@ -903,3 +903,84 @@ describe("Life Brain B.4 / E.8: a highly sensitive source reaches the prompt lik
     expect(sent).toEqual([`entry:${SECRET_ENTRY}`, `entry:${PLAIN_ENTRY}`]);
   });
 });
+
+/**
+ * ADR-199. The owner states that something happened in the household. The turn
+ * proposes the record and stops: a fixed sentence, the proposal stored with the
+ * message, no answering model, and no call to anything that writes to Casa.
+ */
+describe("ADR-199: a stated household record is proposed, never written", () => {
+  async function tell(question: string, plan: Record<string, unknown>) {
+    const supabase = stubSupabase({ user: { id: userId }, citedSourceIds: [] });
+    const casaRpc = vi.fn(async (name: string) => {
+      if (name === "brain_vocabulary") {
+        return { data: { has_household: true, expense_categories: ["Alimentação", "Transporte"], income_categories: [], chores: ["Limpar Cooktop"] }, error: null };
+      }
+      if (name === "brain_write_vocabulary") {
+        return { data: { has_household: true, me: "Fábio Kyrillos", people: ["Fábio Kyrillos", "Camila"] }, error: null };
+      }
+      return { data: null, error: { code: "unexpected" } };
+    });
+    (supabase as unknown as { schema: unknown }).schema = () => ({ rpc: casaRpc });
+    vi.mocked(createClient).mockResolvedValue(supabase as unknown as Awaited<ReturnType<typeof createClient>>);
+
+    const answerFromKnowledge = vi.fn();
+    vi.mocked(getAIProvider).mockReturnValue({
+      ...stubProvider([]),
+      answerFromKnowledge,
+      planHouseholdQuery: async () => ({
+        plan: {
+          domain: "none", kind: "expense", terms: [], categories: [], since: null, until: null, groupBy: "none",
+          includeFuture: false, wantSchedule: false, chores: [], amount: null, description: "", date: null, doneBy: null,
+          ...plan,
+        },
+        model: "gpt-5-mini", promptVersion: "p", strategyVersion: "s",
+        providerRequestId: null, transportRequestId: null, inputTokens: 200, cachedInputTokens: 0, outputTokens: 30, reasoningTokens: 0,
+      }),
+    } as unknown as ReturnType<typeof getAIProvider>);
+
+    await expect(sendChatMessage(idleState, form({ question }))).rejects.toThrow("NEXT_REDIRECT");
+    return { message: insertedAssistantMessage, casaRpc, answerFromKnowledge };
+  }
+
+  it("proposes an expense: fixed sentence, stored proposal, no answering model, no write", async () => {
+    const { message, casaRpc, answerFromKnowledge } = await tell("gastei 50 no mercado", {
+      domain: "record_expense", amount: 50, description: "Mercado", categories: ["Alimentação"],
+    });
+
+    expect(String(message?.content).replace(/ /g, " ")).toMatch(/^Entendi uma despesa para lançar na Casa: \*\*Mercado\*\*, \*\*R\$ 50,00\*\*, em \d{2}\/\d{2}\/\d{4}, na categoria Alimentação\. Nada foi gravado: confirme abaixo\.$/);
+    expect(message?.model).toBeNull();
+    expect(message).not.toHaveProperty("input_tokens");
+
+    const citations = message?.citations as { sources: unknown[]; householdProposal?: Record<string, unknown>; readHousehold?: boolean };
+    expect(citations.sources).toEqual([]);
+    expect(citations.readHousehold).toBeUndefined();
+    expect(citations.householdProposal).toMatchObject({ kind: "expense", description: "Mercado", amount: 50, category: "Alimentação" });
+    expect(citations.householdProposal?.id).toMatch(/^[0-9a-f-]{36}$/);
+
+    // The planner was paid for and recorded; the answering model never ran.
+    expect(answerFromKnowledge).not.toHaveBeenCalled();
+    expect(vi.mocked(recordAIUsage).mock.calls.map((call) => (call[1] as { operation: string }).operation)).not.toContain("chat");
+    expect(vi.mocked(recordAIUsage).mock.calls.map((call) => (call[1] as { operation: string }).operation)).toContain("background");
+
+    // Nothing that writes was called: the two vocabularies and nothing else.
+    expect(casaRpc.mock.calls.map((call) => call[0]).sort()).toEqual(["brain_vocabulary", "brain_write_vocabulary"]);
+
+    expect(insertedAudit).toMatchObject({
+      action_type: "chat_answered",
+      after_state: { route: "household_proposal", proposal_kind: "expense", model: null },
+    });
+  });
+
+  it("proposes a chore done by someone the household records", async () => {
+    const { message } = await tell("Camila limpou o cooktop", { domain: "record_chore", chores: [0], doneBy: 0 });
+    expect(message?.content).toMatch(/^Entendi que \*\*Limpar Cooktop\*\* foi feita por \*\*Camila\*\* em /);
+    expect((message?.citations as { householdProposal?: unknown }).householdProposal).toMatchObject({ kind: "chore_done", title: "Limpar Cooktop", by: "Camila" });
+  });
+
+  it("is no proposal when the plan cannot be bounded: the turn answers as any other", async () => {
+    const { message } = await tell("gastei no mercado", { domain: "record_expense", amount: null, description: "Mercado", categories: ["Alimentação"] });
+    expect((message?.citations as { householdProposal?: unknown }).householdProposal).toBeUndefined();
+    expect(message?.content).not.toMatch(/^Entendi/);
+  });
+});

@@ -34,7 +34,8 @@ import { loadAgendaAnswer } from "@/features/assistant/agenda-answer";
 import type { ChatState } from "./chat-state";
 import { loadStructuredSources, type StructuredSourceClient } from "./structured-sources";
 import { retrieveKnowledge, type KnowledgeRpcClient } from "./knowledge-retrieval";
-import { loadHouseholdFacts, type HouseholdRpcClient } from "./household-facts";
+import { proposalAnswer } from "@/features/household/proposal";
+import { loadHouseholdTurn, type HouseholdRpcClient } from "./household-facts";
 import { byRecency, readTemporalQuestion, temporalWindowFor } from "./temporal-window";
 import { formatLocalDate, isSupportedTimeZone, localDateOf } from "@/lib/time/local-day";
 import { AI_INPUT_BOUNDS } from "@/lib/ai-input-bounds";
@@ -587,7 +588,7 @@ export async function runChatTurn(
      * inside `loadHouseholdFacts` and cost nothing; any fault there returns
      * `null` and this turn answers as it always did.
      */
-    const householdFacts = await loadHouseholdFacts({
+    const household = await loadHouseholdTurn({
       client: supabase as unknown as HouseholdRpcClient,
       question,
       locale,
@@ -609,6 +610,15 @@ export async function runChatTurn(
           sourceId: conversationId,
         }),
     });
+    const householdFacts = household?.kind === "facts" ? household.facts : null;
+    /*
+     * ADR-199. The owner stated that something happened (an expense, a chore
+     * done) and the plan is a record. This turn then answers with a fixed
+     * sentence naming exactly what would be written, stores the proposal with
+     * the message, and stops: no answering model, and no write. The write
+     * happens only on the owner's confirmation, in `features/household/actions`.
+     */
+    const householdProposal = household?.kind === "proposal" ? household.proposal : null;
     /*
      * Life Brain B.1 (`LB-B-008`). Nothing qualified and nothing earlier in the
      * conversation: the model's instruction for this case is to say the sources
@@ -622,9 +632,12 @@ export async function runChatTurn(
      * it would undo `LB-B-004` for exactly the questions it exists for.
      */
     // ADR-195: household figures are something to answer from, too.
-    const answeredWithoutModel = sources.length === 0 && history.length === 0 && householdFacts === null;
+    const answeredWithoutModel =
+      householdProposal !== null || (sources.length === 0 && history.length === 0 && householdFacts === null);
     let answer: { answer: string; citedSourceIds: string[]; model: string | null; inputTokens?: number; outputTokens?: number };
-    if (answeredWithoutModel) {
+    if (householdProposal !== null) {
+      answer = { answer: proposalAnswer(householdProposal, locale), citedSourceIds: [], model: null };
+    } else if (answeredWithoutModel) {
       answer = { answer: copy.noEvidenceAnswer, citedSourceIds: [], model: null };
     } else {
       const recordChatUsage = (billed: AIUsageDetails & { readonly model: string }) =>
@@ -763,6 +776,8 @@ export async function runChatTurn(
       readSensitive: readSensitive && !answeredWithoutModel,
       // ADR-195: the answer was given figures from the owner's Casa records.
       readHousehold: householdFacts !== null,
+      // ADR-199: the record this turn proposes, read back on confirmation.
+      ...(householdProposal === null ? {} : { householdProposal }),
     });
 
     const { error: answerError } = await supabase.from("conversation_messages").insert({
@@ -787,10 +802,14 @@ export async function runChatTurn(
         entity_type: "conversation",
         entity_id: conversationId,
         actor: "agent",
-        after_state: answeredWithoutModel
+        after_state: householdProposal !== null
+          ? { cited_source_ids: [], model: null, route: "household_proposal", proposal_kind: householdProposal.kind }
+          : answeredWithoutModel
           ? { cited_source_ids: [], model: null, route: "no_evidence" }
           : { cited_source_ids: answer.citedSourceIds, model: answer.model },
-        reason: answeredWithoutModel
+        reason: householdProposal !== null
+          ? "The owner stated a household record; proposed for confirmation, nothing written"
+          : answeredWithoutModel
           ? "No qualifying source and no earlier turn; fixed answer without a model call"
           : "Grounded answer generated from internal knowledge",
       }),

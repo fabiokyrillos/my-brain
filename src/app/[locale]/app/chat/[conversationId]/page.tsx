@@ -18,6 +18,9 @@ import { ResumedCard } from "@/features/conversation-cards/resumed-card";
 import { parseCitations, type ParsedCitations } from "@/features/conversation-sources/contracts";
 import { resolveSources, type ResolvedSource } from "@/features/conversation-sources/resolve-sources";
 import { SourceList } from "@/features/conversation-sources/source-list";
+import { decideHouseholdProposal } from "@/features/household/actions";
+import { proposalOutcomes, type HouseholdProposalOutcome } from "@/features/household/proposal";
+import { HouseholdProposalCard } from "@/features/household/proposal-card";
 import { createProposedMemory, undoProposedMemory } from "@/features/memories/actions";
 import { getAgentName } from "@/features/profile/agent-identity";
 import { requireUser } from "@/lib/auth/require-user";
@@ -45,6 +48,7 @@ function ThreadMessage({
   conversationId,
   createdAt,
   failed,
+  householdOutcome,
   locale,
   messageId,
   model,
@@ -68,6 +72,8 @@ function ThreadMessage({
   createdAt: string;
   /** ADR-194: this assistant row is a failure mark, not an answer. */
   failed: boolean;
+  /** ADR-199: what became of this message's household proposal, when it made one. */
+  householdOutcome: HouseholdProposalOutcome | null;
   locale: Locale;
   messageId: string;
   model: string | null;
@@ -84,7 +90,13 @@ function ThreadMessage({
    * answer with no personal evidence was indistinguishable from an evidenced
    * one: the honest case rendered nothing at all.
    */
-  const hasSourceBlock = role !== "user"
+  /*
+   * ADR-199. A turn that proposed a household record answered from nothing it
+   * retrieved, by design, so "I found nothing of yours" under it would be a
+   * true sentence about the wrong thing. The proposal is drawn instead.
+   */
+  const proposal = role !== "user" && householdOutcome !== null ? citations.householdProposal : undefined;
+  const hasSourceBlock = role !== "user" && proposal === undefined
     && (sources.length > 0 || citations.evidence !== "unknown" || citations.legacy);
 
   /*
@@ -121,6 +133,15 @@ function ThreadMessage({
       {/* Owner content and model output, rendered as text — never markup. */}
       <Prose className="chat-message-body" text={content} />
       {asked ? <p className="chat-message-when">{stamp}</p> : null}
+      {proposal !== undefined && householdOutcome !== null ? (
+        <HouseholdProposalCard
+          action={decideHouseholdProposal}
+          locale={locale}
+          messageId={messageId}
+          outcome={householdOutcome}
+          proposal={proposal}
+        />
+      ) : null}
       {hasSourceBlock && (
         <div className="message-sources">
           <SourceList
@@ -214,10 +235,23 @@ export default async function ConversationPage({
   // day differs from the one before it opens a new day in the thread.
   const days = messages.map((message) => formatInstant(message.created_at, "day", locale, timeZone));
   const parsed = messages.map((message) => parseCitations(message.citations));
-  const [resolved, menu] = await Promise.all([
+  /*
+   * ADR-199. What became of each household proposal in this thread, asked of
+   * the database that would have been written to, in one call. Only threads
+   * that hold a proposal ask at all. A failed read leaves every proposal
+   * pending, which is safe: confirming one that was already applied changes
+   * nothing and says so.
+   */
+  const proposalIds = parsed.flatMap((citations) => (citations.householdProposal ? [citations.householdProposal.id] : []));
+  const [resolved, menu, householdOutcomes] = await Promise.all([
     Promise.all(parsed.map((citations) => resolveSources(supabase, user.id, citations, locale))),
     // Life Brain E.6 (ADR-176): the other conversations, behind the menu.
     loadConversationMenu(supabase, locale, timeZone),
+    proposalIds.length === 0
+      ? Promise.resolve(proposalOutcomes(null, []))
+      : Promise.resolve(supabase.schema("casa" as never).rpc("brain_write_status" as never, { p_request_ids: proposalIds } as never))
+          .then((result: { data: unknown; error: unknown }) => proposalOutcomes(result.error ? null : result.data, proposalIds))
+          .catch(() => proposalOutcomes(null, proposalIds)),
   ]);
 
   return (
@@ -244,6 +278,11 @@ export default async function ConversationPage({
               conversationId={conversationId}
               createdAt={message.created_at}
               failed={message.role === "assistant" && isFailedTurn(message.citations)}
+              householdOutcome={
+                parsed[index]!.householdProposal
+                  ? householdOutcomes.get(parsed[index]!.householdProposal!.id) ?? { state: "pending" }
+                  : null
+              }
               locale={locale}
               messageId={message.id}
               model={message.model}
