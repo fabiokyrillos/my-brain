@@ -19,7 +19,7 @@
 import { getLinkedSupabaseCredentials } from "./linked-supabase.mjs";
 
 const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
-const DEFAULT_ORIGIN = "https://my-brain-dusky.vercel.app";
+const DEFAULT_ORIGIN = "https://mybrain.maracatutech.com.br";
 
 /** Anything shaped like a Turnstile *secret*. A site key is `0x…`; secrets are `0x…` too — so the test is length and context, not prefix alone. */
 const SECRET_SHAPED = /0x[0-9A-Za-z_-]{30,}/g;

@@ -31,7 +31,7 @@
 import { readFileSync } from "node:fs";
 
 const REPO = new URL("..", import.meta.url);
-const ORIGIN = process.env.PROBE_ORIGIN ?? "https://my-brain-dusky.vercel.app";
+const ORIGIN = process.env.PROBE_ORIGIN ?? "https://mybrain.maracatutech.com.br";
 
 const env = Object.fromEntries(
   readFileSync(new URL(".env.local", REPO), "utf8")

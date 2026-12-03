@@ -15,7 +15,7 @@ import { mintOnlineAccessToken, signInWithoutTheLoginForm } from "./support/onli
  *
  * Opt-in through `DEPLOYED_ORIGIN`, so the ordinary lane is unaffected:
  *
- *   DEPLOYED_ORIGIN=https://my-brain-dusky.vercel.app \
+ *   DEPLOYED_ORIGIN=https://mybrain.maracatutech.com.br \
  *     node scripts/online-playwright.mjs e2e/deployed-deletion-captcha.spec.ts --project=desktop
  *
  * **It deletes nothing.** Every case here is a refusal; the only account it

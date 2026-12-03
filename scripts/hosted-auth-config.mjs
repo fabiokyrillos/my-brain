@@ -79,7 +79,7 @@ export function diffConfig(before, after) {
  * established answer here; duplication nothing checks is how the callback list
  * and the app disagree six weeks from now.
  */
-export const PRODUCTION_ORIGIN = "https://my-brain-dusky.vercel.app";
+export const PRODUCTION_ORIGIN = "https://mybrain.maracatutech.com.br";
 export const DEVELOPMENT_ORIGIN = "http://localhost:3000";
 const LOCALES = ["pt-BR", "en"];
 
