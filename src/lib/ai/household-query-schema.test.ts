@@ -36,6 +36,7 @@ function answer(overrides: Partial<HouseholdPlanAnswer> = {}): HouseholdPlanAnsw
     includeFuture: false,
     wantSchedule: false,
     chores: [],
+    topics: [],
     amount: null,
     description: "",
     date: null,
@@ -54,7 +55,7 @@ describe("the contract", () => {
   it("has a closed set of fields: enums, short lists, dates, flags, and the four of a record", () => {
     const schema = zodTextFormat(householdPlanSchema, "household_query_plan").schema as { properties: Record<string, unknown> };
     expect(Object.keys(schema.properties).sort()).toEqual(
-      ["amount", "categories", "chores", "date", "description", "domain", "doneBy", "groupBy", "includeFuture", "kind", "since", "terms", "until", "wantSchedule"],
+      ["amount", "categories", "chores", "date", "description", "domain", "doneBy", "groupBy", "includeFuture", "kind", "since", "terms", "topics", "until", "wantSchedule"],
     );
   });
 
@@ -68,6 +69,23 @@ describe("the contract", () => {
     expect(message).toContain("Current local date: 2026-12-02");
     expect(message).toContain('0. "Limpar Cooktop"');
     expect(message).toMatch(/<question>\nquem limpou o cooktop\?\n<\/question>$/);
+  });
+});
+
+describe("the rest of the household (ADR-201)", () => {
+  it("keeps the topics the model named, once each, in a fixed order", () => {
+    expect(normalizeHouseholdPlan(answer({ domain: "house", topics: ["trips", "shopping", "trips"] }), vocabulary)).toEqual({
+      domain: "house",
+      topics: ["shopping", "trips"],
+    });
+  });
+
+  it("reads nothing when no topic was named", () => {
+    expect(normalizeHouseholdPlan(answer({ domain: "house", topics: [] }), vocabulary)).toBeNull();
+  });
+
+  it("refuses a topic outside the closed list at the schema", () => {
+    expect(householdPlanSchema.safeParse({ ...answer({ domain: "house" }), topics: ["expenses"] }).success).toBe(false);
   });
 });
 

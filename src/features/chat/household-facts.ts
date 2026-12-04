@@ -132,6 +132,88 @@ const choresResultSchema = z.object({
     .max(12),
 });
 
+/** ADR-201. Each topic is present only when it was asked for. */
+const text = z.string().nullable();
+const houseResultSchema = z.object({
+  has_household: z.literal(true),
+  today: day,
+  shopping: z
+    .object({
+      open_count: z.number().int().nonnegative(),
+      estimated_total: money,
+      priced_count: z.number().int().nonnegative(),
+      items: z.array(z.object({ name: text, quantity: text, category: text, list: text, estimated_price: money.nullable() })).max(40),
+    })
+    .optional(),
+  trips: z
+    .object({
+      upcoming: z
+        .array(
+          z.object({
+            name: text,
+            start_date: day,
+            end_date: day.nullable(),
+            days_until: z.number().int().nonnegative(),
+            in_progress: z.boolean(),
+            checklist_total: z.number().int().nonnegative(),
+            checklist_open: z.number().int().nonnegative(),
+          }),
+        )
+        .max(5),
+      past: z.array(z.object({ name: text, start_date: day, end_date: day.nullable() })).max(5),
+      past_count: z.number().int().nonnegative(),
+      destinations: z
+        .array(
+          z.object({
+            name: text,
+            tips: z.number().int().nonnegative(),
+            tips_want_to_go: z.number().int().nonnegative(),
+            tips_must_see: z.number().int().nonnegative(),
+          }),
+        )
+        .max(20),
+    })
+    .optional(),
+  dates: z
+    .object({
+      count: z.number().int().nonnegative(),
+      items: z
+        .array(
+          z.object({
+            title: text,
+            category: text,
+            recurring: z.boolean(),
+            original_date: day,
+            next_date: day,
+            days_until: z.number().int(),
+          }),
+        )
+        .max(30),
+    })
+    .optional(),
+  recurring: z
+    .object({
+      active_count: z.number().int().nonnegative(),
+      fixed_count: z.number().int().nonnegative(),
+      variable_count: z.number().int().nonnegative(),
+      credit_card_count: z.number().int().nonnegative(),
+      items: z
+        .array(z.object({ name: text, category: text, due_day: z.number().int().nullable(), cost_type: text, credit_card: z.boolean() }))
+        .max(40),
+    })
+    .optional(),
+  meals: z
+    .object({ since: day, until: day, items: z.array(z.object({ date: day, meal_type: text, description: text })).max(40) })
+    .optional(),
+  notes: z
+    .object({
+      open_count: z.number().int().nonnegative(),
+      items: z.array(z.object({ content: text, created: day.nullable() })).max(15),
+    })
+    .optional(),
+});
+
+export type HouseResult = z.infer<typeof houseResultSchema>;
 export type FinanceResult = z.infer<typeof financeResultSchema>;
 export type ChoresResult = z.infer<typeof choresResultSchema>;
 
@@ -232,6 +314,114 @@ export function formatChoresFacts(result: ChoresResult): string {
   return lines.join("\n");
 }
 
+/**
+ * The lines the answering model reads for the rest of the household (ADR-201).
+ * Every count is the database's; a list shorter than its count says so.
+ */
+export function formatHouseFacts(result: HouseResult): string {
+  const lines: string[] = [`Query: household records, as of ${result.today}.`];
+  const shown = (listed: number, total: number) => (total > listed ? ` (first ${listed} of ${total})` : "");
+
+  if (result.shopping) {
+    const s = result.shopping;
+    if (s.open_count === 0) {
+      lines.push("Shopping list: nothing left to buy on the active lists.");
+    } else {
+      lines.push(
+        `Shopping list: ${s.open_count} item(s) left to buy${shown(s.items.length, s.open_count)}`
+          + (s.priced_count === 0 ? "; no item has an estimated price." : `; estimated ${brl(s.estimated_total)} for the ${s.priced_count} item(s) that have a price.`),
+      );
+      for (const item of s.items) {
+        lines.push(
+          `- ${oneLine(item.name, 80)}`
+            + (item.quantity ? ` | quantity ${oneLine(item.quantity, 30)}` : "")
+            + (item.category ? ` | ${oneLine(item.category, 40)}` : "")
+            + (item.estimated_price === null ? "" : ` | estimated ${brl(item.estimated_price)}`)
+            + (item.list ? ` | list ${oneLine(item.list, 40)}` : ""),
+        );
+      }
+    }
+  }
+
+  if (result.trips) {
+    const t = result.trips;
+    if (t.upcoming.length === 0) lines.push("Trips: none in progress or ahead.");
+    for (const trip of t.upcoming) {
+      lines.push(
+        `Trip ${JSON.stringify(oneLine(trip.name, 80))}: ${trip.start_date} to ${trip.end_date ?? "no end date"}`
+          + `; ${trip.in_progress ? "in progress" : `starts in ${trip.days_until} day(s)`}`
+          + (trip.checklist_total === 0 ? "; no checklist." : `; checklist ${trip.checklist_open} open of ${trip.checklist_total}.`),
+      );
+    }
+    if (t.past.length > 0) {
+      lines.push(`Past trips, most recent first${shown(t.past.length, t.past_count)}:`);
+      for (const trip of t.past) lines.push(`- ${oneLine(trip.name, 80)}: ${trip.start_date} to ${trip.end_date ?? "no end date"}`);
+    }
+    if (t.destinations.length > 0) {
+      lines.push("Destinations and their travel tips:");
+      for (const d of t.destinations) {
+        lines.push(`- ${oneLine(d.name, 80)}: ${d.tips} tip(s), ${d.tips_want_to_go} still to visit, ${d.tips_must_see} marked must-see`);
+      }
+    }
+  }
+
+  if (result.dates) {
+    const d = result.dates;
+    if (d.count === 0) lines.push("Important dates: none recorded.");
+    else {
+      lines.push(`Important dates${shown(d.items.length, d.count)}, coming ones first:`);
+      for (const item of d.items) {
+        const when = item.days_until < 0
+          ? `was on ${item.next_date}, not recurring`
+          : `next on ${item.next_date} (${item.days_until === 0 ? "today" : `in ${item.days_until} day(s)`})`;
+        lines.push(
+          `- ${oneLine(item.title, 80)}${item.category ? ` [${oneLine(item.category, 30)}]` : ""}: ${when}`
+            + (item.recurring ? `; yearly, first on ${item.original_date}` : ""),
+        );
+      }
+    }
+  }
+
+  if (result.recurring) {
+    const r = result.recurring;
+    if (r.active_count === 0) lines.push("Recurring costs: none active.");
+    else {
+      lines.push(
+        `Recurring costs: ${r.active_count} active (${r.fixed_count} fixed, ${r.variable_count} variable; ${r.credit_card_count} on a credit card)`
+          + `${shown(r.items.length, r.active_count)}. This list has no amounts: what was paid for one is an expense query.`,
+      );
+      for (const item of r.items) {
+        lines.push(
+          `- ${oneLine(item.name, 80)}${item.category ? ` | ${oneLine(item.category, 40)}` : ""}`
+            + (item.due_day === null ? "" : ` | day ${item.due_day} of the month`)
+            + (item.cost_type ? ` | ${oneLine(item.cost_type, 20)}` : "")
+            + (item.credit_card ? " | credit card" : ""),
+        );
+      }
+    }
+  }
+
+  if (result.meals) {
+    const m = result.meals;
+    if (m.items.length === 0) lines.push(`Meal plan ${m.since} to ${m.until}: nothing planned.`);
+    else {
+      lines.push(`Meal plan ${m.since} to ${m.until}:`);
+      for (const item of m.items) lines.push(`- ${item.date} | ${oneLine(item.meal_type, 30)} | ${oneLine(item.description)}`);
+    }
+  }
+
+  if (result.notes) {
+    const n = result.notes;
+    if (n.open_count === 0) lines.push("Shared notes: none open.");
+    else {
+      lines.push(`Shared notes: ${n.open_count} open${shown(n.items.length, n.open_count)}:`);
+      for (const item of n.items) lines.push(`- ${oneLine(item.content, 300)}${item.created ? ` (${item.created})` : ""}`);
+    }
+  }
+
+  return lines.join("\n");
+}
+
 export type HouseholdFactsInput = {
   readonly client: HouseholdRpcClient;
   readonly question: string;
@@ -311,6 +501,15 @@ export async function loadHouseholdTurn(input: HouseholdFactsInput): Promise<Hou
     if (plan.domain === "record_expense" || plan.domain === "record_chore") {
       if (!writesAvailable) return null;
       return { kind: "proposal", proposal: proposalFromPlan(plan, (input.newId ?? (() => crypto.randomUUID()))()) };
+    }
+
+    if (plan.domain === "house") {
+      const { data, error } = await casa.rpc("brain_query_house", {
+        p_request: { topics: plan.topics, today: input.today },
+      });
+      if (error) return null;
+      const result = houseResultSchema.safeParse(data);
+      return result.success ? { kind: "facts", facts: formatHouseFacts(result.data) } : null;
     }
 
     if (plan.domain === "chores") {

@@ -1,5 +1,10 @@
 # Technical Changelog
 
+## 2026-12-04 — Conversar reads the rest of the household (ADR-201)
+
+- `casa/supabase/casa/brain_house.sql`: `casa.brain_query_house` for `shopping, trips, dates, recurring, meals, notes`; 17 checks on a disposable Postgres. **Applied by hand on the hosted project on 2026-12-04** and read there under the owner's session.
+- Planner `household-plan-v3`: domain `house` and `topics`. `household-intent.ts` gains the house patterns; `household-facts.ts` gains `formatHouseFacts`; the answer rules name the wider records and forbid a reminder to pay.
+
 ## 2026-12-03 — The household panel gives notice of what is coming (ADR-200)
 
 - `casa.brain_home_summary` adds `dates_upcoming`, `budgets_tight`, `plans_ending`, each with its count. 19 checks on a disposable Postgres. **Applied by hand on the hosted project on 2026-12-03** and read there under the owner's session: one date today, no tight budget (none entered for the month), five plans ending in December.
