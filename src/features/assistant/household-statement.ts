@@ -37,11 +37,14 @@ function fold(text: string): string {
 const SPENT = /\b(gast(ei|amos|ou)|pagu?(ei|amos|ou)|compr(ei|amos|ou)|torr(ei|amos|ou)|spent|paid|bought)\b/u;
 const RECORD_ORDER = /\b(lanc(a|e|ar)|anot(a|e|ar))\b/u;
 
-/** Pure: "gastei 50 no mercado", "paguei 32,90 de uber ontem", "lança 20 de padaria". */
+/** ADR-203: money that came in, told as something that happened. */
+const RECEIVED = /\b(receb(i|emos|eu)|ganh(ei|amos|ou)|entrou|entraram|caiu|received|got paid)\b/u;
+
+/** Pure: "gastei 50 no mercado", "paguei 32,90 de uber ontem", "lança 20 de padaria", "recebi 3000 de salário". */
 export function looksLikeExpenseStatement(text: string): boolean {
   const folded = fold(text);
   if (!/\d/.test(folded)) return false;
-  return SPENT.test(folded) || RECORD_ORDER.test(folded);
+  return SPENT.test(folded) || RECORD_ORDER.test(folded) || RECEIVED.test(folded);
 }
 
 /**

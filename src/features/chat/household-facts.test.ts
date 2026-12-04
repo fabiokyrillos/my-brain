@@ -52,7 +52,7 @@ function planAnswer(overrides: Partial<HouseholdPlanAnswer>): HouseholdPlanAnswe
   return {
     domain: "finance", kind: "expense", terms: [], categories: [], since: null, until: null,
     groupBy: "none", includeFuture: false, wantSchedule: false, chores: [], topics: [],
-    amount: null, description: "", quantity: "", date: null, doneBy: null, ...overrides,
+    amount: null, description: "", items: [], date: null, doneBy: null, ...overrides,
   };
 }
 
@@ -229,6 +229,35 @@ describe("the rest of the household (ADR-201)", () => {
     expect(facts).toContain("- Streaming | Lazer | day 5 of the month | fixed | credit card");
     expect(facts).toContain("This list has no amounts");
     expect(facts).toContain("- Aniversário da Camila [aniversario]: next on 2026-12-10 (in 7 day(s)); yearly, first on 1993-12-10");
+  });
+
+  it("prints tips by title and the open checklist items, and sends the words that narrow the tips (ADR-203)", async () => {
+    const result = {
+      has_household: true, today: "2026-12-03",
+      tips: { count: 30, want_to_go_count: 12, items: [{ title: "Parque\nX", destination: "Orlando", status: "want_to_go", must_see: true, priority: "alta", cost: "$$" }] },
+      checklist: [{ trip: "Orlando", start_date: "2027-02-10", total: 3, open: 2, open_items: [{ title: "Seguro", category: "Documentos" }, { title: "Câmbio", category: null }] }],
+    };
+    const { client, rpc } = harness({ brain_vocabulary: { data: vocabulary, error: null }, brain_query_house: { data: result, error: null } });
+    const plan = vi.fn(async () => planned({ domain: "house", topics: ["tips", "checklist"], terms: ["Orlando"] }));
+    const facts = await loadHouseholdFacts({ ...base, client, question: "quais dicas de Orlando e o que falta no checklist?", plan, recordUsage: vi.fn(async () => undefined) });
+    expect(rpc).toHaveBeenCalledWith("brain_query_house", { p_request: { topics: ["tips", "checklist"], today: "2026-12-02", terms: ["orlando"] } });
+    expect(facts).toContain("Travel tips: 30 match, 12 still to visit (first 1 of 30):");
+    expect(facts).toContain("- Parque X | Orlando | still to visit | must-see | priority alta | cost $$");
+    expect(facts).toContain('Checklist for "Orlando" (starts 2027-02-10): 2 open of 3:');
+    expect(facts).toContain("- Seguro [Documentos]");
+  });
+
+  it("proposes an income under the account the household uses most (ADR-203)", async () => {
+    const { client } = harness({
+      brain_vocabulary: { data: vocabulary, error: null },
+      brain_write_vocabulary: { data: { has_household: true, me: "Fábio", people: [], income_accounts: ["Conta da Casa"] }, error: null },
+    });
+    const plan = vi.fn(async () => planned({ domain: "record_income", amount: 3000, description: "Salário", categories: ["Salário"] }));
+    const turn = await loadHouseholdTurn({ ...base, client, question: "recebi 3000 de salário", plan, recordUsage: vi.fn(async () => undefined), newId: () => "11111111-1111-4111-8111-111111111111" });
+    expect(turn).toEqual({
+      kind: "proposal",
+      proposal: { id: "11111111-1111-4111-8111-111111111111", kind: "income", description: "Salário", amount: 3000, date: "2026-12-02", category: "Salário", account: "Conta da Casa" },
+    });
   });
 
   it("is nothing when the answer is not the contract", async () => {

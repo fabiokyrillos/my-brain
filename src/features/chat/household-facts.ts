@@ -67,6 +67,8 @@ const writeVocabularySchema = z.object({
   has_household: z.literal(true),
   me: z.string().max(120),
   people: z.array(z.string().min(1).max(120)).max(12),
+  /** ADR-203. Absent from a function that predates it: then no income can be proposed. */
+  income_accounts: z.array(z.string().min(1).max(120)).max(6).default([]),
 });
 
 const money = z.number().finite();
@@ -210,6 +212,28 @@ const houseResultSchema = z.object({
       open_count: z.number().int().nonnegative(),
       items: z.array(z.object({ content: text, created: day.nullable() })).max(15),
     })
+    .optional(),
+  /** ADR-203. */
+  tips: z
+    .object({
+      count: z.number().int().nonnegative(),
+      want_to_go_count: z.number().int().nonnegative(),
+      items: z
+        .array(z.object({ title: text, destination: text, status: text, must_see: z.boolean(), priority: text, cost: text }))
+        .max(25),
+    })
+    .optional(),
+  checklist: z
+    .array(
+      z.object({
+        trip: text,
+        start_date: day,
+        total: z.number().int().nonnegative(),
+        open: z.number().int().nonnegative(),
+        open_items: z.array(z.object({ title: text, category: text })).max(40),
+      }),
+    )
+    .max(3)
     .optional(),
 });
 
@@ -419,6 +443,36 @@ export function formatHouseFacts(result: HouseResult): string {
     }
   }
 
+  if (result.tips) {
+    const t = result.tips;
+    if (t.count === 0) lines.push("Travel tips: none match.");
+    else {
+      lines.push(`Travel tips: ${t.count} match, ${t.want_to_go_count} still to visit${shown(t.items.length, t.count)}:`);
+      for (const tip of t.items) {
+        lines.push(
+          `- ${oneLine(tip.title, 160)} | ${oneLine(tip.destination, 60)} | ${tip.status === "want_to_go" ? "still to visit" : tip.status === "been_there" ? "already visited" : oneLine(tip.status, 30)}`
+            + (tip.must_see ? " | must-see" : "")
+            + (tip.priority ? ` | priority ${oneLine(tip.priority, 20)}` : "")
+            + (tip.cost ? ` | cost ${oneLine(tip.cost, 60)}` : ""),
+        );
+      }
+    }
+  }
+
+  if (result.checklist) {
+    if (result.checklist.length === 0) lines.push("Trip checklist: no trip in progress or ahead.");
+    for (const trip of result.checklist) {
+      if (trip.total === 0) {
+        lines.push(`Checklist for ${JSON.stringify(oneLine(trip.trip, 80))} (starts ${trip.start_date}): no checklist.`);
+        continue;
+      }
+      lines.push(
+        `Checklist for ${JSON.stringify(oneLine(trip.trip, 80))} (starts ${trip.start_date}): ${trip.open} open of ${trip.total}${shown(trip.open_items.length, trip.open)}${trip.open === 0 ? "." : ":"}`,
+      );
+      for (const item of trip.open_items) lines.push(`- ${oneLine(item.title, 160)}${item.category ? ` [${oneLine(item.category, 40)}]` : ""}`);
+    }
+  }
+
   return lines.join("\n");
 }
 
@@ -483,6 +537,7 @@ export async function loadHouseholdTurn(input: HouseholdFactsInput): Promise<Hou
       people: writesAvailable
         ? writeVocabulary.data.people.filter((person) => person !== writeVocabulary.data.me)
         : [],
+      incomeAccounts: writesAvailable ? writeVocabulary.data.income_accounts : [],
     };
     if (!concernsHousehold(input.question, vocabulary.chores)) return null;
 
@@ -498,14 +553,14 @@ export async function loadHouseholdTurn(input: HouseholdFactsInput): Promise<Hou
     const plan = normalizeHouseholdPlan(planned.plan, vocabulary, input.today);
     if (plan === null) return null;
 
-    if (plan.domain === "record_expense" || plan.domain === "record_chore" || plan.domain === "record_shopping") {
+    if (plan.domain === "record_expense" || plan.domain === "record_chore" || plan.domain === "record_shopping" || plan.domain === "record_income") {
       if (!writesAvailable) return null;
       return { kind: "proposal", proposal: proposalFromPlan(plan, (input.newId ?? (() => crypto.randomUUID()))()) };
     }
 
     if (plan.domain === "house") {
       const { data, error } = await casa.rpc("brain_query_house", {
-        p_request: { topics: plan.topics, today: input.today },
+        p_request: { topics: plan.topics, today: input.today, ...(plan.terms.length > 0 ? { terms: plan.terms } : {}) },
       });
       if (error) return null;
       const result = houseResultSchema.safeParse(data);

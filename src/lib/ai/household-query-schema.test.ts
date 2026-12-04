@@ -38,7 +38,7 @@ function answer(overrides: Partial<HouseholdPlanAnswer> = {}): HouseholdPlanAnsw
     chores: [],
     topics: [],
     amount: null,
-    description: "", quantity: "",
+    description: "", items: [],
     date: null,
     doneBy: null,
     ...overrides,
@@ -55,7 +55,7 @@ describe("the contract", () => {
   it("has a closed set of fields: enums, short lists, dates, flags, and the four of a record", () => {
     const schema = zodTextFormat(householdPlanSchema, "household_query_plan").schema as { properties: Record<string, unknown> };
     expect(Object.keys(schema.properties).sort()).toEqual(
-      ["amount", "categories", "chores", "date", "description", "domain", "doneBy", "groupBy", "includeFuture", "kind", "quantity", "since", "terms", "topics", "until", "wantSchedule"],
+      ["amount", "categories", "chores", "date", "description", "domain", "doneBy", "groupBy", "includeFuture", "items", "kind", "since", "terms", "topics", "until", "wantSchedule"],
     );
   });
 
@@ -74,26 +74,57 @@ describe("the contract", () => {
 
 describe("a shopping item (ADR-202)", () => {
   it("is the item and its quantity, tidied, with no date and no category", () => {
-    expect(normalizeHouseholdPlan(answer({ domain: "record_shopping", description: "  Leite   integral ", quantity: " 2 " }), vocabulary)).toEqual({
-      domain: "record_shopping", name: "Leite integral", quantity: "2",
+    expect(normalizeHouseholdPlan(answer({ domain: "record_shopping", items: [{ name: "  Leite   integral ", quantity: " 2 " }] }), vocabulary)).toEqual({
+      domain: "record_shopping", items: [{ name: "Leite integral", quantity: "2" }],
     });
-    expect(normalizeHouseholdPlan(answer({ domain: "record_shopping", description: "Sal" }), vocabulary)).toEqual({
-      domain: "record_shopping", name: "Sal", quantity: null,
+    expect(normalizeHouseholdPlan(answer({ domain: "record_shopping", items: [{ name: "Sal", quantity: "" }, { name: "Pão", quantity: "6" }, { name: "sal", quantity: "" }] }), vocabulary)).toEqual({
+      domain: "record_shopping", items: [{ name: "Sal", quantity: null }, { name: "Pão", quantity: "6" }],
     });
   });
 
   it("is refused whole without a name, or with one too long to be an item", () => {
-    expect(normalizeHouseholdPlan(answer({ domain: "record_shopping", description: "  " }), vocabulary)).toBeNull();
-    expect(normalizeHouseholdPlan(answer({ domain: "record_shopping", description: "x".repeat(121) }), vocabulary)).toBeNull();
-    expect(normalizeHouseholdPlan(answer({ domain: "record_shopping", description: "Sal", quantity: "9".repeat(31) }), vocabulary)).toBeNull();
+    const item = (name: string, quantity = "") => ({ name, quantity });
+    expect(normalizeHouseholdPlan(answer({ domain: "record_shopping", items: [] }), vocabulary)).toBeNull();
+    expect(normalizeHouseholdPlan(answer({ domain: "record_shopping", items: [item("Sal"), item("  ")] }), vocabulary)).toBeNull();
+    expect(normalizeHouseholdPlan(answer({ domain: "record_shopping", items: [item("x".repeat(121))] }), vocabulary)).toBeNull();
+    expect(normalizeHouseholdPlan(answer({ domain: "record_shopping", items: [item("Sal", "9".repeat(31))] }), vocabulary)).toBeNull();
+    expect(normalizeHouseholdPlan(answer({ domain: "record_shopping", items: Array.from({ length: 13 }, (_, i) => item(`Item ${i}`)) }), vocabulary)).toBeNull();
+  });
+});
+
+describe("an income (ADR-203)", () => {
+  const today = "2026-12-03";
+  const income = (overrides: Partial<HouseholdPlanAnswer> = {}) =>
+    answer({ domain: "record_income", amount: 3000, description: "Salário", categories: ["salario e rendimentos fixos"], ...overrides });
+  const withAccounts = { ...vocabulary, incomeAccounts: ["Conta da Casa", "Carteira"] };
+
+  it("takes its category from the income list and its account from the household's most used", () => {
+    expect(normalizeHouseholdPlan(income(), withAccounts, today)).toEqual({
+      domain: "record_income", description: "Salário", amount: 3000, date: today,
+      category: "Salário e Rendimentos Fixos", account: "Conta da Casa",
+    });
+  });
+
+  it("is refused whole without an amount, a known income category, a past day or an account to use", () => {
+    expect(normalizeHouseholdPlan(income({ amount: null }), withAccounts, today)).toBeNull();
+    expect(normalizeHouseholdPlan(income({ categories: ["Alimentação"] }), withAccounts, today)).toBeNull();
+    expect(normalizeHouseholdPlan(income({ date: "2026-12-04" }), withAccounts, today)).toBeNull();
+    expect(normalizeHouseholdPlan(income(), vocabulary, today)).toBeNull();
   });
 });
 
 describe("the rest of the household (ADR-201)", () => {
   it("keeps the topics the model named, once each, in a fixed order", () => {
-    expect(normalizeHouseholdPlan(answer({ domain: "house", topics: ["trips", "shopping", "trips"] }), vocabulary)).toEqual({
+    expect(normalizeHouseholdPlan(answer({ domain: "house", topics: ["trips", "shopping", "trips"], terms: ["orlando"] }), vocabulary)).toEqual({
       domain: "house",
       topics: ["shopping", "trips"],
+      terms: [],
+    });
+    // ADR-203: words narrow the tips, and only the tips.
+    expect(normalizeHouseholdPlan(answer({ domain: "house", topics: ["tips"], terms: [" Orlando ", "x", "orlando"] }), vocabulary)).toEqual({
+      domain: "house",
+      topics: ["tips"],
+      terms: ["orlando"],
     });
   });
 

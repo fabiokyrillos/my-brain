@@ -6,8 +6,10 @@
 -- SECURITY INVOKER under Casa's RLS, no dynamic SQL. It reads and never writes.
 --
 -- p_request:
---   topics  text[]  any of: shopping, trips, dates, recurring, meals, notes.
---                   Only the topics asked for are read and returned.
+--   topics  text[]  any of: shopping, trips, dates, recurring, meals, notes,
+--                   tips, checklist. Only the topics asked for are read.
+--   terms   text[]  for tips: words a destination or a tip title must contain
+--                   (any of them). Empty = every tip.
 --   today   'YYYY-MM-DD' the owner's local date (default current_date)
 create or replace function casa.brain_query_house(p_request jsonb)
 returns jsonb
@@ -19,6 +21,7 @@ as $$
 declare
   v_today date;
   v_topics text[];
+  v_terms text[];
   v_result jsonb;
 begin
   if auth.uid() is null then
@@ -33,7 +36,16 @@ begin
   end if;
   select coalesce(array_agg(distinct t), '{}') into v_topics
   from jsonb_array_elements_text(coalesce(p_request -> 'topics', '[]'::jsonb)) as t
-  where t in ('shopping', 'trips', 'dates', 'recurring', 'meals', 'notes');
+  where t in ('shopping', 'trips', 'dates', 'recurring', 'meals', 'notes', 'tips', 'checklist');
+  if jsonb_typeof(coalesce(p_request -> 'terms', '[]'::jsonb)) <> 'array' then
+    raise exception 'terms must be an array' using errcode = '22023';
+  end if;
+  select coalesce(array_agg(casa.brain_fold(btrim(t))), '{}') into v_terms
+  from (
+    select t from jsonb_array_elements_text(coalesce(p_request -> 'terms', '[]'::jsonb)) as t
+    where length(btrim(t)) between 2 and 60
+    limit 6
+  ) s;
 
   if casa.get_user_household_id(auth.uid()) is null then
     return jsonb_build_object('has_household', false);
@@ -181,6 +193,56 @@ begin
         where not coalesce(n.is_done, false)
       ) x
     ));
+  end if;
+
+  -- Travel tips, by item (ADR-203). Titles and a few facts; the long texts stay in Casa.
+  if 'tips' = any (v_topics) then
+    v_result := v_result || jsonb_build_object('tips', (
+      select jsonb_build_object(
+        'count', count(*),
+        'want_to_go_count', count(*) filter (where x.status = 'want_to_go'),
+        'items', coalesce(jsonb_agg(jsonb_build_object(
+          'title', left(x.title, 160), 'destination', x.destination, 'status', x.status,
+          'must_see', x.must_see, 'priority', x.priority, 'cost', left(x.cost, 60)) order by x.ord) filter (where x.ord <= 25), '[]'::jsonb)
+      )
+      from (
+        select t.title, d.name as destination, t.status, coalesce(t.is_must_see, false) as must_see, t.priority, t.cost,
+               row_number() over (order by (t.status = 'want_to_go') desc, coalesce(t.is_must_see, false) desc, d.name, t.title) as ord
+        from casa.tips t
+        join casa.destinations d on d.id = t.destination_id
+        where cardinality(v_terms) = 0 or exists (
+          select 1 from unnest(v_terms) q
+          where position(q in casa.brain_fold(d.name || ' ' || t.title)) > 0
+        )
+      ) x
+    ));
+  end if;
+
+  -- The checklist of the trips in progress or ahead: what is still open, by item.
+  if 'checklist' = any (v_topics) then
+    v_result := v_result || jsonb_build_object('checklist', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'trip', x.name, 'start_date', x.start_date,
+        'total', (select count(*) from casa.trip_checklist_items c where c.visit_id = x.id),
+        'open', (select count(*) from casa.trip_checklist_items c where c.visit_id = x.id and not coalesce(c.is_checked, false)),
+        'open_items', coalesce((
+          select jsonb_agg(jsonb_build_object('title', left(i.title, 160), 'category', i.category) order by i.category nulls last, i.title)
+          from (
+            select c.title, c.category from casa.trip_checklist_items c
+            where c.visit_id = x.id and not coalesce(c.is_checked, false)
+            order by c.category nulls last, c.title
+            limit 40
+          ) i
+        ), '[]'::jsonb)) order by x.start_date, x.name)
+      from (
+        select v.id, d.name, v.start_date
+        from casa.destination_visits v
+        join casa.destinations d on d.id = v.destination_id
+        where coalesce(v.end_date, v.start_date) >= v_today
+        order by v.start_date, d.name
+        limit 3
+      ) x
+    ), '[]'::jsonb));
   end if;
 
   return v_result;

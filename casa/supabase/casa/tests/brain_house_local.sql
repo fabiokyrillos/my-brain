@@ -15,6 +15,8 @@ grant usage on schema auth to authenticated, anon;
 create schema casa;
 grant usage on schema casa to authenticated, anon;
 
+create function casa.brain_fold(p_text text) returns text language sql immutable set search_path = '' as
+  $$ select translate(lower(coalesce(p_text, '')), 'áàâãäéèêëíìîïóòôõöúùûüçñ', 'aaaaaeeeeiiiiooooouuuucn') $$;
 create table casa.household_members (household_id uuid, user_id uuid, status text);
 create function casa.get_user_household_id(_user_id uuid) returns uuid
   language sql stable security definer set search_path = 'casa' as
@@ -23,8 +25,8 @@ create table casa.shopping_lists (id uuid primary key default gen_random_uuid(),
 create table casa.shopping_list_items (list_id uuid, name text, category text, quantity text, estimated_price numeric, is_checked boolean, created_at timestamptz default now(), household_id uuid);
 create table casa.destinations (id uuid primary key default gen_random_uuid(), name text, household_id uuid);
 create table casa.destination_visits (id uuid primary key default gen_random_uuid(), destination_id uuid, start_date date, end_date date, household_id uuid);
-create table casa.trip_checklist_items (visit_id uuid, title text, is_checked boolean, household_id uuid);
-create table casa.tips (destination_id uuid, title text, status text, is_must_see boolean, household_id uuid);
+create table casa.trip_checklist_items (visit_id uuid, title text, is_checked boolean, household_id uuid, category text);
+create table casa.tips (destination_id uuid, title text, status text, is_must_see boolean, household_id uuid, priority text, cost text);
 create table casa.important_dates (title text, event_date date, is_recurring boolean, category text, household_id uuid);
 create table casa.recurring_costs (expense_name text, expense_category text, due_day int, cost_type text, is_active boolean, is_credit_card boolean, household_id uuid);
 create table casa.meal_plans (date date, meal_type text, description text, household_id uuid);
@@ -63,11 +65,11 @@ insert into casa.destination_visits (id, destination_id, start_date, end_date, h
   ('30000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000002','2026-12-01','2026-12-05',:A),
   ('30000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000001','2026-05-01','2026-05-10',:A),
   ('30000000-0000-0000-0000-000000000004','20000000-0000-0000-0000-000000000003','2026-12-20','2026-12-22',:B);
-insert into casa.trip_checklist_items values
+insert into casa.trip_checklist_items (visit_id, title, is_checked, household_id) values
   ('30000000-0000-0000-0000-000000000001','Passaporte',true,:A),
   ('30000000-0000-0000-0000-000000000001','Seguro',false,:A),
   ('30000000-0000-0000-0000-000000000001','Câmbio',false,:A);
-insert into casa.tips values
+insert into casa.tips (destination_id, title, status, is_must_see, household_id) values
   ('20000000-0000-0000-0000-000000000001','Parque','want_to_go',true,:A),
   ('20000000-0000-0000-0000-000000000001','Outlet','been_there',false,:A),
   ('20000000-0000-0000-0000-000000000003','Torre','want_to_go',true,:B);
@@ -141,6 +143,20 @@ do $$ begin
   perform casa.brain_query_house('{"topics":"notes"}');
   raise exception 'FAILED: topics that are not an array must be refused';
 exception when invalid_parameter_value then raise notice 'ok: topics that are not an array are refused';
+end $$;
+
+select pg_temp.check('tips: every tip of this household, the ones still to visit first',
+  casa.brain_query_house('{"topics":["tips"],"today":"2026-12-03"}')->'tips' = '{"count":2,"want_to_go_count":1,"items":[{"title":"Parque","destination":"Orlando","status":"want_to_go","must_see":true,"priority":null,"cost":null},{"title":"Outlet","destination":"Orlando","status":"been_there","must_see":false,"priority":null,"cost":null}]}'::jsonb);
+select pg_temp.check('tips: a term narrows by destination or title, without accents or case',
+  (casa.brain_query_house('{"topics":["tips"],"terms":["OUTLET"],"today":"2026-12-03"}')->'tips'->>'count')::int = 1
+  and (casa.brain_query_house('{"topics":["tips"],"terms":["orlando"],"today":"2026-12-03"}')->'tips'->>'count')::int = 2
+  and (casa.brain_query_house('{"topics":["tips"],"terms":["paris","torre"],"today":"2026-12-03"}')->'tips'->>'count')::int = 0);
+select pg_temp.check('checklist: open items of the trips in progress or ahead',
+  casa.brain_query_house('{"topics":["checklist"],"today":"2026-12-03"}')->'checklist' = '[{"trip":"Fortaleza","start_date":"2026-12-01","total":0,"open":0,"open_items":[]},{"trip":"Orlando","start_date":"2027-02-10","total":3,"open":2,"open_items":[{"title":"Câmbio","category":null},{"title":"Seguro","category":null}]}]'::jsonb);
+do $$ begin
+  perform casa.brain_query_house('{"topics":["tips"],"terms":"orlando"}');
+  raise exception 'FAILED: terms that are not an array must be refused';
+exception when invalid_parameter_value then raise notice 'ok: terms that are not an array are refused';
 end $$;
 
 set request.jwt.claim.sub = 'bbbbbbbb-0000-0000-0000-0000000000bb';

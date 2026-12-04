@@ -18,7 +18,7 @@
 
 create table if not exists casa.brain_writes (
   request_id uuid primary key,
-  kind text not null check (kind in ('expense', 'chore_done', 'shopping_item', 'cancelled')),
+  kind text not null check (kind in ('expense', 'income', 'chore_done', 'shopping_item', 'shopping_items', 'cancelled')),
   user_id uuid not null,
   household_id uuid not null,
   request jsonb not null,
@@ -29,7 +29,7 @@ create table if not exists casa.brain_writes (
 -- A table created before ADR-202 carries the narrower check.
 alter table casa.brain_writes drop constraint if exists brain_writes_kind_check;
 alter table casa.brain_writes add constraint brain_writes_kind_check
-  check (kind in ('expense', 'chore_done', 'shopping_item', 'cancelled'));
+  check (kind in ('expense', 'income', 'chore_done', 'shopping_item', 'shopping_items', 'cancelled'));
 
 alter table casa.brain_writes enable row level security;
 
@@ -85,6 +85,18 @@ as $$
   select jsonb_build_object(
     'has_household', casa.get_user_household_id(auth.uid()) is not null,
     'me', coalesce((select p.display_name from casa.profiles p where p.user_id = auth.uid() limit 1), ''),
+    -- ADR-203: the accounts incomes were recorded under, most used first.
+    'income_accounts', coalesce((
+      select jsonb_agg(x.account order by x.n desc, x.account)
+      from (
+        select i.account, count(*) as n
+        from casa.incomes i
+        where coalesce(i.account, '') <> ''
+        group by 1
+        order by 2 desc, 1
+        limit 6
+      ) x
+    ), '[]'::jsonb),
     'people', coalesce((
       select jsonb_agg(x.who order by x.n desc, x.who)
       from (
@@ -102,7 +114,9 @@ $$;
 -- p_request, by kind:
 --   expense     { kind, description, amount, date, category, today }
 --   chore_done  { kind, title, date, by, today }
+--   income      { kind, description, amount, date, category, account, today }
 --   shopping_item { kind, name, quantity }   onto the newest active list
+--   shopping_items { kind, items: [{ name, quantity }] }   up to 12, same list
 --   cancelled   { kind }
 -- today is the owner's local date; dates are 'YYYY-MM-DD'.
 create or replace function casa.brain_apply_write(p_request_id uuid, p_request jsonb)
@@ -136,6 +150,11 @@ declare
   v_list_id uuid;
   v_list_name text;
   v_item_id uuid;
+  v_account text;
+  v_income_id uuid;
+  v_entry jsonb;
+  v_added jsonb := '[]'::jsonb;
+  v_skipped jsonb := '[]'::jsonb;
 begin
   if v_user is null then
     raise exception 'not signed in' using errcode = '42501';
@@ -147,7 +166,7 @@ begin
   if p_request_id is null or p_request is null or jsonb_typeof(p_request) <> 'object' then
     raise exception 'request_id and request are required' using errcode = '22023';
   end if;
-  if v_kind is null or v_kind not in ('expense', 'chore_done', 'shopping_item', 'cancelled') then
+  if v_kind is null or v_kind not in ('expense', 'income', 'chore_done', 'shopping_item', 'shopping_items', 'cancelled') then
     raise exception 'unknown kind' using errcode = '22023';
   end if;
 
@@ -159,6 +178,53 @@ begin
 
   if v_kind = 'cancelled' then
     v_result := jsonb_build_object('kind', 'cancelled');
+  elsif v_kind = 'shopping_items' then
+    -- Several items in one confirmation (ADR-203). One already open on the
+    -- list, or named twice, is skipped and reported; nothing added is a refusal.
+    select coalesce(nullif(p.display_name, ''), 'Usuário') into v_name
+    from casa.profiles p where p.user_id = v_user limit 1;
+    v_name := coalesce(v_name, 'Usuário');
+    if jsonb_typeof(p_request -> 'items') is distinct from 'array'
+       or jsonb_array_length(p_request -> 'items') not between 1 and 12 then
+      raise exception 'items must be a list of 1 to 12' using errcode = '22023';
+    end if;
+    select l.id, l.name into v_list_id, v_list_name
+    from casa.shopping_lists l
+    where l.status = 'active'
+    order by l.created_at desc, l.id
+    limit 1;
+    if v_list_id is null then
+      raise exception 'no active shopping list' using errcode = '22023';
+    end if;
+    for v_entry in select e from jsonb_array_elements(p_request -> 'items') as e loop
+      if jsonb_typeof(v_entry) <> 'object' then
+        raise exception 'each item must be an object' using errcode = '22023';
+      end if;
+      v_item := regexp_replace(btrim(coalesce(v_entry ->> 'name', '')), '\s+', ' ', 'g');
+      if char_length(v_item) < 1 or char_length(v_item) > 120 then
+        raise exception 'name must have 1 to 120 characters' using errcode = '22023';
+      end if;
+      v_quantity := nullif(btrim(coalesce(v_entry ->> 'quantity', '')), '');
+      if char_length(coalesce(v_quantity, '')) > 30 then
+        raise exception 'quantity must have at most 30 characters' using errcode = '22023';
+      end if;
+      if exists (
+        select 1 from casa.shopping_list_items i
+        where i.list_id = v_list_id and i.is_checked = false
+          and casa.brain_fold(i.name) = casa.brain_fold(v_item)
+      ) then
+        v_skipped := v_skipped || to_jsonb(v_item);
+      else
+        insert into casa.shopping_list_items (list_id, name, quantity, is_checked, user_id, household_id, created_by_name)
+        values (v_list_id, v_item, v_quantity, false, v_user, v_household, v_name)
+        returning id into v_item_id;
+        v_added := v_added || jsonb_build_object('id', v_item_id, 'name', v_item, 'quantity', v_quantity);
+      end if;
+    end loop;
+    if jsonb_array_length(v_added) = 0 then
+      raise exception 'already on the list' using errcode = '22023';
+    end if;
+    v_result := jsonb_build_object('kind', 'shopping_items', 'list', v_list_name, 'items', v_added, 'skipped', v_skipped);
   elsif v_kind = 'shopping_item' then
     select coalesce(nullif(p.display_name, ''), 'Usuário') into v_name
     from casa.profiles p where p.user_id = v_user limit 1;
@@ -251,6 +317,53 @@ begin
         'expense', jsonb_build_object(
           'id', v_expense_id, 'date', v_date, 'description', v_description,
           'category', v_category, 'amount', v_amount
+        )
+      );
+    elsif v_kind = 'income' then
+      v_description := btrim(coalesce(p_request ->> 'description', ''));
+      if char_length(v_description) < 1 or char_length(v_description) > 200 then
+        raise exception 'description must have 1 to 200 characters' using errcode = '22023';
+      end if;
+      begin
+        v_amount := round((p_request ->> 'amount')::numeric, 2);
+      exception when others then
+        raise exception 'amount must be a number' using errcode = '22023';
+      end;
+      if v_amount is null or v_amount <= 0 or v_amount > 1000000 then
+        raise exception 'amount must be above 0 and at most 1000000' using errcode = '22023';
+      end if;
+      if v_date > v_today or v_date < v_today - 366 then
+        raise exception 'date must be within the last year and not in the future' using errcode = '22023';
+      end if;
+      -- Category and account as the household already spells them, among its incomes.
+      select i.category into v_category
+      from casa.incomes i
+      where casa.brain_fold(i.category) = casa.brain_fold(p_request ->> 'category')
+      group by i.category
+      order by count(*) desc, i.category
+      limit 1;
+      if v_category is null then
+        raise exception 'category is not one the household uses for incomes' using errcode = '22023';
+      end if;
+      select i.account into v_account
+      from casa.incomes i
+      where casa.brain_fold(i.account) = casa.brain_fold(p_request ->> 'account')
+      group by i.account
+      order by count(*) desc, i.account
+      limit 1;
+      if v_account is null then
+        raise exception 'account is not one the household records incomes under' using errcode = '22023';
+      end if;
+
+      insert into casa.incomes (date, account, description, category, amount, user_id, household_id, created_by_name)
+      values (v_date, v_account, v_description, v_category, v_amount, v_user, v_household, v_name)
+      returning id into v_income_id;
+
+      v_result := jsonb_build_object(
+        'kind', 'income',
+        'income', jsonb_build_object(
+          'id', v_income_id, 'date', v_date, 'description', v_description,
+          'category', v_category, 'account', v_account, 'amount', v_amount
         )
       );
     else
@@ -355,9 +468,18 @@ begin
   if v_write.kind = 'expense' then
     delete from casa.expenses e where e.id::text = v_write.result #>> '{expense,id}';
     get diagnostics v_deleted = row_count;
+  elsif v_write.kind = 'income' then
+    delete from casa.incomes i where i.id::text = v_write.result #>> '{income,id}';
+    get diagnostics v_deleted = row_count;
   elsif v_write.kind = 'shopping_item' then
     delete from casa.shopping_list_items i
     where i.id::text = v_write.result #>> '{item,id}' and i.is_checked = false;
+    get diagnostics v_deleted = row_count;
+  elsif v_write.kind = 'shopping_items' then
+    delete from casa.shopping_list_items i
+    where i.is_checked = false and i.id::text in (
+      select e ->> 'id' from jsonb_array_elements(v_write.result -> 'items') as e
+    );
     get diagnostics v_deleted = row_count;
   elsif v_write.kind = 'chore_done' and (v_write.result #>> '{chore,record_id}') is not null then
     delete from casa.organization_records r where r.id::text = v_write.result #>> '{chore,record_id}';
@@ -407,11 +529,16 @@ as $$
           'at', w.created_at,
           'removed', (w.kind = 'expense' and not exists (
             select 1 from casa.expenses e where e.id::text = w.result #>> '{expense,id}'
+          )) or (w.kind = 'income' and not exists (
+            select 1 from casa.incomes i where i.id::text = w.result #>> '{income,id}'
           )) or (w.kind = 'shopping_item' and not exists (
             select 1 from casa.shopping_list_items i where i.id::text = w.result #>> '{item,id}'
+          )) or (w.kind = 'shopping_items' and not exists (
+            select 1 from casa.shopping_list_items i
+            where i.id::text in (select e ->> 'id' from jsonb_array_elements(w.result -> 'items') as e)
           )),
           'undone', exists (select 1 from casa.brain_write_undos u where u.request_id = w.request_id),
-          'undoable', w.kind in ('expense', 'shopping_item')
+          'undoable', w.kind in ('expense', 'income', 'shopping_item', 'shopping_items')
             or (w.kind = 'chore_done' and (w.result #>> '{chore,record_id}') is not null)
         )
       )
