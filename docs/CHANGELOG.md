@@ -6,6 +6,11 @@
 - Under My Brain's host an unauthenticated Casa route goes to My Brain's sign-in instead of Casa's own page; Casa's page stays on its own domains. The section bar gains a My Brain item.
 - Casa lint: the nine errors that were not `no-explicit-any` and the one type error are fixed; 229 `any` remain.
 
+## 2026-12-04 — Unification opened: the plan
+
+- `docs/initiatives/unification/UNIFICATION_PLAN.md` and `docs/reports/unification/PROGRESS.md`. One product, My Brain; Casa's data stays in its schema; two people with private brains and one shared household; capture before screens; a lighter process. No code.
+- `202612040111` recorded as applied to the hosted project (111 = 111).
+
 ## 2026-12-04 — A due reminder reaches the push sender on its own (ADR-206)
 
 - Migration `202612040111_push_reminder_dispatch.sql`: `private.pending_reminder_pushes()`, `private.dispatch_reminder_pushes()` and the cron job `my-brain-reminder-push-dispatch` (`2-59/5 * * * *`). pgTAP `supabase/tests/push_reminder_dispatch.sql` (15 assertions). Chain head and count moved in the guards that pin them (111).
