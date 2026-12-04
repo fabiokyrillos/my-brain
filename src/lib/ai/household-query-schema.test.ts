@@ -38,7 +38,7 @@ function answer(overrides: Partial<HouseholdPlanAnswer> = {}): HouseholdPlanAnsw
     chores: [],
     topics: [],
     amount: null,
-    description: "",
+    description: "", quantity: "",
     date: null,
     doneBy: null,
     ...overrides,
@@ -55,7 +55,7 @@ describe("the contract", () => {
   it("has a closed set of fields: enums, short lists, dates, flags, and the four of a record", () => {
     const schema = zodTextFormat(householdPlanSchema, "household_query_plan").schema as { properties: Record<string, unknown> };
     expect(Object.keys(schema.properties).sort()).toEqual(
-      ["amount", "categories", "chores", "date", "description", "domain", "doneBy", "groupBy", "includeFuture", "kind", "since", "terms", "topics", "until", "wantSchedule"],
+      ["amount", "categories", "chores", "date", "description", "domain", "doneBy", "groupBy", "includeFuture", "kind", "quantity", "since", "terms", "topics", "until", "wantSchedule"],
     );
   });
 
@@ -69,6 +69,23 @@ describe("the contract", () => {
     expect(message).toContain("Current local date: 2026-12-02");
     expect(message).toContain('0. "Limpar Cooktop"');
     expect(message).toMatch(/<question>\nquem limpou o cooktop\?\n<\/question>$/);
+  });
+});
+
+describe("a shopping item (ADR-202)", () => {
+  it("is the item and its quantity, tidied, with no date and no category", () => {
+    expect(normalizeHouseholdPlan(answer({ domain: "record_shopping", description: "  Leite   integral ", quantity: " 2 " }), vocabulary)).toEqual({
+      domain: "record_shopping", name: "Leite integral", quantity: "2",
+    });
+    expect(normalizeHouseholdPlan(answer({ domain: "record_shopping", description: "Sal" }), vocabulary)).toEqual({
+      domain: "record_shopping", name: "Sal", quantity: null,
+    });
+  });
+
+  it("is refused whole without a name, or with one too long to be an item", () => {
+    expect(normalizeHouseholdPlan(answer({ domain: "record_shopping", description: "  " }), vocabulary)).toBeNull();
+    expect(normalizeHouseholdPlan(answer({ domain: "record_shopping", description: "x".repeat(121) }), vocabulary)).toBeNull();
+    expect(normalizeHouseholdPlan(answer({ domain: "record_shopping", description: "Sal", quantity: "9".repeat(31) }), vocabulary)).toBeNull();
   });
 });
 

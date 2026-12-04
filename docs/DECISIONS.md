@@ -3027,3 +3027,18 @@ The surface shows **up to three**. If fewer honestly qualify, it shows fewer —
 
 - **Consequences.** More questions cost a planner call. Travel tips are counted per destination, not read: their text stays in Casa. Open: reading tips and the trip checklist by item; experiences.
 
+## ADR-202 — A confirmed household write can be undone; Conversar adds a shopping item
+
+- **Date:** 2026-12-04
+- **Status:** Accepted. Owner's request of 2026-12-03. No migration in this application's chain; `casa/supabase/casa/brain_writes.sql` re-applied by hand (one table, one function added; two functions replaced).
+
+- **Context.** The first expense the owner confirmed from Conversar was a test, and he had to open Casa to delete it. ADR-199 left undo open. He also adds to the shopping list far more often than he records an expense.
+
+- **Decision 1 — Undo removes exactly what the write created, once.** `casa.brain_undo_write(request_id)` deletes the row whose id the write recorded, and nothing found by description, date or amount. `casa.brain_write_undos` (append-only, keyed by the request id) makes a second call a no-op that repeats the first answer.
+- **Decision 2 — A chore goes back only if nothing moved it since.** Undoing a completion deletes the record and restores the chore's previous date only when the chore still stands on the date that write set. A later completion wins.
+- **Decision 3 — What cannot be undone says so.** A cancellation, and a completion written before this decision (it carries no row id), are refused by the database; `brain_write_status.undoable` keeps the button off those cards. A bought shopping item is left alone.
+- **Decision 4 — Same trust as confirming.** The card sends a message id and the word `undo`; `decideHouseholdProposal` reads the proposal from the stored message and names its request id. `SECURITY INVOKER` under Casa's RLS: the owner can delete nothing here he could not delete in Casa.
+- **Decision 5 — `record_shopping`: one item, onto the list being filled.** The planner gains the intent and a `quantity` field (`household-plan-v4`). The database adds the item to the newest active list, refuses when none is active or the item is already open on it, and never creates a list. In the composer the shopping list has to be named ("lista de compras", "lista do mercado"): "adiciona X na lista" alone may be a task.
+
+- **Consequences.** An applied card carries one button. Recording an income stays in Casa. Open: several items in one message; undo for writes that predate this.
+

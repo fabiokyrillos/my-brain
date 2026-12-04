@@ -52,7 +52,7 @@ function planAnswer(overrides: Partial<HouseholdPlanAnswer>): HouseholdPlanAnswe
   return {
     domain: "finance", kind: "expense", terms: [], categories: [], since: null, until: null,
     groupBy: "none", includeFuture: false, wantSchedule: false, chores: [], topics: [],
-    amount: null, description: "", date: null, doneBy: null, ...overrides,
+    amount: null, description: "", quantity: "", date: null, doneBy: null, ...overrides,
   };
 }
 

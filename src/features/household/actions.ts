@@ -17,7 +17,7 @@ import { writeRequestFor } from "./proposal";
  *
  * ## What the client is trusted with
  *
- * A message id and one of two words. Nothing else. The record is read back
+ * A message id and one of three words (confirm, cancel, undo). Nothing else. The record is read back
  * from the server's own copy of the message that proposed it, under the
  * owner's session, so a tampered form can at most confirm or cancel a proposal
  * that really was made to this owner.
@@ -38,7 +38,7 @@ import { writeRequestFor } from "./proposal";
  */
 const decisionSchema = z.object({
   messageId: z.uuid(),
-  decision: z.enum(["confirm", "cancel"]),
+  decision: z.enum(["confirm", "cancel", "undo"]),
 });
 
 export type HouseholdDecisionState =
@@ -86,9 +86,12 @@ export async function decideHouseholdProposal(
 
   let result: RpcResult;
   try {
-    result = await (supabase as unknown as CasaClient)
-      .schema("casa")
-      .rpc("brain_apply_write", { p_request_id: proposal.id, p_request: request });
+    const casa = (supabase as unknown as CasaClient).schema("casa");
+    // ADR-202: undo names the request and nothing else. The database removes
+    // exactly the row that request wrote, at most once, or refuses.
+    result = parsed.data.decision === "undo"
+      ? await casa.rpc("brain_undo_write", { p_request_id: proposal.id })
+      : await casa.rpc("brain_apply_write", { p_request_id: proposal.id, p_request: request });
   } catch {
     return { status: "failed" };
   }

@@ -44,6 +44,18 @@ export function looksLikeExpenseStatement(text: string): boolean {
   return SPENT.test(folded) || RECORD_ORDER.test(folded);
 }
 
+/**
+ * ADR-202: an order to put something on the shopping list. The list has to be
+ * named as the shopping one: "adiciona X na lista" alone may be a task.
+ */
+const SHOPPING_ORDER =
+  /\b(adicion(a|ar|e)|coloc(a|ar)|coloque|bot(a|ar|e)|poe|ponha|inclu(i|ir|a)|add|put)\b.*\b(lista (de|do|da) (compras?|mercado|supermercado|feira)|shopping list|grocery list)\b/u;
+
+/** Pure: "adiciona leite na lista de compras". */
+export function looksLikeShoppingOrder(text: string): boolean {
+  return SHOPPING_ORDER.test(fold(text));
+}
+
 /** Past-tense endings of Portuguese verbs, and the common English ones. */
 const PAST = /\b\p{L}{2,}(ei|ou|amos|aram|eram|iram|iu|eu)\b|\b\p{L}{3,}ed\b|\b(feit[oa]s?|done|fiz|fez|fizemos)\b/u;
 /** Words with those endings that are not a past tense. */
@@ -79,7 +91,7 @@ export async function isHouseholdStatement(
   text: string,
   loadTitles: () => Promise<readonly string[]> = loadChoreTitles,
 ): Promise<boolean> {
-  if (looksLikeExpenseStatement(text)) return true;
+  if (looksLikeExpenseStatement(text) || looksLikeShoppingOrder(text)) return true;
   if (!saysSomethingWasDone(text)) return false;
   return mentionsChoreTitle(text, await loadTitles());
 }

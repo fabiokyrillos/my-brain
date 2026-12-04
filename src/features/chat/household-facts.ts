@@ -498,7 +498,7 @@ export async function loadHouseholdTurn(input: HouseholdFactsInput): Promise<Hou
     const plan = normalizeHouseholdPlan(planned.plan, vocabulary, input.today);
     if (plan === null) return null;
 
-    if (plan.domain === "record_expense" || plan.domain === "record_chore") {
+    if (plan.domain === "record_expense" || plan.domain === "record_chore" || plan.domain === "record_shopping") {
       if (!writesAvailable) return null;
       return { kind: "proposal", proposal: proposalFromPlan(plan, (input.newId ?? (() => crypto.randomUUID()))()) };
     }

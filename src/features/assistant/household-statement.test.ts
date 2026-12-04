@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 
-import { isHouseholdStatement, looksLikeExpenseStatement, saysSomethingWasDone } from "./household-statement";
+import { isHouseholdStatement, looksLikeExpenseStatement, looksLikeShoppingOrder, saysSomethingWasDone } from "./household-statement";
 
 const chores = async () => ["Limpar Cooktop", "Trocar toalha de banho", "Atualizar os cartões"];
 
@@ -20,6 +20,18 @@ describe("a household statement is recognised before the command parse (ADR-199)
       expect(await isHouseholdStatement(text, load), text).toBe(true);
     }
     expect(load).not.toHaveBeenCalled();
+  });
+
+  it("reads an order for the shopping list only when that list is named (ADR-202)", async () => {
+    const titles = vi.fn(async () => [] as string[]);
+    for (const text of ["adiciona leite na lista de compras", "Coloca detergente na lista do mercado", "põe 2 kg de arroz na lista de compras"]) {
+      expect(looksLikeShoppingOrder(text), text).toBe(true);
+      expect(await isHouseholdStatement(text, titles), text).toBe(true);
+    }
+    for (const text of ["adiciona ligar para o banco na lista", "o que tem na lista de compras?", "lista de compras"]) {
+      expect(looksLikeShoppingOrder(text), text).toBe(false);
+    }
+    expect(titles).not.toHaveBeenCalled();
   });
 
   it("is not an expense without a figure or without the verb", () => {

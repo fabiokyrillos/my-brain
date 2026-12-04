@@ -94,6 +94,19 @@ describe("decideHouseholdProposal (ADR-199)", () => {
     expect(rpc).toHaveBeenCalledWith("brain_apply_write", { p_request_id: proposalId, p_request: { kind: "cancelled" } });
   });
 
+  it("undoes by naming the request and nothing else (ADR-202)", async () => {
+    const { rpc } = session({ message: stored(envelope({ householdProposal: proposal })), rpc: { data: { kind: "expense", deleted: 1, restored: false, already: false }, error: null } });
+    expect(await decideHouseholdProposal({ status: "idle" }, form({ locale: "pt-BR", messageId, decision: "undo" }))).toEqual({ status: "done" });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("brain_undo_write", { p_request_id: proposalId });
+    expect(revalidatePath).toHaveBeenCalledWith("/pt-BR/app");
+  });
+
+  it("reports an undo the database refuses", async () => {
+    session({ message: stored(envelope({ householdProposal: proposal })), rpc: { data: null, error: { code: "22023" } } });
+    expect(await decideHouseholdProposal({ status: "idle" }, form({ locale: "pt-BR", messageId, decision: "undo" }))).toEqual({ status: "refused" });
+  });
+
   it("writes nothing when there is no proposal to read", async () => {
     for (const message of [
       { data: null, error: null },

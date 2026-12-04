@@ -44,12 +44,22 @@ export const householdProposalSchema = z.discriminatedUnion("kind", [
       by: z.string().min(1).max(120).nullable(),
     })
     .strict(),
+  /** ADR-202: one item for the shopping list. */
+  z
+    .object({
+      id: z.uuid(),
+      kind: z.literal("shopping_item"),
+      name: z.string().min(1).max(120),
+      quantity: z.string().min(1).max(30).nullable(),
+    })
+    .strict(),
 ]);
 
 export type HouseholdProposal = z.infer<typeof householdProposalSchema>;
 
 /** Pure: a bounded write plan and a fresh request id, as the record to propose. */
 export function proposalFromPlan(plan: HouseholdWritePlan, id: string): HouseholdProposal {
+  if (plan.domain === "record_shopping") return { id, kind: "shopping_item", name: plan.name, quantity: plan.quantity };
   return plan.domain === "record_expense"
     ? { id, kind: "expense", description: plan.description, amount: plan.amount, date: plan.date, category: plan.category }
     : { id, kind: "chore_done", title: plan.title, date: plan.date, by: plan.by };
@@ -57,6 +67,9 @@ export function proposalFromPlan(plan: HouseholdWritePlan, id: string): Househol
 
 /** The request `casa.brain_apply_write` takes for a confirmed proposal. */
 export function writeRequestFor(proposal: HouseholdProposal, today: string): Record<string, unknown> {
+  if (proposal.kind === "shopping_item") {
+    return { kind: "shopping_item", name: proposal.name, quantity: proposal.quantity ?? "" };
+  }
   return proposal.kind === "expense"
     ? {
         kind: "expense",
@@ -86,9 +99,16 @@ export const householdProposalCopy = {
       `Entendi uma despesa para lançar na Casa: **${p.description}**, **${p.amount}**, em ${p.day}, na categoria ${p.category}. Nada foi gravado: confirme abaixo.`,
     choreAnswer: (p: { title: string; day: string; by: string | null }) =>
       `Entendi que **${p.title}** foi feita ${p.by ? `por **${p.by}**` : "por você"} em ${p.day}. Nada foi gravado: confirme abaixo.`,
+    shoppingAnswer: (p: { name: string; quantity: string | null }) =>
+      `Entendi um item para a lista de compras da Casa: **${p.name}**${p.quantity ? ` (${p.quantity})` : ""}. Nada foi gravado: confirme abaixo.`,
     cardTitleExpense: "Lançar despesa na Casa",
     cardTitleChore: "Marcar tarefa como feita",
-    fields: { description: "Descrição", amount: "Valor", day: "Data", category: "Categoria", chore: "Tarefa", by: "Feita por", nextDue: "Próxima vez" },
+    cardTitleShopping: "Adicionar à lista de compras",
+    fields: { description: "Descrição", amount: "Valor", day: "Data", category: "Categoria", chore: "Tarefa", by: "Feita por", nextDue: "Próxima vez", item: "Item", quantity: "Quantidade" },
+    undo: "Desfazer",
+    undoing: "Desfazendo…",
+    undone: "Desfeito. O registro foi removido da Casa.",
+    undoRefused: "Este registro não pode ser desfeito por aqui.",
     you: "Você",
     confirm: "Confirmar",
     cancel: "Cancelar",
@@ -105,9 +125,16 @@ export const householdProposalCopy = {
       `I understood an expense to record in Household: **${p.description}**, **${p.amount}**, on ${p.day}, under ${p.category}. Nothing was saved: confirm below.`,
     choreAnswer: (p: { title: string; day: string; by: string | null }) =>
       `I understood that **${p.title}** was done ${p.by ? `by **${p.by}**` : "by you"} on ${p.day}. Nothing was saved: confirm below.`,
+    shoppingAnswer: (p: { name: string; quantity: string | null }) =>
+      `I understood an item for the Household shopping list: **${p.name}**${p.quantity ? ` (${p.quantity})` : ""}. Nothing was saved: confirm below.`,
     cardTitleExpense: "Record an expense in Household",
     cardTitleChore: "Mark a chore as done",
-    fields: { description: "Description", amount: "Amount", day: "Date", category: "Category", chore: "Chore", by: "Done by", nextDue: "Next time" },
+    cardTitleShopping: "Add to the shopping list",
+    fields: { description: "Description", amount: "Amount", day: "Date", category: "Category", chore: "Chore", by: "Done by", nextDue: "Next time", item: "Item", quantity: "Quantity" },
+    undo: "Undo",
+    undoing: "Undoing…",
+    undone: "Undone. The record was removed from Household.",
+    undoRefused: "This record cannot be undone from here.",
     you: "You",
     confirm: "Confirm",
     cancel: "Cancel",
@@ -128,6 +155,7 @@ export const householdProposalCopy = {
  */
 export function proposalAnswer(proposal: HouseholdProposal, locale: Locale): string {
   const copy = householdProposalCopy[locale];
+  if (proposal.kind === "shopping_item") return copy.shoppingAnswer({ name: proposal.name, quantity: proposal.quantity });
   const dayLabel = formatProposalDay(proposal.date, locale);
   return proposal.kind === "expense"
     ? copy.expenseAnswer({
@@ -144,16 +172,26 @@ const statusSchema = z.record(
   z.string(),
   z
     .object({
-      kind: z.enum(["expense", "chore_done", "cancelled"]),
+      kind: z.enum(["expense", "chore_done", "shopping_item", "cancelled"]),
       chore: z.object({ next_due_date: day, by: z.string() }).partial().optional(),
       removed: z.boolean().optional(),
+      undone: z.boolean().optional(),
+      undoable: z.boolean().optional(),
     })
     .passthrough(),
 );
 
 export type HouseholdProposalOutcome =
   | { readonly state: "pending" }
-  | { readonly state: "applied"; readonly nextDue: string | null; readonly by: string | null }
+  | {
+      readonly state: "applied";
+      readonly nextDue: string | null;
+      readonly by: string | null;
+      /** ADR-202: the database can remove exactly what this wrote. */
+      readonly undoable?: boolean;
+    }
+  /** Written, then undone by the owner from this card (ADR-202). */
+  | { readonly state: "undone" }
   /** Written, then deleted in Casa by the household: the row no longer exists. */
   | { readonly state: "removed" }
   | { readonly state: "cancelled" };
@@ -166,8 +204,16 @@ export function proposalOutcomes(data: unknown, ids: readonly string[]): Readonl
     const row = parsed.success ? parsed.data[id] : undefined;
     if (!row) outcomes.set(id, { state: "pending" });
     else if (row.kind === "cancelled") outcomes.set(id, { state: "cancelled" });
+    else if (row.undone === true) outcomes.set(id, { state: "undone" });
     else if (row.removed === true) outcomes.set(id, { state: "removed" });
-    else outcomes.set(id, { state: "applied", nextDue: row.chore?.next_due_date ?? null, by: row.chore?.by ?? null });
+    else {
+      outcomes.set(id, {
+        state: "applied",
+        nextDue: row.chore?.next_due_date ?? null,
+        by: row.chore?.by ?? null,
+        ...(row.undoable === true ? { undoable: true } : {}),
+      });
+    }
   }
   return outcomes;
 }
