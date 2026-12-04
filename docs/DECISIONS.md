@@ -2996,3 +2996,19 @@ The surface shows **up to three**. If fewer honestly qualify, it shows fewer —
 - **Decision 6 — This widens what Conversar may change, on purpose.** OD-2K-B holds that conversation cards may mutate tasks and memories only. A household proposal is not a conversation card and does not touch that vocabulary; it is a separate, narrower thing with its own contract. The owner's decision of 2026-12-03 is what authorises it.
 
 - **Consequences.** A statement about money or a chore costs one background call and produces a card instead of an answer. No instalment plans, incomes, edits or deletions from Conversar: those stay in Casa. Until the SQL is applied hosted there are no proposals and questions answer as before. Open: undo after confirming; recording an income; a category the household does not use yet.
+
+## ADR-200 — The household panel gives notice of what is coming
+
+- **Date:** 2026-12-03
+- **Status:** Accepted. Owner's request of 2026-12-03 ("avisar por conta própria"). No migration in this application's chain; `casa.brain_home_summary` replaced in Casa's schema, applied by hand.
+
+- **Context.** ADR-198 reports the month and what is late. The owner wants My Brain to follow the household's dates the way it follows his own: what is about to happen, not only what already did.
+
+- **Decision 1 — Three notices, in the same one read.** `casa.brain_home_summary` also returns important dates in the next 14 days (a recurring one at its next anniversary), this month's budgets at 80% or more by spending to date, and instalment plans whose last instalment falls in this month. Each is a list of at most three with its full count. No second round trip.
+- **Decision 2 — A plan is recognised by how it was typed in.** Casa has no instalment entity. A plan is a description with three or more rows of one same amount, at least two of them created more than 25 days ahead of their date. A monthly bill is entered as it happens and does not match.
+- **Decision 3 — A remark, never a reminder to pay.** The plans row says that a plan ends this month. It carries no due date to act on and no verb of payment (ADR-198 Decision 5); a test holds the copy to that.
+- **Decision 4 — Old functions keep working.** The new keys are optional with empty defaults, so a project whose function predates them draws the panel of ADR-198.
+- **Decision 5 — On Hoje, not as push.** A notice is read where the owner starts his day. Sending household notices as push would go through the notification governance (kinds, consent, payload parity) and is a decision of its own.
+
+- **Consequences.** Hoje reads all of the household's expenses once to find plans; fine at household scale. Open: household notices as push; a budget notice needs budgets entered for the month, and the household has none since March 2026.
+

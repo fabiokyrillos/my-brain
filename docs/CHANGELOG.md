@@ -1,5 +1,10 @@
 # Technical Changelog
 
+## 2026-12-03 — The household panel gives notice of what is coming (ADR-200)
+
+- `casa.brain_home_summary` adds `dates_upcoming`, `budgets_tight`, `plans_ending`, each with its count. 19 checks on a disposable Postgres. **Applied by hand on the hosted project on 2026-12-03** and read there under the owner's session: one date today, no tight budget (none entered for the month), five plans ending in December.
+- `home-summary.ts` parses them as optional with empty defaults; `home-panel.tsx` draws one row each, and a test holds the plans row to no verb of payment.
+
 ## 2026-12-03 — A deleted expense shows on its card; Casa records a chore once; Casa links back to My Brain
 
 - First confirmed writes on the hosted project (a chore, a chore by another person, an expense). The owner then deleted the test expense in Casa and its card went on saying "Gravado na Casa": the card reads the audit row, which is never deleted.

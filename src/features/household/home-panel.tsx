@@ -27,6 +27,14 @@ export const householdPanelCopy = {
     items: (count: number) => (count === 1 ? "1 item" : `${count} itens`),
     nextTrip: "Próxima viagem",
     inDays: (count: number) => (count === 0 ? "hoje" : count === 1 ? "amanhã" : `em ${count} dias`),
+    dates: "Datas próximas",
+    budgets: "Orçamento no limite",
+    budgetLine: (p: { category: string; percent: number; spent: string; budget: string }) =>
+      `${p.category}: ${p.percent}% (${p.spent} de ${p.budget})`,
+    plans: "Parcelamentos terminando",
+    planLine: (p: { description: string; installments: number; amount: string; day: string }) =>
+      `${p.description} (${p.installments}x de ${p.amount}, última em ${p.day})`,
+    thisMonth: "este mês",
   },
   en: {
     title: "Household",
@@ -40,6 +48,14 @@ export const householdPanelCopy = {
     items: (count: number) => (count === 1 ? "1 item" : `${count} items`),
     nextTrip: "Next trip",
     inDays: (count: number) => (count === 0 ? "today" : count === 1 ? "tomorrow" : `in ${count} days`),
+    dates: "Coming dates",
+    budgets: "Budget near its limit",
+    budgetLine: (p: { category: string; percent: number; spent: string; budget: string }) =>
+      `${p.category}: ${p.percent}% (${p.spent} of ${p.budget})`,
+    plans: "Instalment plans ending",
+    planLine: (p: { description: string; installments: number; amount: string; day: string }) =>
+      `${p.description} (${p.installments}x ${p.amount}, last on ${p.day})`,
+    thisMonth: "this month",
   },
 } as const;
 
@@ -58,6 +74,7 @@ export function HouseholdHomePanel({ summary, locale }: { summary: HouseholdHome
   const copy = householdPanelCopy[locale];
   const listedOverdue = summary.choresOverdue;
   const unlisted = summary.choresOverdueCount - listedOverdue.length;
+  const more = (count: number, listed: number) => (count > listed ? ` +${count - listed}` : "");
 
   return (
     <section className="home-section" aria-label={copy.title}>
@@ -107,6 +124,67 @@ export function HouseholdHomePanel({ summary, locale }: { summary: HouseholdHome
               <strong>{summary.nextTrip.name}</strong>
               <small>
                 {`${copy.inDays(summary.nextTrip.daysUntil)} · ${formatHouseholdDay(summary.nextTrip.startDate, locale)}`}
+              </small>
+            </dd>
+          </div>
+        ) : null}
+        {/*
+          The notices (ADR-200). The plans row remarks that a plan ends; it is
+          never a reminder to pay: instalments are card charges, paid with the
+          card.
+        */}
+        {summary.datesUpcomingCount > 0 ? (
+          <div>
+            <dt>{copy.dates}</dt>
+            <dd>
+              <strong>{summary.datesUpcomingCount}</strong>
+              <small>
+                {summary.datesUpcoming
+                  .map((d) => `${d.title} (${copy.inDays(d.daysUntil)} · ${formatHouseholdDay(d.date, locale)})`)
+                  .join(", ")}
+                {more(summary.datesUpcomingCount, summary.datesUpcoming.length)}
+              </small>
+            </dd>
+          </div>
+        ) : null}
+        {summary.budgetsTightCount > 0 ? (
+          <div>
+            <dt>{copy.budgets}</dt>
+            <dd>
+              <strong>{summary.budgetsTightCount}</strong>
+              <small>
+                {summary.budgetsTight
+                  .map((b) =>
+                    copy.budgetLine({
+                      category: b.category,
+                      percent: b.percent,
+                      spent: formatHouseholdMoney(b.spent, locale),
+                      budget: formatHouseholdMoney(b.budget, locale),
+                    }),
+                  )
+                  .join(", ")}
+                {more(summary.budgetsTightCount, summary.budgetsTight.length)}
+              </small>
+            </dd>
+          </div>
+        ) : null}
+        {summary.plansEndingCount > 0 ? (
+          <div>
+            <dt>{copy.plans}</dt>
+            <dd>
+              <strong>{`${summary.plansEndingCount} ${copy.thisMonth}`}</strong>
+              <small>
+                {summary.plansEnding
+                  .map((p) =>
+                    copy.planLine({
+                      description: p.description,
+                      installments: p.installments,
+                      amount: formatHouseholdMoney(p.installmentAmount, locale),
+                      day: formatHouseholdDay(p.lastDate, locale),
+                    }),
+                  )
+                  .join(", ")}
+                {more(summary.plansEndingCount, summary.plansEnding.length)}
               </small>
             </dd>
           </div>
