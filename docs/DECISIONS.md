@@ -3116,7 +3116,7 @@ The surface shows **up to three**. If fewer honestly qualify, it shows fewer —
 ## ADR-208 — No account inserts its own household membership; an invitee can only decline
 
 - **Date:** 2026-12-04
-- **Status:** Accepted in the repository. Not yet applied to the hosted project; that needs the owner's word.
+- **Status:** Accepted and applied to the hosted project on 2026-12-04, on the owner's word.
 
 - **Context.** Two policies inherited from Casa were looser than the household needs (found in task 0.4). On `household_members`, "Users can insert own membership" checked only `user_id = auth.uid()`: any signed-in account could add itself to any household whose id it knew. On `household_invites`, "Invited user can update own invites" had no `WITH CHECK`: the person invited could rewrite any column of the invite, so they could invite themself from a household they belong to, move the invite to another household and accept it. Sign-up is closed, but a test account outside the household exists today, so both held already.
 - **Decision.** `casa/supabase/casa/schema/0004_household_membership_policies.sql`, idempotent:
