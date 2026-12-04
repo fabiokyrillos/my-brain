@@ -1,7 +1,7 @@
 # Unification — one product, My Brain
 
 - **Opened:** 2026-12-04, by the owner.
-- **Status:** PLAN ACCEPTED IN DIRECTION, in progress (0.2 and 0.3 done, 2026-12-04). This document is the governing artifact; `docs/reports/unification/` is its record.
+- **Status:** PLAN ACCEPTED IN DIRECTION, in progress (0.2, 0.3 and 0.4 done, 2026-12-04). This document is the governing artifact; `docs/reports/unification/` is its record.
 - **How to use it:** work one task at a time, in order, each as its own branch and pull request. A task is written so that it can be handed to a coding agent as a prompt without the conversation that produced this plan. When a task ends, tick it here and add one line to `docs/reports/unification/PROGRESS.md`.
 
 ## 1. What this is for
@@ -84,7 +84,7 @@ Estimates assume the pace of the first week of December 2026 and are estimates.
 - [ ] **0.1 Push on the owner's device.** Owner: turn notifications off and on in My Brain on each device; create a reminder a few minutes before the next full hour; the push should arrive about two minutes past the hour. If it does not, read `notification_deliveries` for the reason. Closes ADR-206's open proof.
 - [x] **0.2 Lighten the process (ADR).** Remove the guard tests that pin the number of migrations or a closed phase's budget (`src/lib/closeout/*-declarations.test.ts`, `*-guard.test.ts` where the assertion is a count or a head version) and the traceability generators of closed phases. Keep: behaviour tests, pgTAP, the CSP guard, docs taxonomy, the Casa fingerprint. Replace the head-version pins with one test that the migration files are strictly ordered and named. Done when a new migration needs no edit outside its own files and the living docs. Rewrite the root `CLAUDE.md` in the same change so that it describes the lighter process: the sections on phases, budgets and the loop handoff go, the working agreement at its top stays.
 - [x] **0.3 Short living docs.** `STATE.md` and `TODO.md` open with a paragraph-long line per change and keep hundreds of "Previously" lines. Move the history to `docs/reports/shared/STATE_HISTORY.md` and keep `STATE.md` to what is true now (one screen) and `TODO.md` to this plan's next task plus a short backlog.
-- [ ] **0.4 Camila's account and membership.** Find how sign-up is gated (`docs/initiatives/signup-hardening`), create or invite her account, add her to the household (`casa.household_members`; one invite row already exists), and verify with her session that she reads household data and none of the owner's private rows. Decide whose OpenAI key her assistant uses (BYOK or the owner's). Done when both people can sign in and see the same household.
+- [x] **0.4 Camila's account and membership.** Find how sign-up is gated (`docs/initiatives/signup-hardening`), create or invite her account, add her to the household (`casa.household_members`; one invite row already exists), and verify with her session that she reads household data and none of the owner's private rows. Decide whose OpenAI key her assistant uses (BYOK or the owner's). Done when both people can sign in and see the same household. *Done 2026-12-04:* the owner created the account through the Auth administration (sign-up stays closed), Camila accepted the existing invite in Casa, and her assistant uses a key from the owner's OpenAI account stored in her own BYOK row (owner's decision), so her AI cost is recorded under her `user_id`. Isolation proved with both real sessions (PROGRESS).
 - [ ] **0.5 Clean start for My Brain.** List what would be deleted (entries, tasks, memories, reminders, conversations of the owner's account that predate real use) and what stays (account, preferences, consent, household). Delete only on the owner's explicit confirmation of that list. Not reversible.
 
 ### Phase 1 — Capture (about 1 week)
@@ -135,4 +135,4 @@ Estimates assume the pace of the first week of December 2026 and are estimates.
 
 ## 9. The next thing to do
 
-**Task 0.1** (owner, on the phone), and **0.4** as the next coding task. 0.2 and 0.3 are done (ADR-207).
+**Task 0.1** (owner, on the phone), and **0.5** (the clean start, on his explicit word) as the next task. 0.2, 0.3 and 0.4 are done.
