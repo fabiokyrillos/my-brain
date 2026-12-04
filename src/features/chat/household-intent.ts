@@ -56,6 +56,28 @@ const CHORES = [
   /\b(cleaned|clean|washed|wash|chores?|housework)\b/u,
 ];
 
+/**
+ * The rest of the household (ADR-201): the shopping list, trips, important
+ * dates, recurring costs, the meal plan and the shared notes.
+ */
+const HOUSE = [
+  /\blista (de|do|da) (compras?|mercado|supermercado|feira)\b/u,
+  /\b(falta|faltam|precis(o|a|amos)|tem(os)?|temos que) (de )?comprar\b/u,
+  /\bviag(em|ens)\b/u,
+  /\bviaj(ar|ei|ou|amos|aremos|o|a)\b/u,
+  /\b(destinos?|roteiros?)\b/u,
+  /\bdatas? (importantes?|comemorativas?)\b/u,
+  /\baniversarios?\b/u,
+  /\b(custos?|despesas?|contas?|gastos?) (fix(o|a|os|as)|recorrentes?|mensa(l|is))\b/u,
+  /\bassinaturas?\b/u,
+  /\bcardapios?\b/u,
+  /\b(o que|oq) (tem|vai ter|vamos ter|teremos) (pra|para|de|no|na) (janta|jantar|almoco|almocar|comer)\b/u,
+  /\b(mural|recados?)\b/u,
+  /\b(coisas?|pendencias?|pendentes?|novidades?|resumo|resolver|avisos?) (da|de|em|na|pra|para) casa\b/u,
+  /\bcomo (esta|ta|anda|andam) (a|as coisas (da|de|em|na)) casa\b/u,
+  /\b(shopping list|groceries|grocery list|next trip|upcoming trips?|trip checklist|birthdays?|anniversar(y|ies)|subscriptions?|recurring (costs?|bills?)|meal plan)\b/u,
+];
+
 /** Only enough to justify reading the vocabulary; never enough on its own. */
 const LOOSE_ONLY = [/\bquem\b/u, /\bwho\b/u, /\bultima vez\b/u, /\blast time\b/u, /\bquando foi\b/u];
 
@@ -66,7 +88,7 @@ function matchesAny(text: string, patterns: readonly RegExp[]): boolean {
 /** Gate 1: is the vocabulary worth reading for this question? */
 export function mayConcernHousehold(question: string): boolean {
   const text = fold(question);
-  return matchesAny(text, FINANCE) || matchesAny(text, CHORES) || matchesAny(text, LOOSE_ONLY);
+  return matchesAny(text, FINANCE) || matchesAny(text, CHORES) || matchesAny(text, HOUSE) || matchesAny(text, LOOSE_ONLY);
 }
 
 /** Words of a chore title that identify it. Verbs every chore shares are not identity. */
@@ -89,7 +111,7 @@ export function mentionsChoreTitle(text: string, choreTitles: readonly string[])
 /** Gate 2: with the owner's chore titles in hand, is the planner worth calling? */
 export function concernsHousehold(question: string, choreTitles: readonly string[]): boolean {
   const text = fold(question);
-  if (matchesAny(text, FINANCE) || matchesAny(text, CHORES)) return true;
+  if (matchesAny(text, FINANCE) || matchesAny(text, CHORES) || matchesAny(text, HOUSE)) return true;
   const words = new Set(text.split(/[^\p{L}\p{N}]+/u).filter(Boolean));
   return choreTitles.some((title) => titleWords(title).some((word) => words.has(word)));
 }

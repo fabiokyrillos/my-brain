@@ -3012,3 +3012,18 @@ The surface shows **up to three**. If fewer honestly qualify, it shows fewer —
 
 - **Consequences.** Hoje reads all of the household's expenses once to find plans; fine at household scale. Open: household notices as push; a budget notice needs budgets entered for the month, and the household has none since March 2026.
 
+## ADR-201 — Conversar reads the rest of the household
+
+- **Date:** 2026-12-04
+- **Status:** Accepted. Owner's request of 2026-12-03. No migration in this application's chain; `casa.brain_query_house` added in Casa's schema, applied by hand.
+
+- **Context.** ADR-195 answers about money and chores. The owner keeps more of his life in Casa: what is left to buy, trips, dates, recurring costs, the meal plan, notes shared with the other member. Asked about those, Conversar said it found nothing.
+
+- **Decision 1 — One more domain, with a closed list of topics.** The planner gains `house` and a `topics` field drawn from `shopping, trips, dates, recurring, meals, notes` (`household-plan-v3`). The model chooses topics and nothing else: no words, no filters. `normalizeHouseholdPlan` keeps each once, in a fixed order, and reads nothing when none was named.
+- **Decision 2 — One function, fixed reads.** `casa.brain_query_house(p_request)` (`casa/supabase/casa/brain_house.sql`) reads only the topics asked for, `SECURITY INVOKER` under Casa's RLS, no dynamic SQL, every count computed there and every list bounded with its full count beside it.
+- **Decision 3 — Facts beside the sources, as before.** The result is validated whole and printed as lines for the answering model (`formatHouseFacts`), with owner text held to one line. Any fault ends in `null` and the chat answers as it did.
+- **Decision 4 — Recurring costs carry no amounts and no reminder.** Casa's recurring costs are names, categories and due days; what was paid for one is a finance query. The answer rules say a recurring cost or an instalment is reported, never something to remind the owner to pay.
+- **Decision 5 — The gate widens in Portuguese more than in English.** "viagem", "aniversário", "lista de compras", "custos fixos", "cardápio" now reach the planner. A false pass costs one background call that answers `none`; household lines travel beside the internal sources, so a memory question that mentions a trip still answers from memory.
+
+- **Consequences.** More questions cost a planner call. Travel tips are counted per destination, not read: their text stays in Casa. Open: reading tips and the trip checklist by item; experiences.
+
