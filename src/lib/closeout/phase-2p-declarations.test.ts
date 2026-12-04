@@ -262,9 +262,17 @@ describe("Phase 2P declarations", () => {
       laterLifeBrainLbOd7.length,
       `LB-M5 is authorized exactly one migration: ${laterLifeBrainLbOd7.join(", ")}`,
     ).toBeLessThanOrEqual(1);
+    // ADR-206: the reminder push dispatcher, one migration the owner
+    // authorized on 2026-12-04 ("Sim"), attributed to no phase.
+    const laterPushReminderDispatch = migrations.filter((name) => /push_reminder_dispatch/i.test(name));
+    expect(
+      laterPushReminderDispatch.length,
+      `ADR-206 is authorized exactly one migration: ${laterPushReminderDispatch.join(", ")}`,
+    ).toBeLessThanOrEqual(1);
     expect(migrations).toHaveLength(
       99 + laterPhase2q.length + laterPhase2r.length + laterPhase2s.length
-      + laterNotifyHeartbeat.length + laterLifeBrain.length + laterLifeBrainB7.length + laterLifeBrainB8.length + laterLifeBrainLbOd7.length,
+      + laterNotifyHeartbeat.length + laterLifeBrain.length + laterLifeBrainB7.length + laterLifeBrainB8.length + laterLifeBrainLbOd7.length
+      + laterPushReminderDispatch.length,
     );
   });
 

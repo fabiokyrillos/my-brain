@@ -188,9 +188,10 @@ describe("2N-FILES-012: the slice ships no migration and no RPC", () => {
     // Chain head moved to 108 by Life Brain B.7's telemetry migration (ADR-161): the suggestion category enum widened from two names to eight, authorized by the owner on 2026-11-06 ("pode fazer a migration") after B.7 shipped without it and recorded the gap in its closing report. Same reasoning as every move before it: this pin moves in the commit that adds the migration, visibly, and this guard's own claim is untouched.
     // Chain head moved to 109 by Life Brain B.8 (ADR-163): the per-day suggestion pick cache and the `source` telemetry property, one migration the owner authorized on 2026-11-09.
     // Chain head moved to 110 by Life Brain LB-M5 (ADR-191): link_entry_life_area stops stamping `private` and set_entry_sensitivity is dropped, one migration the owner authorized on 2026-11-16.
-    expect(migrations.length).toBe(110);
+    // Chain head moved to 111 by ADR-206: the reminder push dispatcher (two private functions and one cron job), one migration the owner authorized on 2026-12-04.
+    expect(migrations.length).toBe(111);
     expect(migrations.sort().at(-1)).toBe(
-      "202611160110_life_brain_lb_od7_retire_level_writers.sql",
+      "202612040111_push_reminder_dispatch.sql",
     );
   });
 

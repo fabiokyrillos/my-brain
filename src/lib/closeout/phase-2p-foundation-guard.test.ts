@@ -570,6 +570,6 @@ describe("the census walks a real tree", () => {
     // Chain head moved to 108 by Life Brain B.7's telemetry migration (ADR-161): the suggestion category enum widened from two names to eight, authorized by the owner on 2026-11-06 ("pode fazer a migration") after B.7 shipped without it and recorded the gap in its closing report. Same reasoning as every move before it: this pin moves in the commit that adds the migration, visibly, and this guard's own claim is untouched.
     // Chain head moved to 109 by Life Brain B.8 (ADR-163): the per-day suggestion pick cache and the `source` telemetry property, one migration the owner authorized on 2026-11-09.
     // Chain head moved to 110 by Life Brain LB-M5 (ADR-191): link_entry_life_area stops stamping `private` and set_entry_sensitivity is dropped, one migration the owner authorized on 2026-11-16.
-    expect(migrationFiles).toHaveLength(110);
+    expect(migrationFiles).toHaveLength(111);
   });
 });

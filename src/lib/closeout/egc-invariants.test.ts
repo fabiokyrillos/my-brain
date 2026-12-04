@@ -179,7 +179,10 @@ const REPO = resolve(__dirname, "../../..");
 // Chain head moved to 202611160110 by Life Brain LB-M5 (ADR-191): the area link
 // stops stamping `private` and `set_entry_sensitivity` is dropped, one migration
 // the owner authorized on 2026-11-16. Entity Graph Completion still spends nothing.
-const AUTHORIZED_MIGRATION_HEAD = "202611160110";
+// Chain head moved to 202612040111 by ADR-206: the reminder push dispatcher, one
+// migration the owner authorized on 2026-12-04. Entity Graph Completion still
+// spends nothing.
+const AUTHORIZED_MIGRATION_HEAD = "202612040111";
 
 /**
  * The head at Entity Graph Completion's close, which nothing may ever change.
