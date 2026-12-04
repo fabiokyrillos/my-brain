@@ -17,4 +17,5 @@ function update_organization_updated_at() = 301a884953d37769916294bb60562e05
 policies = 75
 policies_md5 = a2c625128ef24e1459f60ae124e4fec7
 tables = 58
+tables_open_to_anon = 0
 tables_without_rls = 0

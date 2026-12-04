@@ -6,6 +6,10 @@
 - Under My Brain's host an unauthenticated Casa route goes to My Brain's sign-in instead of Casa's own page; Casa's page stays on its own domains. The section bar gains a My Brain item.
 - Casa lint: the nine errors that were not `no-explicit-any` and the one type error are fixed; 229 `any` remain.
 
+## 2026-12-04 — The anonymous role holds no privilege on Casa's tables (ADR-205)
+
+- `casa/supabase/casa/schema/0003_revoke_anon.sql`, applied to the hosted project. `verify.sql` and `expected.txt` gain `tables_open_to_anon = 0`.
+
 ## 2026-12-04 — Casa's schema is in the repository, with a fingerprint (ADR-204)
 
 - `casa/supabase/casa/schema/`: a data-free baseline of the schema `casa`, its grants, `verify.sql`, `expected.txt` and a README with the rule for changing it. `tests/schema_check.sh` builds everything on a bare Postgres; the `casa` CI job runs it.
