@@ -1,5 +1,11 @@
 # Technical Changelog
 
+## 2026-12-04 — A lighter process, and living docs that fit on a screen (ADR-207, unification 0.2 and 0.3)
+
+- Removed: the eight `*-declarations.test.ts` and fourteen `*-traceability.test.ts` files in `src/lib/closeout/`, the twenty-one `scripts/generate-*` traceability and coverage generators with their `docs:*` npm scripts, EGC-OPERATIONS-001 and `product-ux-documentation.test.ts`. Migration count, chain-head and successor pins cut out of eight other closeout files; `phase-2f-documentation` no longer reads `STATE.md` or `TODO.md` or requires `SECURITY.md` to name the head.
+- Added `src/lib/closeout/migration-chain-order.test.ts`: migrations are `.sql`, named `YYYYMMDDNNNN_snake_case.sql`, with real dates and `NNNN` equal to their position. A probe migration that failed fourteen tests now fails none.
+- `docs/STATE.md` and `docs/TODO.md` rewritten to what is true now and the next task; their full previous text is in `docs/reports/shared/STATE_HISTORY.md`. `CLAUDE.md`, `docs/ENGINEERING_STANDARDS.md` and `docs/README.md` describe the lighter process.
+
 ## 2026-12-04 — Casa wears My Brain's palette, shares its sign-in and links back from every section
 
 - `casa/src/index.css`: the HSL tokens are My Brain's warm neutrals and link blue, in both themes and on every domain (owner's choice, 2026-12-04). Typography and layout are unchanged.
