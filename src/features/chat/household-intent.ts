@@ -66,6 +66,10 @@ const HOUSE = [
   /\bviag(em|ens)\b/u,
   /\bviaj(ar|ei|ou|amos|aremos|o|a)\b/u,
   /\b(destinos?|roteiros?)\b/u,
+  // ADR-203: the tips themselves and the trip checklist.
+  /\bdicas? (de|do|da|para|pra|em|sobre)\b/u,
+  /\bcheck ?list\b/u,
+  /\b(o que|oq) (fazer|visitar|ver|conhecer) (em|no|na|por)\b/u,
   /\bdatas? (importantes?|comemorativas?)\b/u,
   /\baniversarios?\b/u,
   /\b(custos?|despesas?|contas?|gastos?) (fix(o|a|os|as)|recorrentes?|mensa(l|is))\b/u,

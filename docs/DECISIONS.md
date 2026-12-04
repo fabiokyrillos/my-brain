@@ -3042,3 +3042,15 @@ The surface shows **up to three**. If fewer honestly qualify, it shows fewer —
 
 - **Consequences.** An applied card carries one button. Recording an income stays in Casa. Open: several items in one message; undo for writes that predate this.
 
+## ADR-203 — An income, several shopping items, and tips and checklist by item
+
+- **Date:** 2026-12-04
+- **Status:** Accepted. Owner's request of 2026-12-04. No migration in this application's chain; `brain_writes.sql` and `brain_house.sql` re-applied by hand.
+
+- **Decision 1 — `record_income`.** Same bounds as an expense. The category comes from the income list. The account is not the model's to choose: it is the account the household records incomes under most (`brain_write_vocabulary.income_accounts`), it is shown on the card before anything is written, and the database checks it is one the household uses. No account in the household's incomes, no proposal.
+- **Decision 2 — Several shopping items in one confirmation.** The plan's `quantity` gives way to `items` (one to twelve, `household-plan-v5`). One item keeps the proposal kind of ADR-202; more become `shopping_items`, written by one request. An item already open on the list is skipped and reported; a batch that would add nothing is refused. Undo removes exactly the items that request added.
+- **Decision 3 — Tips and checklist are read by item.** `brain_query_house` gains the topics `tips` (titles, destination, status, must-see, priority, cost; up to 25 with the full count) and `checklist` (open items of up to three trips in progress or ahead). For tips the plan's `terms` may narrow by destination or title; they are bound as values and matched with `position`, never as a pattern. A tip's description and notes stay in Casa.
+- **Decision 4 — The composer sends "recebi 3000" to chat.** A receiving verb with a figure joins the household statement gate (ADR-199), ahead of the command parse.
+
+- **Consequences.** Stored proposals of ADR-202 still parse. Open: an income to a chosen account; editing a record.
+

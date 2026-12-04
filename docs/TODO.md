@@ -1,4 +1,4 @@
-Last updated: 2026-12-04 (**Household: undo and shopping items are live — ADR-202.** Next, signed in: add an item, undo it; confirm an expense, undo it. Open: household notices as push (a notification-governance decision); recording an income; several shopping items in one message; reading travel tips and the trip checklist by item; Casa's schema in a migration chain; Casa's lint. Never a reminder to pay an instalment.)
+Last updated: 2026-12-04 (**Household: ADR-203 is live.** Open: household notices as push; an income to a chosen account; editing a record from Conversar; Casa's schema in a migration chain (needs a dump the owner runs); Casa's 229 `any`. Never a reminder to pay an instalment.)
 
 Previously: Last updated: 2026-12-03 (**Household panel on Hoje — ADR-198, on its branch.** Apply `casa/supabase/casa/brain_home.sql` hosted, then read the panel signed in. Open after it: household writes from Conversar (log an expense, mark a chore done, with confirmation); wider household reads; reminders from Casa dates (never to pay an instalment); Casa's lint; Casa's schema in a migration chain.)
 

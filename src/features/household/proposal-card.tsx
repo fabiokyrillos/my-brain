@@ -40,13 +40,25 @@ export function HouseholdProposalCard({
   const title =
     proposal.kind === "expense"
       ? copy.cardTitleExpense
-      : proposal.kind === "shopping_item"
-        ? copy.cardTitleShopping
-        : copy.cardTitleChore;
+      : proposal.kind === "income"
+        ? copy.cardTitleIncome
+        : proposal.kind === "shopping_item" || proposal.kind === "shopping_items"
+          ? copy.cardTitleShopping
+          : copy.cardTitleChore;
 
   const rows: [string, string][] =
     proposal.kind === "shopping_item"
       ? [[copy.fields.item, proposal.name], ...(proposal.quantity ? ([[copy.fields.quantity, proposal.quantity]] as [string, string][]) : [])]
+      : proposal.kind === "shopping_items"
+      ? proposal.items.map((item, index): [string, string] => [`${copy.fields.item} ${index + 1}`, item.quantity ? `${item.name} (${item.quantity})` : item.name])
+      : proposal.kind === "income"
+      ? [
+          [copy.fields.description, proposal.description],
+          [copy.fields.amount, formatProposalMoney(proposal.amount, locale)],
+          [copy.fields.day, formatProposalDay(proposal.date, locale)],
+          [copy.fields.category, proposal.category],
+          [copy.fields.account, proposal.account],
+        ]
       : proposal.kind === "expense"
       ? [
           [copy.fields.description, proposal.description],

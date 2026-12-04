@@ -30,7 +30,7 @@ const input = {
 const plan = {
   domain: "finance", kind: "expense", terms: [], categories: ["Alimentação"], since: "2026-03-01", until: "2026-03-31",
   groupBy: "none", includeFuture: false, wantSchedule: false, chores: [], topics: [],
-  amount: null, description: "", quantity: "", date: null, doneBy: null,
+  amount: null, description: "", items: [], date: null, doneBy: null,
 };
 
 beforeEach(() => parse.mockReset());

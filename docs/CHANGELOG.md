@@ -6,6 +6,11 @@
 - Under My Brain's host an unauthenticated Casa route goes to My Brain's sign-in instead of Casa's own page; Casa's page stays on its own domains. The section bar gains a My Brain item.
 - Casa lint: the nine errors that were not `no-explicit-any` and the one type error are fixed; 229 `any` remain.
 
+## 2026-12-04 — An income, several shopping items, and tips and checklist by item (ADR-203)
+
+- `brain_writes.sql`: kinds `income` and `shopping_items`, `income_accounts` in the write vocabulary, undo and status for both. `brain_house.sql`: topics `tips` and `checklist`, optional `terms`. Harnesses pass on a disposable Postgres. **Applied by hand on the hosted project on 2026-12-04; the five functions match the tested ones by `md5(prosrc)`.**
+- Planner `household-plan-v5` (`record_income`, `items`). Proposal kinds `income` and `shopping_items`; the card draws them; `formatHouseFacts` prints tips and checklist items. A receiving verb with a figure reaches chat from the composer.
+
 ## 2026-12-04 — Undo for a confirmed household write, and a shopping item from Conversar (ADR-202)
 
 - `brain_writes.sql`: `casa.brain_write_undos`, `casa.brain_undo_write`, kind `shopping_item` in `brain_apply_write`, `undone`/`undoable` in `brain_write_status`; a chore completion now records its row id. 55 checks on a disposable Postgres. **Applied by hand on the hosted project on 2026-12-04.**

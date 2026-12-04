@@ -26,6 +26,8 @@ grant select on casa.profiles to authenticated;
 create table casa.expenses (id uuid primary key default gen_random_uuid(), date date not null, description text not null,
   category text not null, origin text not null, amount numeric not null, type text not null,
   user_id uuid, household_id uuid, created_by_name text);
+create table casa.incomes (id uuid primary key default gen_random_uuid(), date date not null, account text not null, provider text,
+  description text not null, category text not null, amount numeric not null, user_id uuid, household_id uuid, created_by_name text);
 create table casa.organization (id uuid primary key default gen_random_uuid(), title text not null, frequency_days int not null,
   next_due_date date not null, status text not null, updated_at timestamptz default now(), household_id uuid);
 create table casa.organization_records (id uuid primary key default gen_random_uuid(), organization_id uuid not null,
@@ -35,7 +37,7 @@ create table casa.shopping_list_items (id uuid primary key default gen_random_uu
   category text not null default 'Outros', quantity text, is_checked boolean not null default false, created_at timestamptz default now(),
   user_id uuid, household_id uuid, created_by_name text);
 do $$ declare t text; begin
-  foreach t in array array['expenses','organization','organization_records','shopping_lists','shopping_list_items'] loop
+  foreach t in array array['expenses','incomes','organization','organization_records','shopping_lists','shopping_list_items'] loop
     execute format('alter table casa.%I enable row level security', t);
     execute format('create policy p on casa.%I for all to authenticated using (household_id = casa.get_user_household_id(auth.uid())) with check (household_id = casa.get_user_household_id(auth.uid()))', t);
     execute format('grant all on casa.%I to authenticated', t);
@@ -63,6 +65,12 @@ insert into casa.shopping_lists (id, name, status, created_at, household_id) val
 insert into casa.shopping_list_items (list_id, name, household_id) values
   ('d0000000-0000-0000-0000-000000000002','Café','aaaaaaaa-0000-0000-0000-000000000001');
 
+insert into casa.incomes (date, account, description, category, amount, household_id) values
+  ('2026-11-05','Conta da Casa','Salário','Salário e Rendimentos',100,'aaaaaaaa-0000-0000-0000-000000000001'),
+  ('2026-11-06','Conta da Casa','Salário','Salário e Rendimentos',100,'aaaaaaaa-0000-0000-0000-000000000001'),
+  ('2026-11-07','Carteira','Bico','Extras',10,'aaaaaaaa-0000-0000-0000-000000000001'),
+  ('2026-11-07','Cofre de B','x','Só de B',10,'bbbbbbbb-0000-0000-0000-000000000001');
+
 \i brain_writes.sql
 
 create function pg_temp.undo_refused(label text, p_id uuid) returns void language plpgsql as $$
@@ -86,7 +94,7 @@ end $$;
 set role authenticated;
 set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-0000000000aa';
 
-select pg_temp.check('vocabulary: me and people', casa.brain_write_vocabulary() = '{"has_household":true,"me":"Fábio Kyrillos","people":["Camila"]}'::jsonb);
+select pg_temp.check('vocabulary: me and people', casa.brain_write_vocabulary() = '{"has_household":true,"me":"Fábio Kyrillos","income_accounts":["Conta da Casa","Carteira"],"people":["Camila"]}'::jsonb);
 
 -- An expense.
 select pg_temp.check('expense applied, category in the household spelling',
@@ -157,6 +165,31 @@ select pg_temp.check('one unchecked item written under the caller',
 select pg_temp.refused('an item already open on the list', gen_random_uuid(), '{"kind":"shopping_item","name":"café"}');
 select pg_temp.refused('an item with no name', gen_random_uuid(), '{"kind":"shopping_item","name":"  "}');
 select pg_temp.refused('a quantity too long', gen_random_uuid(), '{"kind":"shopping_item","name":"Sal","quantity":"0123456789012345678901234567890"}');
+
+-- Several items and an income (ADR-203).
+select pg_temp.check('several items in one request: new ones added, one already open and one repeated are skipped',
+  casa.brain_apply_write('e0000000-0000-0000-0000-000000000030', '{"kind":"shopping_items","items":[{"name":"Pão","quantity":"6"},{"name":"CAFÉ"},{"name":"Queijo"},{"name":"pao"}]}')
+    #- '{items,0,id}' #- '{items,1,id}'
+    = '{"kind":"shopping_items","already":false,"list":"Semana","items":[{"name":"Pão","quantity":"6"},{"name":"Queijo","quantity":null}],"skipped":["CAFÉ","pao"]}'::jsonb);
+select pg_temp.refused('items that are all on the list already', gen_random_uuid(), '{"kind":"shopping_items","items":[{"name":"Café"}]}');
+select pg_temp.refused('no items', gen_random_uuid(), '{"kind":"shopping_items","items":[]}');
+select pg_temp.refused('more than twelve items', gen_random_uuid(), '{"kind":"shopping_items","items":[{"name":"a1"},{"name":"a2"},{"name":"a3"},{"name":"a4"},{"name":"a5"},{"name":"a6"},{"name":"a7"},{"name":"a8"},{"name":"a9"},{"name":"b1"},{"name":"b2"},{"name":"b3"},{"name":"b4"}]}');
+select pg_temp.check('a refused batch added nothing', (select count(*) = 4 from casa.shopping_list_items));
+select pg_temp.check('undoing the batch deletes exactly its items',
+  casa.brain_undo_write('e0000000-0000-0000-0000-000000000030') = '{"kind":"shopping_items","deleted":2,"restored":false,"already":false}'::jsonb);
+select pg_temp.check('and leaves the others', (select count(*) = 2 from casa.shopping_list_items));
+
+select pg_temp.check('an income, with category and account in the household spelling',
+  casa.brain_apply_write('e0000000-0000-0000-0000-000000000031', '{"kind":"income","description":" Freela ","amount":"1500.555","date":"2026-12-02","category":"extras","account":"conta da casa","today":"2026-12-03"}')
+    #- '{income,id}' = '{"kind":"income","already":false,"income":{"date":"2026-12-02","description":"Freela","category":"Extras","account":"Conta da Casa","amount":1500.56}}'::jsonb);
+select pg_temp.check('one income row written under the caller',
+  (select count(*) = 1 from casa.incomes where description = 'Freela' and amount = 1500.56 and created_by_name = 'Fábio Kyrillos' and provider is null));
+select pg_temp.refused('an income category nobody uses', gen_random_uuid(), '{"kind":"income","description":"X","amount":1,"date":"2026-12-03","category":"Alimentação","account":"Carteira","today":"2026-12-03"}');
+select pg_temp.refused('an account only another household uses', gen_random_uuid(), '{"kind":"income","description":"X","amount":1,"date":"2026-12-03","category":"Extras","account":"Cofre de B","today":"2026-12-03"}');
+select pg_temp.refused('an income in the future', gen_random_uuid(), '{"kind":"income","description":"X","amount":1,"date":"2026-12-04","category":"Extras","account":"Carteira","today":"2026-12-03"}');
+select pg_temp.check('undoing the income deletes exactly it',
+  casa.brain_undo_write('e0000000-0000-0000-0000-000000000031') = '{"kind":"income","deleted":1,"restored":false,"already":false}'::jsonb);
+select pg_temp.check('and leaves the other incomes', (select count(*) = 3 from casa.incomes));
 
 -- Undo (ADR-202).
 select pg_temp.check('before undo: the item is undoable and not undone',

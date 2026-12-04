@@ -144,6 +144,21 @@ describe("the proposal card (ADR-199)", () => {
     expect(within(card).getAllByRole("definition").map((cell) => text(cell.textContent))).toEqual(["Leite integral", "2"]);
   });
 
+  it("draws several shopping items, one row each, and an income with the account it would go to (ADR-203)", () => {
+    const { unmount } = render(
+      <HouseholdProposalCard action={action} locale="pt-BR" messageId={id} outcome={{ state: "pending" }}
+        proposal={{ id, kind: "shopping_items", items: [{ name: "Pão", quantity: "6" }, { name: "Café", quantity: null }] }} />,
+    );
+    expect(within(screen.getByRole("region", { name: "Adicionar à lista de compras" })).getAllByRole("definition").map((cell) => text(cell.textContent))).toEqual(["Pão (6)", "Café"]);
+    unmount();
+    render(
+      <HouseholdProposalCard action={action} locale="pt-BR" messageId={id} outcome={{ state: "pending" }}
+        proposal={{ id, kind: "income", description: "Salário", amount: 3000, date: "2026-12-03", category: "Salário", account: "Conta da Casa" }} />,
+    );
+    const card = screen.getByRole("region", { name: "Lançar recebimento na Casa" });
+    expect(within(card).getAllByRole("definition").map((cell) => text(cell.textContent))).toEqual(["Salário", "R$ 3.000,00", "03/12/2026", "Salário", "Conta da Casa"]);
+  });
+
   it("has no button once it was cancelled", () => {
     render(<HouseholdProposalCard action={action} locale="pt-BR" messageId={id} outcome={{ state: "cancelled" }} proposal={expense} />);
     const card = screen.getByRole("region", { name: "Lançar despesa na Casa" });

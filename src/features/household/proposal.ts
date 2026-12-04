@@ -53,13 +53,48 @@ export const householdProposalSchema = z.discriminatedUnion("kind", [
       quantity: z.string().min(1).max(30).nullable(),
     })
     .strict(),
+  /** ADR-203: several items in one confirmation. */
+  z
+    .object({
+      id: z.uuid(),
+      kind: z.literal("shopping_items"),
+      items: z
+        .array(z.object({ name: z.string().min(1).max(120), quantity: z.string().min(1).max(30).nullable() }).strict())
+        .min(1)
+        .max(12),
+    })
+    .strict(),
+  /** ADR-203: an income, under an account the household already uses. */
+  z
+    .object({
+      id: z.uuid(),
+      kind: z.literal("income"),
+      description: z.string().min(1).max(200),
+      amount: z.number().positive().max(1_000_000),
+      date: day,
+      category: z.string().min(1).max(120),
+      account: z.string().min(1).max(120),
+    })
+    .strict(),
 ]);
 
 export type HouseholdProposal = z.infer<typeof householdProposalSchema>;
 
 /** Pure: a bounded write plan and a fresh request id, as the record to propose. */
 export function proposalFromPlan(plan: HouseholdWritePlan, id: string): HouseholdProposal {
-  if (plan.domain === "record_shopping") return { id, kind: "shopping_item", name: plan.name, quantity: plan.quantity };
+  if (plan.domain === "record_shopping") {
+    const [only] = plan.items;
+    // One item keeps the shape (and the stored proposals) of ADR-202.
+    return plan.items.length === 1 && only
+      ? { id, kind: "shopping_item", name: only.name, quantity: only.quantity }
+      : { id, kind: "shopping_items", items: plan.items.map((item) => ({ name: item.name, quantity: item.quantity })) };
+  }
+  if (plan.domain === "record_income") {
+    return {
+      id, kind: "income", description: plan.description, amount: plan.amount, date: plan.date,
+      category: plan.category, account: plan.account,
+    };
+  }
   return plan.domain === "record_expense"
     ? { id, kind: "expense", description: plan.description, amount: plan.amount, date: plan.date, category: plan.category }
     : { id, kind: "chore_done", title: plan.title, date: plan.date, by: plan.by };
@@ -69,6 +104,15 @@ export function proposalFromPlan(plan: HouseholdWritePlan, id: string): Househol
 export function writeRequestFor(proposal: HouseholdProposal, today: string): Record<string, unknown> {
   if (proposal.kind === "shopping_item") {
     return { kind: "shopping_item", name: proposal.name, quantity: proposal.quantity ?? "" };
+  }
+  if (proposal.kind === "shopping_items") {
+    return { kind: "shopping_items", items: proposal.items.map((item) => ({ name: item.name, quantity: item.quantity ?? "" })) };
+  }
+  if (proposal.kind === "income") {
+    return {
+      kind: "income", description: proposal.description, amount: proposal.amount, date: proposal.date,
+      category: proposal.category, account: proposal.account, today,
+    };
   }
   return proposal.kind === "expense"
     ? {
@@ -103,8 +147,13 @@ export const householdProposalCopy = {
       `Entendi um item para a lista de compras da Casa: **${p.name}**${p.quantity ? ` (${p.quantity})` : ""}. Nada foi gravado: confirme abaixo.`,
     cardTitleExpense: "Lançar despesa na Casa",
     cardTitleChore: "Marcar tarefa como feita",
+    shoppingManyAnswer: (p: { count: number }) =>
+      `Entendi **${p.count} itens** para a lista de compras da Casa. Nada foi gravado: confirme abaixo.`,
+    incomeAnswer: (p: { description: string; amount: string; day: string; category: string; account: string }) =>
+      `Entendi um recebimento para lançar na Casa: **${p.description}**, **${p.amount}**, em ${p.day}, na categoria ${p.category}, conta ${p.account}. Nada foi gravado: confirme abaixo.`,
     cardTitleShopping: "Adicionar à lista de compras",
-    fields: { description: "Descrição", amount: "Valor", day: "Data", category: "Categoria", chore: "Tarefa", by: "Feita por", nextDue: "Próxima vez", item: "Item", quantity: "Quantidade" },
+    cardTitleIncome: "Lançar recebimento na Casa",
+    fields: { description: "Descrição", amount: "Valor", day: "Data", category: "Categoria", chore: "Tarefa", by: "Feita por", nextDue: "Próxima vez", item: "Item", quantity: "Quantidade", account: "Conta" },
     undo: "Desfazer",
     undoing: "Desfazendo…",
     undone: "Desfeito. O registro foi removido da Casa.",
@@ -129,8 +178,13 @@ export const householdProposalCopy = {
       `I understood an item for the Household shopping list: **${p.name}**${p.quantity ? ` (${p.quantity})` : ""}. Nothing was saved: confirm below.`,
     cardTitleExpense: "Record an expense in Household",
     cardTitleChore: "Mark a chore as done",
+    shoppingManyAnswer: (p: { count: number }) =>
+      `I understood **${p.count} items** for the Household shopping list. Nothing was saved: confirm below.`,
+    incomeAnswer: (p: { description: string; amount: string; day: string; category: string; account: string }) =>
+      `I understood an income to record in Household: **${p.description}**, **${p.amount}**, on ${p.day}, under ${p.category}, account ${p.account}. Nothing was saved: confirm below.`,
     cardTitleShopping: "Add to the shopping list",
-    fields: { description: "Description", amount: "Amount", day: "Date", category: "Category", chore: "Chore", by: "Done by", nextDue: "Next time", item: "Item", quantity: "Quantity" },
+    cardTitleIncome: "Record an income in Household",
+    fields: { description: "Description", amount: "Amount", day: "Date", category: "Category", chore: "Chore", by: "Done by", nextDue: "Next time", item: "Item", quantity: "Quantity", account: "Account" },
     undo: "Undo",
     undoing: "Undoing…",
     undone: "Undone. The record was removed from Household.",
@@ -156,7 +210,17 @@ export const householdProposalCopy = {
 export function proposalAnswer(proposal: HouseholdProposal, locale: Locale): string {
   const copy = householdProposalCopy[locale];
   if (proposal.kind === "shopping_item") return copy.shoppingAnswer({ name: proposal.name, quantity: proposal.quantity });
+  if (proposal.kind === "shopping_items") return copy.shoppingManyAnswer({ count: proposal.items.length });
   const dayLabel = formatProposalDay(proposal.date, locale);
+  if (proposal.kind === "income") {
+    return copy.incomeAnswer({
+      description: proposal.description,
+      amount: formatProposalMoney(proposal.amount, locale),
+      day: dayLabel,
+      category: proposal.category,
+      account: proposal.account,
+    });
+  }
   return proposal.kind === "expense"
     ? copy.expenseAnswer({
         description: proposal.description,
@@ -172,7 +236,7 @@ const statusSchema = z.record(
   z.string(),
   z
     .object({
-      kind: z.enum(["expense", "chore_done", "shopping_item", "cancelled"]),
+      kind: z.enum(["expense", "income", "chore_done", "shopping_item", "shopping_items", "cancelled"]),
       chore: z.object({ next_due_date: day, by: z.string() }).partial().optional(),
       removed: z.boolean().optional(),
       undone: z.boolean().optional(),
