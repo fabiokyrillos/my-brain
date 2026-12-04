@@ -163,7 +163,7 @@ const MealPlanner = () => {
       return;
     }
 
-    let listId = activeList?.id;
+    const listId = activeList?.id;
     if (!listId) {
       const weekLabel = format(weekStart, "dd/MM", { locale: ptBR });
       await createList.mutateAsync(`Compras cardápio ${weekLabel}`);

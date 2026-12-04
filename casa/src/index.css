@@ -7,96 +7,106 @@ All colors MUST be HSL.
 */
 
 @layer base {
+  /*
+    The palette is My Brain's (its `src/app/tokens.css`), written as HSL for
+    this design system: warm neutrals for surfaces, text and lines, and its
+    link blue as the one accent. Casa is opened from My Brain and the two
+    should read as one product. Change a colour there first, then here.
+  */
   :root {
-    --background: 222 47% 11%;
-    --foreground: 210 40% 98%;
+    --background: 40 8% 7%;
+    --foreground: 40 23% 92%;
 
-    --card: 222 47% 8%;
-    --card-foreground: 210 40% 98%;
+    --card: 45 8% 10%;
+    --card-foreground: 40 23% 92%;
 
-    --popover: 222 47% 8%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 45 8% 10%;
+    --popover-foreground: 40 23% 92%;
 
-    --primary: 217 91% 60%;
-    --primary-foreground: 222 47% 11%;
+    --primary: 210 49% 65%;
+    --primary-foreground: 40 8% 7%;
 
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 40 9% 13%;
+    --secondary-foreground: 40 23% 92%;
 
-    --muted: 215 28% 17%;
-    --muted-foreground: 217 10% 64%;
+    --muted: 40 9% 13%;
+    --muted-foreground: 35 10% 67%;
 
-    --accent: 217 91% 60%;
-    --accent-foreground: 222 47% 11%;
+    --accent: 38 10% 16%;
+    --accent-foreground: 40 23% 92%;
 
-    --success: 142 76% 36%;
-    --success-foreground: 210 40% 98%;
+    --success: 144 26% 55%;
+    --success-foreground: 40 8% 7%;
 
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 10 55% 60%;
+    --destructive-foreground: 40 8% 7%;
 
-    --border: 215 28% 20%;
-    --input: 215 28% 20%;
-    --ring: 217 91% 60%;
+    --border: 38 10% 16%;
+    --input: 38 9% 24%;
+    --ring: 210 49% 65%;
 
     --radius: 0.875rem;
 
-    --chart-1: 217 91% 60%;
-    --chart-2: 142 76% 36%;
-    --chart-3: 0 72% 51%;
+    --chart-1: 210 49% 65%;
+    --chart-2: 144 26% 55%;
+    --chart-3: 10 55% 60%;
     --chart-4: 43 96% 56%;
     --chart-5: 280 65% 60%;
 
-    --sidebar-background: 222 47% 8%;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 217 91% 60%;
-    --sidebar-primary-foreground: 222 47% 11%;
-    --sidebar-accent: 215 28% 17%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 215 28% 20%;
-    --sidebar-ring: 217 91% 60%;
+    --sidebar-background: 45 8% 10%;
+    --sidebar-foreground: 40 23% 92%;
+    --sidebar-primary: 210 49% 65%;
+    --sidebar-primary-foreground: 40 8% 7%;
+    --sidebar-accent: 40 9% 13%;
+    --sidebar-accent-foreground: 40 23% 92%;
+    --sidebar-border: 38 10% 16%;
+    --sidebar-ring: 210 49% 65%;
   }
 
   .light {
-    --background: 0 0% 98%;
-    --foreground: 222 47% 11%;
+    --background: 45 20% 96%;
+    --foreground: 40 6% 10%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 40 6% 10%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 40 6% 10%;
 
-    --primary: 217 91% 50%;
+    --primary: 211 48% 44%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 214 32% 91%;
-    --secondary-foreground: 222 47% 11%;
+    --secondary: 43 20% 93%;
+    --secondary-foreground: 40 6% 10%;
 
-    --muted: 214 32% 91%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 43 20% 93%;
+    --muted-foreground: 36 8% 38%;
 
-    --accent: 214 32% 91%;
-    --accent-foreground: 222 47% 11%;
+    --accent: 40 19% 88%;
+    --accent-foreground: 40 6% 10%;
 
-    --success: 142 76% 36%;
+    --success: 152 39% 30%;
     --success-foreground: 0 0% 100%;
 
-    --destructive: 0 72% 51%;
+    --destructive: 8 56% 39%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 214 32% 85%;
-    --input: 214 32% 85%;
-    --ring: 217 91% 50%;
+    --border: 40 17% 86%;
+    --input: 39 14% 76%;
+    --ring: 211 48% 44%;
+
+    --chart-1: 211 48% 44%;
+    --chart-2: 152 39% 30%;
+    --chart-3: 8 56% 39%;
 
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 222 47% 11%;
-    --sidebar-primary: 217 91% 50%;
+    --sidebar-foreground: 40 6% 10%;
+    --sidebar-primary: 211 48% 44%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 214 32% 91%;
-    --sidebar-accent-foreground: 222 47% 11%;
-    --sidebar-border: 214 32% 85%;
-    --sidebar-ring: 217 91% 50%;
+    --sidebar-accent: 43 20% 93%;
+    --sidebar-accent-foreground: 40 6% 10%;
+    --sidebar-border: 40 17% 86%;
+    --sidebar-ring: 211 48% 44%;
   }
 }
 
@@ -116,7 +126,7 @@ All colors MUST be HSL.
 
 @layer utilities {
   .gradient-primary {
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(217 91% 45%) 100%);
+    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary) / 0.82) 100%);
   }
 
   .card-glass {

@@ -131,7 +131,7 @@ export function useShoppingLists() {
   const toggleItem = useMutation({
     mutationFn: async ({ id, is_checked }: { id: string; is_checked: boolean }) => {
       const ctx = await getHouseholdContext();
-      const update: Record<string, unknown> = { is_checked };
+      const update: { is_checked: boolean; purchased_at?: string | null; checked_by_name?: string | null } = { is_checked };
       if (is_checked) {
         update.purchased_at = new Date().toISOString();
         update.checked_by_name = ctx.displayName;

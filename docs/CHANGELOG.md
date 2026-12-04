@@ -1,5 +1,11 @@
 # Technical Changelog
 
+## 2026-12-04 — Casa wears My Brain's palette, shares its sign-in and links back from every section
+
+- `casa/src/index.css`: the HSL tokens are My Brain's warm neutrals and link blue, in both themes and on every domain (owner's choice, 2026-12-04). Typography and layout are unchanged.
+- Under My Brain's host an unauthenticated Casa route goes to My Brain's sign-in instead of Casa's own page; Casa's page stays on its own domains. The section bar gains a My Brain item.
+- Casa lint: the nine errors that were not `no-explicit-any` and the one type error are fixed; 229 `any` remain.
+
 ## 2026-12-04 — Undo for a confirmed household write, and a shopping item from Conversar (ADR-202)
 
 - `brain_writes.sql`: `casa.brain_write_undos`, `casa.brain_undo_write`, kind `shopping_item` in `brain_apply_write`, `undone`/`undoable` in `brain_write_status`; a chore completion now records its row id. 55 checks on a disposable Postgres. **Applied by hand on the hosted project on 2026-12-04.**
