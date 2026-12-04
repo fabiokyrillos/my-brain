@@ -8,11 +8,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev          # Start dev server on port 8080
 npm run build        # Production build
 npm run build:dev    # Development mode build
-npm run lint         # Run ESLint
+npm run lint         # Run ESLint (229 pre-existing `no-explicit-any` errors; add none)
+npm test             # Vitest (few tests; most screens have none)
 npm run preview      # Preview production build locally
 ```
 
-There are no test commands — the project has no automated tests.
+Most of the app has no automated tests: verify a screen by running it.
+
+## Where this application is going
+
+Casa is being rebuilt inside My Brain (the application at the repository root), domain by domain, and will be switched off at the end. The plan is `docs/initiatives/unification/UNIFICATION_PLAN.md`; read it and the root `CLAUDE.md` first. Until a domain is rebuilt there, its screens here stay in use, so fix what is broken but do not start new features in this application.
+
+## Database
+
+The schema `casa` is described in `supabase/casa/schema/` (baseline, grants, fingerprint; read its `README.md`). It is not part of My Brain's migration chain and is applied to the hosted project by hand, by the owner's decision each time. `src/integrations/supabase/types.ts` is generated and may lag. The anonymous role holds no table privilege (ADR-205): everything is behind a session.
 
 ## Architecture Overview
 
@@ -67,7 +76,7 @@ Auto-generated TypeScript types: `src/integrations/supabase/types.ts`
 
 ### Served under `/casa/`
 
-The app lives at `/casa/` on every origin (`base` in `vite.config.ts`, router `basename`, PWA scope). The build lands in `dist/casa`; Netlify publishes `dist`. My Brain's domain reaches it through a rewrite. Never write a root-absolute path (`"/maps/x.svg"`, `href="/"`): use `import.meta.env.BASE_URL` or a router link.
+The app lives at `/casa/` on every origin (`base` in `vite.config.ts`, router `basename`, PWA scope). The build lands in `dist/casa`; Netlify publishes `dist`. My Brain's domain reaches it through a rewrite. Never write a root-absolute path (`"/maps/x.svg"`, `href="/"`): use `import.meta.env.BASE_URL` or a router link. The one exception is the way back to My Brain (`src/lib/brainLink.ts`), which leaves this application on purpose and is offered only on My Brain's host.
 
 The session lives in cookies via `@supabase/ssr` (`src/integrations/supabase/client.ts`), the same format My Brain's server uses, so both apps share one sign-in under My Brain's domain.
 
