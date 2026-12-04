@@ -1,5 +1,10 @@
 # Technical Changelog
 
+## 2026-12-03 — A household statement reaches the chat path before the command parse (ADR-199)
+
+- First real use of ADR-199: "Limpei o cooktop" in Conversar was parsed as a task command and the owner was asked which task; had the parser declined, the relato fallthrough would have filed it as a record. Neither reaches the proposal.
+- `assistant/household-statement.ts`: an expense is read from a spending verb and a figure (no lookup); a chore done from a past tense and an identifying word of one of the owner's chore titles (one read of `casa.brain_vocabulary`, no model). `runAssistantTurn` asks it ahead of the command parse and hands the turn to chat (or to the streaming composer).
+
 ## 2026-12-03 — Conversar proposes a household record; the owner's confirmation writes it (ADR-199)
 
 - Planner `household-plan-v2`: `record_expense` and `record_chore`, bounded by `normalizeHouseholdPlan` and refused whole when a field would have to be guessed.

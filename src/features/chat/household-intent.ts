@@ -80,6 +80,12 @@ function titleWords(title: string): string[] {
     .filter((word) => word.length >= 4 && !TITLE_STOPWORDS.has(word));
 }
 
+/** Does the text name one of these chores by a word that identifies it? */
+export function mentionsChoreTitle(text: string, choreTitles: readonly string[]): boolean {
+  const words = new Set(fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean));
+  return choreTitles.some((title) => titleWords(title).some((word) => words.has(word)));
+}
+
 /** Gate 2: with the owner's chore titles in hand, is the planner worth calling? */
 export function concernsHousehold(question: string, choreTitles: readonly string[]): boolean {
   const text = fold(question);
