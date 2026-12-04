@@ -35,4 +35,4 @@ My Brain holds no real data: every row is test data (owner, 2026-12-04), to be r
 
 ## Process
 
-Rules: `CLAUDE.md` and `docs/ENGINEERING_STANDARDS.md`. CI runs three jobs: `app` (lint, typecheck, unit tests, build), `worker` (Deno check and tests), `database` (migration chain from empty, pgTAP, lint, Playwright foundation and screenshot lanes). Remote smokes and signed-in online journeys are manual.
+Rules: `CLAUDE.md` and `docs/ENGINEERING_STANDARDS.md`. CI runs four jobs: `app` (lint, typecheck, unit tests, build), `casa` (`npm test` and build in `casa/`, then `supabase/casa/tests/schema_check.sh`: Casa's schema fingerprint and the four SQL harnesses), `worker` (Deno check and tests), `database` (migration chain from empty, pgTAP, lint, Playwright foundation and screenshot lanes). Remote smokes and signed-in online journeys are manual.
