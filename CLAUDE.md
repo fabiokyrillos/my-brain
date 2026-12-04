@@ -59,7 +59,7 @@ npm run test:remote:product-events        # product-events smoke
 
 CI (`.github/workflows/ci.yml`) runs four parallel jobs (ADR-038, ADR-196, ADR-204):
 - `app` — `npm ci`, `lint`, `typecheck`, `test`, `build`.
-- `casa` — in `casa/`: `npm ci`, `npm test`, `npm run build`, then `supabase/casa/tests/schema_check.sh` on a bare Postgres: Casa's schema baseline and the brain functions built from nothing, compared with `schema/expected.txt`, and the four SQL harnesses.
+- `casa` — in `casa/`: `npm ci`, `npm test`, `npm run build`, then `supabase/casa/tests/schema_check.sh` on a bare Postgres: Casa's schema baseline and the brain functions built from nothing, compared with `schema/expected.txt`, and the five SQL harnesses.
 - `worker` — `deno check` on both deployed Edge Function entrypoints, then `deno test` over every directory under `supabase/functions/`, with no `--allow-*` flags so it can never reach a network.
 - `database` — a local Supabase stack, `supabase db reset` (the whole migration chain applied from an empty database), the full pgTAP suite, `supabase db lint --schema public,private`, then `e2e/foundation.spec.ts` against the production build on desktop and Pixel 7, and the signed-in screenshot lane `e2e/visual-regression.spec.ts` (ADR-159; baselines are redrawn only through the hand-dispatched `visual-baselines.yml`).
 

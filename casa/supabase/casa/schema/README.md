@@ -12,6 +12,7 @@ knows nothing about Casa.
 | `0001_baseline.sql` | Structure only, no rows: tables, constraints, indexes, functions, triggers, row level security and policies, as the hosted project had them on 2026-12-02. Extracted from a `pg_dump` with every `COPY` block removed. |
 | `0002_grants.sql` | Table privileges, which that dump did not carry. |
 | `0003_revoke_anon.sql` | The anonymous role loses every table privilege (ADR-205). |
+| `0004_household_membership_policies.sql` | No account inserts its own membership; an invitee can only decline (ADR-208). |
 | `../brain_queries.sql`, `../brain_home.sql`, `../brain_house.sql`, `../brain_writes.sql` | The functions and the two tables My Brain uses. Idempotent. |
 | `verify.sql` | One read-only query: the fingerprint of the schema and of every function. |
 | `expected.txt` | The fingerprint this repository builds. |
@@ -22,7 +23,9 @@ knows nothing about Casa.
     PGHOST=127.0.0.1 PGUSER=postgres bash casa/supabase/casa/tests/schema_check.sh
 
 Loads the files above in order on a disposable Postgres, compares the result
-with `expected.txt`, then runs the behavioural harnesses. CI runs it in the
+with `expected.txt`, then runs the behavioural harnesses
+(`tests/household_policies_local.sql` runs against that build itself, inside a
+transaction it rolls back; the others bring their own fixtures). CI runs it in the
 `casa` job.
 
 ## Changing the schema

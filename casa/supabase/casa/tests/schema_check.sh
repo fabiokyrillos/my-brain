@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds Casa's database from this repository on a disposable Postgres and
 # proves three things: the baseline and the brain functions load on an empty
-# server; the result has the fingerprint in schema/expected.txt; and the three
+# server; the result has the fingerprint in schema/expected.txt; and the
 # behavioural harnesses pass. Connection comes from the PG* variables.
 #
 #   PGHOST=... PGPORT=... PGUSER=postgres bash tests/schema_check.sh [--write]
@@ -18,7 +18,7 @@ load() { sed '/^SET transaction_timeout/d' "$2" | run -d "$1" >/dev/null; }
 run -d postgres -c 'drop database if exists casa_schema_check' -c 'create database casa_schema_check' 2>/dev/null
 for file in schema/local_stubs.sql schema/0001_baseline.sql schema/0002_grants.sql \
             brain_queries.sql brain_home.sql brain_house.sql brain_writes.sql \
-            schema/0003_revoke_anon.sql; do
+            schema/0003_revoke_anon.sql schema/0004_household_membership_policies.sql; do
   load casa_schema_check "$file" 2>/dev/null
 done
 
@@ -32,6 +32,13 @@ elif ! diff <(printf '%s\n' "$actual") schema/expected.txt; then
 else
   echo "ok: the build matches schema/expected.txt"
 fi
+
+# The policy harness runs against the build itself, in a transaction it rolls
+# back: it tests the real policies, not a fixture.
+run -d casa_schema_check -f tests/household_policies_local.sql >/dev/null 2>&1 || {
+  echo "FAILED: tests/household_policies_local.sql" >&2
+  run -d casa_schema_check -f tests/household_policies_local.sql 2>&1 | tail -5 >&2; exit 1; }
+echo "ok: tests/household_policies_local.sql"
 
 # The harnesses replace the schema with their own fixtures, so they get a
 # database of their own.

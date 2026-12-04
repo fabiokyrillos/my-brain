@@ -1,4 +1,4 @@
-Last updated: 2026-12-04 (unification task 0.4 done.)
+Last updated: 2026-12-04 (Casa's household policies tightened in the repository, ADR-208.)
 
 # TODO
 
@@ -14,5 +14,5 @@ The backlog is `docs/initiatives/unification/UNIFICATION_PLAN.md`, section 7, wo
 - **Casa's lint:** 244 errors in `casa/` (recorded 2026-12-03). It stops mattering when `casa/` is deleted in phase 5; fix only what a task touches.
 - **Vercel's public VAPID key:** no hosted check yet that it matches the sender's (ADR-206).
 - **Household notices as push:** plan task 3.5.
-- **Two loose policies in `casa`, found in task 0.4:** `household_members` "Users can insert own membership" checks only `user_id = auth.uid()`, so any signed-in account can add itself to a household whose id it knows; `household_invites` "Invited user can update own invites" lets the invitee change the invite's `household_id`. Limited while sign-up is closed; tighten both (a numbered file in `casa/supabase/casa/schema`, applied on the owner's word) before sign-up ever opens or WhatsApp capture adds an input.
+- **Apply `casa/supabase/casa/schema/0004_household_membership_policies.sql` to the hosted project** (ADR-208), on the owner's word: it closes the two loose policies found in task 0.4 (any signed-in account could insert its own membership in any household; an invitee could move an invite to another household). Applied only when `verify.sql` there equals `expected.txt`.
 - **Camila cannot recover her password by email:** the project has no custom SMTP, and Supabase's default mailer only reaches the organisation's team.
