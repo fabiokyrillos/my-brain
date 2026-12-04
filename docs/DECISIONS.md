@@ -3054,3 +3054,18 @@ The surface shows **up to three**. If fewer honestly qualify, it shows fewer —
 
 - **Consequences.** Stored proposals of ADR-202 still parse. Open: an income to a chosen account; editing a record.
 
+
+
+## ADR-204 — Casa's schema is kept in the repository, with a fingerprint
+
+- **Date:** 2026-12-04
+- **Status:** Accepted. Owner's request of 2026-12-04. Nothing applied to the hosted project: this describes what is already there.
+
+- **Context.** Casa's schema existed only in the hosted database, provisioned by Lovable. The brain functions were tested against hand-written fixtures and applied by hand; on 2026-12-04 two of them were undone by a rollback at the end of the batch that created them and nothing reported it.
+
+- **Decision 1 — A baseline, not a rewrite into My Brain's chain.** `casa/supabase/casa/schema/0001_baseline.sql` is the structure of the schema `casa` with no rows, taken from the owner's own dump. It stays outside `supabase/migrations`: that chain is rebuilt from empty on every run and its lint and pgTAP know only `public` and `private`.
+- **Decision 2 — A fingerprint decides whether the hosted project matches.** `verify.sql` returns counts, a hash of every column and policy, and `md5(prosrc)` of every function. `expected.txt` is what the repository builds. On 2026-12-04 the hosted project returned the same twenty lines.
+- **Decision 3 — CI builds it from nothing.** The `casa` job gains a bare Postgres and `tests/schema_check.sh`: baseline, grants, the four brain files, the fingerprint, then the four harnesses. The functions are now compiled against the real tables, not only against fixtures.
+- **Decision 4 — Still applied by hand.** CI holds no credential to the hosted project. A change is applied when `verify.sql` there equals `expected.txt`.
+
+- **Consequences.** A schema change made in the Supabase dashboard and not written here shows as a fingerprint difference the next time someone looks, and only then. Open: the same check on a schedule with a read-only credential; storage policies; whether `anon` should keep table privileges that row level security alone holds back.

@@ -1,4 +1,4 @@
-Last updated: 2026-12-04 (**Household: ADR-203 is live.** Open: household notices as push; an income to a chosen account; editing a record from Conversar; Casa's schema in a migration chain (needs a dump the owner runs); Casa's 229 `any`. Never a reminder to pay an instalment.)
+Last updated: 2026-12-04 (**Household: ADR-204 is live.** Open: push has no dispatcher on the hosted project (nothing calls `send-push`; last delivery 2026-10-29) and no household type; the fingerprint check on a schedule; whether `anon` keeps Casa table privileges; an income to a chosen account; the card naming a skipped shopping item; Casa's 229 `any`. Never a reminder to pay an instalment.)
 
 Previously: Last updated: 2026-12-03 (**Household panel on Hoje — ADR-198, on its branch.** Apply `casa/supabase/casa/brain_home.sql` hosted, then read the panel signed in. Open after it: household writes from Conversar (log an expense, mark a chore done, with confirmation); wider household reads; reminders from Casa dates (never to pay an instalment); Casa's lint; Casa's schema in a migration chain.)
 

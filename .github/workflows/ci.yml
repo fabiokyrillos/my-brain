@@ -41,6 +41,21 @@ jobs:
     defaults:
       run:
         working-directory: casa
+    # A bare Postgres, not the Supabase stack: Casa's schema is plain SQL kept in
+    # casa/supabase/casa (ADR-204), and this is the only place it is ever built
+    # from nothing.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,6 +66,13 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Build Casa's database from the repository and compare its fingerprint
+        run: bash supabase/casa/tests/schema_check.sh
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: postgres
 
   # supabase/functions/** is invisible to both other gates: eslint.config.mjs
   # ignores it and vitest.config.ts only includes src/**. This job is the only
