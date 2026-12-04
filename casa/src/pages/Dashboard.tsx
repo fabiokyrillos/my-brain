@@ -81,7 +81,7 @@ const Dashboard = () => {
     });
 
     const colors = [
-      "hsl(217 91% 60%)",
+      "hsl(var(--primary))",
       "hsl(142 76% 36%)",
       "hsl(0 72% 51%)",
       "hsl(43 96% 56%)",

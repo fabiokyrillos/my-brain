@@ -1,3 +1,4 @@
+import { brainHref } from "@/lib/brainLink";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -96,6 +97,14 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   }
 
   if (!session) {
+    // Under My Brain's domain there is one sign-in, and it is My Brain's: the
+    // session is shared, so Casa's own login page would be a second door to
+    // the same account. On Casa's own domains the page below stays.
+    const brain = brainHref();
+    if (brain) {
+      window.location.replace(brain);
+      return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
+    }
     return <Navigate to="/auth" replace />;
   }
 

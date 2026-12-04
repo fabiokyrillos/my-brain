@@ -1,6 +1,7 @@
-import { Home, ShoppingCart, Calendar, Sparkles, Receipt, TrendingUp, TrendingDown, Repeat, BarChart3, Upload, ArrowLeft, LayoutDashboard, LayoutGrid, Globe, Plane, Map, MapPin, ShoppingBag, Trophy, CalendarHeart, UtensilsCrossed, StickyNote, Copy, GitCompare, Lightbulb, Clock, Star, Plus } from "lucide-react";
+import { Home, ShoppingCart, Calendar, Sparkles, Receipt, TrendingUp, TrendingDown, Repeat, BarChart3, Upload, ArrowLeft, LayoutDashboard, LayoutGrid, Globe, Plane, Map, MapPin, ShoppingBag, Trophy, CalendarHeart, UtensilsCrossed, StickyNote, Copy, GitCompare, Lightbulb, Clock, Star, Plus, Brain } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { brainHref } from "@/lib/brainLink";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 type Section = "casa" | "financeiro" | "viagens" | "experiencias";
@@ -50,6 +51,7 @@ const experienciasLinks = [
 
 const SectionNavigation = ({ section }: SectionNavigationProps) => {
   const location = useLocation();
+  const backToBrain = brainHref();
   const links = section === "casa" ? casaLinks : section === "viagens" ? viagensLinks : section === "experiencias" ? experienciasLinks : financeiroLinks;
 
   return (
@@ -71,6 +73,24 @@ const SectionNavigation = ({ section }: SectionNavigationProps) => {
               Início
             </TooltipContent>
           </Tooltip>
+
+          {/* Back to My Brain: another application on this origin, so a plain anchor. */}
+          {backToBrain ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <a
+                  href={backToBrain}
+                  className="flex flex-col md:flex-row items-center justify-center p-3 md:p-4 gap-1 md:gap-1 transition-colors min-w-[68px] md:min-w-0 flex-shrink-0 text-muted-foreground hover:text-foreground"
+                >
+                  <Brain className="h-5 w-5 md:h-6 md:w-6" />
+                  <span className="text-[11px] leading-tight md:hidden">My Brain</span>
+                </a>
+              </TooltipTrigger>
+              <TooltipContent side="right" className="hidden md:block">
+                My Brain
+              </TooltipContent>
+            </Tooltip>
+          ) : null}
 
           {/* Divider */}
           <div className="hidden md:block w-8 mx-auto border-t border-border my-1" />
