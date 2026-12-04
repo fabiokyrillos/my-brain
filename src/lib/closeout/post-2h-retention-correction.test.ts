@@ -257,6 +257,10 @@ describe("POST-2H-CORRECTION: the guard has something to read", () => {
       // Life Brain LB-M5 (ADR-191): replaces one function and drops another;
       // it creates no table and writes no row, so nothing needs a retention window.
       "202611160110_life_brain_lb_od7_retire_level_writers.sql",
+      // ADR-206: two functions and a cron job. It creates no table and writes
+      // no row of its own; the delivery rows it leads to are the sender's and
+      // already have their retention.
+      "202612040111_push_reminder_dispatch.sql",
     ]);
   });
 });

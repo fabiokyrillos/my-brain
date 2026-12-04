@@ -3080,3 +3080,21 @@ The surface shows **up to three**. If fewer honestly qualify, it shows fewer —
 - **Verified.** After applying: no table open to `anon`, all 58 readable by `authenticated`; signed in, Casa's home, expenses, chores and trips loaded their data.
 - **Consequences.** A table created without row level security is no longer readable with the public key. A future anonymous screen (a public invite page, say) needs a grant written on purpose. Not exercised: the household invite flow.
 
+## ADR-206 — A due reminder reaches the push sender on its own
+
+- **Date:** 2026-12-04
+- **Status:** Accepted — an **owner authorization** ("Sim", 2026-12-04, to wiring the dispatch), with migration `202612040111` and its application to the hosted project authorized in the same exchange ("Aplicar e seguir"). It closes what ADR-141 Decision 4 left as separate work.
+
+- **Context.** `send-push` has been deployed since Phase 2M and has never had a producer. Every push the owner received (ten, between 2026-08-28 and 2026-10-29) was a hand-authorized request. The heartbeat writes an in-app notification for a due reminder every hour and nothing carried it further. On 2026-12-04 the hosted sender's self-check answered configured, with a consistent VAPID pair.
+
+- **Decision 1 — The producer is a five-minute cron over the heartbeat's own notifications.** `private.dispatch_reminder_pushes()` posts one request per reminder notification of the last six hours through `pg_net`, with the sender's URL and the dispatch secret read from Vault. Reminders only: they are the one type whose push carries a title (ADR-141). Task notices stay in-app.
+- **Decision 2 — The sender's ledger is the memory of "already asked".** `begin_push_delivery` writes a `notification_deliveries` row for every request it receives. A notification with no row under its hash has not reached the sender and is asked again on the next tick; one with any row, delivered or refused, is never asked twice. No table, no column.
+- **Decision 3 — One notification, one push.** The dedupe hash is the SHA-256 of `notification:<id>`. The heartbeat already creates a reminder notification once.
+- **Decision 4 — No delivery control moves.** Consent, a live device, the type mute, quiet hours, the cooldown and the daily cap are the sender's and are not re-implemented, relaxed or pre-empted here. A reminder that came due in quiet hours is refused by the sender and is not retried: it stays in the app.
+- **Decision 5 — Bounded and inert by default.** Six hours is the sender's push TTL; fifty requests a tick. With either Vault secret missing the function returns zero, which is every environment but the hosted one.
+- **Decision 6 — The request carries no text.** It names the reminder by id. The join that finds it is on the owner as well, so a notification whose key names another owner's reminder matches nothing.
+
+- **Alternatives considered.** A trigger on `notifications` (rejected: no retry when the sender is cold or down, and the request would be queued inside the heartbeat's transaction). A job in `public.jobs` (rejected for the reasons the sender's own header gives: the delivery row is already the lease). Sending task notices too (deferred: their push copy is generic, and four notices a subject is a different conversation about volume).
+
+- **Consequences.** A scheduled reminder now reaches the lock screen within about two minutes of the hour it comes due, if the owner consented and a device is subscribed. The devices subscribed before the project moved on 2026-12-02 hold the previous VAPID key and have to subscribe again. **Not proved:** a push arriving on a device through this path. No reminder is due before 2027-04-28; only a notification physically arriving closes this. Open: the household's notices as a push type of their own; a hosted check that the Vercel public key is the sender's.
+

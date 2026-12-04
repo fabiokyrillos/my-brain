@@ -629,9 +629,17 @@ describe("Phase 2O budget: nothing is spent and nothing may be created", () => {
       laterLifeBrainLbOd7.length,
       `LB-M5 is authorized exactly one migration: ${laterLifeBrainLbOd7.join(", ")}`,
     ).toBeLessThanOrEqual(1);
+    // ADR-206: the reminder push dispatcher, one migration the owner
+    // authorized on 2026-12-04 ("Sim"), attributed to no phase.
+    const laterPushReminderDispatch = migrations.filter((name) => /push_reminder_dispatch/i.test(name));
+    expect(
+      laterPushReminderDispatch.length,
+      `ADR-206 is authorized exactly one migration: ${laterPushReminderDispatch.join(", ")}`,
+    ).toBeLessThanOrEqual(1);
     expect(migrations).toHaveLength(
       MIGRATIONS_BEFORE_PHASE_2O + 3 + laterPhase2p.length + laterPhase2q.length + laterPhase2r.length
-      + laterPhase2s.length + laterNotifyHeartbeat.length + laterLifeBrain.length + laterLifeBrainB7.length + laterLifeBrainB8.length + laterLifeBrainLbOd7.length,
+      + laterPhase2s.length + laterNotifyHeartbeat.length + laterLifeBrain.length + laterLifeBrainB7.length + laterLifeBrainB8.length + laterLifeBrainLbOd7.length
+      + laterPushReminderDispatch.length,
     );
     const attributable = migrations.filter((name) => /phase[_-]?2o/i.test(name));
     expect(attributable, "a migration is attributable to Phase 2O during planning").toEqual([]);
