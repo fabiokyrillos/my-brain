@@ -38,11 +38,12 @@ export const DateRangeFilter = ({ onDateRangeChange, onClearFilters }: DateRange
         startDate = startOfMonth(today);
         endDate = endOfMonth(today); // Changed to end of month to include future transactions
         break;
-      case "previous-month":
+      case "previous-month": {
         const previousMonth = subMonths(today, 1);
         startDate = startOfMonth(previousMonth);
         endDate = endOfMonth(previousMonth);
         break;
+      }
       case "last-7-days":
         startDate = subDays(today, 7);
         endDate = today;
@@ -59,11 +60,12 @@ export const DateRangeFilter = ({ onDateRangeChange, onClearFilters }: DateRange
         startDate = startOfYear(today);
         endDate = endOfYear(today); // Changed to end of year to include future transactions
         break;
-      case "previous-year":
+      case "previous-year": {
         const previousYear = subYears(today, 1);
         startDate = startOfYear(previousYear);
         endDate = endOfYear(previousYear);
         break;
+      }
       case "ytd":
         startDate = startOfYear(today);
         endDate = today;

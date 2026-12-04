@@ -48,7 +48,7 @@ const ExperiencePlaces = () => {
   const visitedCount = useMemo(() => places.filter((p) => p.status !== "wishlist").length, [places]);
 
   const filtered = useMemo(() => {
-    let result = places.filter((p) => {
+    const result = places.filter((p) => {
       if (statusFilter === "wishlist" && p.status !== "wishlist") return false;
       if (statusFilter === "visited" && p.status === "wishlist") return false;
       if (typeFilter !== "all" && p.type !== typeFilter) return false;
