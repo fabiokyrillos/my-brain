@@ -1,4 +1,4 @@
-Last updated: 2026-12-04 (unification task 0.4: Camila has an account and shares the household.)
+Last updated: 2026-12-04 (Casa's household policies tightened in the repository, ADR-208.)
 
 # State
 
@@ -13,10 +13,10 @@ What is true now, on one screen. Everything before 2026-12-04 is in `docs/report
 - **Application:** `https://mybrain.maracatutech.com.br`. Casa is served under `/casa` on the same origin with one sign-in (ADR-197); it is still a separate Vite application in `casa/`, deployed by Netlify.
 - **Database:** hosted Supabase project `dbdbzfffthfuiyiixyhw` (`sa-east-1`) since 2026-12-02. The previous project, `ulvwzqlpsjyrnqzfxmck`, is paused and kept as the fallback.
 - **Migrations:** parity 111 = 111, head `202612040111` (the reminder push dispatcher, ADR-206), applied 2026-12-04.
-- **Casa's schema** (`casa`, 58 tables) is in the repository under `casa/supabase/casa/schema` with a fingerprint (ADR-204). The anonymous role holds no privilege on its tables (ADR-205).
+- **Casa's schema** (`casa`, 58 tables) is in the repository under `casa/supabase/casa/schema` with a fingerprint (ADR-204). The anonymous role holds no privilege on its tables (ADR-205). No account can insert its own household membership, and an invitee can only decline an invite (`0004`, ADR-208): in the repository; **not yet applied to the hosted project**.
 - **Edge Functions** in the repository: `process-jobs`, `send-push`, `delete-account`, `heartbeat`. `process-jobs` is v37 on the hosted project and `send-push` answered its self-check on 2026-12-04; `npm run verify:edge-parity` compares the deployed versions with the source.
 - **Sign-up** is closed to the public (`SIGNUP_ENABLED` unset and hosted `disable_signup = true`); accounts are created by the operator in the Auth administration.
-- **People:** two accounts, the owner and Camila, both active members of the one household in `casa`; each has a private brain in `public`. Camila's assistant uses a key from the owner's OpenAI account saved in her own BYOK row, so her AI cost is recorded under her `user_id`. Isolation was seen with both real sessions on 2026-12-04.
+- **People:** three accounts. The owner and Camila are both active members of the one household in `casa`, and each has a private brain in `public`; a test account (`a2f8e4e7…`) belongs to no household and leaves in task 0.5. Camila's assistant uses a key from the owner's OpenAI account saved in her own BYOK row, so her AI cost is recorded under her `user_id`. Isolation was seen with both real sessions on 2026-12-04.
 
 ## What the product does today
 
@@ -35,4 +35,4 @@ My Brain holds no real data: every row is test data (owner, 2026-12-04), to be r
 
 ## Process
 
-Rules: `CLAUDE.md` and `docs/ENGINEERING_STANDARDS.md`. CI runs four jobs: `app` (lint, typecheck, unit tests, build), `casa` (`npm test` and build in `casa/`, then `supabase/casa/tests/schema_check.sh`: Casa's schema fingerprint and the four SQL harnesses), `worker` (Deno check and tests), `database` (migration chain from empty, pgTAP, lint, Playwright foundation and screenshot lanes). Remote smokes and signed-in online journeys are manual.
+Rules: `CLAUDE.md` and `docs/ENGINEERING_STANDARDS.md`. CI runs four jobs: `app` (lint, typecheck, unit tests, build), `casa` (`npm test` and build in `casa/`, then `supabase/casa/tests/schema_check.sh`: Casa's schema fingerprint and the five SQL harnesses), `worker` (Deno check and tests), `database` (migration chain from empty, pgTAP, lint, Playwright foundation and screenshot lanes). Remote smokes and signed-in online journeys are manual.
