@@ -48,6 +48,7 @@ import {
   type AssistantNotice,
 } from "./composer-state";
 import { getAssistantCopy } from "./copy";
+import { isHouseholdStatement } from "./household-statement";
 import { buildMemoryProposal } from "./memory-proposal";
 import { looksLikeRelato } from "./relato-intent";
 import { commandTurnFallsThrough, decideAssistantRoute } from "./routing";
@@ -298,6 +299,20 @@ export async function runAssistantTurn(
   // the calendar projection with no provider call, so routing it through the
   // parser would spend a model call to learn what the opener rule already knows.
   if (decision.kind === "agenda") {
+    return answerFromKnowledge(text, locale, conversationId);
+  }
+
+  /*
+    ADR-199. A statement about the household — a figure spent, a chore done —
+    goes to the chat path, which is the one that can propose it to Casa. Asked
+    before the command parse, because that parse reads "limpei o cooktop" as a
+    completion with no task to complete, and its fallthrough would file the
+    sentence as a record instead (see `household-statement.ts`).
+  */
+  if (await isHouseholdStatement(text)) {
+    if (formData.get("streamAnswer") === "1") {
+      return { ...idleAssistantComposerState, route: "stream_answer", echo: text };
+    }
     return answerFromKnowledge(text, locale, conversationId);
   }
 

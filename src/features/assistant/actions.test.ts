@@ -11,6 +11,7 @@ import { MAX_COMMAND_TEXT_LENGTH } from "@/lib/ai/task-command-schema";
 import { TASK_COMMAND_UNSUPPORTED_REASONS } from "@/features/task-commands/taxonomy";
 
 import { runAssistantTurn } from "./actions";
+import { isHouseholdStatement } from "./household-statement";
 import { idleAssistantComposerState } from "./composer-state";
 
 /**
@@ -32,7 +33,12 @@ vi.mock("@/features/chat/actions", () => ({ sendChatMessage: vi.fn() }));
 // decision to reach it at all. It also carries `server-only` transitively, so
 // an unmocked import would fail this file at load rather than at an assertion.
 vi.mock("@/features/capture/actions", () => ({ captureEntry: vi.fn() }));
+// ADR-199's gate ahead of the command parse. Mocked closed by default, so every
+// case below keeps testing the route it was written for; the cases that are
+// about the gate open it. It carries `server-only`, like the one above.
+vi.mock("./household-statement", () => ({ isHouseholdStatement: vi.fn(async () => false) }));
 
+const householdMock = vi.mocked(isHouseholdStatement);
 const commandMock = vi.mocked(runTaskCommand);
 const chatMock = vi.mocked(sendChatMessage);
 const captureMock = vi.mocked(captureEntry);
@@ -504,5 +510,46 @@ describe("capture routing (2G.3)", () => {
     );
     expect(asked.route).toBe("capture_ambiguous");
     expect(asked.notice?.heading).toBe("A note or a task?");
+  });
+});
+
+/**
+ * ADR-199, after its first real use. A household statement goes to the chat
+ * path before the command parse: the parse read "limpei o cooktop" as a
+ * completion with no task, and its fallthrough would have filed it as a record.
+ */
+describe("ADR-199: a household statement goes to the chat path, ahead of the command parse", () => {
+  function turn(text: string, extra: Record<string, string> = {}) {
+    const data = new FormData();
+    data.set("intent", "ask");
+    data.set("locale", "pt-BR");
+    data.set("composerText", text);
+    for (const [key, value] of Object.entries(extra)) data.set(key, value);
+    return data;
+  }
+
+  it("answers through chat and never parses a command or files a record", async () => {
+    householdMock.mockResolvedValueOnce(true);
+    chatMock.mockResolvedValueOnce({ status: "error", message: "falhou" });
+    await runAssistantTurn(idleAssistantComposerState, turn("Limpei o cooktop hoje."));
+    expect(chatMock).toHaveBeenCalledTimes(1);
+    expect((chatMock.mock.calls[0]![1] as FormData).get("question")).toBe("Limpei o cooktop hoje.");
+    expect(commandMock).not.toHaveBeenCalled();
+    expect(captureMock).not.toHaveBeenCalled();
+  });
+
+  it("hands the turn to the streaming composer when it can stream", async () => {
+    householdMock.mockResolvedValueOnce(true);
+    const state = await runAssistantTurn(idleAssistantComposerState, turn("gastei 50 no mercado", { streamAnswer: "1" }));
+    expect(state).toMatchObject({ route: "stream_answer", echo: "gastei 50 no mercado" });
+    expect(commandMock).not.toHaveBeenCalled();
+    expect(chatMock).not.toHaveBeenCalled();
+  });
+
+  it("is not asked of a question, a memory or an explicit filing: those routes come first", async () => {
+    chatMock.mockResolvedValue({ status: "error", message: "x" });
+    await runAssistantTurn(idleAssistantComposerState, turn("Quem limpou o cooktop?"));
+    await runAssistantTurn(idleAssistantComposerState, turn("Lembre disso sempre: o cooktop é de indução"));
+    expect(householdMock).not.toHaveBeenCalled();
   });
 });
