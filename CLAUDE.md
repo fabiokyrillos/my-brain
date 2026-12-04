@@ -13,7 +13,8 @@ The active initiative is **Unification**: Casa Amor Fluxo (`casa/`) becomes part
 How a task is done:
 
 - **One task, one branch, one pull request.** Tick the task in the plan and add a line to `PROGRESS.md` in the same pull request.
-- **The owner decides merges and anything applied to the hosted project.** Do not merge to `main`, apply SQL or a migration to the hosted Supabase project, deploy an Edge Function, or delete data without his explicit word for that action. Prepare it, show what it does, and ask.
+- **Merge without asking, once CI is green** (owner, 2026-12-04: "pode mergear sempre sem me pedir"). Squash-merge your own pull request when every CI job has passed; never merge over a red or unfinished job, and re-run a job that failed for a reason unrelated to the change before deciding.
+- **The owner still decides what touches the hosted project or cannot be undone.** Do not apply SQL or a migration to the hosted Supabase project, deploy an Edge Function, change a secret, or delete data without his explicit word for that action. Prepare it, show what it does, and ask.
 - **Say what was verified and where.** "Tests pass" is not "seen working on the hosted project". Report each separately, and say plainly what was not checked.
 - **Never commit owner data.** No exports, dumps with rows, invoices or screenshots of finances. `casa/public/` is served without a session.
 
