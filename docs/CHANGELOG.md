@@ -6,6 +6,10 @@
 - Under My Brain's host an unauthenticated Casa route goes to My Brain's sign-in instead of Casa's own page; Casa's page stays on its own domains. The section bar gains a My Brain item.
 - Casa lint: the nine errors that were not `no-explicit-any` and the one type error are fixed; 229 `any` remain.
 
+## 2026-12-04 — Both CLAUDE.md files point at the unification plan
+
+- Root `CLAUDE.md`: a "Current work" section (the plan, how a task is done, the owner's product rules), four CI jobs, where Casa's database lives. `casa/CLAUDE.md`: tests exist, where the application is going, the database. Stale facts corrected; the deeper rewrite belongs to task 0.2.
+
 ## 2026-12-04 — Unification opened: the plan
 
 - `docs/initiatives/unification/UNIFICATION_PLAN.md` and `docs/reports/unification/PROGRESS.md`. One product, My Brain; Casa's data stays in its schema; two people with private brains and one shared household; capture before screens; a lighter process. No code.

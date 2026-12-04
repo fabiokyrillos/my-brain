@@ -6,6 +6,25 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **This is NOT the Next.js you know.** This repo runs Next.js 16 with breaking API/convention changes from training data (e.g. `src/proxy.ts` replaces `middleware.ts`). Read `node_modules/next/dist/docs/` before changing any framework-level code or convention, and heed deprecation notices.
 
+## Current work — read this first
+
+The active initiative is **Unification**: Casa Amor Fluxo (`casa/`) becomes part of My Brain. The governing plan is `docs/initiatives/unification/UNIFICATION_PLAN.md`; its record is `docs/reports/unification/PROGRESS.md`. Section 7 of the plan is the backlog and section 9 names the next task. Read the plan before starting any task, and prefer it to older material in `docs/STATE.md` and `docs/TODO.md` where they disagree.
+
+How a task is done:
+
+- **One task, one branch, one pull request.** Tick the task in the plan and add a line to `PROGRESS.md` in the same pull request.
+- **The owner decides merges and anything applied to the hosted project.** Do not merge to `main`, apply SQL or a migration to the hosted Supabase project, deploy an Edge Function, or delete data without his explicit word for that action. Prepare it, show what it does, and ask.
+- **Say what was verified and where.** "Tests pass" is not "seen working on the hosted project". Report each separately, and say plainly what was not checked.
+- **Never commit owner data.** No exports, dumps with rows, invoices or screenshots of finances. `casa/public/` is served without a session.
+
+Rules the owner has set for the product, which hold across both applications:
+
+- **The assistant does not do arithmetic.** Every figure it reports comes from a SQL query; the model turns results into sentences.
+- **A write needs his confirmation.** The assistant proposes; only his click (or his "yes") writes; a confirmed write can be undone (ADR-199, ADR-202).
+- **Never a reminder to pay an instalment.** Instalments are card charges and the card is paid whole. Remarking that a large plan is ending is fine.
+- **Household data is shared; a person's brain is private.** Two people (the owner and Camila) will each have an account. A screen or an answer says whether it is "mine" or "ours".
+- **Product copy is Portuguese (pt-BR first, en second). Code, comments, commit messages and documentation are English.**
+
 ## What this is
 
 My Brain — a personal contextual agent (pré-MVP, Portuguese product copy) built on Next.js App Router, TypeScript, Supabase (Postgres/Auth/Storage), and OpenAI. It captures free-text entries, extracts structured interpretation via AI, confirms tasks/entities selectively, and offers grounded chat, memory, heartbeat reminders, file analysis, and cost tracking. Postgres is the source of truth; RLS is the multitenant trust boundary.
@@ -37,10 +56,13 @@ npm run test:remote:entry-processing      # entry-processing smoke
 npm run test:remote:product-events        # product-events smoke
 ```
 
-CI (`.github/workflows/ci.yml`) runs three parallel jobs (ADR-038):
+CI (`.github/workflows/ci.yml`) runs four parallel jobs (ADR-038, ADR-196, ADR-204):
 - `app` — `npm ci`, `lint`, `typecheck`, `test`, `build`.
+- `casa` — in `casa/`: `npm ci`, `npm test`, `npm run build`, then `supabase/casa/tests/schema_check.sh` on a bare Postgres: Casa's schema baseline and the brain functions built from nothing, compared with `schema/expected.txt`, and the four SQL harnesses.
 - `worker` — `deno check` on both deployed Edge Function entrypoints, then `deno test` over every directory under `supabase/functions/`, with no `--allow-*` flags so it can never reach a network.
 - `database` — a local Supabase stack, `supabase db reset` (the whole migration chain applied from an empty database), the full pgTAP suite, `supabase db lint --schema public,private`, then `e2e/foundation.spec.ts` against the production build on desktop and Pixel 7, and the signed-in screenshot lane `e2e/visual-regression.spec.ts` (ADR-159; baselines are redrawn only through the hand-dispatched `visual-baselines.yml`).
+
+The `database` job's "Install the browsers" step and its image pulls sometimes hang or hit a registry rate limit, unrelated to the change: cancel and re-run the failed job before reading anything into it.
 
 Remote smokes and the authenticated online journeys stay manual. There is no lint/format-on-save autofixer configured — fix reported errors directly.
 
@@ -55,7 +77,9 @@ Local setup requires Node 22+, a linked Supabase project, and `.env.local` (copy
 - `src/lib/` — cross-cutting infrastructure: `ai/` (provider abstraction, extraction/chat schemas, model routing, cost calculation), `agent/` (heartbeat), `auth/` (`require-user`), `supabase/` (client/server factories, generated `database.types.ts`, `result.ts` error-wrapping helpers), plus `env.ts`, `pagination.ts`, `preferences.ts`.
 - `src/proxy.ts` — the Next.js 16 replacement for `middleware.ts`. Handles Supabase session refresh and locale/auth route redirects.
 - `src/i18n/messages.ts` — a hand-rolled typed message record (pt-BR/en) read through `getMessages(locale)`, consumed by three `src/features/shell/` files. It is **not** a next-intl catalog, and next-intl is not a dependency (ADR-036 removed it — it had zero imports). The canonical mechanism for new copy is a typed feature `copy.ts` module in the `src/features/daily-cycle/copy.ts` shape; see `docs/ENGINEERING_STANDARDS.md`.
-- `casa/` — **Casa Amor Fluxo**, a separate application (Vite + React SPA, deployed by Netlify with base directory `casa`), kept here since ADR-196 so one change can touch both. It has its own `package.json`, lockfile, lint, tests and `CLAUDE.md`; read `casa/CLAUDE.md` before working in it. This application's typecheck, ESLint, Tailwind scan and Vitest do not read it, and none of the standards below apply inside it. It shares the hosted Supabase project (schema `casa`); `casa/supabase/casa/brain_queries.sql` holds the functions Conversar calls (ADR-195). Never put owner data in `casa/public/`: it is served without a session.
+- `casa/` — **Casa Amor Fluxo**, the household application (Vite + React SPA, deployed by Netlify with base directory `casa`, served under `/casa/` and reached from My Brain's domain through a rewrite; one sign-in, shared by cookie). Kept here since ADR-196 so one change can touch both, and being rebuilt inside My Brain by the Unification plan. It has its own `package.json`, lockfile, lint, tests and `CLAUDE.md`; read `casa/CLAUDE.md` before working in it. This application's typecheck, ESLint, Tailwind scan and Vitest do not read it, and the engineering standards below do not apply inside it.
+- `casa/supabase/casa/` — the household's database, schema `casa` of the same hosted project, **outside** the migration chain in `supabase/migrations/`. `schema/` holds a data-free baseline, the grants and a fingerprint (`verify.sql`, `expected.txt`; read `schema/README.md` before changing anything). `brain_queries.sql`, `brain_home.sql`, `brain_house.sql` and `brain_writes.sql` are the functions My Brain calls (ADR-195, 198 to 203); `tests/` are their harnesses. They are applied to the hosted project by hand, and a change counts as applied only when `verify.sql` there equals `expected.txt`.
+- `src/features/household/` and `src/features/chat/household-*.ts` — My Brain's side of the household: the Hoje panel, the proposal card and its Server Action, the planner contract (`src/lib/ai/household-query-schema.ts`).
 - `supabase/migrations/` — append-only SQL migrations (source of DB truth); `supabase/functions/` — Edge Functions (`heartbeat`, `process-jobs`); `supabase/tests/` — pgTAP tests.
 - `docs/` — living documentation; treat as authoritative context, not background reading. Start at `docs/README.md`. The `docs/` root holds only the **living canon**: `STATE.md` (current phase/status, source-of-truth order), `TODO.md` (backlog), `DECISIONS.md` (append-only ADRs), `CHANGELOG.md`, `ENGINEERING_STANDARDS.md` (mandatory engineering contract), `ARCHITECTURE.md`, `DATABASE.md`, `AI_AGENT.md`, `SECURITY.md`, plus the whole-product `PRD.md` and `IMPLEMENTATION_PLAN.md`.
 - `docs/initiatives/<name>/` — **governing artifacts** (PRD, implementation plan, proposal, closing report) for one phase or initiative: `phase-2f/`, `byok/`, `signup-hardening/`, `entity-graph/`, `product-ux/`, … `docs/reports/<name>/` — the **record** of that same work, under the same directory name. A new phase creates both before its first file; nothing new goes at either root, and `src/lib/closeout/docs-taxonomy-guard.test.ts` and `reports-taxonomy-guard.test.ts` fail CI if it does.
