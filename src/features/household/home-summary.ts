@@ -16,6 +16,47 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * last thing that may take it down or draw an error across it.
  */
 
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const label = z.string().trim().min(1).max(200);
+
+/*
+  The notices (ADR-200). Each is optional with an empty default: a project
+  whose function predates them answers without these keys, and that is a panel
+  with no notices, not a missing panel.
+*/
+const noticesShape = {
+  dates_upcoming: z
+    .array(z.object({ title: label, date: isoDay, days_until: z.number().int().nonnegative() }))
+    .max(3)
+    .default([]),
+  dates_upcoming_count: z.number().int().nonnegative().default(0),
+  budgets_tight: z
+    .array(
+      z.object({
+        category: label,
+        budget: z.number().finite().positive(),
+        spent: z.number().finite().nonnegative(),
+        percent: z.number().int().nonnegative(),
+      }),
+    )
+    .max(3)
+    .default([]),
+  budgets_tight_count: z.number().int().nonnegative().default(0),
+  plans_ending: z
+    .array(
+      z.object({
+        description: label,
+        installments: z.number().int().positive(),
+        installment_amount: z.number().finite().positive(),
+        total: z.number().finite().positive(),
+        last_date: isoDay,
+      }),
+    )
+    .max(3)
+    .default([]),
+  plans_ending_count: z.number().int().nonnegative().default(0),
+};
+
 const summarySchema = z.discriminatedUnion("has_household", [
   z.object({ has_household: z.literal(false) }),
   z.object({
@@ -36,6 +77,7 @@ const summarySchema = z.discriminatedUnion("has_household", [
         days_until: z.number().int().nonnegative(),
       })
       .nullable(),
+    ...noticesShape,
   }),
 ]);
 
@@ -48,6 +90,26 @@ export type HouseholdHomeSummary = {
   readonly choresDueToday: number;
   readonly shoppingOpenCount: number;
   readonly nextTrip: { readonly name: string; readonly startDate: string; readonly daysUntil: number } | null;
+  /** Important dates in the next 14 days, nearest first; at most three listed. */
+  readonly datesUpcoming: readonly { readonly title: string; readonly date: string; readonly daysUntil: number }[];
+  readonly datesUpcomingCount: number;
+  /** This month's budgets at 80% or more; at most three listed. */
+  readonly budgetsTight: readonly {
+    readonly category: string;
+    readonly budget: number;
+    readonly spent: number;
+    readonly percent: number;
+  }[];
+  readonly budgetsTightCount: number;
+  /** Instalment plans whose last instalment falls in this month; largest first. */
+  readonly plansEnding: readonly {
+    readonly description: string;
+    readonly installments: number;
+    readonly installmentAmount: number;
+    readonly total: number;
+    readonly lastDate: string;
+  }[];
+  readonly plansEndingCount: number;
 };
 
 /** Pure: the database's answer, validated and renamed. `null` when it is not one. */
@@ -66,6 +128,18 @@ export function parseHouseholdHomeSummary(data: unknown): HouseholdHomeSummary |
     nextTrip: row.next_trip
       ? { name: row.next_trip.name, startDate: row.next_trip.start_date, daysUntil: row.next_trip.days_until }
       : null,
+    datesUpcoming: row.dates_upcoming.map((d) => ({ title: d.title, date: d.date, daysUntil: d.days_until })),
+    datesUpcomingCount: Math.max(row.dates_upcoming_count, row.dates_upcoming.length),
+    budgetsTight: row.budgets_tight,
+    budgetsTightCount: Math.max(row.budgets_tight_count, row.budgets_tight.length),
+    plansEnding: row.plans_ending.map((p) => ({
+      description: p.description,
+      installments: p.installments,
+      installmentAmount: p.installment_amount,
+      total: p.total,
+      lastDate: p.last_date,
+    })),
+    plansEndingCount: Math.max(row.plans_ending_count, row.plans_ending.length),
   };
 }
 

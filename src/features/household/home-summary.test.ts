@@ -42,7 +42,29 @@ describe("the household summary on Hoje (ADR-198)", () => {
       choresDueToday: 1,
       shoppingOpenCount: 4,
       nextTrip: { name: "Fortaleza", startDate: "2026-12-26", daysUntil: 23 },
+      datesUpcoming: [],
+      datesUpcomingCount: 0,
+      budgetsTight: [],
+      budgetsTightCount: 0,
+      plansEnding: [],
+      plansEndingCount: 0,
     });
+  });
+
+  it("reads the notices when the function gives them, trimming a title (ADR-200)", () => {
+    const parsed = parseHouseholdHomeSummary({
+      ...answer,
+      dates_upcoming: [{ title: "Aniversário de namoro ", category: "aniversario", date: "2026-12-03", days_until: 0 }],
+      dates_upcoming_count: 1,
+      budgets_tight: [{ category: "Alimentação", budget: 1000, spent: 920, percent: 92 }],
+      budgets_tight_count: 1,
+      plans_ending: [{ description: "Sofá", installments: 10, installment_amount: 537.27, total: 5372.7, last_date: "2026-12-28" }],
+      plans_ending_count: 5,
+    });
+    expect(parsed?.datesUpcoming).toEqual([{ title: "Aniversário de namoro", date: "2026-12-03", daysUntil: 0 }]);
+    expect(parsed?.budgetsTight).toEqual([{ category: "Alimentação", budget: 1000, spent: 920, percent: 92 }]);
+    expect(parsed?.plansEnding).toEqual([{ description: "Sofá", installments: 10, installmentAmount: 537.27, total: 5372.7, lastDate: "2026-12-28" }]);
+    expect(parsed?.plansEndingCount).toBe(5);
   });
 
   it("is no panel for an account without a household", () => {
