@@ -6,6 +6,11 @@
 - Under My Brain's host an unauthenticated Casa route goes to My Brain's sign-in instead of Casa's own page; Casa's page stays on its own domains. The section bar gains a My Brain item.
 - Casa lint: the nine errors that were not `no-explicit-any` and the one type error are fixed; 229 `any` remain.
 
+## 2026-12-04 — Casa's schema is in the repository, with a fingerprint (ADR-204)
+
+- `casa/supabase/casa/schema/`: a data-free baseline of the schema `casa`, its grants, `verify.sql`, `expected.txt` and a README with the rule for changing it. `tests/schema_check.sh` builds everything on a bare Postgres; the `casa` CI job runs it.
+- The hosted project's fingerprint was read on 2026-12-04 and equals `expected.txt` on all twenty lines. Every Casa table has row level security.
+
 ## 2026-12-04 — An income, several shopping items, and tips and checklist by item (ADR-203)
 
 - `brain_writes.sql`: kinds `income` and `shopping_items`, `income_accounts` in the write vocabulary, undo and status for both. `brain_house.sql`: topics `tips` and `checklist`, optional `terms`. Harnesses pass on a disposable Postgres. **Applied by hand on the hosted project on 2026-12-04; the five functions match the tested ones by `md5(prosrc)`.**
