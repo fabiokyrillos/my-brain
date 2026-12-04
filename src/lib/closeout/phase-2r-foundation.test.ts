@@ -125,20 +125,10 @@ describe("2R-FOUNDATION-001: recurrence is absent, re-proved rather than inherit
    * flipped and keeps its strictness: **exactly one** file names this phase, and
    * a second is the stop condition ADR-132 Decision 8 made it.
    */
-  it("finds exactly ONE migration naming this phase, and one hundred and one in all", () => {
+  it("finds exactly ONE migration naming this phase", () => {
     const migrations = readdirSync(join(REPO, "supabase/migrations"));
     expect(migrations.filter((name) => /phase[_-]?2r/i.test(name)))
       .toEqual(["202608230101_phase_2r_slice_1_reminder_recurrence.sql"]);
-        // Chain head moved to 102 by Phase 2S slice 2S.1's ONE authorized migration (ADR-137 OD-2S-7 A / ADR-138 Decision 3: the suppression model, the cadence rule and the notice destination). Same reasoning as every move before it: this pin moves in the commit that adds the migration, visibly, and this guard's own claim about THIS initiative is untouched. A SECOND 2S migration is a stop condition and fails here.
-    // Chain head moved to 103 by ADR-144's ONE authorized migration: the heartbeat's reminder notice points at the item rather than the list. Same reasoning as every move before it: this pin moves in the commit that adds the migration, visibly, and Phase 2R's own claim is untouched.
-    // Chain head moved to 104 by Life Brain LB-M1, the ONE migration slice C.1 was allocated (ADR-145 Decision 7) and the owner authorized for its PR (LB-OD-9, 2026-11-04): life areas as contexts (ADR-148). Same reasoning as every move before it: this pin moves in the commit that adds the migration, visibly, and this guard's own claim is untouched.
-    // Chain head moved to 105 by Life Brain LB-M3, the ONE migration slice B.3 was allocated (ADR-145 Decision 7): the chat's retrieval gains a date window (ADR-150). Same reasoning as every move before it: this pin moves in the commit that adds the migration, visibly, and this guard's own claim is untouched.
-    // Chain head moved to 106 by Life Brain LB-M2, the ONE migration slice C.3 was allocated (ADR-145 Decision 7) and the third and last of Life Brain's three: events with a period (ADR-152). Same reasoning as every move before it: this pin moves in the commit that adds the migration, visibly, and this guard's own claim is untouched.
-    // Chain head moved to 107 by Life Brain LB-M4, a FOURTH Life Brain migration: ADR-145 Decision 7 made it a stop condition and the owner lifted it explicitly on 2026-11-05 ("Sim, autorizo LB-M4") for slice C.5, a person's birthday and its yearly reminder (ADR-156). Same reasoning as every move before it: this pin moves in the commit that adds the migration, visibly, and this guard's own claim is untouched.
-    // Chain head moved to 108 by Life Brain B.7's telemetry migration (ADR-161): the suggestion category enum widened from two names to eight, authorized by the owner on 2026-11-06 ("pode fazer a migration") after B.7 shipped without it and recorded the gap in its closing report. Same reasoning as every move before it: this pin moves in the commit that adds the migration, visibly, and this guard's own claim is untouched.
-    // Chain head moved to 109 by Life Brain B.8 (ADR-163): the per-day suggestion pick cache and the `source` telemetry property, one migration the owner authorized on 2026-11-09.
-    // Chain head moved to 110 by Life Brain LB-M5 (ADR-191): link_entry_life_area stops stamping `private` and set_entry_sensitivity is dropped, one migration the owner authorized on 2026-11-16.
-    expect(migrations.filter((name) => name.endsWith(".sql")).length).toBe(111);
   });
 
   it("is not vacuous: the column reader really reads, and the closed list really closes", () => {

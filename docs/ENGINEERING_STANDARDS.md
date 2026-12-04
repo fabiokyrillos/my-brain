@@ -109,9 +109,11 @@ A feature or vertical slice is complete only when all applicable items are true:
 10. RLS, ownership, cross-user denial, idempotency, and concurrency are tested when affected.
 11. The remote Supabase smoke passes when the slice changes hosted behavior.
 12. The production build passes.
-13. `STATE.md`, `CHANGELOG.md`, and `TODO.md` reflect the new truth; `DECISIONS.md` is updated for architectural decisions.
+13. `STATE.md`, `CHANGELOG.md`, and `TODO.md` reflect the new truth (`STATE.md` and `TODO.md` are corrected in place and stay short; they are not a log); `DECISIONS.md` is updated for architectural decisions.
 14. External blockers, skipped gates, and residual risks are explicit and have an owner/condition in `TODO.md`.
 15. The work is committed in a small, reviewable, thematic commit.
+
+Guards (ADR-207). Tests protect behaviour, row level security, the CSP, the docs taxonomy, Casa's schema fingerprint and the migration chain's order and naming (`src/lib/closeout/migration-chain-order.test.ts`). They do not pin the number of migrations, the chain head, a phase's migration budget or wording in `STATE.md` and `TODO.md`: adding a migration needs no edit outside its own files and the living docs. A new guard that would need editing on every migration is not added.
 
 ## Commits and repository hygiene
 

@@ -27,8 +27,8 @@ Read in this order when picking up unfamiliar work.
 
 | File | What it is |
 | --- | --- |
-| [`STATE.md`](./STATE.md) | **The source of truth for what is currently true** — active phase, what shipped, what is blocked. Never infer status from code alone. |
-| [`TODO.md`](./TODO.md) | The active backlog, ordered by execution priority. |
+| [`STATE.md`](./STATE.md) | **The source of truth for what is currently true**, on one screen: active work, what is live, what is not proved. Corrected in place, never prepended. History before 2026-12-04: [`reports/shared/STATE_HISTORY.md`](./reports/shared/STATE_HISTORY.md). |
+| [`TODO.md`](./TODO.md) | The next task of the active plan, and a short list of what sits outside it. |
 | [`DECISIONS.md`](./DECISIONS.md) | Append-only ADR log. Add to it; never rewrite it. |
 | [`CHANGELOG.md`](./CHANGELOG.md) | Technical changelog, newest first. |
 | [`ENGINEERING_STANDARDS.md`](./ENGINEERING_STANDARDS.md) | **The binding engineering contract.** Read before nontrivial work. |
@@ -102,22 +102,10 @@ The `phase-2r` and `push-hardware-validation` rows were added on 2026-08-22 —
 the second had been missing since ADR-107 created it, which is the same drift
 one row over.)*
 
-**The successor's letter is pinned in five places, not one.** ADR-131 Decision 9
-enumerates them, because `STATE.md` and ADR-130 both recorded it as appearing
-*"only inside the A13 detector"* and that was wrong. Any future retarget must
-pass through **all five**, consciously, and never by a global replace:
-
-1. `src/lib/closeout/phase-2f-documentation.test.ts` — the A13 detector's three
-   constants and its fixtures;
-2. `src/lib/closeout/phase-2o-declarations.test.ts` — the literal pin on the
-   detector's target;
-3. `scripts/generate-phase-2p-traceability.mjs` — refusal 12;
-4. `scripts/generate-phase-2q-traceability.mjs` — the successor check;
-5. `src/lib/closeout/phase-2q-declarations.test.ts` — the assertions that the
-   ADR-125…128 series never names the successor.
-
-Three of the five are discoverable only by **running the suite**; nothing in the
-governance documents points at them, which is exactly why they are listed here.
+**The successor's letter is pinned in one place:** the A13 detector's three
+constants and its fixtures in `src/lib/closeout/phase-2f-documentation.test.ts`.
+ADR-131 Decision 9 listed five; the other four (two declarations tests and two
+traceability generators) were removed by ADR-207.
 
 **The roadmap successor has no governing artifact and must not acquire one
 without owner authorization.** Phase 2R now has one — ADR-131 — and the guard
