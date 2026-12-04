@@ -94,6 +94,7 @@ export const householdProposalCopy = {
     cancel: "Cancelar",
     working: "Gravando…",
     applied: "Gravado na Casa",
+    removed: "Gravado e depois apagado na Casa. Não existe mais.",
     cancelled: "Cancelado. Nada foi gravado.",
     failed: "Não consegui gravar. Nada foi alterado; tente de novo.",
     refused: "A Casa recusou este registro. Nada foi gravado.",
@@ -112,6 +113,7 @@ export const householdProposalCopy = {
     cancel: "Cancel",
     working: "Saving…",
     applied: "Saved in Household",
+    removed: "Saved and later deleted in Household. It no longer exists.",
     cancelled: "Cancelled. Nothing was saved.",
     failed: "I could not save it. Nothing changed; try again.",
     refused: "Household refused this record. Nothing was saved.",
@@ -144,6 +146,7 @@ const statusSchema = z.record(
     .object({
       kind: z.enum(["expense", "chore_done", "cancelled"]),
       chore: z.object({ next_due_date: day, by: z.string() }).partial().optional(),
+      removed: z.boolean().optional(),
     })
     .passthrough(),
 );
@@ -151,6 +154,8 @@ const statusSchema = z.record(
 export type HouseholdProposalOutcome =
   | { readonly state: "pending" }
   | { readonly state: "applied"; readonly nextDue: string | null; readonly by: string | null }
+  /** Written, then deleted in Casa by the household: the row no longer exists. */
+  | { readonly state: "removed" }
   | { readonly state: "cancelled" };
 
 /** Pure: the status answer, as one outcome per proposal id. Unknown ids are pending. */
@@ -161,6 +166,7 @@ export function proposalOutcomes(data: unknown, ids: readonly string[]): Readonl
     const row = parsed.success ? parsed.data[id] : undefined;
     if (!row) outcomes.set(id, { state: "pending" });
     else if (row.kind === "cancelled") outcomes.set(id, { state: "cancelled" });
+    else if (row.removed === true) outcomes.set(id, { state: "removed" });
     else outcomes.set(id, { state: "applied", nextDue: row.chore?.next_due_date ?? null, by: row.chore?.by ?? null });
   }
   return outcomes;

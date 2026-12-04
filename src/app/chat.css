@@ -633,4 +633,4 @@ body .side-rail { overflow-y: auto }
 .household-proposal-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
 .household-proposal-actions p{flex-basis:100%;margin:0;font:var(--type-label);color:var(--tone-risk-fg)}
 .household-proposal-outcome{margin:0;font:var(--type-label);color:var(--text-secondary)}
-.household-proposal[data-state="cancelled"] dl{opacity:.6}
+.household-proposal:is([data-state="cancelled"],[data-state="removed"]) dl{opacity:.6}

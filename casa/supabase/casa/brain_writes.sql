@@ -235,6 +235,10 @@ end;
 $$;
 
 -- What became of each of these requests: nothing for one never applied.
+-- `removed` is true for an expense this wrote that is no longer in Casa: the
+-- household deleted it there afterwards, and the proposal must not go on
+-- saying it is recorded. A chore completion carries no row id, so it is never
+-- reported as removed.
 create or replace function casa.brain_write_status(p_request_ids uuid[])
 returns jsonb
 language sql
@@ -245,7 +249,15 @@ as $$
   select case
     when auth.uid() is null then '{}'::jsonb
     else coalesce((
-      select jsonb_object_agg(w.request_id::text, w.result || jsonb_build_object('at', w.created_at))
+      select jsonb_object_agg(
+        w.request_id::text,
+        w.result || jsonb_build_object(
+          'at', w.created_at,
+          'removed', w.kind = 'expense' and not exists (
+            select 1 from casa.expenses e where e.id::text = w.result #>> '{expense,id}'
+          )
+        )
+      )
       from casa.brain_writes w
       where w.request_id = any ((coalesce(p_request_ids, '{}'::uuid[]))[1:200])
     ), '{}'::jsonb)
