@@ -1,5 +1,11 @@
 # Technical Changelog
 
+## 2026-12-04 — Undo for a confirmed household write, and a shopping item from Conversar (ADR-202)
+
+- `brain_writes.sql`: `casa.brain_write_undos`, `casa.brain_undo_write`, kind `shopping_item` in `brain_apply_write`, `undone`/`undoable` in `brain_write_status`; a chore completion now records its row id. 55 checks on a disposable Postgres. **Applied by hand on the hosted project on 2026-12-04.**
+- Planner `household-plan-v4`: `record_shopping` and `quantity`. Proposal kind `shopping_item`; the card gains "Desfazer" on an applied write the database can undo; `decideHouseholdProposal` takes `undo`.
+- **Correction to the two entries below.** `brain_home_summary` (ADR-200) and `brain_query_house` (ADR-201) were first applied in a statement batch that ended in a test transaction's `rollback`, which undid the `create function` before it. Both were re-applied on 2026-12-04. The hosted functions were then compared by `md5(prosrc)` against the ones the harness ran: all five match.
+
 ## 2026-12-04 — Conversar reads the rest of the household (ADR-201)
 
 - `casa/supabase/casa/brain_house.sql`: `casa.brain_query_house` for `shopping, trips, dates, recurring, meals, notes`; 17 checks on a disposable Postgres. **Applied by hand on the hosted project on 2026-12-04** and read there under the owner's session.

@@ -10,12 +10,15 @@
 --   * Every request carries an id, and an id is applied at most once. A second
 --     call with the same id changes nothing and returns what the first one did.
 --     casa.brain_writes is that memory, and the audit trail of these writes.
+--   * A confirmed write can be undone by the owner (ADR-202): brain_undo_write
+--     removes exactly the row that write created, at most once, and records
+--     that it did. casa.brain_write_undos is that memory.
 --   * No dynamic SQL. Every value is bound, bounded and checked here; a category,
 --     a chore or a person must already exist in the household's own records.
 
 create table if not exists casa.brain_writes (
   request_id uuid primary key,
-  kind text not null check (kind in ('expense', 'chore_done', 'cancelled')),
+  kind text not null check (kind in ('expense', 'chore_done', 'shopping_item', 'cancelled')),
   user_id uuid not null,
   household_id uuid not null,
   request jsonb not null,
@@ -23,7 +26,37 @@ create table if not exists casa.brain_writes (
   created_at timestamptz not null default now()
 );
 
+-- A table created before ADR-202 carries the narrower check.
+alter table casa.brain_writes drop constraint if exists brain_writes_kind_check;
+alter table casa.brain_writes add constraint brain_writes_kind_check
+  check (kind in ('expense', 'chore_done', 'shopping_item', 'cancelled'));
+
 alter table casa.brain_writes enable row level security;
+
+-- One row per write that was undone. Append-only, like the writes themselves.
+create table if not exists casa.brain_write_undos (
+  request_id uuid primary key references casa.brain_writes (request_id),
+  user_id uuid not null,
+  household_id uuid not null,
+  result jsonb not null,
+  created_at timestamptz not null default now()
+);
+
+alter table casa.brain_write_undos enable row level security;
+
+drop policy if exists "household reads brain write undos" on casa.brain_write_undos;
+create policy "household reads brain write undos" on casa.brain_write_undos
+  for select to authenticated
+  using (household_id = casa.get_user_household_id(auth.uid()));
+
+drop policy if exists "member records own brain write undo" on casa.brain_write_undos;
+create policy "member records own brain write undo" on casa.brain_write_undos
+  for insert to authenticated
+  with check (user_id = auth.uid() and household_id = casa.get_user_household_id(auth.uid()));
+
+revoke all on casa.brain_write_undos from public, anon;
+grant select, insert on casa.brain_write_undos to authenticated;
+grant all on casa.brain_write_undos to service_role;
 
 drop policy if exists "household reads brain writes" on casa.brain_writes;
 create policy "household reads brain writes" on casa.brain_writes
@@ -69,6 +102,7 @@ $$;
 -- p_request, by kind:
 --   expense     { kind, description, amount, date, category, today }
 --   chore_done  { kind, title, date, by, today }
+--   shopping_item { kind, name, quantity }   onto the newest active list
 --   cancelled   { kind }
 -- today is the owner's local date; dates are 'YYYY-MM-DD'.
 create or replace function casa.brain_apply_write(p_request_id uuid, p_request jsonb)
@@ -96,6 +130,12 @@ declare
   v_chore casa.organization%rowtype;
   v_expense_id uuid;
   v_next date;
+  v_record_id uuid;
+  v_item text;
+  v_quantity text;
+  v_list_id uuid;
+  v_list_name text;
+  v_item_id uuid;
 begin
   if v_user is null then
     raise exception 'not signed in' using errcode = '42501';
@@ -107,7 +147,7 @@ begin
   if p_request_id is null or p_request is null or jsonb_typeof(p_request) <> 'object' then
     raise exception 'request_id and request are required' using errcode = '22023';
   end if;
-  if v_kind is null or v_kind not in ('expense', 'chore_done', 'cancelled') then
+  if v_kind is null or v_kind not in ('expense', 'chore_done', 'shopping_item', 'cancelled') then
     raise exception 'unknown kind' using errcode = '22023';
   end if;
 
@@ -119,6 +159,41 @@ begin
 
   if v_kind = 'cancelled' then
     v_result := jsonb_build_object('kind', 'cancelled');
+  elsif v_kind = 'shopping_item' then
+    select coalesce(nullif(p.display_name, ''), 'Usuário') into v_name
+    from casa.profiles p where p.user_id = v_user limit 1;
+    v_name := coalesce(v_name, 'Usuário');
+    v_item := regexp_replace(btrim(coalesce(p_request ->> 'name', '')), '\s+', ' ', 'g');
+    if char_length(v_item) < 1 or char_length(v_item) > 120 then
+      raise exception 'name must have 1 to 120 characters' using errcode = '22023';
+    end if;
+    v_quantity := nullif(btrim(coalesce(p_request ->> 'quantity', '')), '');
+    if char_length(coalesce(v_quantity, '')) > 30 then
+      raise exception 'quantity must have at most 30 characters' using errcode = '22023';
+    end if;
+    -- The list the household is filling now. None open: nothing to add to.
+    select l.id, l.name into v_list_id, v_list_name
+    from casa.shopping_lists l
+    where l.status = 'active'
+    order by l.created_at desc, l.id
+    limit 1;
+    if v_list_id is null then
+      raise exception 'no active shopping list' using errcode = '22023';
+    end if;
+    if exists (
+      select 1 from casa.shopping_list_items i
+      where i.list_id = v_list_id and i.is_checked = false
+        and casa.brain_fold(i.name) = casa.brain_fold(v_item)
+    ) then
+      raise exception 'already on the list' using errcode = '22023';
+    end if;
+    insert into casa.shopping_list_items (list_id, name, quantity, is_checked, user_id, household_id, created_by_name)
+    values (v_list_id, v_item, v_quantity, false, v_user, v_household, v_name)
+    returning id into v_item_id;
+    v_result := jsonb_build_object(
+      'kind', 'shopping_item',
+      'item', jsonb_build_object('id', v_item_id, 'name', v_item, 'quantity', v_quantity, 'list', v_list_name)
+    );
   else
     -- Only the ISO form: '03/12/2026' would otherwise be read as a date too,
     -- and as whichever of March or December the server's DateStyle says.
@@ -210,7 +285,8 @@ begin
 
       v_next := v_date + v_chore.frequency_days;
       insert into casa.organization_records (organization_id, completed_date, completed_by, user_id, household_id, created_by_name)
-      values (v_chore.id, v_date, v_by, v_user, v_household, v_name);
+      values (v_chore.id, v_date, v_by, v_user, v_household, v_name)
+      returning id into v_record_id;
       -- As Casa's own screen does: the next date counts from the day it was done.
       update casa.organization o
       set next_due_date = v_next, status = 'pending', updated_at = now()
@@ -219,7 +295,10 @@ begin
       v_result := jsonb_build_object(
         'kind', 'chore_done',
         'chore', jsonb_build_object(
-          'title', v_chore.title, 'completed_date', v_date, 'by', v_by, 'next_due_date', v_next
+          'title', v_chore.title, 'completed_date', v_date, 'by', v_by, 'next_due_date', v_next,
+          -- What an undo needs (ADR-202): the row this wrote and the date it moved.
+          'record_id', v_record_id, 'chore_id', v_chore.id,
+          'previous_next_due_date', v_chore.next_due_date, 'previous_status', v_chore.status
         )
       );
     end if;
@@ -234,7 +313,80 @@ begin
 end;
 $$;
 
+-- Undo a confirmed write (ADR-202): remove exactly the row it created.
+--   * At most once per request id; a second call returns what the first did.
+--   * An expense or a shopping item is deleted if it is still there (a bought
+--     item is left alone). A chore completion is deleted, and the chore goes
+--     back to the date it had only if nothing has moved it since.
+--   * A cancellation, and a chore completion written before this existed
+--     (it carries no row id), cannot be undone here.
+create or replace function casa.brain_undo_write(p_request_id uuid)
+returns jsonb
+language plpgsql
+volatile
+security invoker
+set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_household uuid;
+  v_write casa.brain_writes%rowtype;
+  v_existing jsonb;
+  v_deleted int := 0;
+  v_restored boolean := false;
+  v_result jsonb;
+begin
+  if v_user is null then
+    raise exception 'not signed in' using errcode = '42501';
+  end if;
+  v_household := casa.get_user_household_id(v_user);
+  if v_household is null then
+    raise exception 'no household' using errcode = '42501';
+  end if;
+  select w.* into v_write from casa.brain_writes w where w.request_id = p_request_id;
+  if not found then
+    raise exception 'unknown request' using errcode = '22023';
+  end if;
+  select u.result into v_existing from casa.brain_write_undos u where u.request_id = p_request_id;
+  if found then
+    return v_existing || jsonb_build_object('already', true);
+  end if;
+
+  if v_write.kind = 'expense' then
+    delete from casa.expenses e where e.id::text = v_write.result #>> '{expense,id}';
+    get diagnostics v_deleted = row_count;
+  elsif v_write.kind = 'shopping_item' then
+    delete from casa.shopping_list_items i
+    where i.id::text = v_write.result #>> '{item,id}' and i.is_checked = false;
+    get diagnostics v_deleted = row_count;
+  elsif v_write.kind = 'chore_done' and (v_write.result #>> '{chore,record_id}') is not null then
+    delete from casa.organization_records r where r.id::text = v_write.result #>> '{chore,record_id}';
+    get diagnostics v_deleted = row_count;
+    if v_deleted > 0 then
+      update casa.organization o
+      set next_due_date = (v_write.result #>> '{chore,previous_next_due_date}')::date,
+          status = coalesce(v_write.result #>> '{chore,previous_status}', o.status),
+          updated_at = now()
+      where o.id::text = v_write.result #>> '{chore,chore_id}'
+        and o.next_due_date = (v_write.result #>> '{chore,next_due_date}')::date
+        and (v_write.result #>> '{chore,previous_next_due_date}') is not null;
+      v_restored := found;
+    end if;
+  else
+    raise exception 'this request cannot be undone' using errcode = '22023';
+  end if;
+
+  v_result := jsonb_build_object('kind', v_write.kind, 'deleted', v_deleted, 'restored', v_restored);
+  -- A concurrent call with the same id loses here and its deletes go with it.
+  insert into casa.brain_write_undos (request_id, user_id, household_id, result)
+  values (p_request_id, v_user, v_household, v_result);
+  return v_result || jsonb_build_object('already', false);
+end;
+$$;
+
 -- What became of each of these requests: nothing for one never applied.
+-- `undone` is true once brain_undo_write ran for it; `undoable` says whether
+-- it could run (a cancellation and an old chore completion cannot).
 -- `removed` is true for an expense this wrote that is no longer in Casa: the
 -- household deleted it there afterwards, and the proposal must not go on
 -- saying it is recorded. A chore completion carries no row id, so it is never
@@ -253,9 +405,14 @@ as $$
         w.request_id::text,
         w.result || jsonb_build_object(
           'at', w.created_at,
-          'removed', w.kind = 'expense' and not exists (
+          'removed', (w.kind = 'expense' and not exists (
             select 1 from casa.expenses e where e.id::text = w.result #>> '{expense,id}'
-          )
+          )) or (w.kind = 'shopping_item' and not exists (
+            select 1 from casa.shopping_list_items i where i.id::text = w.result #>> '{item,id}'
+          )),
+          'undone', exists (select 1 from casa.brain_write_undos u where u.request_id = w.request_id),
+          'undoable', w.kind in ('expense', 'shopping_item')
+            or (w.kind = 'chore_done' and (w.result #>> '{chore,record_id}') is not null)
         )
       )
       from casa.brain_writes w
@@ -267,6 +424,8 @@ $$;
 revoke all on function casa.brain_write_vocabulary() from public, anon;
 revoke all on function casa.brain_apply_write(uuid, jsonb) from public, anon;
 revoke all on function casa.brain_write_status(uuid[]) from public, anon;
+revoke all on function casa.brain_undo_write(uuid) from public, anon;
+grant execute on function casa.brain_undo_write(uuid) to authenticated, service_role;
 grant execute on function casa.brain_write_vocabulary() to authenticated, service_role;
 grant execute on function casa.brain_apply_write(uuid, jsonb) to authenticated, service_role;
 grant execute on function casa.brain_write_status(uuid[]) to authenticated, service_role;

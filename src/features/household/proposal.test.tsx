@@ -72,6 +72,9 @@ describe("a household proposal (ADR-199)", () => {
     expect(outcomes.get(third)).toEqual({ state: "pending" });
     expect(proposalOutcomes({ [id]: { kind: "expense", removed: true } }, [id]).get(id)).toEqual({ state: "removed" });
     expect(proposalOutcomes({ [id]: { kind: "expense", removed: false } }, [id]).get(id)).toEqual({ state: "applied", nextDue: null, by: null });
+    expect(proposalOutcomes({ [id]: { kind: "expense", undoable: true } }, [id]).get(id)).toEqual({ state: "applied", nextDue: null, by: null, undoable: true });
+    expect(proposalOutcomes({ [id]: { kind: "expense", undone: true, removed: true, undoable: true } }, [id]).get(id)).toEqual({ state: "undone" });
+    expect(proposalOutcomes({ [id]: { kind: "shopping_item", removed: true } }, [id]).get(id)).toEqual({ state: "removed" });
     expect(proposalOutcomes(null, [id]).get(id)).toEqual({ state: "pending" });
     expect(proposalOutcomes("garbage", [id]).get(id)).toEqual({ state: "pending" });
   });
@@ -111,6 +114,34 @@ describe("the proposal card (ADR-199)", () => {
     expect(within(card).queryByRole("button")).toBeNull();
     expect(text(card.textContent)).toContain("Gravado e depois apagado na Casa.");
     expect(text(card.textContent)).not.toContain("Gravado na Casa");
+  });
+
+  it("offers undo on an applied card only when the database says it can (ADR-202)", () => {
+    const { container, unmount } = render(
+      <HouseholdProposalCard action={action} locale="pt-BR" messageId={id} outcome={{ state: "applied", nextDue: null, by: null, undoable: true }} proposal={expense} />,
+    );
+    const undo = screen.getByRole("button", { name: "Desfazer" });
+    expect(undo.getAttribute("value")).toBe("undo");
+    expect(Array.from(container.querySelectorAll("input")).map((input) => input.getAttribute("name")).sort()).toEqual(["locale", "messageId"]);
+    unmount();
+    render(<HouseholdProposalCard action={action} locale="pt-BR" messageId={id} outcome={{ state: "applied", nextDue: null, by: null }} proposal={expense} />);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("says a record was undone, and offers nothing more", () => {
+    render(<HouseholdProposalCard action={action} locale="pt-BR" messageId={id} outcome={{ state: "undone" }} proposal={expense} />);
+    const card = screen.getByRole("region", { name: "Lançar despesa na Casa" });
+    expect(within(card).queryByRole("button")).toBeNull();
+    expect(text(card.textContent)).toContain("Desfeito. O registro foi removido da Casa.");
+  });
+
+  it("draws a shopping item with its quantity", () => {
+    render(
+      <HouseholdProposalCard action={action} locale="pt-BR" messageId={id} outcome={{ state: "pending" }}
+        proposal={{ id, kind: "shopping_item", name: "Leite integral", quantity: "2" }} />,
+    );
+    const card = screen.getByRole("region", { name: "Adicionar à lista de compras" });
+    expect(within(card).getAllByRole("definition").map((cell) => text(cell.textContent))).toEqual(["Leite integral", "2"]);
   });
 
   it("has no button once it was cancelled", () => {

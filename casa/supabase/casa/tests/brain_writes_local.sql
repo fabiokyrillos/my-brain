@@ -30,8 +30,12 @@ create table casa.organization (id uuid primary key default gen_random_uuid(), t
   next_due_date date not null, status text not null, updated_at timestamptz default now(), household_id uuid);
 create table casa.organization_records (id uuid primary key default gen_random_uuid(), organization_id uuid not null,
   completed_date date not null, completed_by text not null, user_id uuid, household_id uuid, created_by_name text);
+create table casa.shopping_lists (id uuid primary key default gen_random_uuid(), name text, status text, created_at timestamptz default now(), household_id uuid);
+create table casa.shopping_list_items (id uuid primary key default gen_random_uuid(), list_id uuid not null, name text not null,
+  category text not null default 'Outros', quantity text, is_checked boolean not null default false, created_at timestamptz default now(),
+  user_id uuid, household_id uuid, created_by_name text);
 do $$ declare t text; begin
-  foreach t in array array['expenses','organization','organization_records'] loop
+  foreach t in array array['expenses','organization','organization_records','shopping_lists','shopping_list_items'] loop
     execute format('alter table casa.%I enable row level security', t);
     execute format('create policy p on casa.%I for all to authenticated using (household_id = casa.get_user_household_id(auth.uid())) with check (household_id = casa.get_user_household_id(auth.uid()))', t);
     execute format('grant all on casa.%I to authenticated', t);
@@ -52,7 +56,22 @@ insert into casa.organization (id, title, frequency_days, next_due_date, status,
 insert into casa.organization_records (organization_id, completed_date, completed_by, household_id) values
   ('c0000000-0000-0000-0000-000000000001','2026-07-10','Camila','aaaaaaaa-0000-0000-0000-000000000001');
 
+insert into casa.shopping_lists (id, name, status, created_at, household_id) values
+  ('d0000000-0000-0000-0000-000000000001','Antiga','active','2026-11-01','aaaaaaaa-0000-0000-0000-000000000001'),
+  ('d0000000-0000-0000-0000-000000000002','Semana','active','2026-12-01','aaaaaaaa-0000-0000-0000-000000000001'),
+  ('d0000000-0000-0000-0000-000000000003','Fechada','completed','2026-12-02','aaaaaaaa-0000-0000-0000-000000000001');
+insert into casa.shopping_list_items (list_id, name, household_id) values
+  ('d0000000-0000-0000-0000-000000000002','Café','aaaaaaaa-0000-0000-0000-000000000001');
+
 \i brain_writes.sql
+
+create function pg_temp.undo_refused(label text, p_id uuid) returns void language plpgsql as $$
+begin
+  perform casa.brain_undo_write(p_id);
+  raise exception 'FAILED (undone): %', label;
+exception
+  when invalid_parameter_value or insufficient_privilege then raise notice 'ok: undo refused, %', label;
+end $$;
 
 create function pg_temp.check(label text, ok boolean) returns void language plpgsql as
   $$ begin if not coalesce(ok, false) then raise exception 'FAILED: %', label; end if; raise notice 'ok: %', label; end $$;
@@ -100,7 +119,8 @@ select pg_temp.check('nothing was written by any refusal', (select count(*) = 3 
 -- A chore.
 select pg_temp.check('chore done by the caller, and the next date counts from the day done',
   casa.brain_apply_write('e0000000-0000-0000-0000-000000000003', '{"kind":"chore_done","title":"limpar cooktop","date":"2026-12-02","by":"","today":"2026-12-03"}')
-    = '{"kind":"chore_done","already":false,"chore":{"title":"Limpar Cooktop","completed_date":"2026-12-02","by":"Fábio Kyrillos","next_due_date":"2026-12-09"}}'::jsonb);
+    #- '{chore,record_id}'
+    = '{"kind":"chore_done","already":false,"chore":{"title":"Limpar Cooktop","completed_date":"2026-12-02","by":"Fábio Kyrillos","next_due_date":"2026-12-09","chore_id":"c0000000-0000-0000-0000-000000000001","previous_next_due_date":"2026-07-17","previous_status":"pending"}}'::jsonb);
 -- Read in statements of their own: a subquery beside the call may be planned to run before it.
 select pg_temp.check('the chore moved to its next date', (select next_due_date = '2026-12-09' from casa.organization where title = 'Limpar Cooktop'));
 select pg_temp.check('one completion recorded for the caller', (select count(*) = 1 from casa.organization_records where completed_date = '2026-12-02' and completed_by = 'Fábio Kyrillos'));
@@ -127,8 +147,61 @@ select pg_temp.check('an expense deleted in Casa afterwards is reported as remov
   (casa.brain_write_status(array['e0000000-0000-0000-0000-000000000001']::uuid[]) #>> '{e0000000-0000-0000-0000-000000000001,removed}') = 'true'
   and (casa.brain_write_status(array['e0000000-0000-0000-0000-000000000001']::uuid[]) #>> '{e0000000-0000-0000-0000-000000000001,kind}') = 'expense');
 
+-- A shopping item (ADR-202).
+select pg_temp.check('a shopping item goes onto the newest active list, tidied',
+  casa.brain_apply_write('e0000000-0000-0000-0000-000000000010', '{"kind":"shopping_item","name":"  Leite   integral ","quantity":" 2 "}') #- '{item,id}'
+    = '{"kind":"shopping_item","already":false,"item":{"name":"Leite integral","quantity":"2","list":"Semana"}}'::jsonb);
+select pg_temp.check('one unchecked item written under the caller',
+  (select count(*) = 1 from casa.shopping_list_items where name = 'Leite integral' and list_id = 'd0000000-0000-0000-0000-000000000002'
+     and not is_checked and created_by_name = 'Fábio Kyrillos' and category = 'Outros'));
+select pg_temp.refused('an item already open on the list', gen_random_uuid(), '{"kind":"shopping_item","name":"café"}');
+select pg_temp.refused('an item with no name', gen_random_uuid(), '{"kind":"shopping_item","name":"  "}');
+select pg_temp.refused('a quantity too long', gen_random_uuid(), '{"kind":"shopping_item","name":"Sal","quantity":"0123456789012345678901234567890"}');
+
+-- Undo (ADR-202).
+select pg_temp.check('before undo: the item is undoable and not undone',
+  (casa.brain_write_status(array['e0000000-0000-0000-0000-000000000010']::uuid[]) #>> '{e0000000-0000-0000-0000-000000000010,undoable}') = 'true'
+  and (casa.brain_write_status(array['e0000000-0000-0000-0000-000000000010']::uuid[]) #>> '{e0000000-0000-0000-0000-000000000010,undone}') = 'false');
+select pg_temp.check('undoing the item deletes exactly it',
+  casa.brain_undo_write('e0000000-0000-0000-0000-000000000010') = '{"kind":"shopping_item","deleted":1,"restored":false,"already":false}'::jsonb);
+select pg_temp.check('the item is gone and the other stays', (select count(*) = 1 from casa.shopping_list_items) and (select name = 'Café' from casa.shopping_list_items));
+select pg_temp.check('a second undo changes nothing and says so',
+  casa.brain_undo_write('e0000000-0000-0000-0000-000000000010') = '{"kind":"shopping_item","deleted":1,"restored":false,"already":true}'::jsonb);
+select pg_temp.check('status says undone',
+  (casa.brain_write_status(array['e0000000-0000-0000-0000-000000000010']::uuid[]) #>> '{e0000000-0000-0000-0000-000000000010,undone}') = 'true');
+
+select pg_temp.check('an expense to undo', (casa.brain_apply_write('e0000000-0000-0000-0000-000000000011', '{"kind":"expense","description":"Teste","amount":7,"date":"2026-12-03","category":"Alimentação","today":"2026-12-03"}') ->> 'kind') = 'expense');
+select pg_temp.check('undoing the expense deletes exactly it',
+  casa.brain_undo_write('e0000000-0000-0000-0000-000000000011') = '{"kind":"expense","deleted":1,"restored":false,"already":false}'::jsonb);
+select pg_temp.check('only that expense went', (select count(*) = 0 from casa.expenses where description = 'Teste') and (select count(*) = 2 from casa.expenses));
+select pg_temp.check('undoing an expense already deleted in Casa deletes nothing',
+  casa.brain_undo_write('e0000000-0000-0000-0000-000000000001') = '{"kind":"expense","deleted":0,"restored":false,"already":false}'::jsonb);
+
+-- Two completions were written above: by the caller on 12-02 (next 12-09), then by Camila on 12-03 (next 12-10).
+select pg_temp.check('undoing the older completion removes it and leaves the date a later one set',
+  casa.brain_undo_write('e0000000-0000-0000-0000-000000000003') = '{"kind":"chore_done","deleted":1,"restored":false,"already":false}'::jsonb);
+select pg_temp.check('the date is still the later one', (select next_due_date = '2026-12-10' from casa.organization where title = 'Limpar Cooktop'));
+select pg_temp.check('undoing the latest completion puts the chore back where it was',
+  casa.brain_undo_write('e0000000-0000-0000-0000-000000000004') = '{"kind":"chore_done","deleted":1,"restored":true,"already":false}'::jsonb);
+select pg_temp.check('back to the date before it', (select next_due_date = '2026-12-09' from casa.organization where title = 'Limpar Cooktop')
+  and (select count(*) = 1 from casa.organization_records));
+select pg_temp.undo_refused('a cancellation', 'e0000000-0000-0000-0000-000000000002');
+select pg_temp.undo_refused('an id never applied', 'e0000000-0000-0000-0000-0000000000ff');
+
+-- A chore completion written before undo existed carries no row id.
+reset role;
+insert into casa.brain_writes (request_id, kind, user_id, household_id, request, result) values
+  ('e0000000-0000-0000-0000-000000000020', 'chore_done', 'aaaaaaaa-0000-0000-0000-0000000000aa', 'aaaaaaaa-0000-0000-0000-000000000001', '{}',
+   '{"kind":"chore_done","chore":{"title":"Limpar Cooktop","completed_date":"2026-12-01","by":"Camila","next_due_date":"2026-12-08"}}');
+set role authenticated;
+select pg_temp.undo_refused('a completion that carries no row id', 'e0000000-0000-0000-0000-000000000020');
+select pg_temp.check('and its status says it is not undoable',
+  (casa.brain_write_status(array['e0000000-0000-0000-0000-000000000020']::uuid[]) #>> '{e0000000-0000-0000-0000-000000000020,undoable}') = 'false');
+
 -- Another household sees and reuses nothing.
 set request.jwt.claim.sub = 'bbbbbbbb-0000-0000-0000-0000000000bb';
+select pg_temp.undo_refused('another household''s request', 'e0000000-0000-0000-0000-000000000011');
+select pg_temp.refused('a shopping item with no active list', gen_random_uuid(), '{"kind":"shopping_item","name":"Sal"}');
 select pg_temp.check('another household cannot see these requests', casa.brain_write_status(array['e0000000-0000-0000-0000-000000000001']::uuid[]) = '{}'::jsonb);
 
 -- No household, no session, anon.
