@@ -1,4 +1,4 @@
-Last updated: 2026-12-04 (unification tasks 0.2 and 0.3: the process is lighter, and this file holds only what is true now.)
+Last updated: 2026-12-04 (unification task 0.4: Camila has an account and shares the household.)
 
 # State
 
@@ -6,7 +6,7 @@ What is true now, on one screen. Everything before 2026-12-04 is in `docs/report
 
 ## Active work
 
-**Unification**: Casa Amor Fluxo (`casa/`) becomes part of My Brain. Governing plan: `docs/initiatives/unification/UNIFICATION_PLAN.md`; record: `docs/reports/unification/PROGRESS.md`. Done: 0.2 (lighter process, ADR-207) and 0.3 (short living docs). Open in phase 0: 0.1 (the owner proves a push on his device), 0.4 (Camila's account and membership), 0.5 (a clean start for My Brain).
+**Unification**: Casa Amor Fluxo (`casa/`) becomes part of My Brain. Governing plan: `docs/initiatives/unification/UNIFICATION_PLAN.md`; record: `docs/reports/unification/PROGRESS.md`. Done: 0.2 (lighter process, ADR-207), 0.3 (short living docs) and 0.4 (Camila's account and membership). Open in phase 0: 0.1 (the owner proves a push on his device), 0.5 (a clean start for My Brain).
 
 ## Production
 
@@ -15,7 +15,8 @@ What is true now, on one screen. Everything before 2026-12-04 is in `docs/report
 - **Migrations:** parity 111 = 111, head `202612040111` (the reminder push dispatcher, ADR-206), applied 2026-12-04.
 - **Casa's schema** (`casa`, 58 tables) is in the repository under `casa/supabase/casa/schema` with a fingerprint (ADR-204). The anonymous role holds no privilege on its tables (ADR-205).
 - **Edge Functions** in the repository: `process-jobs`, `send-push`, `delete-account`, `heartbeat`. `process-jobs` is v37 on the hosted project and `send-push` answered its self-check on 2026-12-04; `npm run verify:edge-parity` compares the deployed versions with the source.
-- **Sign-up** is closed to the public; accounts are created by the operator.
+- **Sign-up** is closed to the public (`SIGNUP_ENABLED` unset and hosted `disable_signup = true`); accounts are created by the operator in the Auth administration.
+- **People:** two accounts, the owner and Camila, both active members of the one household in `casa`; each has a private brain in `public`. Camila's assistant uses a key from the owner's OpenAI account saved in her own BYOK row, so her AI cost is recorded under her `user_id`. Isolation was seen with both real sessions on 2026-12-04.
 
 ## What the product does today
 
@@ -27,7 +28,6 @@ What is true now, on one screen. Everything before 2026-12-04 is in `docs/report
 ## Not proved
 
 - A push arriving on a device through the dispatcher (task 0.1). No reminder of the owner's falls due before 2027-04-28 unless one is created for the test.
-- Camila has no active access on the hosted project.
 
 ## Data
 
