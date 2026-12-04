@@ -117,6 +117,16 @@ select pg_temp.check('status names what became of each id, and nothing for an un
   and (casa.brain_write_status(array['e0000000-0000-0000-0000-000000000002']::uuid[]) -> 'e0000000-0000-0000-0000-000000000002' ->> 'kind') = 'cancelled'
   and not (casa.brain_write_status(array['e0000000-0000-0000-0000-0000000000ff']::uuid[]) ? 'e0000000-0000-0000-0000-0000000000ff'));
 
+select pg_temp.check('a written expense still in Casa is not reported as removed, nor is a cancellation or a chore',
+  (casa.brain_write_status(array['e0000000-0000-0000-0000-000000000001']::uuid[]) #>> '{e0000000-0000-0000-0000-000000000001,removed}') = 'false'
+  and (casa.brain_write_status(array['e0000000-0000-0000-0000-000000000002']::uuid[]) #>> '{e0000000-0000-0000-0000-000000000002,removed}') = 'false'
+  and (casa.brain_write_status(array['e0000000-0000-0000-0000-000000000003']::uuid[]) #>> '{e0000000-0000-0000-0000-000000000003,removed}') = 'false');
+delete from casa.expenses e
+  where e.id::text = (select w.result #>> '{expense,id}' from casa.brain_writes w where w.request_id = 'e0000000-0000-0000-0000-000000000001');
+select pg_temp.check('an expense deleted in Casa afterwards is reported as removed, and stays applied',
+  (casa.brain_write_status(array['e0000000-0000-0000-0000-000000000001']::uuid[]) #>> '{e0000000-0000-0000-0000-000000000001,removed}') = 'true'
+  and (casa.brain_write_status(array['e0000000-0000-0000-0000-000000000001']::uuid[]) #>> '{e0000000-0000-0000-0000-000000000001,kind}') = 'expense');
+
 -- Another household sees and reuses nothing.
 set request.jwt.claim.sub = 'bbbbbbbb-0000-0000-0000-0000000000bb';
 select pg_temp.check('another household cannot see these requests', casa.brain_write_status(array['e0000000-0000-0000-0000-000000000001']::uuid[]) = '{}'::jsonb);

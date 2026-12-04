@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { User, Settings, LogOut } from "lucide-react";
+import { User, Settings, LogOut, Brain } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -12,6 +12,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile } from "@/hooks/useProfile";
 import { toast } from "sonner";
+import { brainHref } from "@/lib/brainLink";
 
 const UserMenu = () => {
   const { data: profile } = useProfile();
@@ -19,6 +20,8 @@ const UserMenu = () => {
   const initials = profile?.display_name
     ? profile.display_name.slice(0, 2).toUpperCase()
     : "U";
+
+  const backToBrain = brainHref();
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -56,6 +59,14 @@ const UserMenu = () => {
             Configurações
           </Link>
         </DropdownMenuItem>
+        {backToBrain ? (
+          <DropdownMenuItem asChild>
+            <a href={backToBrain} className="flex items-center gap-2 cursor-pointer">
+              <Brain className="h-4 w-4" />
+              Voltar para o My Brain
+            </a>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           className="flex items-center gap-2 cursor-pointer text-destructive focus:text-destructive"

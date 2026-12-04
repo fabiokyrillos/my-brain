@@ -68,6 +68,7 @@ export function HouseholdProposalCard({
         ))}
       </dl>
       {outcome.state === "applied" ? <p className="household-proposal-outcome" role="status">{copy.applied}</p> : null}
+      {outcome.state === "removed" ? <p className="household-proposal-outcome" role="status">{copy.removed}</p> : null}
       {outcome.state === "cancelled" ? <p className="household-proposal-outcome" role="status">{copy.cancelled}</p> : null}
       {outcome.state === "pending" ? (
         <form action={submit} className="household-proposal-actions">

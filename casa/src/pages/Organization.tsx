@@ -54,6 +54,8 @@ const Organization = () => {
   const [raffleResult, setRaffleResult] = useState<string | null>(null);
   const [isRaffling, setIsRaffling] = useState(false);
   const raffleIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const completingRef = useRef(false);
+  const [completing, setCompleting] = useState(false);
   const [raffleDisplay, setRaffleDisplay] = useState("?");
 
   const { data: tasks = [], isLoading } = useOrganization();
@@ -123,6 +125,10 @@ const Organization = () => {
   };
 
   const handleCompleteConfirm = async () => {
+    // One execution per confirmation. State alone cannot hold a second call
+    // back: two activations of the button a few milliseconds apart both run
+    // before React renders the disabled state, and each one wrote a record.
+    if (completingRef.current) return;
     if (!completeTaskId || !completedBy) {
       toast.error("Selecione quem completou a tarefa");
       return;
@@ -131,6 +137,8 @@ const Organization = () => {
     const task = tasks.find((t) => t.id === completeTaskId);
     if (!task) return;
 
+    completingRef.current = true;
+    setCompleting(true);
     try {
       await createRecord.mutateAsync({
         organization_id: completeTaskId,
@@ -153,6 +161,9 @@ const Organization = () => {
       });
     } catch {
       toast.error("Erro ao concluir tarefa");
+    } finally {
+      completingRef.current = false;
+      setCompleting(false);
     }
   };
 
@@ -427,7 +438,7 @@ const Organization = () => {
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setCompleteTaskId(null)}>Cancelar</Button>
-              <Button onClick={handleCompleteConfirm}>Concluir</Button>
+              <Button onClick={handleCompleteConfirm} disabled={completing}>{completing ? "Gravando..." : "Concluir"}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

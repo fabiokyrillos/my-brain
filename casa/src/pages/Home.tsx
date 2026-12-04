@@ -34,6 +34,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { startOfMonth, format, isAfter, isBefore, addDays } from "date-fns";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import UserMenu from "@/components/UserMenu";
+import BrainLink from "@/components/BrainLink";
 import { NotificationBell } from "@/components/NotificationBell";
 import NextTripWidget from "@/components/NextTripWidget";
 import ExperienceWidget from "@/components/ExperienceWidget";
@@ -206,6 +207,7 @@ const Home = () => {
                 );
               })}
             </div>
+            <BrainLink />
             <NotificationBell />
             <UserMenu />
           </div>

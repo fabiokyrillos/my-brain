@@ -70,6 +70,8 @@ describe("a household proposal (ADR-199)", () => {
     expect(outcomes.get(id)).toEqual({ state: "applied", nextDue: "2026-12-09", by: "Fábio" });
     expect(outcomes.get(other)).toEqual({ state: "cancelled" });
     expect(outcomes.get(third)).toEqual({ state: "pending" });
+    expect(proposalOutcomes({ [id]: { kind: "expense", removed: true } }, [id]).get(id)).toEqual({ state: "removed" });
+    expect(proposalOutcomes({ [id]: { kind: "expense", removed: false } }, [id]).get(id)).toEqual({ state: "applied", nextDue: null, by: null });
     expect(proposalOutcomes(null, [id]).get(id)).toEqual({ state: "pending" });
     expect(proposalOutcomes("garbage", [id]).get(id)).toEqual({ state: "pending" });
   });
@@ -101,6 +103,14 @@ describe("the proposal card (ADR-199)", () => {
     expect(text(card.textContent)).toContain("Gravado na Casa");
     expect(text(card.textContent)).toContain("Feita por" + "Você");
     expect(text(card.textContent)).toContain("Próxima vez" + "09/12/2026");
+  });
+
+  it("says a written expense was deleted in Casa afterwards, and offers no button", () => {
+    render(<HouseholdProposalCard action={action} locale="pt-BR" messageId={id} outcome={{ state: "removed" }} proposal={expense} />);
+    const card = screen.getByRole("region", { name: "Lançar despesa na Casa" });
+    expect(within(card).queryByRole("button")).toBeNull();
+    expect(text(card.textContent)).toContain("Gravado e depois apagado na Casa.");
+    expect(text(card.textContent)).not.toContain("Gravado na Casa");
   });
 
   it("has no button once it was cancelled", () => {

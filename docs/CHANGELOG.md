@@ -1,5 +1,12 @@
 # Technical Changelog
 
+## 2026-12-03 — A deleted expense shows on its card; Casa records a chore once; Casa links back to My Brain
+
+- First confirmed writes on the hosted project (a chore, a chore by another person, an expense). The owner then deleted the test expense in Casa and its card went on saying "Gravado na Casa": the card reads the audit row, which is never deleted.
+- `casa.brain_write_status` adds `removed`: true for an expense this wrote whose row is gone. `proposalOutcomes` maps it to a `removed` outcome and the card says so. A chore completion carries no row id and is never reported removed. 31 checks on a disposable Postgres. **To apply by hand on the hosted project; until then the card behaves as before.**
+- Casa `Organization.tsx`: the completion handler ran twice when the button fired twice within milliseconds (two identical `organization_records`, seen on 2026-08-23 and 2026-12-03). A ref holds the second call back and the button is disabled while writing.
+- Casa `BrainLink` and a user menu row: a plain anchor to `/`, shown only on My Brain's host (`brainLink.ts`). On Casa's own domains the root is Casa and no link is drawn.
+
 ## 2026-12-03 — A household statement reaches the chat path before the command parse (ADR-199)
 
 - First real use of ADR-199: "Limpei o cooktop" in Conversar was parsed as a task command and the owner was asked which task; had the parser declined, the relato fallthrough would have filed it as a record. Neither reaches the proposal.
