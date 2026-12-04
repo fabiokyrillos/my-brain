@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { HouseholdPlanAnswer } from "@/lib/ai/household-query-schema";
 import type { HouseholdPlanResult } from "@/lib/ai/types";
 
-import { formatChoresFacts, formatFinanceFacts, loadHouseholdFacts, type HouseholdRpcClient } from "./household-facts";
+import { formatChoresFacts, formatFinanceFacts, loadHouseholdFacts, type HouseholdRpcClient, loadHouseholdTurn } from "./household-facts";
 
 const vocabulary = {
   has_household: true,
@@ -51,7 +51,8 @@ const choresResult = {
 function planAnswer(overrides: Partial<HouseholdPlanAnswer>): HouseholdPlanAnswer {
   return {
     domain: "finance", kind: "expense", terms: [], categories: [], since: null, until: null,
-    groupBy: "none", includeFuture: false, wantSchedule: false, chores: [], ...overrides,
+    groupBy: "none", includeFuture: false, wantSchedule: false, chores: [],
+    amount: null, description: "", date: null, doneBy: null, ...overrides,
   };
 }
 
@@ -101,7 +102,8 @@ describe("loadHouseholdFacts", () => {
     const { client, rpc } = harness({ brain_vocabulary: { data: vocabulary, error: null } });
     const plan = vi.fn();
     expect(await loadHouseholdFacts({ ...base, client, question: "quem é a Marina?", plan, recordUsage: vi.fn() })).toBeNull();
-    expect(rpc).toHaveBeenCalledTimes(1);
+    // The two vocabularies, read together; nothing after them.
+    expect(rpc.mock.calls.map((call) => call[0]).sort()).toEqual(["brain_vocabulary", "brain_write_vocabulary"]);
     expect(plan).not.toHaveBeenCalled();
   });
 
@@ -119,7 +121,7 @@ describe("loadHouseholdFacts", () => {
     const plan = vi.fn(async () => planned({ terms: [" iPhone "], categories: ["compras", "Inventada"], wantSchedule: true, since: "2026-02-30" }));
     const facts = await loadHouseholdFacts({ ...base, client, question: "quantas parcelas do iPhone faltam pagar?", plan, recordUsage });
 
-    expect(order).toEqual(["brain_vocabulary", "ledger", "brain_query_finances"]);
+    expect(order).toEqual(["brain_vocabulary", "brain_write_vocabulary", "ledger", "brain_query_finances"]);
     expect(rpc).toHaveBeenLastCalledWith("brain_query_finances", {
       p_request: {
         kind: "expense", terms: ["iphone"], categories: ["Compras"], since: null, until: null,
@@ -150,7 +152,7 @@ describe("loadHouseholdFacts", () => {
       ...base, client, question: "quanto tempo falta pagar a promessa?", plan: async () => planned({ domain: "none" }), recordUsage: vi.fn(),
     });
     expect(facts).toBeNull();
-    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc.mock.calls.map((call) => call[0]).sort()).toEqual(["brain_vocabulary", "brain_write_vocabulary"]);
   });
 
   it.each([
@@ -199,5 +201,75 @@ describe("what the answering model reads", () => {
   it("writes a chore that was never done as such", () => {
     const text = formatChoresFacts({ today: "2026-12-02", chores: [{ ...choresResult.chores[0]!, completions: 0, recent: [] }] });
     expect(text).toContain("- never recorded as done.");
+  });
+});
+
+/**
+ * ADR-199. The second ending of the same path: the owner states that something
+ * happened, and the turn is a proposal. It is never a write: this module calls
+ * no function that changes a row, and these tests assert the calls it makes.
+ */
+describe("loadHouseholdTurn, when the owner states something happened (ADR-199)", () => {
+  const writeVocabulary = { has_household: true, me: "Fábio Kyrillos", people: ["Fábio Kyrillos", "Camila"] };
+  const ready = () => harness({
+    brain_vocabulary: { data: vocabulary, error: null },
+    brain_write_vocabulary: { data: writeVocabulary, error: null },
+  });
+  const newId = () => "11111111-1111-4111-8111-111111111111";
+
+  it("proposes an expense and writes nothing", async () => {
+    const { client, rpc } = ready();
+    const plan = vi.fn(async () => planned({ domain: "record_expense", amount: 50, description: "Mercado", categories: [vocabulary.expense_categories[0]!] }));
+    const turn = await loadHouseholdTurn({ ...base, client, question: "gastei 50 no mercado", plan, recordUsage: vi.fn(), newId });
+    expect(turn).toEqual({
+      kind: "proposal",
+      proposal: { id: newId(), kind: "expense", description: "Mercado", amount: 50, date: base.today, category: vocabulary.expense_categories[0] },
+    });
+    expect(rpc.mock.calls.map((call) => call[0]).sort()).toEqual(["brain_vocabulary", "brain_write_vocabulary"]);
+  });
+
+  it("offers the planner everyone but the owner, and proposes a chore done by one of them", async () => {
+    const { client } = ready();
+    const plan = vi.fn(async (input: { vocabulary: { people?: readonly string[] } }) => {
+      expect(input.vocabulary.people).toEqual(["Camila"]);
+      return planned({ domain: "record_chore", chores: [0], doneBy: 0 });
+    });
+    const turn = await loadHouseholdTurn({ ...base, client, question: "Camila limpou o cooktop", plan: plan as never, recordUsage: vi.fn(), newId });
+    expect(turn).toEqual({
+      kind: "proposal",
+      proposal: { id: newId(), kind: "chore_done", title: vocabulary.chores[0], date: base.today, by: "Camila" },
+    });
+  });
+
+  it("records the planner's cost before the plan becomes a proposal", async () => {
+    const { client } = ready();
+    const order: string[] = [];
+    const plan = vi.fn(async () => { order.push("plan"); return planned({ domain: "record_chore", chores: [0] }); });
+    const recordUsage = vi.fn(async () => { order.push("ledger"); });
+    await loadHouseholdTurn({ ...base, client, question: "limpei o cooktop", plan, recordUsage, newId: () => { order.push("proposal"); return newId(); } });
+    expect(order).toEqual(["plan", "ledger", "proposal"]);
+  });
+
+  it("is no proposal where the write functions are not available, and questions still answer", async () => {
+    const { client } = harness({
+      brain_vocabulary: { data: vocabulary, error: null },
+      brain_query_chores: { data: choresResult, error: null },
+    });
+    const record = vi.fn(async () => planned({ domain: "record_chore", chores: [0] }));
+    expect(await loadHouseholdTurn({ ...base, client, question: "limpei o cooktop", plan: record, recordUsage: vi.fn() })).toBeNull();
+    const ask = vi.fn(async () => planned({ domain: "chores", chores: [0] }));
+    expect((await loadHouseholdTurn({ ...base, client, question: "quem limpou o cooktop?", plan: ask, recordUsage: vi.fn() }))?.kind).toBe("facts");
+  });
+
+  it("is no proposal for a record the normaliser refuses", async () => {
+    const { client } = ready();
+    const plan = vi.fn(async () => planned({ domain: "record_expense", amount: null, description: "Mercado", categories: [vocabulary.expense_categories[0]!] }));
+    expect(await loadHouseholdTurn({ ...base, client, question: "gastei no mercado", plan, recordUsage: vi.fn(), newId })).toBeNull();
+  });
+
+  it("keeps `loadHouseholdFacts` to facts: a proposal is not text for the prompt", async () => {
+    const { client } = ready();
+    const plan = vi.fn(async () => planned({ domain: "record_chore", chores: [0] }));
+    expect(await loadHouseholdFacts({ ...base, client, question: "limpei o cooktop", plan, recordUsage: vi.fn(), newId })).toBeNull();
   });
 });

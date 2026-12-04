@@ -2978,3 +2978,21 @@ The surface shows **up to three**. If fewer honestly qualify, it shows fewer —
 - **Decision 5 — No reminder to pay.** The panel reports and never nags. Instalments are card purchases paid with the statement (owner, 2026-12-03); nothing here or later may remind him to pay one.
 
 - **Consequences.** Hoje costs one more query for an owner with a household. Open: household writes from Conversar; reminders from Casa dates.
+
+## ADR-199 — Conversar proposes a household record; only the owner's confirmation writes it
+
+- **Date:** 2026-12-03
+- **Status:** Accepted on its branch. Owner's request and design approval of 2026-12-03. No migration in this application's chain; one table and three functions in Casa's schema, applied by hand.
+
+- **Context.** ADR-195 let Conversar answer from Casa's records. The owner wants the other direction: "gastei 50 no mercado", "limpei o cooktop" should end up recorded in Casa. These are writes to the household's finances, shared with a second person, made from free text by way of a model.
+
+- **Alternatives considered.** (a) The model calls a write tool: a model would then decide that a row is inserted. Refused: a model here never decides a write. (b) Confirm by typing "sim" in the next turn: the confirmation would be interpreted text, and the thing confirmed would be whatever the next turn reconstructed. (c) A proposal stored with the message, and a button. Chosen.
+
+- **Decision 1 — The planner gains two intents, and they end in a proposal.** `record_expense` and `record_chore` join the plan (`household-plan-v2`). `normalizeHouseholdPlan` refuses a record whole rather than repair it: no amount, no known category, not exactly one chore from the list, a person not listed, or a day that is not a real past day, and there is no proposal. The turn then answers as any other.
+- **Decision 2 — The turn writes nothing and uses no answering model.** It answers with a fixed sentence built from the bounded plan, naming exactly what would be written, and stores the proposal in the message's envelope. The planner's cost is recorded as `background`, before the plan is used.
+- **Decision 3 — One writer, and it trusts the client with a message id and a word.** `decideHouseholdProposal` reads the proposal back from the server's own copy of the message, under the owner's session, and calls `casa.brain_apply_write`. A record carried by the form is ignored.
+- **Decision 4 — The database is the idempotency and the state.** A proposal's id is the request id. `casa.brain_apply_write` applies an id at most once and a cancelled id never, and returns what the first call did; `casa.brain_writes` is that memory and the audit trail. What became of a proposal is read from `casa.brain_write_status` on each page load: this application stores no "applied" flag to fall out of step.
+- **Decision 5 — The database checks everything again.** `SECURITY INVOKER` under Casa's RLS, no dynamic SQL, ISO dates only, an amount in (0, 1,000,000], an expense never dated ahead and at most a year back, a category the household already uses (in its spelling), exactly one chore by title, a person the household already records chores for. An expense is written as Casa's own form writes it (`type` "Despesa", empty `origin`, the caller's display name); a chore's next date counts from the day it was done, as Casa's screen does.
+- **Decision 6 — This widens what Conversar may change, on purpose.** OD-2K-B holds that conversation cards may mutate tasks and memories only. A household proposal is not a conversation card and does not touch that vocabulary; it is a separate, narrower thing with its own contract. The owner's decision of 2026-12-03 is what authorises it.
+
+- **Consequences.** A statement about money or a chore costs one background call and produces a card instead of an answer. No instalment plans, incomes, edits or deletions from Conversar: those stay in Casa. Until the SQL is applied hosted there are no proposals and questions answer as before. Open: undo after confirming; recording an income; a category the household does not use yet.

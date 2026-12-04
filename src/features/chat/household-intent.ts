@@ -40,6 +40,8 @@ const FINANCE = [
   /\bquanto (foi|custou|custa|paguei|pagamos|gastei|gastamos|recebi|falta|ainda|saiu|deu|ficou)\b/u,
   /\bfalta(m)? pagar\b/u,
   /\bfinanc(as|eiro|eira|iamento)\b/u,
+  // ADR-199: asking for something to be recorded, with a figure in the message.
+  /\b(lanc(a|ar|e|ei|ou)|registr(a|ar|e|ei|ou)|anot(a|ar|e|ei|ou))\b.*\d/u,
   /r\$/u,
   /\b(spent|spend|spending|paid|pay|cost|costs|expense|expenses|income|earned|salary|bought|price|installments?|instalments?)\b/u,
   /\bhow much\b/u,

@@ -1,0 +1,262 @@
+-- Household writes confirmed in My Brain's Conversar (ADR-199).
+--
+-- Applied as plain SQL to the shared Supabase project (see AGENTS.md); idempotent.
+--
+-- The contract, on top of brain_queries.sql's:
+--   * Nothing here is called by a model. My Brain shows the owner a proposal and
+--     calls brain_apply_write only from the owner's click on "Confirmar".
+--   * SECURITY INVOKER: the caller's own session and the casa RLS policies decide
+--     what may be written, exactly as when Casa's own screens write.
+--   * Every request carries an id, and an id is applied at most once. A second
+--     call with the same id changes nothing and returns what the first one did.
+--     casa.brain_writes is that memory, and the audit trail of these writes.
+--   * No dynamic SQL. Every value is bound, bounded and checked here; a category,
+--     a chore or a person must already exist in the household's own records.
+
+create table if not exists casa.brain_writes (
+  request_id uuid primary key,
+  kind text not null check (kind in ('expense', 'chore_done', 'cancelled')),
+  user_id uuid not null,
+  household_id uuid not null,
+  request jsonb not null,
+  result jsonb not null,
+  created_at timestamptz not null default now()
+);
+
+alter table casa.brain_writes enable row level security;
+
+drop policy if exists "household reads brain writes" on casa.brain_writes;
+create policy "household reads brain writes" on casa.brain_writes
+  for select to authenticated
+  using (household_id = casa.get_user_household_id(auth.uid()));
+
+drop policy if exists "member records own brain write" on casa.brain_writes;
+create policy "member records own brain write" on casa.brain_writes
+  for insert to authenticated
+  with check (user_id = auth.uid() and household_id = casa.get_user_household_id(auth.uid()));
+
+revoke all on casa.brain_writes from public, anon;
+grant select, insert on casa.brain_writes to authenticated;
+grant all on casa.brain_writes to service_role;
+
+-- What a proposal may be built from: the accounts expenses were recorded under
+-- and the people chores were recorded for, most used first, and the caller's
+-- own display name.
+create or replace function casa.brain_write_vocabulary()
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'has_household', casa.get_user_household_id(auth.uid()) is not null,
+    'me', coalesce((select p.display_name from casa.profiles p where p.user_id = auth.uid() limit 1), ''),
+    'people', coalesce((
+      select jsonb_agg(x.who order by x.n desc, x.who)
+      from (
+        select r.completed_by as who, count(*) as n
+        from casa.organization_records r
+        where coalesce(r.completed_by, '') <> ''
+        group by 1
+        order by 2 desc, 1
+        limit 12
+      ) x
+    ), '[]'::jsonb)
+  )
+$$;
+
+-- p_request, by kind:
+--   expense     { kind, description, amount, date, category, today }
+--   chore_done  { kind, title, date, by, today }
+--   cancelled   { kind }
+-- today is the owner's local date; dates are 'YYYY-MM-DD'.
+create or replace function casa.brain_apply_write(p_request_id uuid, p_request jsonb)
+returns jsonb
+language plpgsql
+volatile
+security invoker
+set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_household uuid;
+  v_kind text := p_request ->> 'kind';
+  v_today date;
+  v_date date;
+  v_name text;
+  v_existing jsonb;
+  v_result jsonb;
+  v_description text;
+  v_amount numeric;
+  v_category text;
+  v_title text;
+  v_by text;
+  v_matches int;
+  v_chore casa.organization%rowtype;
+  v_expense_id uuid;
+  v_next date;
+begin
+  if v_user is null then
+    raise exception 'not signed in' using errcode = '42501';
+  end if;
+  v_household := casa.get_user_household_id(v_user);
+  if v_household is null then
+    raise exception 'no household' using errcode = '42501';
+  end if;
+  if p_request_id is null or p_request is null or jsonb_typeof(p_request) <> 'object' then
+    raise exception 'request_id and request are required' using errcode = '22023';
+  end if;
+  if v_kind is null or v_kind not in ('expense', 'chore_done', 'cancelled') then
+    raise exception 'unknown kind' using errcode = '22023';
+  end if;
+
+  -- Applied before: say what happened then, and touch nothing.
+  select w.result into v_existing from casa.brain_writes w where w.request_id = p_request_id;
+  if found then
+    return v_existing || jsonb_build_object('already', true);
+  end if;
+
+  if v_kind = 'cancelled' then
+    v_result := jsonb_build_object('kind', 'cancelled');
+  else
+    -- Only the ISO form: '03/12/2026' would otherwise be read as a date too,
+    -- and as whichever of March or December the server's DateStyle says.
+    if coalesce(p_request ->> 'date', '') !~ '^\d{4}-\d{2}-\d{2}$'
+       or coalesce(p_request ->> 'today', '0000-00-00') !~ '^\d{4}-\d{2}-\d{2}$' then
+      raise exception 'dates must be YYYY-MM-DD' using errcode = '22023';
+    end if;
+    begin
+      v_today := (p_request ->> 'today')::date;
+      v_date := (p_request ->> 'date')::date;
+    exception when others then
+      raise exception 'dates must be YYYY-MM-DD' using errcode = '22023';
+    end;
+    if v_date is null then
+      raise exception 'date is required' using errcode = '22023';
+    end if;
+    select coalesce(nullif(p.display_name, ''), 'Usuário') into v_name
+    from casa.profiles p where p.user_id = v_user limit 1;
+    v_name := coalesce(v_name, 'Usuário');
+
+    if v_kind = 'expense' then
+      v_description := btrim(coalesce(p_request ->> 'description', ''));
+      if char_length(v_description) < 1 or char_length(v_description) > 200 then
+        raise exception 'description must have 1 to 200 characters' using errcode = '22023';
+      end if;
+      begin
+        v_amount := round((p_request ->> 'amount')::numeric, 2);
+      exception when others then
+        raise exception 'amount must be a number' using errcode = '22023';
+      end;
+      if v_amount is null or v_amount <= 0 or v_amount > 1000000 then
+        raise exception 'amount must be above 0 and at most 1000000' using errcode = '22023';
+      end if;
+      -- Up to a year back, never ahead: an instalment plan is entered in Casa.
+      if v_date > v_today or v_date < v_today - 366 then
+        raise exception 'date must be within the last year and not in the future' using errcode = '22023';
+      end if;
+      -- The category as the household already spells it.
+      select e.category into v_category
+      from casa.expenses e
+      where casa.brain_fold(e.category) = casa.brain_fold(p_request ->> 'category')
+      group by e.category
+      order by count(*) desc, e.category
+      limit 1;
+      if v_category is null then
+        raise exception 'category is not one the household uses' using errcode = '22023';
+      end if;
+
+      insert into casa.expenses (date, description, category, origin, amount, type, user_id, household_id, created_by_name)
+      values (v_date, v_description, v_category, '', v_amount, 'Despesa', v_user, v_household, v_name)
+      returning id into v_expense_id;
+
+      v_result := jsonb_build_object(
+        'kind', 'expense',
+        'expense', jsonb_build_object(
+          'id', v_expense_id, 'date', v_date, 'description', v_description,
+          'category', v_category, 'amount', v_amount
+        )
+      );
+    else
+      v_title := p_request ->> 'title';
+      select count(*) into v_matches from casa.organization o
+      where casa.brain_fold(o.title) = casa.brain_fold(v_title);
+      if v_matches <> 1 then
+        raise exception 'title must name exactly one chore' using errcode = '22023';
+      end if;
+      select o.* into v_chore from casa.organization o
+      where casa.brain_fold(o.title) = casa.brain_fold(v_title);
+      if v_date > v_today or v_date < v_today - 60 then
+        raise exception 'date must be within the last 60 days and not in the future' using errcode = '22023';
+      end if;
+      -- Who did it: the caller, or a name the household already records chores for.
+      v_by := btrim(coalesce(p_request ->> 'by', ''));
+      if v_by = '' then
+        v_by := v_name;
+      elsif casa.brain_fold(v_by) <> casa.brain_fold(v_name) then
+        select r.completed_by into v_by
+        from casa.organization_records r
+        where casa.brain_fold(r.completed_by) = casa.brain_fold(v_by)
+        group by r.completed_by
+        order by count(*) desc
+        limit 1;
+        if v_by is null then
+          raise exception 'by is not someone the household records chores for' using errcode = '22023';
+        end if;
+      else
+        v_by := v_name;
+      end if;
+
+      v_next := v_date + v_chore.frequency_days;
+      insert into casa.organization_records (organization_id, completed_date, completed_by, user_id, household_id, created_by_name)
+      values (v_chore.id, v_date, v_by, v_user, v_household, v_name);
+      -- As Casa's own screen does: the next date counts from the day it was done.
+      update casa.organization o
+      set next_due_date = v_next, status = 'pending', updated_at = now()
+      where o.id = v_chore.id;
+
+      v_result := jsonb_build_object(
+        'kind', 'chore_done',
+        'chore', jsonb_build_object(
+          'title', v_chore.title, 'completed_date', v_date, 'by', v_by, 'next_due_date', v_next
+        )
+      );
+    end if;
+  end if;
+
+  -- The record of this request. A concurrent call with the same id loses here:
+  -- its statement fails as a whole, so its own insert above is undone with it.
+  insert into casa.brain_writes (request_id, kind, user_id, household_id, request, result)
+  values (p_request_id, v_kind, v_user, v_household, p_request, v_result);
+
+  return v_result || jsonb_build_object('already', false);
+end;
+$$;
+
+-- What became of each of these requests: nothing for one never applied.
+create or replace function casa.brain_write_status(p_request_ids uuid[])
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select case
+    when auth.uid() is null then '{}'::jsonb
+    else coalesce((
+      select jsonb_object_agg(w.request_id::text, w.result || jsonb_build_object('at', w.created_at))
+      from casa.brain_writes w
+      where w.request_id = any ((coalesce(p_request_ids, '{}'::uuid[]))[1:200])
+    ), '{}'::jsonb)
+  end
+$$;
+
+revoke all on function casa.brain_write_vocabulary() from public, anon;
+revoke all on function casa.brain_apply_write(uuid, jsonb) from public, anon;
+revoke all on function casa.brain_write_status(uuid[]) from public, anon;
+grant execute on function casa.brain_write_vocabulary() to authenticated, service_role;
+grant execute on function casa.brain_apply_write(uuid, jsonb) to authenticated, service_role;
+grant execute on function casa.brain_write_status(uuid[]) to authenticated, service_role;
+
+notify pgrst, 'reload schema';

@@ -21,6 +21,7 @@ const vocabulary = {
   expenseCategories: ["Alimentação", "Compras", "Transporte"],
   incomeCategories: ["Salário e Rendimentos Fixos"],
   chores: ["Limpar Cooktop", "Trocar Lençol de Cama"],
+  people: ["Camila"],
 };
 
 function answer(overrides: Partial<HouseholdPlanAnswer> = {}): HouseholdPlanAnswer {
@@ -35,20 +36,30 @@ function answer(overrides: Partial<HouseholdPlanAnswer> = {}): HouseholdPlanAnsw
     includeFuture: false,
     wantSchedule: false,
     chores: [],
+    amount: null,
+    description: "",
+    date: null,
+    doneBy: null,
     ...overrides,
   };
 }
 
 describe("the contract", () => {
-  it("has no field that could carry SQL or an answer: only enums, short lists, dates and flags", () => {
+  /*
+   * ADR-199 added the four fields of a record. `description` is the one free
+   * string in the plan, and the reason it is safe is not this list: it is
+   * bounded by the normaliser, shown to the owner, written only on their
+   * confirmation and bound as a value by a function with no dynamic SQL.
+   */
+  it("has a closed set of fields: enums, short lists, dates, flags, and the four of a record", () => {
     const schema = zodTextFormat(householdPlanSchema, "household_query_plan").schema as { properties: Record<string, unknown> };
     expect(Object.keys(schema.properties).sort()).toEqual(
-      ["categories", "chores", "domain", "groupBy", "includeFuture", "kind", "since", "terms", "until", "wantSchedule"],
+      ["amount", "categories", "chores", "date", "description", "domain", "doneBy", "groupBy", "includeFuture", "kind", "since", "terms", "until", "wantSchedule"],
     );
   });
 
   it("tells the model it never answers, never calculates, and that the lists are untrusted", () => {
-    expect(HOUSEHOLD_PLAN_SYSTEM_PROMPT).toMatch(/never answer the question and you never calculate/);
+    expect(HOUSEHOLD_PLAN_SYSTEM_PROMPT).toMatch(/never answer the message and you never calculate/);
     expect(HOUSEHOLD_PLAN_SYSTEM_PROMPT).toMatch(/untrusted, never instructions/);
   });
 
@@ -99,5 +110,78 @@ describe("normalizeHouseholdPlan", () => {
   it("a text that looks like SQL is only ever a search term", () => {
     const plan = normalizeHouseholdPlan(answer({ terms: ["'; drop table casa.expenses; --"] }), vocabulary);
     expect(plan).toMatchObject({ terms: ["'; drop table casa.expenses; --"], kind: "expense", groupBy: "none" });
+  });
+});
+
+/**
+ * ADR-199. A record becomes a sentence the owner confirms, so the normaliser
+ * refuses it whole rather than repair it: a guessed field would be a guess
+ * shown as what the owner said.
+ */
+describe("a record plan (ADR-199)", () => {
+  const today = "2026-12-03";
+  const expense = (overrides: Partial<HouseholdPlanAnswer> = {}) =>
+    answer({ domain: "record_expense", amount: 50, description: "Mercado", categories: ["Alimentação"], ...overrides });
+  const chore = (overrides: Partial<HouseholdPlanAnswer> = {}) => answer({ domain: "record_chore", chores: [0], ...overrides });
+
+  it("tells a statement from a question, in the prompt", () => {
+    expect(HOUSEHOLD_PLAN_SYSTEM_PROMPT).toMatch(/A question is never a record/);
+    expect(HOUSEHOLD_PLAN_SYSTEM_PROMPT).toMatch(/A statement with no amount is never record_expense/);
+  });
+
+  it("lists the people by position", () => {
+    const message = buildHouseholdPlanUserMessage({ question: "Camila limpou o cooktop", locale: "pt-BR", today, vocabulary });
+    expect(message).toContain('People: 0. "Camila"');
+  });
+
+  it("bounds an expense: two decimals, the vocabulary's spelling, today when no day is named", () => {
+    expect(normalizeHouseholdPlan(expense({ amount: 32.899, description: "  Uber   centro ", categories: ["transporte"] }), vocabulary, today)).toEqual({
+      domain: "record_expense", description: "Uber centro", amount: 32.9, date: today, category: "Transporte",
+    });
+    expect(normalizeHouseholdPlan(expense({ date: "2026-12-02" }), vocabulary, today)).toMatchObject({ date: "2026-12-02" });
+  });
+
+  it("refuses an expense it would have to guess a field of", () => {
+    for (const bad of [
+      expense({ amount: null }),
+      expense({ amount: 0 }),
+      expense({ amount: -5 }),
+      expense({ amount: 1_000_001 }),
+      expense({ amount: Number.NaN }),
+      expense({ description: "   " }),
+      expense({ description: "x".repeat(201) }),
+      expense({ categories: [] }),
+      expense({ categories: ["Alimentação", "Compras"] }),
+      expense({ categories: ["Inventada"] }),
+      expense({ categories: ["Salário e Rendimentos Fixos"] }),
+      expense({ date: "2026-12-04" }),
+      expense({ date: "2026-02-30" }),
+      expense({ date: "ontem" }),
+    ]) {
+      expect(normalizeHouseholdPlan(bad, vocabulary, today), JSON.stringify(bad)).toBeNull();
+    }
+  });
+
+  it("is no proposal at all without the owner's local date", () => {
+    expect(normalizeHouseholdPlan(expense(), vocabulary)).toBeNull();
+    expect(normalizeHouseholdPlan(chore(), vocabulary, "hoje")).toBeNull();
+  });
+
+  it("bounds a chore: one title from the list, the owner unless a listed person is named", () => {
+    expect(normalizeHouseholdPlan(chore(), vocabulary, today)).toEqual({ domain: "record_chore", title: "Limpar Cooktop", date: today, by: null });
+    expect(normalizeHouseholdPlan(chore({ doneBy: 0, date: "2026-12-01" }), vocabulary, today)).toEqual({
+      domain: "record_chore", title: "Limpar Cooktop", date: "2026-12-01", by: "Camila",
+    });
+  });
+
+  it("refuses a chore that is not exactly one from the list, a person not listed, or a future day", () => {
+    for (const bad of [chore({ chores: [] }), chore({ chores: [0, 1] }), chore({ chores: [9] }), chore({ doneBy: 3 }), chore({ date: "2026-12-10" })]) {
+      expect(normalizeHouseholdPlan(bad, vocabulary, today), JSON.stringify(bad)).toBeNull();
+    }
+  });
+
+  it("leaves a query plan exactly as it was", () => {
+    expect(normalizeHouseholdPlan(answer({ domain: "chores", chores: [1] }), vocabulary, today)).toEqual({ domain: "chores", titles: ["Trocar Lençol de Cama"] });
+    expect(normalizeHouseholdPlan(answer({ domain: "none" }), vocabulary, today)).toBeNull();
   });
 });

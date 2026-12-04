@@ -257,3 +257,37 @@ describe("Household answers (ADR-195): the envelope records that Casa was read, 
     expect(parseCitations({ ...envelope, readHousehold: "Total: BRL 6346.60" })).toEqual(NO_CITATIONS);
   });
 });
+
+/**
+ * ADR-199. The record a turn proposes is stored with the message, because the
+ * confirmation reads it back from here and never from the client. What became
+ * of it is not stored here at all.
+ */
+describe("Household proposals (ADR-199): the envelope holds the record to confirm, and only a well-formed one", () => {
+  const proposal = {
+    id: "11111111-1111-4111-8111-111111111111", kind: "expense" as const,
+    description: "Mercado", amount: 50, date: "2026-12-03", category: "Alimentação",
+  };
+
+  it("writes it only when there is one, and reads it back unchanged", () => {
+    const withProposal = buildCitationsEnvelope({ retrievedAnyQualifyingSource: false, sources: [], reach: ["entry", "memory"], householdProposal: proposal });
+    expect(parseCitations(withProposal).householdProposal).toEqual(proposal);
+
+    const without = buildCitationsEnvelope({ retrievedAnyQualifyingSource: false, sources: [], reach: ["entry", "memory"] });
+    expect("householdProposal" in without).toBe(false);
+    expect("householdProposal" in parseCitations(without)).toBe(false);
+  });
+
+  it("refuses the envelope whole when the proposal is not the closed shape", () => {
+    const envelope = buildCitationsEnvelope({ retrievedAnyQualifyingSource: false, sources: [], reach: ["entry"], householdProposal: proposal });
+    for (const bad of [
+      { ...proposal, amount: -1 },
+      { ...proposal, sql: "drop table" },
+      { ...proposal, kind: "delete" },
+      { ...proposal, id: "not-a-uuid" },
+      { ...proposal, state: "applied" },
+    ]) {
+      expect(parseCitations({ ...envelope, householdProposal: bad }), JSON.stringify(bad)).toEqual(NO_CITATIONS);
+    }
+  });
+});

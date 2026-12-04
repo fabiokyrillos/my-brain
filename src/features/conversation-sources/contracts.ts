@@ -42,6 +42,7 @@
  */
 
 import { z } from "zod";
+import { householdProposalSchema, type HouseholdProposal } from "@/features/household/proposal";
 
 import { answerExplanationSchema, type AnswerExplanation } from "./explanation";
 
@@ -241,6 +242,14 @@ const envelopeSchema = z
      * cite, and no figure is stored here.
      */
     readHousehold: z.literal(true).optional(),
+    /**
+     * ADR-199. This turn is a proposal to record something in the owner's Casa
+     * records, waiting for their decision. It is stored here, with the message
+     * that made it, because the confirmation reads it back from the server's
+     * own copy: the client names a message, never a record. What became of it
+     * is not stored here at all: the database that was written to holds that.
+     */
+    householdProposal: householdProposalSchema.optional(),
   })
   .strict();
 
@@ -279,6 +288,8 @@ export type ParsedCitations = {
   readonly readSensitive?: boolean;
   /** ADR-195: the answer read the owner's Casa records. Absent means no. */
   readonly readHousehold?: boolean;
+  /** ADR-199: the turn proposed a record in Casa. Absent means no. */
+  readonly householdProposal?: HouseholdProposal;
   /** True when this row predates the envelope, so the surface can say less. */
   readonly legacy: boolean;
 };
@@ -309,6 +320,7 @@ export function parseCitations(raw: unknown): ParsedCitations {
       explanation: envelope.data.explanation ?? null,
       readSensitive: envelope.data.readSensitive === true,
       ...(envelope.data.readHousehold === true ? { readHousehold: true } : {}),
+      ...(envelope.data.householdProposal ? { householdProposal: envelope.data.householdProposal } : {}),
       legacy: false,
     };
   }
@@ -366,6 +378,8 @@ export function buildCitationsEnvelope(input: {
   readonly readSensitive?: boolean;
   /** ADR-195: set when household figures reached the prompt. */
   readonly readHousehold?: boolean;
+  /** ADR-199: set when the turn is a proposal to record something in Casa. */
+  readonly householdProposal?: HouseholdProposal;
 }): CitationsEnvelope {
   return {
     v: CITATIONS_ENVELOPE_VERSION,
@@ -375,5 +389,6 @@ export function buildCitationsEnvelope(input: {
     ...(input.explanation === undefined ? {} : { explanation: input.explanation }),
     ...(input.readSensitive === true ? { readSensitive: true as const } : {}),
     ...(input.readHousehold === true ? { readHousehold: true as const } : {}),
+    ...(input.householdProposal ? { householdProposal: input.householdProposal } : {}),
   };
 }
