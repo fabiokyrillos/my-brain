@@ -9,6 +9,11 @@ union all
 select 'tables_without_rls', count(*)::text
 from pg_class c where c.relnamespace = 'casa'::regnamespace and c.relkind = 'r' and not c.relrowsecurity
 union all
+-- Tables the anonymous role holds any privilege on (0003: none).
+select 'tables_open_to_anon', count(*)::text
+from pg_class c where c.relnamespace = 'casa'::regnamespace and c.relkind = 'r'
+  and has_table_privilege('anon', c.oid, 'select,insert,update,delete,truncate,references,trigger')
+union all
 select 'policies', count(*)::text from pg_policies where schemaname = 'casa'
 union all
 select 'columns_md5', md5(string_agg(

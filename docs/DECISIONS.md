@@ -3069,3 +3069,14 @@ The surface shows **up to three**. If fewer honestly qualify, it shows fewer —
 - **Decision 4 — Still applied by hand.** CI holds no credential to the hosted project. A change is applied when `verify.sql` there equals `expected.txt`.
 
 - **Consequences.** A schema change made in the Supabase dashboard and not written here shows as a fingerprint difference the next time someone looks, and only then. Open: the same check on a schedule with a read-only credential; storage policies; whether `anon` should keep table privileges that row level security alone holds back.
+
+## ADR-205 — The anonymous role holds no privilege on Casa's tables
+
+- **Date:** 2026-12-04
+- **Status:** Accepted and applied to the hosted project on 2026-12-04, on the owner's decision.
+
+- **Context.** Casa's tables granted everything to `anon`, the Supabase default, and row level security alone held it back. The anonymous key is in the application bundle, so `anon` is anyone on the internet. Two people use Casa; what the tables hold is their finances.
+- **Decision.** `0003_revoke_anon.sql` revokes every table privilege from `anon` in the schema `casa` and removes it from the default privileges of the owning role, so a table created later starts closed. Functions are untouched. `verify.sql` gains `tables_open_to_anon`, expected `0`.
+- **Verified.** After applying: no table open to `anon`, all 58 readable by `authenticated`; signed in, Casa's home, expenses, chores and trips loaded their data.
+- **Consequences.** A table created without row level security is no longer readable with the public key. A future anonymous screen (a public invite page, say) needs a grant written on purpose. Not exercised: the household invite flow.
+

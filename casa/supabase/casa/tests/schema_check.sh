@@ -17,7 +17,8 @@ load() { sed '/^SET transaction_timeout/d' "$2" | run -d "$1" >/dev/null; }
 
 run -d postgres -c 'drop database if exists casa_schema_check' -c 'create database casa_schema_check' 2>/dev/null
 for file in schema/local_stubs.sql schema/0001_baseline.sql schema/0002_grants.sql \
-            brain_queries.sql brain_home.sql brain_house.sql brain_writes.sql; do
+            brain_queries.sql brain_home.sql brain_house.sql brain_writes.sql \
+            schema/0003_revoke_anon.sql; do
   load casa_schema_check "$file" 2>/dev/null
 done
 
