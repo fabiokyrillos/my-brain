@@ -1,4 +1,4 @@
-Last updated: 2026-12-04 (Casa's household policies applied, ADR-208.)
+Last updated: 2026-12-10 (Unification 0.5 done; the test account is the owner's to delete.)
 
 # TODO
 
@@ -7,10 +7,11 @@ The backlog is `docs/initiatives/unification/UNIFICATION_PLAN.md`, section 7, wo
 ## Next
 
 - **0.1 Push on the owner's device** (the owner, on his phone): turn notifications off and on in My Brain on each device, create a reminder a few minutes before the next full hour, and expect the push a few minutes past the hour. If it does not arrive, read `notification_deliveries` for the reason.
-- **0.5 Clean start for My Brain**: list what would be deleted from the owner's account and what stays; delete only on his explicit confirmation of that list. Not reversible.
+- **1.1 Invoice and statement import in My Brain**, after 0.1: see the plan.
 
 ## Outside the plan
 
+- **Delete the test account `a2f8e4e7…`** (the owner, in the Supabase Auth administration of `dbdbzfffthfuiyiixyhw`). Every `public` table cascades from `auth.users`; it has no row in any `casa` table and no Storage object, so nothing in `casa` goes with it. Afterwards: `auth.users` holds 2 accounts, and Casa's row-count fingerprint is still `d32035da2c63c1b5b7278826e2940797` with `verify.sql` equal to `expected.txt`.
 - **Casa's lint:** 244 errors in `casa/` (recorded 2026-12-03). It stops mattering when `casa/` is deleted in phase 5; fix only what a task touches.
 - **Vercel's public VAPID key:** no hosted check yet that it matches the sender's (ADR-206).
 - **Household notices as push:** plan task 3.5.

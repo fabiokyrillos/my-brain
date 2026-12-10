@@ -39,7 +39,7 @@ Three facts shape the plan:
 | D6 | **Capture comes before screens** (section 4). | Proposed |
 | D7 | **The process is lightened.** Behaviour tests, row level security tests, the CSP guard and the schema fingerprint stay. Guards that pin migration counts and closed phases' budgets go. | Owner, 2026-12-04 |
 | D8 | **Capture by WhatsApp through the owner's n8n**, designed so that a message can never write without the same confirmation the application asks for. | Owner, 2026-12-04 |
-| D9 | **My Brain starts clean.** The test rows are removed before real use begins. | Owner said the data is fictitious; the removal itself needs his explicit word (task 0.5) |
+| D9 | **My Brain starts clean.** The test rows are removed before real use begins. | Owner said the data is fictitious; removed on his explicit word, 2026-12-10 (task 0.5) |
 
 D7 is about process, not about protection. Row level security, the anonymous role's lack of privileges and secrets handling are not relaxed: the database holds the household's finances.
 
@@ -85,7 +85,7 @@ Estimates assume the pace of the first week of December 2026 and are estimates.
 - [x] **0.2 Lighten the process (ADR).** Remove the guard tests that pin the number of migrations or a closed phase's budget (`src/lib/closeout/*-declarations.test.ts`, `*-guard.test.ts` where the assertion is a count or a head version) and the traceability generators of closed phases. Keep: behaviour tests, pgTAP, the CSP guard, docs taxonomy, the Casa fingerprint. Replace the head-version pins with one test that the migration files are strictly ordered and named. Done when a new migration needs no edit outside its own files and the living docs. Rewrite the root `CLAUDE.md` in the same change so that it describes the lighter process: the sections on phases, budgets and the loop handoff go, the working agreement at its top stays.
 - [x] **0.3 Short living docs.** `STATE.md` and `TODO.md` open with a paragraph-long line per change and keep hundreds of "Previously" lines. Move the history to `docs/reports/shared/STATE_HISTORY.md` and keep `STATE.md` to what is true now (one screen) and `TODO.md` to this plan's next task plus a short backlog.
 - [x] **0.4 Camila's account and membership.** Find how sign-up is gated (`docs/initiatives/signup-hardening`), create or invite her account, add her to the household (`casa.household_members`; one invite row already exists), and verify with her session that she reads household data and none of the owner's private rows. Decide whose OpenAI key her assistant uses (BYOK or the owner's). Done when both people can sign in and see the same household. *Done 2026-12-04:* the owner created the account through the Auth administration (sign-up stays closed), Camila accepted the existing invite in Casa, and her assistant uses a key from the owner's OpenAI account stored in her own BYOK row (owner's decision), so her AI cost is recorded under her `user_id`. Isolation proved with both real sessions (PROGRESS).
-- [ ] **0.5 Clean start for My Brain.** List what would be deleted (entries, tasks, memories, reminders, conversations of the owner's account that predate real use) and what stays (account, preferences, consent, household). Delete only on the owner's explicit confirmation of that list. Not reversible.
+- [x] **0.5 Clean start for My Brain.** List what would be deleted (entries, tasks, memories, reminders, conversations of the owner's account that predate real use) and what stays (account, preferences, consent, household). Delete only on the owner's explicit confirmation of that list. Not reversible. *Done 2026-12-10:* the owner approved the list and his `audit_logs`; the deletion ran on the hosted project and `casa` was identical before and after (PROGRESS). His telemetry, AI-cost ledger and life-area contexts stay. Deleting the test account `a2f8e4e7…` is the owner's, in the Auth administration (TODO).
 
 ### Phase 1 — Capture (about 1 week)
 
@@ -135,4 +135,4 @@ Estimates assume the pace of the first week of December 2026 and are estimates.
 
 ## 9. The next thing to do
 
-**Task 0.1** (owner, on the phone), and **0.5** (the clean start, on his explicit word) as the next task. 0.2, 0.3 and 0.4 are done.
+**Task 0.1** (owner, on the phone), then **1.1** (invoice and statement import). 0.2 to 0.5 are done.
