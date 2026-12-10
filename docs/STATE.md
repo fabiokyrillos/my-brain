@@ -1,4 +1,4 @@
-Last updated: 2026-12-04 (Casa's household policies tightened and applied to the hosted project, ADR-208.)
+Last updated: 2026-12-10 (Unification 0.5: My Brain's test rows removed from the owner's account.)
 
 # State
 
@@ -6,7 +6,7 @@ What is true now, on one screen. Everything before 2026-12-04 is in `docs/report
 
 ## Active work
 
-**Unification**: Casa Amor Fluxo (`casa/`) becomes part of My Brain. Governing plan: `docs/initiatives/unification/UNIFICATION_PLAN.md`; record: `docs/reports/unification/PROGRESS.md`. Done: 0.2 (lighter process, ADR-207), 0.3 (short living docs) and 0.4 (Camila's account and membership). Open in phase 0: 0.1 (the owner proves a push on his device), 0.5 (a clean start for My Brain).
+**Unification**: Casa Amor Fluxo (`casa/`) becomes part of My Brain. Governing plan: `docs/initiatives/unification/UNIFICATION_PLAN.md`; record: `docs/reports/unification/PROGRESS.md`. Done: 0.2 (lighter process, ADR-207), 0.3 (short living docs), 0.4 (Camila's account and membership) and 0.5 (a clean start for My Brain). Open in phase 0: 0.1 (the owner proves a push on his device); next, 1.1 (invoice and statement import).
 
 ## Production
 
@@ -16,7 +16,7 @@ What is true now, on one screen. Everything before 2026-12-04 is in `docs/report
 - **Casa's schema** (`casa`, 58 tables) is in the repository under `casa/supabase/casa/schema` with a fingerprint (ADR-204). The anonymous role holds no privilege on its tables (ADR-205). No account can insert its own household membership, and an invitee can only decline an invite (`0004`, ADR-208), applied to the hosted project on 2026-12-04; its `verify.sql` equals `expected.txt`.
 - **Edge Functions** in the repository: `process-jobs`, `send-push`, `delete-account`, `heartbeat`. `process-jobs` is v37 on the hosted project and `send-push` answered its self-check on 2026-12-04; `npm run verify:edge-parity` compares the deployed versions with the source.
 - **Sign-up** is closed to the public (`SIGNUP_ENABLED` unset and hosted `disable_signup = true`); accounts are created by the operator in the Auth administration.
-- **People:** three accounts. The owner and Camila are both active members of the one household in `casa`, and each has a private brain in `public`; a test account (`a2f8e4e7…`) belongs to no household and leaves in task 0.5. Camila's assistant uses a key from the owner's OpenAI account saved in her own BYOK row, so her AI cost is recorded under her `user_id`. Isolation was seen with both real sessions on 2026-12-04.
+- **People:** three accounts. The owner and Camila are both active members of the one household in `casa`, and each has a private brain in `public`; the third is a test account (`a2f8e4e7…`) that belongs to no household and has no row in `casa`; the owner deletes it in the Auth administration (TODO). Camila's assistant uses a key from the owner's OpenAI account saved in her own BYOK row, so her AI cost is recorded under her `user_id`. Isolation was seen with both real sessions on 2026-12-04.
 
 ## What the product does today
 
@@ -27,11 +27,11 @@ What is true now, on one screen. Everything before 2026-12-04 is in `docs/report
 
 ## Not proved
 
-- A push arriving on a device through the dispatcher (task 0.1). No reminder of the owner's falls due before 2027-04-28 unless one is created for the test.
+- A push arriving on a device through the dispatcher (task 0.1). The owner has no reminders since task 0.5, so one has to be created for the test.
 
 ## Data
 
-My Brain holds no real data: every row is test data (owner, 2026-12-04), to be removed in task 0.5 on his explicit word. Casa holds the household's real data; finances were last entered on 2026-07-10.
+My Brain started clean on 2026-12-10 (task 0.5, on the owner's word): his entries, interpretations, tasks, memories, reminders, conversations, notifications, jobs, people, undo records and audit rows were deleted. His account, preferences, consent, BYOK credential and push subscriptions stay, and so do his product events, AI-cost ledger, heartbeat runs, delivery records, rate-limit rows and four life-area contexts. Camila's rows were not touched; the test account keeps its test rows until it is deleted. Casa holds the household's real data; finances were last entered on 2026-07-10.
 
 ## Process
 
