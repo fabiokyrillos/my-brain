@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/auth/require-user";
 import { resolveLocale } from "@/lib/preferences";
 import { formatLocalDate, localDateOf } from "@/lib/time/local-day";
 
+import { importWriteRequest, parseImportSelection } from "./import/batch";
 import { writeRequestFor } from "./proposal";
 
 /**
@@ -21,6 +22,12 @@ import { writeRequestFor } from "./proposal";
  * from the server's own copy of the message that proposed it, under the
  * owner's session, so a tampered form can at most confirm or cancel a proposal
  * that really was made to this owner.
+ *
+ * One widening, for a batch read from a CSV file (ADR-209): confirming it also
+ * sends which of its lines to write, a category for a line, and a default
+ * origin or account. Each is checked against the stored proposal: a line it
+ * holds, a category or origin its preview listed. Dates, descriptions and
+ * amounts still come only from the stored proposal.
  *
  * ## What makes it safe to click twice
  *
@@ -49,7 +56,9 @@ export type HouseholdDecisionState =
   /** The request did not complete; nothing changed and trying again is safe. */
   | { readonly status: "failed" }
   /** No proposal could be read from that message. */
-  | { readonly status: "unavailable" };
+  | { readonly status: "unavailable" }
+  /** ADR-209: the batch selection names nothing to write, or something the proposal did not offer. */
+  | { readonly status: "incomplete" };
 
 type RpcResult = { data: unknown; error: { code?: string } | null };
 type CasaClient = { schema(name: "casa"): { rpc(name: string, args?: Record<string, unknown>): PromiseLike<RpcResult> } };
@@ -82,7 +91,17 @@ export async function decideHouseholdProposal(
 
   const timeZone = await getOwnerTimeZone();
   const today = formatLocalDate(localDateOf(new Date(), timeZone));
-  const request = parsed.data.decision === "cancel" ? { kind: "cancelled" } : writeRequestFor(proposal, today);
+  let request: Record<string, unknown>;
+  if (parsed.data.decision === "cancel") {
+    request = { kind: "cancelled" };
+  } else if (proposal.kind === "import_batch") {
+    const selection = parseImportSelection(formData);
+    const built = selection ? importWriteRequest(proposal, selection, today) : { ok: false as const };
+    if (parsed.data.decision === "confirm" && !built.ok) return { status: "incomplete" };
+    request = built.ok ? built.request : {};
+  } else {
+    request = writeRequestFor(proposal, today);
+  }
 
   let result: RpcResult;
   try {

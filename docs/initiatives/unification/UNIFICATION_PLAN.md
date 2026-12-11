@@ -90,6 +90,8 @@ Estimates assume the pace of the first week of December 2026 and are estimates.
 ### Phase 1 — Capture (about 1 week)
 
 - [ ] **1.1 Invoice and statement import in My Brain.** Upload a card invoice or bank statement (CSV first, then PDF) in Conversar. The file is parsed, each line gets a category from the household's own history, duplicates against existing expenses are flagged, and the owner confirms the batch before anything is written. Reuse what Casa has (`casa/supabase/functions/import-csv`, `analyze-csv`, the duplicates screen) as the specification. Undo removes the batch. **First use: the invoices from July to December 2026.** Until this ships, Casa's own import screen still works and can be used.
+  - [x] **CSV part** (ADR-209, 2026-12-11). The owner sends a CSV he filled in Casa's template (expenses or income; no bank statements, owner 2026-12-11); Conversar proposes the batch with categories and duplicates from `casa.brain_import_preview`, and `casa.brain_apply_write` writes it whole on his click, undone whole by `casa.brain_undo_write`. Its SQL (`casa/supabase/casa/brain_import.sql`, the `import_batch` kind in `brain_writes.sql`) is applied to the hosted project only on the owner's word.
+  - [ ] **PDF part.** Open.
 - [ ] **1.2 WhatsApp capture through n8n: the contract.** Write the design before any code: n8n receives the message and calls one My Brain endpoint with a shared secret; the endpoint maps the sender's number to an account from an allowlist of two numbers; the WhatsApp message id is the idempotency key; text goes through the same routing as the composer (question, record, household statement); a household write returns a proposal and is applied only when the owner answers yes to that proposal; an unknown number gets no answer and no row. Voice notes are transcribed; images and PDFs become attachments. Done when the design is an ADR the owner has read.
 - [ ] **1.3 WhatsApp capture: the endpoint and the n8n workflow.** Build 1.2. Prove on the owner's phone: a record, a question about the household, an expense confirmed, an expense refused, a duplicate delivery of the same message.
 - [ ] **1.4 Voice and photo in the app.** The composer's microphone records and transcribes; a photo of a receipt proposes an expense. Same proposal contract.
@@ -135,4 +137,4 @@ Estimates assume the pace of the first week of December 2026 and are estimates.
 
 ## 9. The next thing to do
 
-**Task 0.1** (owner, on the phone), then **1.1** (invoice and statement import). 0.2 to 0.5 are done.
+**Task 0.1** (owner, on the phone). **1.1**: the CSV part is in the repository (ADR-209); next, applying its SQL to the hosted project on the owner's word and importing July to December 2026, then the PDF part. 0.2 to 0.5 are done.

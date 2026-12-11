@@ -4,6 +4,8 @@ import { runAssistantTurn } from "@/features/assistant/actions";
 import { Composer } from "@/features/capture/composer";
 import { ComposerSeedProvider, MAX_SEED_LENGTH } from "@/features/capture/composer-seed";
 import { transcribeRecording } from "@/features/capture/transcribe-action";
+import { importHouseholdCsv } from "@/features/household/import/import-action";
+import { HouseholdImportForm } from "@/features/household/import/import-form";
 import { getAssistantCopy } from "@/features/assistant/copy";
 import { ChatFrame } from "@/features/chat/chat-frame";
 import { ChatDraftSlot, ChatStreamProvider } from "@/features/chat/chat-stream-context";
@@ -208,6 +210,8 @@ export default async function ChatPage({
               memoryAction={createProposedMemory}
               memoryUndoAction={undoProposedMemory}
             />
+            {/* ADR-209: a CSV file in Casa's template, read into a batch to confirm. Its own form. */}
+            <HouseholdImportForm action={importHouseholdCsv} locale={locale} />
           </div>
         </ComposerSeedProvider>
       </ChatFrame>
