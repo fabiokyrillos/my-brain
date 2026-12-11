@@ -18,7 +18,7 @@
 
 create table if not exists casa.brain_writes (
   request_id uuid primary key,
-  kind text not null check (kind in ('expense', 'income', 'chore_done', 'shopping_item', 'shopping_items', 'cancelled')),
+  kind text not null check (kind in ('expense', 'income', 'chore_done', 'shopping_item', 'shopping_items', 'import_batch', 'cancelled')),
   user_id uuid not null,
   household_id uuid not null,
   request jsonb not null,
@@ -29,7 +29,7 @@ create table if not exists casa.brain_writes (
 -- A table created before ADR-202 carries the narrower check.
 alter table casa.brain_writes drop constraint if exists brain_writes_kind_check;
 alter table casa.brain_writes add constraint brain_writes_kind_check
-  check (kind in ('expense', 'income', 'chore_done', 'shopping_item', 'shopping_items', 'cancelled'));
+  check (kind in ('expense', 'income', 'chore_done', 'shopping_item', 'shopping_items', 'import_batch', 'cancelled'));
 
 alter table casa.brain_writes enable row level security;
 
@@ -117,6 +117,11 @@ $$;
 --   income      { kind, description, amount, date, category, account, today }
 --   shopping_item { kind, name, quantity }   onto the newest active list
 --   shopping_items { kind, items: [{ name, quantity }] }   up to 12, same list
+--   import_batch { kind, today, file: { name, sha256, kind: expense|income },
+--                  default_origin, default_account,
+--                  lines: [{ i, date, description, amount, category, type,
+--                            origin, account, provider, force }] }   1 to 5000
+--                (task 1.1, ADR-209; see brain_import.sql)
 --   cancelled   { kind }
 -- today is the owner's local date; dates are 'YYYY-MM-DD'.
 create or replace function casa.brain_apply_write(p_request_id uuid, p_request jsonb)
@@ -155,6 +160,22 @@ declare
   v_entry jsonb;
   v_added jsonb := '[]'::jsonb;
   v_skipped jsonb := '[]'::jsonb;
+  v_file_kind text;
+  v_spellings jsonb;
+  v_origins jsonb;
+  v_accounts jsonb;
+  v_default_origin text;
+  v_default_account text;
+  v_line jsonb;
+  v_i int;
+  v_seen int[] := '{}';
+  v_claimed uuid[] := '{}';
+  v_ids uuid[] := '{}';
+  v_match jsonb;
+  v_type text;
+  v_origin text;
+  v_provider text;
+  v_row_id uuid;
 begin
   if v_user is null then
     raise exception 'not signed in' using errcode = '42501';
@@ -166,7 +187,7 @@ begin
   if p_request_id is null or p_request is null or jsonb_typeof(p_request) <> 'object' then
     raise exception 'request_id and request are required' using errcode = '22023';
   end if;
-  if v_kind is null or v_kind not in ('expense', 'income', 'chore_done', 'shopping_item', 'shopping_items', 'cancelled') then
+  if v_kind is null or v_kind not in ('expense', 'income', 'chore_done', 'shopping_item', 'shopping_items', 'import_batch', 'cancelled') then
     raise exception 'unknown kind' using errcode = '22023';
   end if;
 
@@ -260,6 +281,141 @@ begin
       'kind', 'shopping_item',
       'item', jsonb_build_object('id', v_item_id, 'name', v_item, 'quantity', v_quantity, 'list', v_list_name)
     );
+  elsif v_kind = 'import_batch' then
+    -- A CSV the owner confirmed in Conversar (task 1.1, ADR-209). Every line
+    -- is checked as casa.brain_import_preview checked it; one line that fails
+    -- refuses the whole batch, so nothing is half-written. A line that repeats
+    -- a row already in Casa is written only when the owner ticked it (force);
+    -- otherwise it is skipped and reported, which covers a row written between
+    -- the preview and this click.
+    if coalesce(p_request ->> 'today', '') !~ '^\d{4}-\d{2}-\d{2}$' then
+      raise exception 'dates must be YYYY-MM-DD' using errcode = '22023';
+    end if;
+    v_today := (p_request ->> 'today')::date;
+    v_file_kind := p_request #>> '{file,kind}';
+    if v_file_kind is null or v_file_kind not in ('expense', 'income') then
+      raise exception 'file kind must be expense or income' using errcode = '22023';
+    end if;
+    if jsonb_typeof(p_request -> 'lines') is distinct from 'array'
+       or jsonb_array_length(p_request -> 'lines') not between 1 and 5000 then
+      raise exception 'lines must be a list of 1 to 5000' using errcode = '22023';
+    end if;
+    select coalesce(nullif(p.display_name, ''), 'Usuário') into v_name
+    from casa.profiles p where p.user_id = v_user limit 1;
+    v_name := coalesce(v_name, 'Usuário');
+
+    -- The household's own spellings, read once: folded name -> most used spelling.
+    select coalesce(jsonb_object_agg(s.f, s.category), '{}'::jsonb) into v_spellings
+    from (
+      select distinct on (casa.brain_fold(x.category)) casa.brain_fold(x.category) as f, x.category
+      from (
+        select e.category, count(*) as n from casa.expenses e where v_file_kind = 'expense' group by 1
+        union all
+        select i.category, count(*) from casa.incomes i where v_file_kind = 'income' group by 1
+      ) x
+      order by casa.brain_fold(x.category), x.n desc, x.category
+    ) s;
+    select coalesce(jsonb_object_agg(s.f, s.origin), '{}'::jsonb) into v_origins
+    from (
+      select distinct on (casa.brain_fold(x.origin)) casa.brain_fold(x.origin) as f, x.origin
+      from (select e.origin, count(*) as n from casa.expenses e where btrim(coalesce(e.origin, '')) <> '' group by 1) x
+      order by casa.brain_fold(x.origin), x.n desc, x.origin
+    ) s;
+    select coalesce(jsonb_object_agg(s.f, s.account), '{}'::jsonb) into v_accounts
+    from (
+      select distinct on (casa.brain_fold(x.account)) casa.brain_fold(x.account) as f, x.account
+      from (select i.account, count(*) as n from casa.incomes i where btrim(coalesce(i.account, '')) <> '' group by 1) x
+      order by casa.brain_fold(x.account), x.n desc, x.account
+    ) s;
+    v_default_origin := btrim(coalesce(p_request ->> 'default_origin', ''));
+    v_default_account := btrim(coalesce(p_request ->> 'default_account', ''));
+
+    for v_entry in
+      select e from jsonb_array_elements(p_request -> 'lines') e
+      order by case when (e ->> 'i') ~ '^\d{1,6}$' then (e ->> 'i')::int end nulls first
+    loop
+      v_line := casa.brain_import_check_line(v_entry, v_today);
+      v_i := (v_line ->> 'i')::int;
+      if v_i = any (v_seen) then
+        raise exception 'line numbers must be unique' using errcode = '22023';
+      end if;
+      v_seen := v_seen || v_i;
+
+      v_category := v_spellings ->> casa.brain_fold(btrim(coalesce(v_entry ->> 'category', '')));
+      if v_category is null then
+        raise exception 'category is not one the household uses' using errcode = '22023';
+      end if;
+
+      if v_file_kind = 'expense' then
+        v_type := coalesce(nullif(btrim(coalesce(v_entry ->> 'type', '')), ''), 'Despesa');
+        if v_type not in ('Despesa', 'Aporte') then
+          raise exception 'type must be Despesa or Aporte' using errcode = '22023';
+        end if;
+        -- The line's origin, else the batch's; in the household's spelling when
+        -- it already uses it. Casa's own import takes any origin, so does this.
+        v_origin := coalesce(nullif(btrim(coalesce(v_entry ->> 'origin', '')), ''), v_default_origin);
+        if char_length(v_origin) > 60 then
+          raise exception 'origin must have at most 60 characters' using errcode = '22023';
+        end if;
+        v_origin := coalesce(v_origins ->> casa.brain_fold(v_origin), v_origin);
+      else
+        v_account := coalesce(nullif(btrim(coalesce(v_entry ->> 'account', '')), ''), v_default_account);
+        if char_length(v_account) < 1 or char_length(v_account) > 120 then
+          raise exception 'account must have 1 to 120 characters' using errcode = '22023';
+        end if;
+        v_account := coalesce(v_accounts ->> casa.brain_fold(v_account), v_account);
+        v_provider := nullif(btrim(coalesce(v_entry ->> 'provider', '')), '');
+        if char_length(coalesce(v_provider, '')) > 120 then
+          raise exception 'provider must have at most 120 characters' using errcode = '22023';
+        end if;
+      end if;
+
+      v_match := casa.brain_import_match(v_file_kind, (v_line ->> 'date')::date, (v_line ->> 'amount')::numeric,
+                                         v_line ->> 'description', v_claimed || v_ids);
+      if v_match is not null then
+        v_claimed := v_claimed || (v_match ->> 'id')::uuid;
+        if (v_entry ->> 'force') is distinct from 'true' then
+          v_skipped := v_skipped || to_jsonb(v_i);
+          continue;
+        end if;
+      end if;
+
+      if v_file_kind = 'expense' then
+        insert into casa.expenses (date, description, category, origin, amount, type, user_id, household_id, created_by_name)
+        values ((v_line ->> 'date')::date, v_line ->> 'description', v_category, v_origin,
+                (v_line ->> 'amount')::numeric, v_type, v_user, v_household, v_name)
+        returning id into v_row_id;
+      else
+        insert into casa.incomes (date, account, provider, description, category, amount, user_id, household_id, created_by_name)
+        values ((v_line ->> 'date')::date, v_account, v_provider, v_line ->> 'description', v_category,
+                (v_line ->> 'amount')::numeric, v_user, v_household, v_name)
+        returning id into v_row_id;
+      end if;
+      v_ids := v_ids || v_row_id;
+    end loop;
+
+    if coalesce(array_length(v_ids, 1), 0) = 0 then
+      raise exception 'nothing to import' using errcode = '22023';
+    end if;
+
+    -- What was written, summed from the rows themselves.
+    with w as (
+      select e.category, e.amount from casa.expenses e where v_file_kind = 'expense' and e.id = any (v_ids)
+      union all
+      select i.category, i.amount from casa.incomes i where v_file_kind = 'income' and i.id = any (v_ids)
+    )
+    select jsonb_build_object(
+      'kind', 'import_batch',
+      'file_kind', v_file_kind,
+      'ids', to_jsonb(v_ids),
+      'skipped', v_skipped,
+      'count', (select count(*) from w),
+      'total', (select coalesce(sum(w.amount), 0) from w),
+      'by_category', coalesce((
+        select jsonb_agg(jsonb_build_object('category', g.category, 'count', g.n, 'total', g.t) order by g.t desc, g.category)
+        from (select w.category, count(*) as n, sum(w.amount) as t from w group by 1) g
+      ), '[]'::jsonb)
+    ) into v_result;
   else
     -- Only the ISO form: '03/12/2026' would otherwise be read as a date too,
     -- and as whichever of March or December the server's DateStyle says.
@@ -429,7 +585,8 @@ $$;
 -- Undo a confirmed write (ADR-202): remove exactly the row it created.
 --   * At most once per request id; a second call returns what the first did.
 --   * An expense or a shopping item is deleted if it is still there (a bought
---     item is left alone). A chore completion is deleted, and the chore goes
+--     item is left alone). An imported batch deletes the rows it wrote, by id,
+--     and nothing else (ADR-209). A chore completion is deleted, and the chore goes
 --     back to the date it had only if nothing has moved it since.
 --   * A cancellation, and a chore completion written before this existed
 --     (it carries no row id), cannot be undone here.
@@ -481,6 +638,16 @@ begin
       select e ->> 'id' from jsonb_array_elements(v_write.result -> 'items') as e
     );
     get diagnostics v_deleted = row_count;
+  elsif v_write.kind = 'import_batch' then
+    -- The whole batch and only the batch: the rows whose ids it recorded.
+    if v_write.result ->> 'file_kind' = 'income' then
+      delete from casa.incomes i
+      where i.id::text in (select jsonb_array_elements_text(v_write.result -> 'ids'));
+    else
+      delete from casa.expenses e
+      where e.id::text in (select jsonb_array_elements_text(v_write.result -> 'ids'));
+    end if;
+    get diagnostics v_deleted = row_count;
   elsif v_write.kind = 'chore_done' and (v_write.result #>> '{chore,record_id}') is not null then
     delete from casa.organization_records r where r.id::text = v_write.result #>> '{chore,record_id}';
     get diagnostics v_deleted = row_count;
@@ -525,7 +692,8 @@ as $$
     else coalesce((
       select jsonb_object_agg(
         w.request_id::text,
-        w.result || jsonb_build_object(
+        -- A batch's ids stay in the table; the page needs its totals, not them.
+        (case when w.kind = 'import_batch' then w.result - 'ids' else w.result end) || jsonb_build_object(
           'at', w.created_at,
           'removed', (w.kind = 'expense' and not exists (
             select 1 from casa.expenses e where e.id::text = w.result #>> '{expense,id}'
@@ -536,9 +704,17 @@ as $$
           )) or (w.kind = 'shopping_items' and not exists (
             select 1 from casa.shopping_list_items i
             where i.id::text in (select e ->> 'id' from jsonb_array_elements(w.result -> 'items') as e)
+          )) or (w.kind = 'import_batch' and not exists (
+            select 1 from casa.expenses e
+            where w.result ->> 'file_kind' = 'expense'
+              and e.id::text in (select jsonb_array_elements_text(w.result -> 'ids'))
+          ) and not exists (
+            select 1 from casa.incomes i
+            where w.result ->> 'file_kind' = 'income'
+              and i.id::text in (select jsonb_array_elements_text(w.result -> 'ids'))
           )),
           'undone', exists (select 1 from casa.brain_write_undos u where u.request_id = w.request_id),
-          'undoable', w.kind in ('expense', 'income', 'shopping_item', 'shopping_items')
+          'undoable', w.kind in ('expense', 'income', 'shopping_item', 'shopping_items', 'import_batch')
             or (w.kind = 'chore_done' and (w.result #>> '{chore,record_id}') is not null)
         )
       )

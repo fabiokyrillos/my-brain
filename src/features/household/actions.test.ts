@@ -152,3 +152,66 @@ describe("decideHouseholdProposal (ADR-199)", () => {
     expect(revalidatePath).toHaveBeenCalledWith(`/pt-BR/app/chat/${conversationId}`);
   });
 });
+
+describe("decideHouseholdProposal for a CSV batch (ADR-209)", () => {
+  const batch = {
+    id: proposalId,
+    kind: "import_batch",
+    file: { name: "dezembro.csv", sha256: "b".repeat(64), kind: "expense" },
+    lines: [
+      { i: 2, date: "2026-12-01", description: "Café", amount: 8, fileCategory: null, category: null, basis: null, suggestion: null,
+        type: "Despesa", origin: null, account: null, provider: null, duplicate: { date: "2026-12-01", description: "Café", amount: 8 } },
+      { i: 3, date: "2026-12-02", description: "Uber", amount: 15.5, fileCategory: null, category: "Transporte", basis: "word", suggestion: null,
+        type: "Despesa", origin: null, account: null, provider: null, duplicate: null },
+    ],
+    rejected: [],
+    rejectedCount: 0,
+    summary: { lines: 2, count: 1, total: 15.5, duplicates: { count: 1, total: 8 }, uncategorized: 0, by_category: [{ category: "Transporte", count: 1, total: 15.5 }] },
+    vocabulary: { categories: ["Alimentação", "Transporte"], origins: ["Conta da Casa"], accounts: [] },
+    already: null,
+  };
+
+  it("writes the lines ticked, with dates and amounts from the stored proposal only", async () => {
+    const { rpc } = session({ message: stored(envelope({ householdProposal: batch })) });
+    const state = await decideHouseholdProposal({ status: "idle" }, form({
+      locale: "pt-BR", messageId, decision: "confirm", include: "2,3", "category-2": "Alimentação", defaultOrigin: "Conta da Casa",
+      // A tampered form cannot move a line's amount or date: these are not read.
+      amount: "1", date: "2020-01-01",
+    }));
+    expect(state).toEqual({ status: "done" });
+    expect(rpc).toHaveBeenCalledWith("brain_apply_write", {
+      p_request_id: proposalId,
+      p_request: {
+        kind: "import_batch",
+        today: "2026-12-03",
+        file: batch.file,
+        default_origin: "Conta da Casa",
+        lines: [
+          { i: 2, date: "2026-12-01", description: "Café", amount: 8, category: "Alimentação", type: "Despesa", force: true },
+          { i: 3, date: "2026-12-02", description: "Uber", amount: 15.5, category: "Transporte", type: "Despesa" },
+        ],
+      },
+    });
+  });
+
+  it("writes nothing for a selection the proposal did not offer", async () => {
+    for (const fields of [
+      { include: "" } as Record<string, string>,
+      { include: "3,99" },
+      { include: "3", "category-3": "Segredo" },
+      { include: "3", defaultOrigin: "Cofre" },
+      { include: "2" },
+    ]) {
+      const { rpc } = session({ message: stored(envelope({ householdProposal: batch })) });
+      const state = await decideHouseholdProposal({ status: "idle" }, form({ locale: "pt-BR", messageId, decision: "confirm", ...fields }));
+      expect(state, JSON.stringify(fields)).toEqual({ status: "incomplete" });
+      expect(rpc).not.toHaveBeenCalled();
+    }
+  });
+
+  it("undoes the whole batch by its id, whatever the form says", async () => {
+    const { rpc } = session({ message: stored(envelope({ householdProposal: batch })) });
+    await decideHouseholdProposal({ status: "idle" }, form({ locale: "pt-BR", messageId, decision: "undo", include: "garbage" }));
+    expect(rpc).toHaveBeenCalledWith("brain_undo_write", { p_request_id: proposalId });
+  });
+});

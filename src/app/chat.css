@@ -634,3 +634,27 @@ body .side-rail { overflow-y: auto }
 .household-proposal-actions p{flex-basis:100%;margin:0;font:var(--type-label);color:var(--tone-risk-fg)}
 .household-proposal-outcome{margin:0;font:var(--type-label);color:var(--text-secondary)}
 .household-proposal:is([data-state="cancelled"],[data-state="removed"],[data-state="undone"]) dl{opacity:.6}
+/* ADR-209: a batch read from a CSV file, and the form that sends one. */
+.household-import-batch{max-width:var(--width-reading)}
+.household-import-note{margin:0;font:var(--type-label);color:var(--text-secondary)}
+.household-import-review{display:grid;gap:var(--space-3)}
+.household-import-review fieldset{margin:0;padding:0;border:0;display:grid;gap:var(--space-2)}
+.household-import-review legend,.household-import-review summary{font:var(--type-label);color:var(--text-secondary);cursor:pointer}
+.household-import-review ul{margin:0;padding:0;list-style:none;display:grid;gap:var(--space-2)}
+.household-import-review details ul{margin-top:var(--space-2);max-height:24rem;overflow-y:auto}
+.household-import-review li{display:grid;gap:var(--space-1);font:var(--type-body);font-variant-numeric:tabular-nums}
+.household-import-review li label{display:flex;gap:var(--space-2);align-items:baseline}
+.household-import-review small{font:var(--type-label);color:var(--text-secondary)}
+.household-import-review li>small{padding-left:var(--space-5)}
+.household-import-choice{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;padding-left:var(--space-5)}
+.household-import-review select{font:var(--type-body);max-width:100%}
+.household-import-default{display:grid;gap:var(--space-1);font:var(--type-label);color:var(--text-secondary)}
+.household-import-selected{margin:0;font:var(--type-body);font-variant-numeric:tabular-nums}
+.household-import-by-category{margin:0;padding:0;list-style:none;display:grid;gap:var(--space-1)}
+.household-import-by-category li{display:flex;justify-content:space-between;gap:var(--space-4);font:var(--type-label);color:var(--text-secondary);font-variant-numeric:tabular-nums}
+.household-import{margin-top:var(--space-2);font:var(--type-label);color:var(--text-secondary)}
+.household-import summary{cursor:pointer;width:max-content}
+.household-import-form{display:grid;gap:var(--space-2);margin-top:var(--space-2)}
+.household-import-form label{display:grid;gap:var(--space-1)}
+.household-import-form [role="alert"]{margin:0;color:var(--tone-risk-fg)}
+.household-import-hint{margin:0}

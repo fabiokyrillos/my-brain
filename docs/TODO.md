@@ -1,4 +1,4 @@
-Last updated: 2026-12-10 (Unification 0.5 done; the test account is the owner's to delete.)
+Last updated: 2026-12-11 (Unification 1.1 CSV part in the repository; applying its SQL is the owner's word.)
 
 # TODO
 
@@ -7,7 +7,8 @@ The backlog is `docs/initiatives/unification/UNIFICATION_PLAN.md`, section 7, wo
 ## Next
 
 - **0.1 Push on the owner's device** (the owner, on his phone): turn notifications off and on in My Brain on each device, create a reminder a few minutes before the next full hour, and expect the push a few minutes past the hour. If it does not arrive, read `notification_deliveries` for the reason.
-- **1.1 Invoice and statement import in My Brain**, after 0.1: see the plan.
+- **1.1, apply the CSV import's SQL** (on the owner's word): `casa/supabase/casa/brain_writes.sql` then `brain_import.sql` on `dbdbzfffthfuiyiixyhw`, then `verify.sql` there must equal `expected.txt`. Then the owner imports July to December 2026 from Conversar.
+- **1.1 PDF part:** see the plan.
 
 ## Outside the plan
 

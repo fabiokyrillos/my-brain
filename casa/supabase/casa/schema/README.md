@@ -13,7 +13,7 @@ knows nothing about Casa.
 | `0002_grants.sql` | Table privileges, which that dump did not carry. |
 | `0003_revoke_anon.sql` | The anonymous role loses every table privilege (ADR-205). |
 | `0004_household_membership_policies.sql` | No account inserts its own membership; an invitee can only decline (ADR-208). |
-| `../brain_queries.sql`, `../brain_home.sql`, `../brain_house.sql`, `../brain_writes.sql` | The functions and the two tables My Brain uses. Idempotent. |
+| `../brain_queries.sql`, `../brain_home.sql`, `../brain_house.sql`, `../brain_writes.sql`, `../brain_import.sql` | The functions and the two tables My Brain uses. Idempotent. |
 | `verify.sql` | One read-only query: the fingerprint of the schema and of every function. |
 | `expected.txt` | The fingerprint this repository builds. |
 | `local_stubs.sql` | The roles and the two `auth` objects a bare Postgres lacks. Never applied to the hosted project. |

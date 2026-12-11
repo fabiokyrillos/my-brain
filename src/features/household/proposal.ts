@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { HouseholdWritePlan } from "@/lib/ai/household-query-schema";
 import type { Locale } from "@/lib/preferences";
+import { importBatchProposalSchema } from "./import/batch";
 
 /**
  * A household proposal (ADR-199): something the owner told Conversar happened,
@@ -76,12 +77,17 @@ export const householdProposalSchema = z.discriminatedUnion("kind", [
       account: z.string().min(1).max(120),
     })
     .strict(),
+  /** ADR-209: the lines of a CSV file the owner sent, written whole or not at all. */
+  importBatchProposalSchema,
 ]);
 
 export type HouseholdProposal = z.infer<typeof householdProposalSchema>;
 
+/** What a chat turn can propose from the owner's words; a batch comes only from a file. */
+export type ChatHouseholdProposal = Exclude<HouseholdProposal, { kind: "import_batch" }>;
+
 /** Pure: a bounded write plan and a fresh request id, as the record to propose. */
-export function proposalFromPlan(plan: HouseholdWritePlan, id: string): HouseholdProposal {
+export function proposalFromPlan(plan: HouseholdWritePlan, id: string): ChatHouseholdProposal {
   if (plan.domain === "record_shopping") {
     const [only] = plan.items;
     // One item keeps the shape (and the stored proposals) of ADR-202.
@@ -101,7 +107,7 @@ export function proposalFromPlan(plan: HouseholdWritePlan, id: string): Househol
 }
 
 /** The request `casa.brain_apply_write` takes for a confirmed proposal. */
-export function writeRequestFor(proposal: HouseholdProposal, today: string): Record<string, unknown> {
+export function writeRequestFor(proposal: ChatHouseholdProposal, today: string): Record<string, unknown> {
   if (proposal.kind === "shopping_item") {
     return { kind: "shopping_item", name: proposal.name, quantity: proposal.quantity ?? "" };
   }
@@ -207,7 +213,7 @@ export const householdProposalCopy = {
  * plan, never model prose: what the owner is asked to confirm is exactly what
  * would be written, and no model stands between the two.
  */
-export function proposalAnswer(proposal: HouseholdProposal, locale: Locale): string {
+export function proposalAnswer(proposal: ChatHouseholdProposal, locale: Locale): string {
   const copy = householdProposalCopy[locale];
   if (proposal.kind === "shopping_item") return copy.shoppingAnswer({ name: proposal.name, quantity: proposal.quantity });
   if (proposal.kind === "shopping_items") return copy.shoppingManyAnswer({ count: proposal.items.length });
@@ -236,11 +242,15 @@ const statusSchema = z.record(
   z.string(),
   z
     .object({
-      kind: z.enum(["expense", "income", "chore_done", "shopping_item", "shopping_items", "cancelled"]),
+      kind: z.enum(["expense", "income", "chore_done", "shopping_item", "shopping_items", "import_batch", "cancelled"]),
       chore: z.object({ next_due_date: day, by: z.string() }).partial().optional(),
       removed: z.boolean().optional(),
       undone: z.boolean().optional(),
       undoable: z.boolean().optional(),
+      // ADR-209: what a batch wrote, counted and summed by the database.
+      count: z.number().int().min(0).optional(),
+      total: z.number().min(0).optional(),
+      skipped: z.array(z.number().int()).optional(),
     })
     .passthrough(),
 );
@@ -253,6 +263,8 @@ export type HouseholdProposalOutcome =
       readonly by: string | null;
       /** ADR-202: the database can remove exactly what this wrote. */
       readonly undoable?: boolean;
+      /** ADR-209: a batch's rows written and their total, and the duplicates it skipped. */
+      readonly batch?: { readonly count: number; readonly total: number; readonly skipped: number };
     }
   /** Written, then undone by the owner from this card (ADR-202). */
   | { readonly state: "undone" }
@@ -276,6 +288,9 @@ export function proposalOutcomes(data: unknown, ids: readonly string[]): Readonl
         nextDue: row.chore?.next_due_date ?? null,
         by: row.chore?.by ?? null,
         ...(row.undoable === true ? { undoable: true } : {}),
+        ...(row.kind === "import_batch" && row.count !== undefined && row.total !== undefined
+          ? { batch: { count: row.count, total: row.total, skipped: row.skipped?.length ?? 0 } }
+          : {}),
       });
     }
   }

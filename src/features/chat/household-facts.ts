@@ -40,7 +40,7 @@ import {
 import type { HouseholdPlanInput, HouseholdPlanResult } from "@/lib/ai/types";
 import type { Locale } from "@/lib/preferences";
 
-import { proposalFromPlan, type HouseholdProposal } from "@/features/household/proposal";
+import { proposalFromPlan, type ChatHouseholdProposal } from "@/features/household/proposal";
 
 import { concernsHousehold, mayConcernHousehold } from "./household-intent";
 
@@ -497,7 +497,7 @@ export type HouseholdFactsInput = {
  */
 export type HouseholdTurn =
   | { readonly kind: "facts"; readonly facts: string }
-  | { readonly kind: "proposal"; readonly proposal: HouseholdProposal };
+  | { readonly kind: "proposal"; readonly proposal: ChatHouseholdProposal };
 
 /**
  * The household figures for this question, or `null` when there are none to

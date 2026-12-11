@@ -21,6 +21,9 @@ import { SourceList } from "@/features/conversation-sources/source-list";
 import { decideHouseholdProposal } from "@/features/household/actions";
 import { proposalOutcomes, type HouseholdProposalOutcome } from "@/features/household/proposal";
 import { HouseholdProposalCard } from "@/features/household/proposal-card";
+import { HouseholdImportBatchCard } from "@/features/household/import/batch-card";
+import { importHouseholdCsv } from "@/features/household/import/import-action";
+import { HouseholdImportForm } from "@/features/household/import/import-form";
 import { createProposedMemory, undoProposedMemory } from "@/features/memories/actions";
 import { getAgentName } from "@/features/profile/agent-identity";
 import { requireUser } from "@/lib/auth/require-user";
@@ -133,7 +136,17 @@ function ThreadMessage({
       {/* Owner content and model output, rendered as text — never markup. */}
       <Prose className="chat-message-body" text={content} />
       {asked ? <p className="chat-message-when">{stamp}</p> : null}
-      {proposal !== undefined && householdOutcome !== null ? (
+      {/* ADR-209: a batch read from a CSV file the owner sent. */}
+      {proposal !== undefined && householdOutcome !== null && proposal.kind === "import_batch" ? (
+        <HouseholdImportBatchCard
+          action={decideHouseholdProposal}
+          locale={locale}
+          messageId={messageId}
+          outcome={householdOutcome}
+          proposal={proposal}
+        />
+      ) : null}
+      {proposal !== undefined && householdOutcome !== null && proposal.kind !== "import_batch" ? (
         <HouseholdProposalCard
           action={decideHouseholdProposal}
           locale={locale}
@@ -313,6 +326,8 @@ export default async function ConversationPage({
         memoryAction={createProposedMemory}
         memoryUndoAction={undoProposedMemory}
       />
+      {/* ADR-209: a CSV file in Casa's template, read into a batch to confirm. Its own form. */}
+      <HouseholdImportForm action={importHouseholdCsv} conversationId={conversationId} locale={locale} />
       </div>
       </ChatFrame>
     </ChatStreamProvider>

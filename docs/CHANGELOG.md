@@ -1,5 +1,10 @@
 # Technical Changelog
 
+## 2026-12-11 — A card invoice in Casa's CSV template is imported through Conversar (ADR-209, unification 1.1, CSV part)
+
+- `casa/supabase/casa/brain_import.sql`: `casa.brain_import_preview` (categories from the household's history, Casa's exact duplicate rule one to one, every figure of the batch, the household's categories, origins and accounts), `casa.brain_import_check_line`, `casa.brain_import_match`, `casa.brain_merchant_key`. `brain_writes.sql`: the `import_batch` kind of `brain_apply_write`, its whole-batch undo in `brain_undo_write`, and its status in `brain_write_status`. Harness `tests/brain_import_local.sql` (47 checks); `schema/expected.txt` regenerated. **Not applied to the hosted project.**
+- `src/features/household/import/`: the CSV reader (delimiter, encoding, quotes), Casa's template with per-row reasons, the batch proposal and its selection checks, the `importHouseholdCsv` Server Action, the import form in Conversar's dock and the batch card. `recordHouseholdImportTurn` in `chat-turn.ts` writes the turn. `decideHouseholdProposal` accepts a batch selection.
+
 ## 2026-12-04 — A lighter process, and living docs that fit on a screen (ADR-207, unification 0.2 and 0.3)
 
 - Removed: the eight `*-declarations.test.ts` and fourteen `*-traceability.test.ts` files in `src/lib/closeout/`, the twenty-one `scripts/generate-*` traceability and coverage generators with their `docs:*` npm scripts, EGC-OPERATIONS-001 and `product-ux-documentation.test.ts`. Migration count, chain-head and successor pins cut out of eight other closeout files; `phase-2f-documentation` no longer reads `STATE.md` or `TODO.md` or requires `SECURITY.md` to name the head.

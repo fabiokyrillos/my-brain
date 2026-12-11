@@ -1,4 +1,4 @@
-Last updated: 2026-12-10 (Unification 0.5: My Brain's test rows removed from the owner's account.)
+Last updated: 2026-12-11 (Unification 1.1, CSV part: a Casa-template CSV imported through Conversar as one confirmed batch; its SQL not yet on the hosted project.)
 
 # State
 
@@ -6,7 +6,7 @@ What is true now, on one screen. Everything before 2026-12-04 is in `docs/report
 
 ## Active work
 
-**Unification**: Casa Amor Fluxo (`casa/`) becomes part of My Brain. Governing plan: `docs/initiatives/unification/UNIFICATION_PLAN.md`; record: `docs/reports/unification/PROGRESS.md`. Done: 0.2 (lighter process, ADR-207), 0.3 (short living docs), 0.4 (Camila's account and membership) and 0.5 (a clean start for My Brain). Open in phase 0: 0.1 (the owner proves a push on his device); next, 1.1 (invoice and statement import).
+**Unification**: Casa Amor Fluxo (`casa/`) becomes part of My Brain. Governing plan: `docs/initiatives/unification/UNIFICATION_PLAN.md`; record: `docs/reports/unification/PROGRESS.md`. Done: 0.2 (lighter process, ADR-207), 0.3 (short living docs), 0.4 (Camila's account and membership) and 0.5 (a clean start for My Brain). Open in phase 0: 0.1 (the owner proves a push on his device). 1.1: the CSV part is in the repository (ADR-209), its SQL not yet applied to the hosted project; the PDF part is open.
 
 ## Production
 
@@ -21,12 +21,13 @@ What is true now, on one screen. Everything before 2026-12-04 is in `docs/report
 ## What the product does today
 
 - **Capture:** free text through the composer, interpreted asynchronously by the `process-jobs` worker; tasks are created only on confirmation.
-- **Conversar:** grounded answers over the owner's own records, and over the household: it reads Casa's money, chores and dates through `security invoker` functions (ADR-195), and proposes household writes that apply only on the owner's confirmation, with undo (ADR-199, ADR-201 to ADR-203).
+- **Conversar:** grounded answers over the owner's own records, and over the household: it reads Casa's money, chores and dates through `security invoker` functions (ADR-195), and proposes household writes that apply only on the owner's confirmation, with undo (ADR-199, ADR-201 to ADR-203). A CSV in Casa's template sent there becomes one batch with categories and duplicates from SQL, written whole on his click and undone whole (ADR-209); **this needs `brain_import.sql` and the new `brain_writes.sql` on the hosted project, which is the owner's step**.
 - **Hoje:** the day's work, plus a household panel (ADR-198) and household notices (ADR-200).
 - **Reminders:** the hourly heartbeat writes an in-app notification; a five-minute cron hands each due reminder to `send-push` (ADR-206).
 
 ## Not proved
 
+- The CSV import (ADR-209) against the hosted household: its SQL is proved only by the local harness until the owner has it applied.
 - A push arriving on a device through the dispatcher (task 0.1). The owner has no reminders since task 0.5, so one has to be created for the test.
 
 ## Data
@@ -35,4 +36,4 @@ My Brain started clean on 2026-12-10 (task 0.5, on the owner's word): his entrie
 
 ## Process
 
-Rules: `CLAUDE.md` and `docs/ENGINEERING_STANDARDS.md`. CI runs four jobs: `app` (lint, typecheck, unit tests, build), `casa` (`npm test` and build in `casa/`, then `supabase/casa/tests/schema_check.sh`: Casa's schema fingerprint and the five SQL harnesses), `worker` (Deno check and tests), `database` (migration chain from empty, pgTAP, lint, Playwright foundation and screenshot lanes). Remote smokes and signed-in online journeys are manual.
+Rules: `CLAUDE.md` and `docs/ENGINEERING_STANDARDS.md`. CI runs four jobs: `app` (lint, typecheck, unit tests, build), `casa` (`npm test` and build in `casa/`, then `supabase/casa/tests/schema_check.sh`: Casa's schema fingerprint and the six SQL harnesses), `worker` (Deno check and tests), `database` (migration chain from empty, pgTAP, lint, Playwright foundation and screenshot lanes). Remote smokes and signed-in online journeys are manual.

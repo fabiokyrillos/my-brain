@@ -35,6 +35,7 @@ import type { ChatState } from "./chat-state";
 import { loadStructuredSources, type StructuredSourceClient } from "./structured-sources";
 import { retrieveKnowledge, type KnowledgeRpcClient } from "./knowledge-retrieval";
 import { proposalAnswer } from "@/features/household/proposal";
+import type { ImportBatchProposal } from "@/features/household/import/batch";
 import { loadHouseholdTurn, type HouseholdRpcClient } from "./household-facts";
 import { byRecency, readTemporalQuestion, temporalWindowFor } from "./temporal-window";
 import { formatLocalDate, isSupportedTimeZone, localDateOf } from "@/lib/time/local-day";
@@ -292,6 +293,96 @@ async function answerAgendaTurn(
       answerWritten,
     };
   }
+}
+
+/**
+ * Task 1.1 (ADR-209) — a CSV file the owner sent, as a turn of the
+ * conversation: his line naming the file, and the assistant's fixed sentence
+ * with the batch proposal stored beside it, exactly where a household proposal
+ * from his words is stored (ADR-199), so the same action decides it.
+ *
+ * It lives here because this module is the one writer of conversation
+ * messages and a declared `audit_logs` writer. Like the agenda answer it is
+ * not an AI operation: no gate, no rate slot, no provider, no usage row. The
+ * file itself is not kept; its lines are, inside the proposal.
+ */
+export async function recordHouseholdImportTurn(
+  supabase: SupabaseServerClient,
+  input: {
+    userId: string;
+    conversationId: string | undefined;
+    locale: Locale;
+    fileName: string;
+    answer: string;
+    proposal: ImportBatchProposal;
+  },
+): Promise<{ ok: true; conversationId: string } | { ok: false }> {
+  const asked = `📎 ${input.fileName}`.slice(0, 200);
+  let conversationId: string;
+  if (input.conversationId) {
+    const { data, error } = await supabase.from("conversations").select("id").eq("id", input.conversationId).maybeSingle();
+    if (error || !data) return { ok: false };
+    conversationId = data.id;
+  } else {
+    const { data, error } = await supabase
+      .from("conversations")
+      .insert({ user_id: input.userId, title: asked.slice(0, 100), locale: input.locale })
+      .select("id")
+      .single();
+    if (error || !data) return { ok: false };
+    conversationId = data.id;
+  }
+
+  const { error: askedError } = await supabase.from("conversation_messages").insert({
+    user_id: input.userId,
+    conversation_id: conversationId,
+    role: "user",
+    content: asked,
+  });
+  if (askedError) return { ok: false };
+
+  const { error: answerError } = await supabase.from("conversation_messages").insert({
+    user_id: input.userId,
+    conversation_id: conversationId,
+    role: "assistant",
+    content: input.answer,
+    // Answered from the file and the household's records, not from anything
+    // of the owner's retrieved for a question: no sources, by design.
+    citations: buildCitationsEnvelope({
+      retrievedAnyQualifyingSource: false,
+      sources: [],
+      reach: CHAT_REACH,
+      householdProposal: input.proposal,
+    }),
+    model: null,
+  });
+  if (answerError) return { ok: false };
+
+  const [conversationUpdate, auditInsert] = await Promise.all([
+    supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId),
+    supabase.from("audit_logs").insert({
+      user_id: input.userId,
+      action_type: "chat_answered",
+      entity_type: "conversation",
+      entity_id: conversationId,
+      actor: "agent",
+      after_state: {
+        cited_source_ids: [],
+        model: null,
+        route: "household_import",
+        proposal_kind: "import_batch",
+        lines: input.proposal.lines.length,
+      },
+      reason: "Household CSV batch proposed from the owner's file; figures from casa.brain_import_preview; no model call",
+    }),
+  ]);
+  if (conversationUpdate.error || auditInsert.error) {
+    console.error("Household import turn bookkeeping failed", {
+      conversation: conversationUpdate.error?.code ?? null,
+      audit: auditInsert.error?.code ?? null,
+    });
+  }
+  return { ok: true, conversationId };
 }
 
 export type RunChatTurnHooks = {

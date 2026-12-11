@@ -8,7 +8,7 @@ import {
   formatProposalDay,
   formatProposalMoney,
   householdProposalCopy,
-  type HouseholdProposal,
+  type ChatHouseholdProposal,
   type HouseholdProposalOutcome,
 } from "./proposal";
 
@@ -33,7 +33,7 @@ export function HouseholdProposalCard({
   locale: Locale;
   messageId: string;
   outcome: HouseholdProposalOutcome;
-  proposal: HouseholdProposal;
+  proposal: ChatHouseholdProposal;
 }) {
   const copy = householdProposalCopy[locale];
   const [state, submit, pending] = useActionState(action, { status: "idle" } as HouseholdDecisionState);
