@@ -120,8 +120,10 @@ $$;
 --   import_batch { kind, today, file: { name, sha256, kind: expense|income },
 --                  default_origin, default_account,
 --                  lines: [{ i, date, description, amount, category, type,
---                            origin, account, provider, force }] }   1 to 5000
---                (task 1.1, ADR-209; see brain_import.sql)
+--                            origin, account, provider, force, skip }] }   1 to 5000
+--                (task 1.1, ADR-209; see brain_import.sql). A line with skip
+--                is a repeated line the owner left unticked: it reserves the
+--                row it repeats, as the preview did, and is never written.
 --   cancelled   { kind }
 -- today is the owner's local date; dates are 'YYYY-MM-DD'.
 create or replace function casa.brain_apply_write(p_request_id uuid, p_request jsonb)
@@ -288,6 +290,13 @@ begin
     -- a row already in Casa is written only when the owner ticked it (force);
     -- otherwise it is skipped and reported, which covers a row written between
     -- the preview and this click.
+    --
+    -- Lines are matched in file order, one existing row per line, exactly as
+    -- the preview matched them. So the preview's reservations hold whatever is
+    -- ticked, the repeated lines the owner left unticked are sent too, marked
+    -- skip: each reserves the row it repeats and writes nothing. Without them
+    -- an identical later line would take that row and be skipped in their
+    -- place. New lines left unticked are not sent; they reserved nothing.
     if coalesce(p_request ->> 'today', '') !~ '^\d{4}-\d{2}-\d{2}$' then
       raise exception 'dates must be YYYY-MM-DD' using errcode = '22023';
     end if;
@@ -340,6 +349,16 @@ begin
         raise exception 'line numbers must be unique' using errcode = '22023';
       end if;
       v_seen := v_seen || v_i;
+
+      if (v_entry ->> 'skip') = 'true' then
+        v_match := casa.brain_import_match(v_file_kind, (v_line ->> 'date')::date, (v_line ->> 'amount')::numeric,
+                                           v_line ->> 'description', v_claimed || v_ids);
+        if v_match is not null then
+          v_claimed := v_claimed || (v_match ->> 'id')::uuid;
+        end if;
+        v_skipped := v_skipped || to_jsonb(v_i);
+        continue;
+      end if;
 
       v_category := v_spellings ->> casa.brain_fold(btrim(coalesce(v_entry ->> 'category', '')));
       if v_category is null then

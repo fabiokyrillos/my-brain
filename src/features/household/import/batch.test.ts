@@ -165,6 +165,46 @@ describe("importWriteRequest", () => {
     });
   });
 
+  describe("two identical lines in the file and one equal row in Casa (owner's report, 2026-12-11)", () => {
+    // The preview reserved the row for line 2; line 3 is new.
+    const feira = { date: "2026-12-08", description: "Feira Livre", amount: 25 };
+    const twins = (): ImportBatchProposal => ({
+      ...proposal(),
+      lines: [
+        { i: 2, ...feira, fileCategory: null, category: "Alimentação", basis: "exact", suggestion: null,
+          type: "Despesa", origin: null, account: null, provider: null, duplicate: { ...feira } },
+        { i: 3, ...feira, fileCategory: null, category: "Alimentação", basis: "exact", suggestion: null,
+          type: "Despesa", origin: null, account: null, provider: null, duplicate: null },
+      ],
+    });
+    const linesOf = (include: number[]) => {
+      const result = importWriteRequest(twins(), { include, categories: {}, origin: null, account: null }, today);
+      return result.ok ? result.request.lines : null;
+    };
+
+    it("only the second ticked: the first is sent to reserve the row, and is not written", () => {
+      expect(linesOf([3])).toEqual([
+        { i: 2, ...feira, skip: true },
+        { i: 3, ...feira, category: "Alimentação", type: "Despesa" },
+      ]);
+    });
+
+    it("both ticked: the first forced, the second as it is", () => {
+      expect(linesOf([2, 3])).toEqual([
+        { i: 2, ...feira, category: "Alimentação", type: "Despesa", force: true },
+        { i: 3, ...feira, category: "Alimentação", type: "Despesa" },
+      ]);
+    });
+
+    it("only the first ticked: the second, new and unticked, is not sent", () => {
+      expect(linesOf([2])).toEqual([{ i: 2, ...feira, category: "Alimentação", type: "Despesa", force: true }]);
+    });
+
+    it("nothing ticked is still nothing to write", () => {
+      expect(linesOf([])).toBeNull();
+    });
+  });
+
   it("refuses a ticked line with no category", () => {
     expect(importWriteRequest(proposal(), { include: [4], categories: {}, origin: null, account: null }, today)).toEqual({ ok: false });
   });

@@ -230,6 +230,57 @@ select pg_temp.check('undoing the income batch deletes exactly it',
 select pg_temp.check('and leaves the income that was there',
   (select count(*) = 1 from casa.incomes where household_id = 'aaaaaaaa-0000-0000-0000-000000000001'));
 
+-- Two identical lines in the file and one equal row in Casa. The preview
+-- reserves the row for the first line; the write must reserve the same row
+-- whichever lines the owner ticks (owner's report, 2026-12-11).
+insert into casa.expenses (date, description, category, origin, amount, type, household_id)
+values ('2026-12-08', 'Feira Livre', 'Alimentação', 'Conta da Casa', 25, 'Despesa', 'aaaaaaaa-0000-0000-0000-000000000001');
+select pg_temp.check('the preview: the first of two identical lines repeats the row, the second is new',
+  (select r #>> '{lines,0,duplicate,description}' = 'Feira Livre' and r #> '{lines,1,duplicate}' = 'null'::jsonb
+   from (select casa.brain_import_preview('{"kind":"expense","today":"2026-12-10","lines":[
+     {"i":2,"date":"2026-12-08","description":"Feira Livre","amount":25,"category":"Alimentação"},
+     {"i":3,"date":"2026-12-08","description":"Feira Livre","amount":25,"category":"Alimentação"}]}') as r) s));
+
+-- Only the second ticked. The first, unticked, is sent marked skip: it reserves
+-- the row as the preview did, so the second is written.
+select pg_temp.check('only the second ticked: it is written, as the preview said it was new',
+  casa.brain_apply_write('f0000000-0000-0000-0000-000000000003', '{"kind":"import_batch","today":"2026-12-10","file":{"kind":"expense"},"lines":[
+     {"i":2,"date":"2026-12-08","description":"Feira Livre","amount":25,"skip":true},
+     {"i":3,"date":"2026-12-08","description":"Feira Livre","amount":25,"category":"Alimentação"}]}') - 'ids'
+  = '{"kind":"import_batch","file_kind":"expense","skipped":[2],"count":1,"total":25.00,"already":false,
+      "by_category":[{"category":"Alimentação","count":1,"total":25.00}]}'::jsonb);
+select pg_temp.check('and Casa holds two Feira Livre rows', (select count(*) = 2 from casa.expenses where description = 'Feira Livre'));
+select pg_temp.check('undoing it deletes the one row it wrote',
+  (casa.brain_undo_write('f0000000-0000-0000-0000-000000000003') ->> 'deleted') = '1');
+select pg_temp.check('and leaves the row that was there', (select count(*) = 1 from casa.expenses where description = 'Feira Livre'));
+
+select pg_temp.check('both ticked: the first, forced, and the second are written',
+  (casa.brain_apply_write('f0000000-0000-0000-0000-000000000004', '{"kind":"import_batch","today":"2026-12-10","file":{"kind":"expense"},"lines":[
+     {"i":2,"date":"2026-12-08","description":"Feira Livre","amount":25,"category":"Alimentação","force":true},
+     {"i":3,"date":"2026-12-08","description":"Feira Livre","amount":25,"category":"Alimentação"}]}') - 'ids' - 'by_category')
+  = '{"kind":"import_batch","file_kind":"expense","skipped":[],"count":2,"total":50.00,"already":false}'::jsonb);
+select pg_temp.check('and Casa holds three', (select count(*) = 3 from casa.expenses where description = 'Feira Livre'));
+select casa.brain_undo_write('f0000000-0000-0000-0000-000000000004');
+
+-- Only the first ticked: the second, new and unticked, is not sent at all.
+select pg_temp.check('only the first ticked: it alone is written',
+  (casa.brain_apply_write('f0000000-0000-0000-0000-000000000005', '{"kind":"import_batch","today":"2026-12-10","file":{"kind":"expense"},"lines":[
+     {"i":2,"date":"2026-12-08","description":"Feira Livre","amount":25,"category":"Alimentação","force":true}]}') - 'ids' - 'by_category')
+  = '{"kind":"import_batch","file_kind":"expense","skipped":[],"count":1,"total":25.00,"already":false}'::jsonb);
+select pg_temp.check('and Casa holds two', (select count(*) = 2 from casa.expenses where description = 'Feira Livre'));
+select casa.brain_undo_write('f0000000-0000-0000-0000-000000000005');
+
+select pg_temp.check('a reserving line needs no category, and one whose row is gone writes nothing',
+  (casa.brain_apply_write('f0000000-0000-0000-0000-000000000006', '{"kind":"import_batch","today":"2026-12-10","file":{"kind":"expense"},"lines":[
+     {"i":2,"date":"2026-12-09","description":"Sumiu","amount":7,"skip":true},
+     {"i":3,"date":"2026-12-09","description":"Padaria","amount":9,"category":"Alimentação"}]}') - 'ids' - 'by_category')
+  = '{"kind":"import_batch","file_kind":"expense","skipped":[2],"count":1,"total":9.00,"already":false}'::jsonb);
+select pg_temp.check('the reserving line was not written', (select count(*) = 0 from casa.expenses where description = 'Sumiu'));
+select casa.brain_undo_write('f0000000-0000-0000-0000-000000000006');
+select pg_temp.refused('a batch of reserving lines only', gen_random_uuid(),
+  '{"kind":"import_batch","today":"2026-12-10","file":{"kind":"expense"},"lines":[{"i":2,"date":"2026-12-08","description":"Feira Livre","amount":25,"skip":true}]}');
+select pg_temp.check('Casa is back to the one Feira Livre row', (select count(*) = 1 from casa.expenses where description = 'Feira Livre'));
+
 -- Nobody without a session.
 reset role;
 set role anon;

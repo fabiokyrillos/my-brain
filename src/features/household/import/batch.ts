@@ -284,6 +284,13 @@ export function parseImportSelection(formData: FormData): ImportSelection | null
  * The request `casa.brain_apply_write` takes for the owner's selection, or not
  * ok when the selection asks for something the proposal did not offer. The
  * database checks every line once more under RLS.
+ *
+ * The database matches repeated lines in file order, one existing row per
+ * line, as the preview did. A repeated line the owner left unticked is still
+ * sent, marked `skip`, with only what matching needs: it reserves the row the
+ * preview gave it and is never written. Otherwise an identical later line he
+ * ticked would take that row and be skipped instead (owner's report,
+ * 2026-12-11). A new line left unticked reserved nothing and is not sent.
  */
 export function importWriteRequest(
   proposal: ImportBatchProposal,
@@ -295,11 +302,19 @@ export function importWriteRequest(
   if (selection.origin !== null && !proposal.vocabulary.origins.includes(selection.origin)) return { ok: false };
   if (selection.account !== null && !proposal.vocabulary.accounts.includes(selection.account)) return { ok: false };
 
-  const byI = new Map(proposal.lines.map((line) => [line.i, line]));
+  const known = new Set(proposal.lines.map((line) => line.i));
+  if (selection.include.some((i) => !known.has(i))) return { ok: false };
+  const ticked = new Set(selection.include);
+
   const lines: Record<string, unknown>[] = [];
-  for (const i of selection.include) {
-    const line = byI.get(i);
-    if (!line) return { ok: false };
+  for (const line of [...proposal.lines].sort((a, b) => a.i - b.i)) {
+    const i = line.i;
+    if (!ticked.has(i)) {
+      if (line.duplicate) {
+        lines.push({ i, date: line.date, description: line.description, amount: line.amount, skip: true });
+      }
+      continue;
+    }
     const chosen = selection.categories[i];
     if (chosen !== undefined && !categories.has(chosen)) return { ok: false };
     const category = chosen ?? line.category;

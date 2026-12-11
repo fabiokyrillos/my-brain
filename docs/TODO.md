@@ -7,7 +7,7 @@ The backlog is `docs/initiatives/unification/UNIFICATION_PLAN.md`, section 7, wo
 ## Next
 
 - **0.1 Push on the owner's device** (the owner, on his phone): turn notifications off and on in My Brain on each device, create a reminder a few minutes before the next full hour, and expect the push a few minutes past the hour. If it does not arrive, read `notification_deliveries` for the reason.
-- **1.1, apply the CSV import's SQL** (on the owner's word): `casa/supabase/casa/brain_writes.sql` then `brain_import.sql` on `dbdbzfffthfuiyiixyhw`, then `verify.sql` there must equal `expected.txt`. Then the owner imports July to December 2026 from Conversar.
+- **1.1, apply the CSV import's SQL** (on the owner's word): `casa/supabase/casa/brain_writes.sql` then `brain_import.sql` on `dbdbzfffthfuiyiixyhw`, then `verify.sql` there must equal `expected.txt`, and `pg_get_constraintdef` of `casa.brain_writes_kind_check` must name `import_batch` (the fingerprint does not cover check constraints). Then the owner imports July to December 2026 from Conversar.
 - **1.1 PDF part:** see the plan.
 
 ## Outside the plan
