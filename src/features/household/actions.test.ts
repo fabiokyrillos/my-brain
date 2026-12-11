@@ -194,6 +194,24 @@ describe("decideHouseholdProposal for a CSV batch (ADR-209)", () => {
     });
   });
 
+  it("sends a repeated line left unticked to reserve its row, never to be written", async () => {
+    const { rpc } = session({ message: stored(envelope({ householdProposal: batch })) });
+    expect(await decideHouseholdProposal({ status: "idle" }, form({ locale: "pt-BR", messageId, decision: "confirm", include: "3" })))
+      .toEqual({ status: "done" });
+    expect(rpc).toHaveBeenCalledWith("brain_apply_write", {
+      p_request_id: proposalId,
+      p_request: {
+        kind: "import_batch",
+        today: "2026-12-03",
+        file: batch.file,
+        lines: [
+          { i: 2, date: "2026-12-01", description: "Café", amount: 8, skip: true },
+          { i: 3, date: "2026-12-02", description: "Uber", amount: 15.5, category: "Transporte", type: "Despesa" },
+        ],
+      },
+    });
+  });
+
   it("writes nothing for a selection the proposal did not offer", async () => {
     for (const fields of [
       { include: "" } as Record<string, string>,

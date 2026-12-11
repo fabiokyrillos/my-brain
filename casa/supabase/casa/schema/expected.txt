@@ -1,6 +1,6 @@
 columns_md5 = 5b8c49889618097cb5ad17260128cdda
 function accept_household_invite(_invite_id uuid) = f2b38d8b650fc719d7524ed5902d019d
-function brain_apply_write(p_request_id uuid, p_request jsonb) = 6cb6bdbb81e25d8a9940735ebf683ff1
+function brain_apply_write(p_request_id uuid, p_request jsonb) = fab8c11b4f1b98e1a01a48c2562b5cef
 function brain_fold(p_text text) = ab3365c2e4d0b5ea8210bd3db5805da6
 function brain_home_summary(p_today date) = 792a8375820f73eca47f6e14099037e3
 function brain_import_check_line(p_line jsonb, p_today date) = 67bc009636623761c589dc00982e2c47

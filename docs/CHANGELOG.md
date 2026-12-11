@@ -1,5 +1,9 @@
 # Technical Changelog
 
+## 2026-12-11 — A repeated line left unticked reserves its row (ADR-209 amendment)
+
+- `brain_apply_write` (`import_batch`): a line marked `skip` reserves the existing row it repeats, in file order as the preview did, and is never written; it needs no category and is listed in `skipped`. `importWriteRequest` sends every repeated line the owner left unticked that way. Harness `brain_import_local.sql` gains the owner's case (two identical lines, one equal row) and its variants (60 checks); `expected.txt` regenerated (only `brain_apply_write` moved). **Not applied to the hosted project.**
+
 ## 2026-12-11 — A card invoice in Casa's CSV template is imported through Conversar (ADR-209, unification 1.1, CSV part)
 
 - `casa/supabase/casa/brain_import.sql`: `casa.brain_import_preview` (categories from the household's history, Casa's exact duplicate rule one to one, every figure of the batch, the household's categories, origins and accounts), `casa.brain_import_check_line`, `casa.brain_import_match`, `casa.brain_merchant_key`. `brain_writes.sql`: the `import_batch` kind of `brain_apply_write`, its whole-batch undo in `brain_undo_write`, and its status in `brain_write_status`. Harness `tests/brain_import_local.sql` (47 checks); `schema/expected.txt` regenerated. **Not applied to the hosted project.**
