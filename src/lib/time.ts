@@ -82,7 +82,34 @@ export function formatDate(value: string | Date, timeZone: string) {
 }
 
 export function weekdayName(date: string) {
-  return new Intl.DateTimeFormat("pt-BR", { weekday: "long", timeZone: "UTC" }).format(
-    new Date(`${date}T12:00:00Z`),
-  );
+  return new Intl.DateTimeFormat("pt-BR", { weekday: "long", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+}
+
+/** Whole days from local date `from` to local date `to` (negative when `to` is earlier). */
+export function daysBetween(from: string, to: string) {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}
+
+/** How far a local date is from today, in words: "hoje", "ontem", "amanhã", "há 3 dias", "em 21 dias". */
+export function relativeDay(date: string, today: string) {
+  const n = daysBetween(today, date);
+  if (n === 0) return "hoje";
+  if (n === -1) return "ontem";
+  if (n === 1) return "amanhã";
+  return n < 0 ? `há ${-n} dias` : `em ${n} dias`;
+}
+
+/**
+ * An instant written for a person, computed in code so the model never formats dates:
+ * `{ date: "sáb., 19 de dez. de 2026", relative: "ontem", time: "08:30" }`.
+ * `withTime: false` leaves the time out when it is only the 12:00 default of an entry.
+ */
+export function spokenWhen(value: string | Date, timeZone: string, withTime = true) {
+  const local = localParts(value, timeZone);
+  const shown: { date: string; relative: string; time?: string } = {
+    date: formatDate(value, timeZone),
+    relative: relativeDay(local.date, todayLocal(timeZone)),
+  };
+  if (withTime || local.time !== "12:00") shown.time = local.time;
+  return shown;
 }

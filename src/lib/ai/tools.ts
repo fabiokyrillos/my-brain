@@ -3,12 +3,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type OpenAI from "openai";
 import { backfillEmbeddings, embedEntry, setEntryPeople } from "@/lib/data";
 import { embed, toVector } from "@/lib/ai/openai";
-import { addDays, isDate, localParts, startOfDay, weekdayName, zonedInstant } from "@/lib/time";
+import { addDays, isDate, localParts, spokenWhen, startOfDay, zonedInstant } from "@/lib/time";
 import {
   AREA_KEYS,
   KIND_KEYS,
   RECURRENCE_KEYS,
   isCardInstalment,
+  isNamedPerson,
   oneOf,
   visibilityOf,
 } from "@/lib/vocab";
@@ -59,7 +60,7 @@ function tool(name: string, description: string, parameters: Record<string, unkn
 export const TOOLS: OpenAI.Responses.FunctionTool[] = [
   tool(
     "save_entry",
-    "Save something the person states: what happened, was decided, was asked of them, or that they want to keep. One call per unrelated fact (at most five per message). The original text is attached by the server.",
+    "Save something the person states: what happened, was decided, was asked of them, or that they want to keep. Not for a request to be reminded: that is set_reminder alone, unless the message also states something that happened or was decided. One call per unrelated fact (at most five per message). The original text is attached by the server.",
     {
       type: "object",
       additionalProperties: false,
@@ -71,13 +72,18 @@ export const TOOLS: OpenAI.Responses.FunctionTool[] = [
         date: { ...date, description: "Local date when it happened (YYYY-MM-DD), resolved against today." },
         time,
         visibility,
-        people: { type: "array", items: { type: "string" }, description: "Names of the people involved, as said." },
+        people: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "Proper names of the individuals involved, as said. Never a group or a role (o time, a equipe, o cliente, o dentista, meu chefe, minha esposa).",
+        },
       },
     },
   ),
   tool(
     "search_entries",
-    "Search what the person recorded. With no query it lists by date within the filters. Returns the rows and their count.",
+    "Search what the person recorded. With no query it lists by date within the filters. Returns the rows and their count; each row's when is ready to show.",
     {
       type: "object",
       additionalProperties: false,
@@ -93,7 +99,11 @@ export const TOOLS: OpenAI.Responses.FunctionTool[] = [
       },
     },
   ),
-  tool("set_reminder", "Create a reminder the person explicitly asked for. Created at once.", reminderParams),
+  tool(
+    "set_reminder",
+    "Create a reminder the person explicitly asked for. Created at once. When the whole message is the request to be reminded, this is the only call: save no entry.",
+    reminderParams,
+  ),
   tool(
     "suggest_reminder",
     "Propose a reminder implied by a note with a future date, when the person did not ask for one. The person confirms or dismisses it.",
@@ -116,10 +126,9 @@ export const TOOLS: OpenAI.Responses.FunctionTool[] = [
 type Args = Record<string, unknown>;
 const str = (v: unknown, max = 500) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
 
-function when(iso: string, timezone: string) {
-  const { date: d, time: t } = localParts(iso, timezone);
-  return `${d} ${t} (${weekdayName(d)})`;
-}
+/** Each date goes back to the model ready to show, never as YYYY-MM-DD (see `spokenWhen`). */
+const when = (iso: string, timezone: string) => spokenWhen(iso, timezone, false);
+const due = (iso: string, timezone: string) => spokenWhen(iso, timezone);
 
 async function saveEntry(turn: Turn, a: Args) {
   if (turn.saved.length >= MAX_ENTRIES_PER_MESSAGE) {
@@ -145,7 +154,9 @@ async function saveEntry(turn: Turn, a: Args) {
   if (error || !data) return { error: "Could not save." };
 
   turn.saved.push(data.id);
-  const names = Array.isArray(a.people) ? a.people.filter((n): n is string => typeof n === "string") : [];
+  const names = Array.isArray(a.people)
+    ? a.people.filter((n): n is string => typeof n === "string" && isNamedPerson(n))
+    : [];
   await setEntryPeople(turn.db, turn.userId, data.id, names, vis);
   await embedEntry(turn.db, data.id, summary, turn.rawText);
   return { saved: true, id: data.id, when: when(data.occurred_at, turn.timezone) };
@@ -223,7 +234,7 @@ async function setReminder(turn: Turn, a: Args) {
   const { data, error } = await turn.db.from("reminders").insert(r.row).select("id, due_at").single();
   if (error || !data) return { error: "Could not create the reminder." };
   turn.reminders.push(data.id);
-  return { created: true, id: data.id, due: when(data.due_at, turn.timezone) };
+  return { created: true, id: data.id, due: due(data.due_at, turn.timezone) };
 }
 
 async function suggestReminder(turn: Turn, a: Args) {
@@ -236,7 +247,7 @@ async function suggestReminder(turn: Turn, a: Args) {
     .single();
   if (error || !data) return { error: "Could not propose the reminder." };
   turn.proposals.push(data.id);
-  return { proposed: true, id: data.id, due: when(r.row.due_at, turn.timezone), shown_as: "a card with Criar / Dispensar" };
+  return { proposed: true, id: data.id, due: due(r.row.due_at, turn.timezone), shown_as: "a card with Criar / Dispensar" };
 }
 
 async function listReminders(turn: Turn, a: Args) {
@@ -256,7 +267,7 @@ async function listReminders(turn: Turn, a: Args) {
       id: r.id,
       title: r.title,
       notes: r.notes,
-      due: when(r.due_at, turn.timezone),
+      due: due(r.due_at, turn.timezone),
       overdue: Date.parse(r.due_at) < now,
       recurrence: r.recurrence,
       visibility: r.visibility,
@@ -271,7 +282,7 @@ async function completeReminder(turn: Turn, a: Args) {
   if (error || !data) return { error: "Reminder not found." };
   turn.completed.push(id);
   const r = data as { title: string; done_at: string | null; due_at: string };
-  return r.done_at ? { done: true, title: r.title } : { moved: true, title: r.title, next: when(r.due_at, turn.timezone) };
+  return r.done_at ? { done: true, title: r.title } : { moved: true, title: r.title, next: due(r.due_at, turn.timezone) };
 }
 
 const HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unknown>> = {
