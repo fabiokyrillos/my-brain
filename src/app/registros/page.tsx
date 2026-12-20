@@ -6,7 +6,7 @@ import { AREAS, AREA_KEYS, KINDS, KIND_KEYS, VISIBILITIES, oneOf } from "@/lib/v
 import { Nav } from "@/components/nav";
 import { ConfirmButton } from "@/components/confirm-button";
 import { SubmitButton } from "@/components/submit-button";
-import { Field, Select, inputClass } from "@/components/fields";
+import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { deleteEntry, updateEntry } from "./actions";
 
 export const metadata: Metadata = { title: "Registros · My Brain" };
@@ -71,8 +71,8 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
       <Nav />
       <h1 className="text-2xl font-semibold">Registros</h1>
 
-      <form className="grid grid-cols-2 gap-2" action="/registros">
-        <input name="q" defaultValue={q} placeholder="Buscar" aria-label="Buscar" className={`${inputClass} col-span-2`} />
+      <form className={pairClass} action="/registros">
+        <input name="q" defaultValue={q} placeholder="Buscar" aria-label="Buscar" className={`${inputClass} sm:col-span-2`} />
         <Field label="De">
           <input type="date" name="from" defaultValue={from} className={inputClass} />
         </Field>
@@ -81,7 +81,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
         </Field>
         <Select name="area" options={AREAS} value={area} empty="Todas as áreas" />
         <Select name="kind" options={KINDS} value={kind} empty="Todos os tipos" />
-        <div className="col-span-2 flex items-center justify-between">
+        <div className="flex items-center justify-between sm:col-span-2">
           <Link href="/registros" className="text-sm text-neutral-600 underline">
             Limpar
           </Link>
@@ -121,7 +121,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
                     <Field label="Resumo">
                       <textarea name="summary" defaultValue={e.summary ?? ""} rows={2} className={inputClass} />
                     </Field>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className={pairClass}>
                       <Field label="Tipo">
                         <Select name="kind" options={KINDS} value={e.kind} />
                       </Field>

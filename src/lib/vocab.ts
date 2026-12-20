@@ -56,3 +56,22 @@ export function isCardInstalment(text: string) {
   const t = text.toLowerCase();
   return /cart[aã]o/.test(t) && /(parcela|presta[cç][aã]o)/.test(t);
 }
+
+/** Groups and roles that are not people: `people` holds proper names of individuals only. */
+const NOT_PEOPLE = new Set(
+  (
+    "time equipe pessoal galera turma gente todos cliente clientes chefe chefia diretoria gerente colega colegas " +
+    "empresa família familia dentista médico médica medico medica esposa marido mulher " +
+    "filho filha filhos mãe mae pai pais vizinho vizinha vizinhos"
+  ).split(" "),
+);
+
+/** False for a group or a role ("o time", "minha esposa", "o dentista"); true for anything else, such as a name. */
+export function isNamedPerson(name: string) {
+  const words = name
+    .trim()
+    .toLowerCase()
+    .replace(/^(o|a|os|as|meu|minha|meus|minhas|nosso|nossa|nossos|nossas|do|da|dos|das)\s+/, "")
+    .split(/\s+/);
+  return words[0] !== "" && !NOT_PEOPLE.has(words[0]);
+}

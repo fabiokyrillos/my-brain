@@ -2,6 +2,9 @@
 -- Finance, house and trips tables come with their own phases.
 -- Access rule everywhere: owner_id = auth.uid() or visibility = 'household'.
 
+-- A no-op on the hosted project, where vector already exists; makes a fresh local stack self-sufficient.
+create extension if not exists vector with schema extensions;
+
 create table public.members (
   id uuid primary key references auth.users (id) on delete cascade,
   display_name text not null,

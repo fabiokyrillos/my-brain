@@ -2,3 +2,19 @@
 
 /* Casa is a separate application with its own styles. */
 @source not "../../casa";
+
+/* iOS gives date fields an intrinsic width wider than a phone column: let them shrink to it. */
+@layer base {
+  input[type="date"],
+  input[type="datetime-local"] {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 2.5rem;
+    -webkit-appearance: none;
+    appearance: none;
+    background-color: white;
+  }
+  ::-webkit-date-and-time-value {
+    text-align: left;
+  }
+}

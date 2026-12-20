@@ -4,6 +4,7 @@ import type { MessageData } from "@/lib/ai/agent";
 import { formatDate, formatDateTime } from "@/lib/time";
 import { confirmProposal, dismissProposal, undoEntry, undoReminder } from "./actions";
 import { SubmitButton } from "@/components/submit-button";
+import { ScrollToLatest } from "./scroll-to-latest";
 
 type Message = { id: string; role: string; content: string; data: MessageData };
 
@@ -142,6 +143,8 @@ export async function Conversation({ session, conversationId }: { session: Sessi
           </li>
         ),
       )}
+      {/* Renders nothing; scrolls the page to the latest message. */}
+      <ScrollToLatest count={messages.length} />
     </ol>
   );
 }

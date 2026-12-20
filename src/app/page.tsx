@@ -5,7 +5,7 @@ import { Nav } from "@/components/nav";
 import { SubmitButton } from "@/components/submit-button";
 import { Composer } from "./composer";
 import { Conversation } from "./conversation";
-import { completeReminder, signOut } from "./actions";
+import { completeReminder } from "./actions";
 
 // The agent may call the model several times for one message.
 export const maxDuration = 60;
@@ -27,16 +27,13 @@ export default async function TodayPage() {
   ]);
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-6 px-4 py-6">
+    // Bottom padding keeps the latest message clear of the fixed composer.
+    <main className="mx-auto flex max-w-md flex-col gap-6 px-4 pt-6 pb-40">
       <Nav />
       <header>
         <p className="text-sm text-neutral-500">Hoje</p>
         <h1 className="text-2xl font-semibold">Olá, {session.displayName}</h1>
       </header>
-
-      <Composer />
-
-      {conversationId ? <Conversation session={session} conversationId={conversationId} /> : null}
 
       {due && due.length > 0 ? (
         <section className="flex flex-col gap-2">
@@ -57,15 +54,9 @@ export default async function TodayPage() {
         </section>
       ) : null}
 
-      <a href="/casa" className="block rounded-lg border border-neutral-300 px-4 py-3 hover:bg-neutral-50">
-        Abrir a Casa
-      </a>
+      {conversationId ? <Conversation session={session} conversationId={conversationId} /> : null}
 
-      <form action={signOut}>
-        <button type="submit" className="text-sm text-neutral-600 underline">
-          Sair
-        </button>
-      </form>
+      <Composer />
     </main>
   );
 }

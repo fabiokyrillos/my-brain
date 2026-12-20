@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { signOut } from "@/app/actions";
 
 const LINKS = [
   { href: "/", label: "Hoje" },
@@ -12,20 +13,36 @@ const LINKS = [
 export function Nav() {
   const path = usePathname();
   return (
-    <nav className="flex gap-1 rounded-lg bg-neutral-100 p-1 text-sm">
-      {LINKS.map((l) => {
-        const active = l.href === "/" ? path === "/" : path.startsWith(l.href);
-        return (
-          <Link
-            key={l.href}
-            href={l.href}
-            aria-current={active ? "page" : undefined}
-            className={`flex-1 rounded-md px-3 py-1.5 text-center ${active ? "bg-white font-medium shadow-sm" : "text-neutral-600"}`}
-          >
-            {l.label}
-          </Link>
-        );
-      })}
+    <nav className="flex flex-col gap-2 text-sm">
+      <div className="flex items-center justify-between">
+        <span className="font-semibold">My Brain</span>
+        <div className="flex items-center gap-4 text-neutral-600">
+          {/* Casa is another application behind a rewrite: a full page load, not a client navigation. */}
+          <a href="/casa" className="underline">
+            Abrir a Casa
+          </a>
+          <form action={signOut}>
+            <button type="submit" className="underline">
+              Sair
+            </button>
+          </form>
+        </div>
+      </div>
+      <div className="flex gap-1 rounded-lg bg-neutral-100 p-1">
+        {LINKS.map((l) => {
+          const active = l.href === "/" ? path === "/" : path.startsWith(l.href);
+          return (
+            <Link
+              key={l.href}
+              href={l.href}
+              aria-current={active ? "page" : undefined}
+              className={`flex-1 rounded-md px-3 py-1.5 text-center ${active ? "bg-white font-medium shadow-sm" : "text-neutral-600"}`}
+            >
+              {l.label}
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }

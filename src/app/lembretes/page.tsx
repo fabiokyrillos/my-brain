@@ -5,7 +5,7 @@ import { RECURRENCES, VISIBILITIES } from "@/lib/vocab";
 import { Nav } from "@/components/nav";
 import { ConfirmButton } from "@/components/confirm-button";
 import { SubmitButton } from "@/components/submit-button";
-import { Field, Select, inputClass } from "@/components/fields";
+import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { completeReminder } from "../actions";
 import { deleteReminder, reopenReminder, updateReminder } from "./actions";
 
@@ -68,7 +68,7 @@ export default async function RemindersPage() {
                     <Field label="Notas">
                       <textarea name="notes" defaultValue={r.notes ?? ""} rows={2} className={inputClass} />
                     </Field>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className={pairClass}>
                       <Field label="Data">
                         <input type="date" name="date" defaultValue={local.date} required className={inputClass} />
                       </Field>
