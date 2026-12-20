@@ -1,0 +1,12 @@
+# Minimal local Supabase config for My Brain v2.
+# The hosted project is the source of truth; migrations are applied to it by hand, on the owner's word.
+project_id = "my-brain"
+
+[api]
+schemas = ["public"]
+
+[db]
+major_version = 17
+
+[auth]
+enable_signup = false
