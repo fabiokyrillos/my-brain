@@ -1,0 +1,161 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { requireSession } from "@/lib/session";
+import { addDays, formatDateTime, isDate, localParts, startOfDay } from "@/lib/time";
+import { AREAS, AREA_KEYS, KINDS, KIND_KEYS, VISIBILITIES, oneOf } from "@/lib/vocab";
+import { Nav } from "@/components/nav";
+import { ConfirmButton } from "@/components/confirm-button";
+import { SubmitButton } from "@/components/submit-button";
+import { Field, Select, inputClass } from "@/components/fields";
+import { deleteEntry, updateEntry } from "./actions";
+
+export const metadata: Metadata = { title: "Registros · My Brain" };
+
+type Entry = {
+  id: string;
+  owner_id: string;
+  visibility: string;
+  occurred_at: string;
+  kind: string;
+  area: string | null;
+  summary: string | null;
+  raw_text: string;
+};
+
+type Search = Promise<Record<string, string | string[] | undefined>>;
+
+export default async function EntriesPage({ searchParams }: { searchParams: Search }) {
+  const session = await requireSession();
+  const { supabase: db, timezone: tz } = session;
+  const sp = await searchParams;
+  const param = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim() : "");
+  const id = param("id");
+  const q = param("q");
+  const from = param("from");
+  const to = param("to");
+  const area = oneOf(AREA_KEYS, param("area"));
+  const kind = oneOf(KIND_KEYS, param("kind"));
+
+  let entries: Entry[] = [];
+  if (id) {
+    const { data } = await db
+      .from("entries")
+      .select("id, owner_id, visibility, occurred_at, kind, area, summary, raw_text")
+      .eq("id", id);
+    entries = (data ?? []) as Entry[];
+  } else {
+    const { data } = await db.rpc("search_entries", {
+      p_query: q || null,
+      p_from: isDate(from) ? startOfDay(from, tz).toISOString() : null,
+      p_to: isDate(to) ? startOfDay(addDays(to, 1), tz).toISOString() : null,
+      p_area: area,
+      p_kind: kind,
+      p_limit: 50,
+    });
+    entries = (data ?? []) as Entry[];
+  }
+
+  const ids = entries.map((e) => e.id);
+  const [{ data: links }, { data: members }] = await Promise.all([
+    ids.length ? db.from("entry_people").select("entry_id, people(name)").in("entry_id", ids) : { data: [] },
+    db.from("members").select("id, display_name"),
+  ]);
+  const peopleOf = new Map<string, string[]>();
+  for (const l of (links ?? []) as unknown as Array<{ entry_id: string; people: { name: string } | null }>) {
+    if (l.people) peopleOf.set(l.entry_id, [...(peopleOf.get(l.entry_id) ?? []), l.people.name]);
+  }
+  const memberName = new Map((members ?? []).map((m) => [m.id as string, m.display_name as string]));
+
+  return (
+    <main className="mx-auto flex max-w-md flex-col gap-5 px-4 py-6">
+      <Nav />
+      <h1 className="text-2xl font-semibold">Registros</h1>
+
+      <form className="grid grid-cols-2 gap-2" action="/registros">
+        <input name="q" defaultValue={q} placeholder="Buscar" aria-label="Buscar" className={`${inputClass} col-span-2`} />
+        <Field label="De">
+          <input type="date" name="from" defaultValue={from} className={inputClass} />
+        </Field>
+        <Field label="Até">
+          <input type="date" name="to" defaultValue={to} className={inputClass} />
+        </Field>
+        <Select name="area" options={AREAS} value={area} empty="Todas as áreas" />
+        <Select name="kind" options={KINDS} value={kind} empty="Todos os tipos" />
+        <div className="col-span-2 flex items-center justify-between">
+          <Link href="/registros" className="text-sm text-neutral-600 underline">
+            Limpar
+          </Link>
+          <button type="submit" className="rounded-md bg-neutral-900 px-4 py-1.5 text-white">
+            Filtrar
+          </button>
+        </div>
+      </form>
+
+      {entries.length === 0 ? <p className="text-neutral-500">Nenhum registro encontrado.</p> : null}
+
+      <ul className="flex flex-col gap-2">
+        {entries.map((e) => {
+          const local = localParts(e.occurred_at, tz);
+          const mine = e.owner_id === session.userId;
+          return (
+            <li key={e.id} className="rounded-lg border border-neutral-200">
+              <details open={Boolean(id)}>
+                <summary className="flex cursor-pointer flex-col gap-0.5 px-3 py-2">
+                  <span className="text-xs text-neutral-500">
+                    {formatDateTime(e.occurred_at, tz)} · {KINDS[e.kind as keyof typeof KINDS] ?? e.kind}
+                    {e.area ? ` · ${AREAS[e.area as keyof typeof AREAS] ?? e.area}` : ""}
+                    {e.visibility === "household" ? " · Nosso" : ""}
+                    {mine ? "" : ` · por ${memberName.get(e.owner_id) ?? "outra pessoa"}`}
+                  </span>
+                  <span>{e.summary ?? e.raw_text.slice(0, 140)}</span>
+                </summary>
+
+                <div className="flex flex-col gap-3 border-t border-neutral-200 px-3 py-3">
+                  <div>
+                    <p className="text-xs text-neutral-500">Original</p>
+                    <p className="whitespace-pre-wrap text-sm">{e.raw_text}</p>
+                  </div>
+
+                  <form action={updateEntry} className="flex flex-col gap-2">
+                    <input type="hidden" name="id" value={e.id} />
+                    <Field label="Resumo">
+                      <textarea name="summary" defaultValue={e.summary ?? ""} rows={2} className={inputClass} />
+                    </Field>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Field label="Tipo">
+                        <Select name="kind" options={KINDS} value={e.kind} />
+                      </Field>
+                      <Field label="Área">
+                        <Select name="area" options={AREAS} value={e.area} empty="Sem área" />
+                      </Field>
+                      <Field label="Quando">
+                        <input
+                          type="datetime-local"
+                          name="occurred_at"
+                          defaultValue={`${local.date}T${local.time}`}
+                          className={inputClass}
+                        />
+                      </Field>
+                      <Field label="De quem">
+                        <Select name="visibility" options={VISIBILITIES} value={e.visibility} />
+                      </Field>
+                    </div>
+                    <Field label="Pessoas (separadas por vírgula)">
+                      <input name="people" defaultValue={(peopleOf.get(e.id) ?? []).join(", ")} className={inputClass} />
+                    </Field>
+                    <SubmitButton className="self-end rounded-md bg-neutral-900 px-4 py-1.5 text-white">Salvar</SubmitButton>
+                  </form>
+
+                  <form action={deleteEntry} className="self-start">
+                    <input type="hidden" name="id" value={e.id} />
+                    <ConfirmButton />
+                  </form>
+                </div>
+              </details>
+            </li>
+          );
+        })}
+      </ul>
+    </main>
+  );
+}
