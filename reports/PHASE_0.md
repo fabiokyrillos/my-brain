@@ -4,8 +4,8 @@
 
 - Phase: 0 — clean base
 - Date: 2026-12-20
-- Pull requests: #443 My Brain v2, Phase 0: clean base
-- Commit on `main` after the merge: recorded by the follow-up pull request (step 8.3)
+- Pull requests: #443 My Brain v2, Phase 0: clean base; #444 Phase 0 report: production checks and merge commit
+- Commit on `main` after the merge of #443: `a254fd5ae482352ed0d43829c9fe6268ee4e00c7` (the merge of #444 adds only this file's update)
 
 ## Task checklist
 
@@ -23,7 +23,10 @@
 | 5 `CLAUDE.md`, `README.md`, `DECISIONS.md` | done | `CLAUDE.md` 63 lines with the product rules, process, "Do not build" list, tests rule, references rule. `README.md`. `DECISIONS.md` with the six lines from the prompt. |
 | 6 CI: one workflow, jobs `app` and `casa` | done | `.github/workflows/ci.yml`. On #443: `app` and `casa` (results in "Verified, and where"). |
 | 7 `reports/TEMPLATE.md` and `reports/PHASE_0.md` | done | These two files. |
-| 8 PR, merge, production checks, second PR | done | #443; production checks and the merge commit are recorded by the follow-up pull request. |
+| 8.1 PR, CI, squash-merge | done | #443: CI `app` success, `casa` success (run `50658170927`); squash-merged as `a254fd5`. |
+| 8.2 Production checks | done | See "On production" below. |
+| 8.3 Record checks and merge commit in a second PR | done | #444 (this update). |
+| 8.4 Follow-ups for the owner | done | Listed below. |
 
 ## Deviations
 
@@ -38,8 +41,12 @@
   - `next start` with the project's public URL and publishable key: `/` → 307 to `/login`; `/qualquer` → 307 to `/login`; `/login` → 200, `<html lang="pt-BR">`, heading "Entrar"; `/casa` and `/casa/x` are not redirected by the proxy and are forwarded to `https://casa-amor-fluxo.netlify.app/casa/...` (the forward then fails only because that host is outside this machine's network allowlist: `ENOTFOUND`).
   - `casa/`: `npm ci` and `npm run build` exit 0.
   - Hosted project (read-only queries): Postgres 17, migration history holds exactly `20261220172306 core`, `public` holds the 9 core tables, all with RLS, 0 rows.
-- In CI: see the follow-up pull request for the final run on `main`.
-- On production: see the follow-up pull request.
+- In CI: on #443 head `90da081`, run `50658170927`: `app` (npm ci, lint, typecheck, build) success, `casa` (npm ci, build) success. On `main` at `a254fd5`: `app` success, `casa` success.
+- On production (fetched through the Vercel connector, 2026-12-20 17:43 UTC):
+  - Vercel deployment `dpl_7JmnKYqMTpG8maLcKpJNRfaKPSbU`, target production, commit `a254fd5`, state `READY`, aliased to `mybrain.maracatutech.com.br`.
+  - `https://mybrain.maracatutech.com.br/login` → 200, `<html lang="pt-BR">`, title "Entrar · My Brain", form with E-mail, Senha, Entrar.
+  - `https://mybrain.maracatutech.com.br/` without a session → ends at `/login` (`x-matched-path: /login`).
+  - `https://mybrain.maracatutech.com.br/casa` → 200, Casa's `index.html` (title "Casa e Controle Financeiro", `/casa/assets/...` scripts, header `x-nf-request-id` from Netlify): the rewrite works.
 
 ## Not verified
 
