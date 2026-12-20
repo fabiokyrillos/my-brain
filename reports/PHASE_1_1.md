@@ -4,8 +4,8 @@
 
 - Phase: 1.1 — fixes from the first real test
 - Date: 2026-12-20
-- Pull requests: #447 My Brain v2, Phase 1.1: fixes from the first real test; the production check follows in a second pull request
-- Commit on `main` after the merge: recorded by the second pull request
+- Pull requests: #447 My Brain v2, Phase 1.1: fixes from the first real test; #448 Phase 1.1 report: production check and merge commit
+- Commit on `main` after the merge of #447: `56fe5516de39faaceffd0e94ec95963b7fd3f716` (the merge of #448 adds only this file's update)
 
 ## Task checklist
 
@@ -20,7 +20,7 @@
 | 6b. Does an old page calling a newer build cause the screen, and is there a supported fix? | done (finding, no code) | See "Error screen after a send" below. |
 | Answer: "Desfazer" stays at one tap | done | No change; `DECISIONS.md`. |
 | Answer: `vector` extension in the core migration | done | `create extension if not exists vector with schema extensions;` is the first statement of `supabase/migrations/20261220172306_core.sql`, after the header comment. Not run on the hosted project. |
-| Report, PR, CI, squash-merge; production check in a second PR | done | This file; see Header. |
+| Report, PR, CI, squash-merge; production check in a second PR | done | #447 squash-merged as `56fe551`; production recorded by #448. |
 
 ### Error screen after a send (6b)
 
@@ -59,10 +59,12 @@ What was read and run (Next 16.2.10, `node_modules/next/dist`):
     - `save_entry` today → `when: {"date":"dom., 20 de dez. de 2026","relative":"hoje"}`.
   - People: `save_entry` called with `["o time", "Marina", "minha esposa"]` created and linked only "Marina"; Registros shows "Marina" in that entry's people field.
   - Skew reproduction in a scratch Next 16.2.10 app (two builds, same action id; Chromium): see 6b.
-- In CI: recorded by the second pull request.
+- In CI: on #447 head `0e5f8e9`, `app` success and `casa` success; squash-merged as `56fe551`.
 - On production:
   - `https://mybrain.maracatutech.com.br/login` (through the Vercel connector, before this change): 200. No `?dpl=` on asset URLs and no `data-dpl-id`, so Vercel Skew Protection is not enabled.
-  - The deployment of this change is recorded by the second pull request.
+  - After the merge (through the Vercel connector, 2026-12-20 20:34 UTC): deployment `dpl_5enp4Fj3rD1YjbKA4asZLtdZvFX1`, target production, commit `56fe551`, state `READY`, aliased to `mybrain.maracatutech.com.br`.
+  - `https://mybrain.maracatutech.com.br/registros` without a session → ends at `/login` (`x-matched-path: /login`), 200, title "Entrar · My Brain". The root layout's boundary now points to an error component (`"error":"$3"`, where the previous build had `"error":"$undefined"`), so `error.tsx` is live.
+  - Nothing behind sign-in was opened on production: no account in this session.
 
 ## Not verified
 
