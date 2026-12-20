@@ -1,0 +1,4 @@
+@import "tailwindcss";
+
+/* Casa is a separate application with its own styles. */
+@source not "../../casa";
