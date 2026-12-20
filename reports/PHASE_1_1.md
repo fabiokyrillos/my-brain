@@ -4,7 +4,7 @@
 
 - Phase: 1.1 — fixes from the first real test
 - Date: 2026-12-20
-- Pull requests: #PR_FIX My Brain v2, Phase 1.1: fixes from the first real test; the production check follows in a second pull request
+- Pull requests: #447 My Brain v2, Phase 1.1: fixes from the first real test; the production check follows in a second pull request
 - Commit on `main` after the merge: recorded by the second pull request
 
 ## Task checklist
