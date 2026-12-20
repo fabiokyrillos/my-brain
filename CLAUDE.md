@@ -11,7 +11,7 @@ My Brain is a second brain for two people: the owner and his wife. The database 
 ## Product rules
 
 - The assistant does no arithmetic: every figure comes from SQL.
-- A write proposed by the assistant needs the person's confirmation and can be undone.
+- What the person states is saved at once and can be undone. A write the assistant infers needs the person's confirmation.
 - Never a reminder to pay a card instalment.
 - Every record is "mine" (`private`) or "ours" (`household`).
 - `entries.raw_text` is never changed.
@@ -42,7 +42,9 @@ Only where money is computed in SQL and where data is imported. Nothing else nee
 
 ## Layout
 
-- `src/app/` — routes: `/login` (e-mail and password) and `/` (Hoje).
+- `src/app/` — routes: `/login`, `/` (Hoje: composer, conversation, reminders due), `/registros`, `/lembretes`; server actions next to each page.
+- `src/lib/ai/` — the agent: `models.ts` (every model id), `openai.ts` (server-only client, embeddings), `prompt.ts`, `tools.ts` (tool schemas and handlers), `agent.ts` (the loop).
+- `src/lib/` — `session.ts` (caller's client and member), `data.ts` (people, embeddings), `time.ts` (member time zone), `vocab.ts` (closed lists, pt-BR labels).
 - `src/proxy.ts` — refreshes the Supabase session; every route except `/login` and `/casa` needs one.
 - `src/lib/supabase/` — the server client (`@supabase/ssr`, default cookie options, shared with Casa).
 - `next.config.ts` — rewrites `/casa` to the Casa deployment on Netlify.
@@ -52,7 +54,7 @@ Only where money is computed in SQL and where data is imported. Nothing else nee
 ## Commands
 
 ```sh
-npm run dev        # local server (needs .env.local, see .env.example)
+npm run dev        # local server (needs .env.local, see .env.example; OPENAI_API_KEY is optional)
 npm run lint
 npm run typecheck
 npm run build

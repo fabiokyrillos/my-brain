@@ -1,0 +1,72 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { embed, entryEmbeddingText, toVector } from "@/lib/ai/openai";
+
+/** Writes shared by the agent's tools and the screens. Every call runs as the caller, so RLS applies. */
+
+type Db = SupabaseClient;
+
+function escapeLike(value: string) {
+  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+/** The caller's own person with this name (case-insensitive), created when new. */
+export async function personId(db: Db, ownerId: string, name: string, visibility: string): Promise<string | null> {
+  const clean = name.trim().replace(/\s+/g, " ").slice(0, 80);
+  if (!clean) return null;
+  const find = () =>
+    db.from("people").select("id").eq("owner_id", ownerId).ilike("name", escapeLike(clean)).limit(1).maybeSingle();
+
+  const found = await find();
+  if (found.data) return found.data.id as string;
+
+  const created = await db.from("people").insert({ owner_id: ownerId, name: clean, visibility }).select("id").single();
+  if (created.data) return created.data.id as string;
+  // A concurrent insert won the unique index (owner_id, lower(name)): read it back.
+  const again = await find();
+  return (again.data?.id as string | undefined) ?? null;
+}
+
+/** Replaces the people linked to an entry. */
+export async function setEntryPeople(db: Db, ownerId: string, entryId: string, names: string[], visibility: string) {
+  await db.from("entry_people").delete().eq("entry_id", entryId);
+  const ids = new Set<string>();
+  for (const name of names.slice(0, 10)) {
+    const id = await personId(db, ownerId, name, visibility);
+    if (id) ids.add(id);
+  }
+  if (ids.size > 0) {
+    await db.from("entry_people").insert([...ids].map((person_id) => ({ entry_id: entryId, person_id })));
+  }
+}
+
+/** Computes the embedding of one entry; leaves it null on failure, for a later backfill. */
+export async function embedEntry(db: Db, id: string, summary: string | null, rawText: string) {
+  const vectors = await embed([entryEmbeddingText(summary, rawText)]);
+  await db
+    .from("entries")
+    .update({ embedding: vectors ? toVector(vectors[0]) : null })
+    .eq("id", id);
+  return Boolean(vectors);
+}
+
+/** Embeds up to five of the caller's older entries that still have no embedding. */
+export async function backfillEmbeddings(db: Db, ownerId: string, exceptIds: string[] = []) {
+  let query = db
+    .from("entries")
+    .select("id, summary, raw_text")
+    .eq("owner_id", ownerId)
+    .is("embedding", null)
+    .order("created_at", { ascending: false })
+    .limit(5);
+  if (exceptIds.length > 0) query = query.not("id", "in", `(${exceptIds.join(",")})`);
+  const { data } = await query;
+  if (!data || data.length === 0) return 0;
+
+  const vectors = await embed(data.map((e) => entryEmbeddingText(e.summary, e.raw_text)));
+  if (!vectors) return 0;
+  await Promise.all(
+    data.map((e, i) => db.from("entries").update({ embedding: toVector(vectors[i]) }).eq("id", e.id)),
+  );
+  return data.length;
+}

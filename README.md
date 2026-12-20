@@ -9,7 +9,7 @@ A second brain for two people. The database (Supabase) is the product; this Next
 Requires Node 22+.
 
 ```sh
-cp .env.example .env.local   # fill in the Supabase URL and publishable key
+cp .env.example .env.local   # fill in the Supabase URL, publishable key and (optionally) the OpenAI key
 npm install
 npm run dev                  # http://localhost:3000
 ```
