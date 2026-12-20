@@ -4,7 +4,7 @@
 
 - Phase: 1 — the brain
 - Date: 2026-12-20
-- Pull requests: #PR1 My Brain v2, Phase 1: the brain; production checks to follow in a second pull request
+- Pull requests: #445 My Brain v2, Phase 1: the brain; production checks to follow in a second pull request
 - Commit on `main` after the merge: recorded by the second pull request
 
 ## Task checklist
