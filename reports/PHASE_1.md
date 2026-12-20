@@ -4,8 +4,8 @@
 
 - Phase: 1 — the brain
 - Date: 2026-12-20
-- Pull requests: #445 My Brain v2, Phase 1: the brain; production checks to follow in a second pull request
-- Commit on `main` after the merge: recorded by the second pull request
+- Pull requests: #445 My Brain v2, Phase 1: the brain; #446 Phase 1 report: production checks and merge commit
+- Commit on `main` after the merge of #445: `ef31450492f659c9fdb77ab9aa721e84b4c4a179` (the merge of #446 adds only this file's update)
 
 ## Task checklist
 
@@ -36,7 +36,7 @@
 | `CLAUDE.md`: new confirmation rule, Layout, under 80 lines | done | 65 lines. |
 | `DECISIONS.md`: three lines | done | Appended. |
 | `OPENAI_API_KEY` in `.env.example`, no value | done | `.env.example`. |
-| Report, PR, CI, squash-merge; production check in a second PR | done | This file; production in the second PR. |
+| Report, PR, CI, squash-merge; production check in a second PR | done | #445 squash-merged as `ef31450`; production recorded by #446. |
 
 ## Deviations
 
@@ -70,8 +70,11 @@
     - the spouse sees only household entries, and none of the other member's messages or pending actions.
   - Without a key and with a failing model call: a statement is saved (plain summary = the text, `kind = note`; embedding null without a key), the reply explains in Portuguese, `failed: true`; a question is not saved. Backfill: with seven entries unembedded, one save embedded the new entry and five older ones (seven → two).
   - Browser (Playwright, iPhone 13 profile, `next build` + `next start` against the local stack and the mock), 10 of 10 checks: the composer clears after a send; "Criar" turns the card into a reminder chip; the answer shows its source as a link into `/registros`; "Desfazer" deletes the entry ("Registro desfeito."); the area edited in Registros is saved; the text search works; the first tap on "Excluir" only arms, the second deletes; "Concluir" in Lembretes moves the reminder to the collapsed "Concluídos" list.
-- In CI: see the pull request (`app` and `casa`).
-- On production: recorded by the second pull request.
+- In CI: on #445 head `8268928`, `app` success and `casa` success; squash-merged as `ef31450`.
+- On production (through the Vercel connector, 2026-12-20 19:20 UTC):
+  - Vercel deployment `dpl_Fkxgc1oZegXsUT2bPwrLDKurqoc8`, target production, commit `ef31450`, state `READY`, aliased to `mybrain.maracatutech.com.br`.
+  - `https://mybrain.maracatutech.com.br/login` → 200, `<html lang="pt-BR">`, title "Entrar · My Brain".
+  - `https://mybrain.maracatutech.com.br/registros` without a session → ends at `/login` (`x-matched-path: /login`).
 
 ## Not verified
 
