@@ -1,0 +1,63 @@
+# CLAUDE.md
+
+@AGENTS.md
+
+This repository runs Next.js 16: read `node_modules/next/dist/docs/` before framework-level code (`src/proxy.ts` replaces `middleware.ts`).
+
+## What this is
+
+My Brain is a second brain for two people: the owner and his wife. The database is the product; the web app and WhatsApp are thin doors to it. Supabase (Postgres, Auth, Storage) holds everything; `public` is the product schema, `casa` is the household's live data, and `legacy_brain` / `legacy_private` are an archive that product code never reads or writes.
+
+## Product rules
+
+- The assistant does no arithmetic: every figure comes from SQL.
+- A write proposed by the assistant needs the person's confirmation and can be undone.
+- Never a reminder to pay a card instalment.
+- Every record is "mine" (`private`) or "ours" (`household`).
+- `entries.raw_text` is never changed.
+- Interface copy in pt-BR; code, comments, commits and docs in English.
+
+## Process
+
+- One task, one branch, one pull request. Squash-merge your own pull request when CI is green, without asking.
+- Never apply SQL or a migration to the hosted Supabase project, deploy a function, change a secret or delete data without the owner's explicit word for that action. Prepare it, show it, ask.
+- Report what was verified and where; say plainly what was not checked.
+- Every phase ends with a phase report at `reports/PHASE_<n>.md`, in the format of `reports/TEMPLATE.md`. The coordinator reads it from `main` to check the phase, so a phase without its report is not finished.
+- Never commit the owner's data. The repository is public.
+- Record each decision as one line in `DECISIONS.md`.
+
+## Do not build
+
+This list is the point of the restart. Do not build: per-user AI keys or encryption of keys, rate limits, quotas, account deletion flows, captcha, consent or legal pages, product telemetry, an AI cost ledger, PWA push, audit log tables, i18n, Edge Functions or a job queue, ADR files, guard tests that pin counts or versions, visual regression, remote smoke scripts.
+
+If a task seems to need one of these, stop and ask.
+
+## Tests
+
+Only where money is computed in SQL and where data is imported. Nothing else needs a test by default.
+
+## References
+
+`casa/` and the `legacy` branch (tag `v1-final`) are read-only references. Never copy their structure or patterns. Do not edit anything under `casa/`; it is deleted at the end of the project.
+
+## Layout
+
+- `src/app/` — routes: `/login` (e-mail and password) and `/` (Hoje).
+- `src/proxy.ts` — refreshes the Supabase session; every route except `/login` and `/casa` needs one.
+- `src/lib/supabase/` — the server client (`@supabase/ssr`, default cookie options, shared with Casa).
+- `next.config.ts` — rewrites `/casa` to the Casa deployment on Netlify.
+- `supabase/migrations/` — append-only SQL, named `YYYYMMDDHHMMSS_name.sql`; applied to the hosted project by hand.
+- `reports/` — phase reports. `DECISIONS.md` — one line per decision.
+
+## Commands
+
+```sh
+npm run dev        # local server (needs .env.local, see .env.example)
+npm run lint
+npm run typecheck
+npm run build
+```
+
+CI (`.github/workflows/ci.yml`): `app` (lint, typecheck, build at the root) and `casa` (`npm ci`, `npm run build` in `casa/`).
+
+Deployments: Vercel builds the root and owns the domain; `vercel.json` skips a deploy when only `casa/` changed. Netlify builds `casa/`.
