@@ -14,6 +14,10 @@ export function Field({ label, children }: { label: string; children: React.Reac
   );
 }
 
+/**
+ * A mounted select ignores a new `defaultValue`, and a form's reset takes it back to the option it was mounted
+ * with. The key mounts it again when the saved value changes, so the next save does not send the old one back.
+ */
 export function Select({
   name,
   options,
@@ -26,7 +30,7 @@ export function Select({
   empty?: string;
 }) {
   return (
-    <select name={name} defaultValue={value ?? ""} className={inputClass}>
+    <select key={value ?? ""} name={name} defaultValue={value ?? ""} className={inputClass}>
       {empty !== undefined ? <option value="">{empty}</option> : null}
       {Object.entries(options).map(([k, v]) => (
         <option key={k} value={k}>

@@ -1,9 +1,9 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/session";
 import { addDays, formatDateTime, isDate, localParts, startOfDay } from "@/lib/time";
 import { AREAS, AREA_KEYS, KINDS, KIND_KEYS, VISIBILITIES, oneOf } from "@/lib/vocab";
 import { Nav } from "@/components/nav";
+import { ClearLink } from "@/components/clear-link";
 import { ConfirmButton } from "@/components/confirm-button";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
@@ -71,7 +71,8 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
       <Nav />
       <h1 className="text-2xl font-semibold">Registros</h1>
 
-      <form className={pairClass} action="/registros">
+      {/* Mounted again when the address changes, so the fields always show the filters in use. */}
+      <form key={JSON.stringify([q, from, to, area, kind])} className={pairClass} action="/registros">
         <input name="q" defaultValue={q} placeholder="Buscar" aria-label="Buscar" className={`${inputClass} sm:col-span-2`} />
         <Field label="De">
           <input type="date" name="from" defaultValue={from} className={inputClass} />
@@ -82,9 +83,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
         <Select name="area" options={AREAS} value={area} empty="Todas as áreas" />
         <Select name="kind" options={KINDS} value={kind} empty="Todos os tipos" />
         <div className="flex items-center justify-between sm:col-span-2">
-          <Link href="/registros" className="text-sm text-neutral-600 underline">
-            Limpar
-          </Link>
+          <ClearLink href="/registros" />
           <button type="submit" className="rounded-md bg-neutral-900 px-4 py-1.5 text-white">
             Filtrar
           </button>
