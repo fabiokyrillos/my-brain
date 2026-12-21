@@ -4,8 +4,8 @@
 
 - Phase: 5B — the tips of a city, with their photos
 - Date: 2026-12-21
-- Pull requests: #473 Phase 5B: the tips of a city, with their photos; the second one, with the production check, changes only this file
-- Commit on `main` after the merge of #473: filled in by the second pull request
+- Pull requests: #473 Phase 5B: the tips of a city, with their photos; the second one, Phase 5B report: production check and merge commit, changes only this file
+- Commit on `main` after the merge of #473: `fdd1230c4066a5e991bdd1ef6aefcc38220bc301`
 
 ## Task checklist
 
@@ -39,8 +39,12 @@
   - Conversation, WhatsApp door and app: 32 checks, among them the ten-line limit, two cities of one name, several tips that fit, a created city that goes with the undo, and each undo.
   - 390 px and 320 px: nothing wider than the screen on the list of cities, a city, a tip, the large view and a trip; the notice of old photos and the conversation at 320 px.
   - The server's log had no path, address or caption.
-- In CI: filled in by the second pull request.
-- On production: filled in by the second pull request.
+- In CI: on #473 head `2fc2f13`, `app` success (lint, typecheck, `npm test`, build) and `casa` success; squash-merged as `fdd1230`. The run on `main` was still going when this was written.
+- On production (2026-12-21, 22:19 UTC):
+  - Through the Vercel connector: deployment `dpl_B6csHAB42sKsG7xayCtVMGe5zix5`, target production, commit `fdd1230`, state `READY`.
+  - `/nos` and `/nos?ver=viagens&lista=cidades` signed out: 307 to `/login`; the login page answers 200.
+  - `POST` without `x-brain-secret`: `/api/whatsapp/inbound` → 401, 0 bytes; `/api/whatsapp/reminders` → 401, 0 bytes.
+  - Nothing was signed in to or saved there, so the new pages were not seen on production.
 
 ## Not verified
 
