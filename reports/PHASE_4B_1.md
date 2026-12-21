@@ -4,8 +4,8 @@
 
 - Phase: 4B.1 — the question "which chore?" lists only what is pending, as a numbered list
 - Date: 2026-12-21
-- Pull requests: recorded in the second pull request
-- Commit on `main` after the merge: recorded in the second pull request
+- Pull requests: #465 My Brain v2, Phase 4B.1: "which chore?" lists only what is pending; the second one, Phase 4B.1 report: production check and merge commit, changes only this file
+- Commit on `main` after the merge of #465: `4e59faa3044b4c58be5c3d0efb9ace8789f73e1b`
 
 ## Task checklist
 
@@ -35,8 +35,12 @@
   - The numbered question is in the input when the person answers "1 e 3", and the reply leaves the route with its blank line and numbers intact.
   - The prompt carries the rules for the numbered list, the answer by number and the number that is not in the list.
 - The 41 checks of Phase 4A.1 again, with one expectation changed (the mark instead of the quoted morning message): all passed.
-- In CI: recorded after the merge, in the second pull request.
-- On production: recorded after the merge, in the second pull request.
+- In CI: on #465 head `42adfc5`, `app` success (lint, typecheck, `npm test`, build) and `casa` success; squash-merged as `4e59faa`; the run on `main` succeeded too.
+- On production (2026-12-21, 18:47 UTC):
+  - Through the Vercel connector: deployment `dpl_HZMgGG1MtHR8pbGzdvB816aHVZL6`, target production, commit `4e59faa`, state `READY`, aliased to `mybrain.maracatutech.com.br`.
+  - `/lar` signed out: 307 to `/login`.
+  - `POST` without `x-brain-secret`: `/api/whatsapp/inbound` → 401, 0 bytes; `/api/whatsapp/reminders` → 401, 0 bytes.
+  - Nothing else was checked there: no sign-in, no message, and the reminders route was not called with the secret.
 
 ## Not verified
 
