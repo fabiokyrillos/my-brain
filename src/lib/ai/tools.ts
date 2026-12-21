@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type OpenAI from "openai";
-import { backfillEmbeddings, embedEntry, setEntryPeople } from "@/lib/data";
+import { backfillEmbeddings, confirmSuggestion, dismissSuggestion, embedEntry, setEntryPeople } from "@/lib/data";
 import { embed, toVector } from "@/lib/ai/openai";
 import { addDays, isDate, localParts, spokenWhen, startOfDay, zonedInstant } from "@/lib/time";
 import {
@@ -19,6 +19,7 @@ export type Turn = {
   db: SupabaseClient;
   userId: string;
   timezone: string;
+  channel: "app" | "whatsapp";
   rawText: string;
   conversationId: string;
   saved: string[];
@@ -121,6 +122,21 @@ export const TOOLS: OpenAI.Responses.FunctionTool[] = [
     required: ["id"],
     properties: { id: { type: "string" } },
   }),
+  tool(
+    "undo_last",
+    "Remove what your most recent saving message in this conversation created (its entries and reminders). Only when the person asks to undo (\"desfazer\", \"apaga isso\", \"não era isso\").",
+    { type: "object", additionalProperties: false, required: [], properties: {} },
+  ),
+  tool(
+    "resolve_suggestion",
+    "The person answered yes or no to the latest reminder you suggested in this conversation: create it (accept true) or dismiss it (accept false).",
+    {
+      type: "object",
+      additionalProperties: false,
+      required: ["accept"],
+      properties: { accept: { type: "boolean" } },
+    },
+  ),
 ];
 
 type Args = Record<string, unknown>;
@@ -143,7 +159,7 @@ async function saveEntry(turn: Turn, a: Args) {
       owner_id: turn.userId,
       visibility: vis,
       occurred_at: zonedInstant(day, str(a.time), turn.timezone).toISOString(),
-      source: "app",
+      source: turn.channel,
       kind: oneOf(KIND_KEYS, a.kind) ?? "note",
       area: oneOf(AREA_KEYS, a.area),
       raw_text: turn.rawText, // the person's message exactly as typed; never from the model
@@ -247,7 +263,8 @@ async function suggestReminder(turn: Turn, a: Args) {
     .single();
   if (error || !data) return { error: "Could not propose the reminder." };
   turn.proposals.push(data.id);
-  return { proposed: true, id: data.id, due: due(r.row.due_at, turn.timezone), shown_as: "a card with Criar / Dispensar" };
+  const shownAs = turn.channel === "app" ? "a card with Criar / Dispensar" : "nothing: ask in your reply, with the date";
+  return { proposed: true, id: data.id, due: due(r.row.due_at, turn.timezone), shown_as: shownAs };
 }
 
 async function listReminders(turn: Turn, a: Args) {
@@ -285,6 +302,59 @@ async function completeReminder(turn: Turn, a: Args) {
   return r.done_at ? { done: true, title: r.title } : { moved: true, title: r.title, next: due(r.due_at, turn.timezone) };
 }
 
+type Saved = { id: string; data: { entries?: string[]; reminders?: string[]; undone?: boolean } | null };
+
+async function undoLast(turn: Turn) {
+  const { data } = await turn.db
+    .from("messages")
+    .select("id, data")
+    .eq("conversation_id", turn.conversationId)
+    .eq("role", "assistant")
+    .order("created_at", { ascending: false })
+    .limit(30);
+  const last = ((data ?? []) as Saved[]).find((m) => (m.data?.entries?.length ?? 0) + (m.data?.reminders?.length ?? 0) > 0);
+  if (!last || last.data?.undone) return { undone: false, note: "Nothing saved in this conversation is left to undo." };
+
+  const entryIds = last.data?.entries ?? [];
+  const reminderIds = last.data?.reminders ?? [];
+  const [entries, reminders] = await Promise.all([
+    entryIds.length ? turn.db.from("entries").delete().in("id", entryIds).select("summary") : { data: [] },
+    reminderIds.length ? turn.db.from("reminders").delete().in("id", reminderIds).select("title") : { data: [] },
+  ]);
+  for (const id of reminderIds) {
+    await turn.db
+      .from("pending_actions")
+      .update({ status: "undone", resolved_at: new Date().toISOString() })
+      .eq("status", "confirmed")
+      .eq("result->>reminder_id", id);
+  }
+  await turn.db.from("messages").update({ data: { ...last.data, undone: true } }).eq("id", last.id);
+  const removed = { entries: (entries.data ?? []).map((e) => e.summary), reminders: (reminders.data ?? []).map((r) => r.title) };
+  if (removed.entries.length + removed.reminders.length === 0) return { undone: false, note: "It was already removed." };
+  return { undone: true, ...removed };
+}
+
+async function resolveSuggestion(turn: Turn, a: Args) {
+  const { data: open } = await turn.db
+    .from("pending_actions")
+    .select("id, payload")
+    .eq("conversation_id", turn.conversationId)
+    .eq("kind", "reminder")
+    .eq("status", "proposed")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!open) return { error: "No open suggestion in this conversation." };
+  if (a.accept !== true) {
+    await dismissSuggestion(turn.db, open.id);
+    return { dismissed: true, title: (open.payload as { title?: string }).title };
+  }
+  const reminder = await confirmSuggestion(turn.db, turn.userId, open.id);
+  if (!reminder) return { error: "Could not create the reminder." };
+  turn.reminders.push(reminder.id);
+  return { created: true, id: reminder.id, title: reminder.title, due: due(reminder.due_at, turn.timezone) };
+}
+
 const HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unknown>> = {
   save_entry: saveEntry,
   search_entries: searchEntries,
@@ -292,6 +362,8 @@ const HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unknown>> = {
   suggest_reminder: suggestReminder,
   list_reminders: listReminders,
   complete_reminder: completeReminder,
+  undo_last: undoLast,
+  resolve_suggestion: resolveSuggestion,
 };
 
 /** Runs one tool call; the result goes back to the model as data. */

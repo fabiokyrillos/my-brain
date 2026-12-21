@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
 import { handleMessage } from "@/lib/ai/agent";
+import { confirmSuggestion, dismissSuggestion } from "@/lib/data";
 
 export async function signOut() {
   const supabase = await createClient();
@@ -55,44 +56,14 @@ export async function undoReminder(formData: FormData) {
 /** "Criar" on a suggested reminder. */
 export async function confirmProposal(formData: FormData) {
   const { supabase, userId } = await requireSession();
-  const { data: action } = await supabase
-    .from("pending_actions")
-    .select("id, kind, payload, status")
-    .eq("id", idOf(formData))
-    .maybeSingle();
-  if (!action || action.status !== "proposed" || action.kind !== "reminder") return refresh();
-
-  const p = action.payload as Record<string, unknown>;
-  const { data: reminder } = await supabase
-    .from("reminders")
-    .insert({
-      owner_id: userId,
-      visibility: p.visibility === "household" ? "household" : "private",
-      title: String(p.title),
-      notes: typeof p.notes === "string" ? p.notes : null,
-      due_at: String(p.due_at),
-      recurrence: typeof p.recurrence === "string" ? p.recurrence : "none",
-      entry_id: typeof p.entry_id === "string" ? p.entry_id : null,
-    })
-    .select("id")
-    .single();
-  if (reminder) {
-    await supabase
-      .from("pending_actions")
-      .update({ status: "confirmed", result: { reminder_id: reminder.id }, resolved_at: new Date().toISOString() })
-      .eq("id", action.id);
-  }
+  await confirmSuggestion(supabase, userId, idOf(formData));
   refresh();
 }
 
 /** "Dispensar" on a suggested reminder. */
 export async function dismissProposal(formData: FormData) {
   const { supabase } = await requireSession();
-  await supabase
-    .from("pending_actions")
-    .update({ status: "cancelled", resolved_at: new Date().toISOString() })
-    .eq("id", idOf(formData))
-    .eq("status", "proposed");
+  await dismissSuggestion(supabase, idOf(formData));
   refresh();
 }
 

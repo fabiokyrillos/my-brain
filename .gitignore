@@ -56,3 +56,7 @@ supabase/functions/**/deno.lock
 # `--node-modules-dir=auto` would materialize one of these inside a function
 # directory, where `supabase functions deploy` would bundle it. CI uses `none`.
 supabase/functions/**/node_modules
+
+# Supabase CLI local state
+supabase/.branches
+supabase/.temp

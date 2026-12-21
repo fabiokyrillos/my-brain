@@ -17,3 +17,11 @@ One line per decision, newest last.
 - 2026-12-20: "Desfazer" stays at one tap.
 - 2026-12-20: the core migration creates the `vector` extension first, so a fresh local stack is self-sufficient; it is not re-run on the hosted project.
 - 2026-12-20: a send is never retried automatically; when its answer is lost, the error page asks for a reload before sending again.
+- 2026-12-21: the Supabase secret key lives in `src/lib/supabase/system.ts` alone and serves only the WhatsApp door (member by phone, member session, due reminders); everything else runs as the member under RLS.
+- 2026-12-21: on WhatsApp the agent runs as the member: an admin magic link is generated, its hashed token verified (`type: "email"`, the documented type; `magiclink` is its deprecated alias), and that one session signed out with scope `local` after the turn, so the member's app sessions stay signed in.
+- 2026-12-21: a WhatsApp number matches a member by area code plus the last eight digits (with or without the ninth digit); replies always go to `members.phone`.
+- 2026-12-21: a message delivered twice is handled once through `messages.external_id` (`wa:` + WhatsApp's id); a voice note is transcribed with `gpt-4o-transcribe` (pt) and treated as typed text, marked `audio` in `messages.data`.
+- 2026-12-21: WhatsApp keeps its own conversation (`channel = whatsapp`) with the same six-hour rule as the app; announced reminders are stored there as assistant messages, so "feito" has context.
+- 2026-12-21: `undo_last` undoes the most recent saving message only; a second "desfazer" does not reach further back.
+- 2026-12-21: reactions, edits and deletions on WhatsApp get no answer; images, documents, stickers and locations get one line saying text and voice notes are understood for now.
+- 2026-12-21: the navigation is sticky at the top of every screen.

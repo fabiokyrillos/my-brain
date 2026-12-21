@@ -1,0 +1,72 @@
+import "server-only";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { Session } from "@/lib/session";
+import { DEFAULT_TIMEZONE } from "@/lib/time";
+import { phoneKey } from "@/lib/whatsapp";
+import { supabaseEnv } from "./env";
+
+/**
+ * The only file that uses SUPABASE_SECRET_KEY, imported only by the two routes under /api/whatsapp/.
+ * It serves three things: finding the member by phone, opening a session for that member,
+ * and the reminders endpoint. Everything else runs as the member, under RLS.
+ */
+
+const NO_SESSION = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
+
+export function systemClient(): SupabaseClient {
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!key) throw new Error("SUPABASE_SECRET_KEY is not set");
+  return createClient(supabaseEnv().url, key, NO_SESSION);
+}
+
+export type Member = { id: string; display_name: string; phone: string; timezone: string };
+
+/** The member whose `members.phone` matches this number (area code plus last eight digits), or null. */
+export async function findMemberByPhone(phone: string): Promise<Member | null> {
+  const { data, error } = await systemClient()
+    .from("members")
+    .select("id, display_name, phone, timezone")
+    .not("phone", "is", null);
+  if (error) throw new Error("could not read members");
+  const key = phoneKey(phone);
+  return ((data ?? []) as Member[]).find((m) => phoneKey(m.phone) === key) ?? null;
+}
+
+/**
+ * Opens a session as the member without sending any e-mail: a magic link is generated with the admin API,
+ * and its hashed token is verified on a fresh publishable-key client. `close` signs that one session out.
+ */
+export async function openMemberSession(member: Member): Promise<Session & { close: () => Promise<void> }> {
+  const admin = systemClient().auth.admin;
+  const { data: user, error: userError } = await admin.getUserById(member.id);
+  const email = user?.user?.email;
+  if (userError || !email) throw new Error("member has no e-mail");
+
+  const { data: link, error: linkError } = await admin.generateLink({ type: "magiclink", email });
+  if (linkError || !link.properties?.hashed_token) throw new Error("could not generate a sign-in link");
+
+  const { url, key } = supabaseEnv();
+  const auth = createClient(url, key, NO_SESSION);
+  const { data: verified, error: verifyError } = await auth.auth.verifyOtp({
+    token_hash: link.properties.hashed_token,
+    type: "email", // the documented type for a magic-link token hash ("magiclink" is its deprecated alias)
+  });
+  const accessToken = verified.session?.access_token;
+  if (verifyError || !accessToken) throw new Error("could not open the member's session");
+
+  const supabase = createClient(url, key, {
+    ...NO_SESSION,
+    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+  });
+  return {
+    supabase,
+    userId: member.id,
+    timezone: member.timezone || DEFAULT_TIMEZONE,
+    displayName: member.display_name,
+    // "local" ends this session only; the member's sessions in the app stay signed in.
+    close: async () => {
+      const { error } = await auth.auth.signOut({ scope: "local" });
+      if (error) console.error("whatsapp session sign-out failed", error.message);
+    },
+  };
+}

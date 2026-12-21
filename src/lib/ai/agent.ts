@@ -1,5 +1,6 @@
 import "server-only";
 import type OpenAI from "openai";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Session } from "@/lib/session";
 import { openai } from "./openai";
 import { CHAT_MODEL } from "./models";
@@ -19,7 +20,16 @@ export type MessageData = {
   sources?: string[];
   completed?: string[];
   failed?: boolean;
+  /** Set by undo_last: what this message created was removed. */
+  undone?: boolean;
+  /** A reminder announced on WhatsApp by the reminders endpoint. */
+  announced?: string[];
 };
+
+export type Channel = "app" | "whatsapp";
+
+/** How a message reached the agent, when not typed in the app. */
+export type Door = { channel: "whatsapp"; externalId: string; data?: Record<string, unknown> };
 
 const ANSWER_FORMAT = {
   type: "json_schema",
@@ -33,14 +43,18 @@ const ANSWER_FORMAT = {
   },
 } as const;
 
-/** The member's current app conversation: the latest one, unless its last message is over six hours old. */
-export async function currentConversation(session: Session, create: boolean) {
+/** The member's current conversation on a channel: the latest one, unless its last message is over six hours old. */
+export async function currentConversation(
+  session: { supabase: SupabaseClient; userId: string },
+  create: boolean,
+  channel: Channel = "app",
+) {
   const { supabase: db, userId } = session;
   const { data: last } = await db
     .from("conversations")
     .select("id, updated_at")
     .eq("owner_id", userId)
-    .eq("channel", "app")
+    .eq("channel", channel)
     .order("updated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -48,7 +62,7 @@ export async function currentConversation(session: Session, create: boolean) {
   if (!create) return null;
   const { data, error } = await db
     .from("conversations")
-    .insert({ owner_id: userId, channel: "app" })
+    .insert({ owner_id: userId, channel })
     .select("id")
     .single();
   if (error || !data) throw new Error("could not start a conversation");
@@ -59,21 +73,31 @@ function looksLikeQuestion(text: string) {
   return /\?\s*$/.test(text) || /^(o que|oq|quando|quem|onde|como|qual|quais|quanto|quantos|quantas|por ?que|cad[eê]|lista|liste|mostra|mostre)\b/i.test(text.trim());
 }
 
-/** One message from the person: store it, run the model with tools until it answers, store the answer. */
-export async function handleMessage(session: Session, text: string) {
+/**
+ * One message from the person: store it, run the model with tools until it answers, store the answer.
+ * Returns the reply, or null when the door's message id was already handled.
+ */
+export async function handleMessage(session: Session, text: string, door?: Door): Promise<string | null> {
   const db = session.supabase;
-  const conversationId = await currentConversation(session, true);
+  const channel: Channel = door?.channel ?? "app";
+  const conversationId = await currentConversation(session, true, channel);
   if (!conversationId) throw new Error("no conversation");
 
-  const { error: userError } = await db
-    .from("messages")
-    .insert({ conversation_id: conversationId, role: "user", content: text });
+  const { error: userError } = await db.from("messages").insert({
+    conversation_id: conversationId,
+    role: "user",
+    content: text,
+    external_id: door?.externalId ?? null,
+    data: door?.data ?? {},
+  });
+  if (userError?.code === "23505") return null; // messages_external_id_idx: delivered twice
   if (userError) throw new Error("could not store the message");
 
   const turn: Turn = {
     db,
     userId: session.userId,
     timezone: session.timezone,
+    channel,
     rawText: text,
     conversationId,
     saved: [],
@@ -110,6 +134,7 @@ export async function handleMessage(session: Session, text: string) {
   };
   await db.from("messages").insert({ conversation_id: conversationId, role: "assistant", content: reply, data });
   await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId);
+  return reply;
 }
 
 async function runModel(session: Session, turn: Turn, conversationId: string) {
@@ -130,7 +155,7 @@ async function runModel(session: Session, turn: Turn, conversationId: string) {
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const response = await ai.responses.create({
       model: CHAT_MODEL,
-      instructions: systemPrompt(session.displayName, session.timezone),
+      instructions: systemPrompt(session.displayName, session.timezone, turn.channel),
       input,
       tools: TOOLS,
       text: { format: ANSWER_FORMAT },
@@ -167,19 +192,23 @@ function parseAnswer(text: string): { reply: string; sources: string[] } {
 /** Without the model: a statement is still saved as typed (no embedding, a plain summary); nothing is lost. */
 async function fallback(turn: Turn, text: string) {
   if (turn.saved.length > 0 || turn.reminders.length > 0) {
-    return "O assistente parou no meio do caminho. O que aparece abaixo já foi salvo; tente de novo o resto daqui a pouco.";
+    return turn.channel === "app"
+      ? "O assistente parou no meio do caminho. O que aparece abaixo já foi salvo; tente de novo o resto daqui a pouco."
+      : "O assistente parou no meio do caminho. Parte já foi salva (veja em Registros); tente de novo o resto daqui a pouco.";
   }
   if (looksLikeQuestion(text)) {
-    return "Não consegui falar com o assistente agora, então não pude buscar a resposta. Tente de novo em instantes; você também pode procurar em Registros.";
+    return "Não consegui falar com o assistente agora, então não pude buscar a resposta. Tente de novo em instantes; você também pode procurar em Registros no app.";
   }
   const summary = text.replace(/\s+/g, " ").trim().slice(0, 140);
   const { data } = await turn.db
     .from("entries")
-    .insert({ owner_id: turn.userId, source: "app", kind: "note", raw_text: text, summary })
+    .insert({ owner_id: turn.userId, source: turn.channel, kind: "note", raw_text: text, summary })
     .select("id")
     .single();
   if (!data) return "Não consegui falar com o assistente nem salvar a nota. Sua mensagem ficou guardada nesta conversa.";
   turn.saved.push(data.id);
   await embedEntry(turn.db, data.id, summary, text).catch(() => false);
-  return "Não consegui falar com o assistente agora. Guardei sua nota como está; você pode ajustar tipo e área em Registros.";
+  return turn.channel === "app"
+    ? "Não consegui falar com o assistente agora. Guardei sua nota como está; você pode ajustar tipo e área em Registros."
+    : "Não consegui falar com o assistente agora. Guardei sua nota como está; responda \"desfazer\" para apagá-la.";
 }

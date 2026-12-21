@@ -70,3 +70,45 @@ export async function backfillEmbeddings(db: Db, ownerId: string, exceptIds: str
   );
   return data.length;
 }
+
+/** "Criar" on a suggested reminder (the app's card or a "sim" on WhatsApp): creates it, marks the suggestion confirmed. */
+export async function confirmSuggestion(db: Db, ownerId: string, id: string) {
+  const { data: action } = await db
+    .from("pending_actions")
+    .select("id, kind, payload, status")
+    .eq("id", id)
+    .maybeSingle();
+  if (!action || action.status !== "proposed" || action.kind !== "reminder") return null;
+
+  const p = action.payload as Record<string, unknown>;
+  const { data: reminder } = await db
+    .from("reminders")
+    .insert({
+      owner_id: ownerId,
+      visibility: p.visibility === "household" ? "household" : "private",
+      title: String(p.title),
+      notes: typeof p.notes === "string" ? p.notes : null,
+      due_at: String(p.due_at),
+      recurrence: typeof p.recurrence === "string" ? p.recurrence : "none",
+      entry_id: typeof p.entry_id === "string" ? p.entry_id : null,
+    })
+    .select("id, title, due_at")
+    .single();
+  if (!reminder) return null;
+  await db
+    .from("pending_actions")
+    .update({ status: "confirmed", result: { reminder_id: reminder.id }, resolved_at: new Date().toISOString() })
+    .eq("id", action.id);
+  return reminder as { id: string; title: string; due_at: string };
+}
+
+/** "Dispensar" on a suggested reminder. */
+export async function dismissSuggestion(db: Db, id: string) {
+  const { data } = await db
+    .from("pending_actions")
+    .update({ status: "cancelled", resolved_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("status", "proposed")
+    .select("id, payload");
+  return data?.[0] ?? null;
+}

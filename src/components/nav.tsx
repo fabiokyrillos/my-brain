@@ -13,7 +13,8 @@ const LINKS = [
 export function Nav() {
   const path = usePathname();
   return (
-    <nav className="flex flex-col gap-2 text-sm">
+    // Stays at the top of the screen while the page scrolls; the white band keeps content from showing through.
+    <nav className="sticky top-0 z-10 -mx-4 flex flex-col gap-2 border-b border-neutral-100 bg-white px-4 py-2 text-sm">
       <div className="flex items-center justify-between">
         <span className="font-semibold">My Brain</span>
         <div className="flex items-center gap-4 text-neutral-600">
