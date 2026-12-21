@@ -4,12 +4,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Session } from "@/lib/session";
 import { openai } from "./openai";
 import { CHAT_MODEL } from "./models";
-import { systemPrompt } from "./prompt";
+import { MORNING_QUOTE, systemPrompt } from "./prompt";
 import { afterTurn, runTool, tools } from "./tools";
 import type { Turn } from "./turn";
 import { embedEntry } from "@/lib/data";
 import { readCategories } from "@/lib/finance";
-import { type HouseIds, type Removed, noHouseIds, readChores, readMembers } from "@/lib/house";
+import { type HouseIds, type Removed, isMorningMessage, morningMessageNow, noHouseIds, readChores, readMembers } from "@/lib/house";
 import { type UsDone, readPlaces } from "@/lib/us";
 
 const SIX_HOURS = 6 * 60 * 60 * 1000;
@@ -168,20 +168,25 @@ export async function handleMessage(session: Session, text: string, door?: Door)
 }
 
 /**
- * Titles of the chores the member's latest morning message announced that are still late or due today, however far
- * back that message is in the conversation. RLS leaves only the member's own messages to find.
+ * Titles of the chores a morning message announced that are still late or due today: the message the person quotes,
+ * or else the latest one of the last 36 hours, however far back it is in the conversation. Null when there is no such
+ * message, or no chore could be read: only an empty list means that all of them are done.
+ * RLS leaves only the member's own messages to find.
  */
-async function announcedChores(turn: Turn) {
+async function announcedChores(turn: Turn, pending: Turn["chores"], quoted?: string) {
+  if (turn.chores.length === 0) return null;
   const { data } = await turn.db
     .from("messages")
-    .select("data")
+    .select("content, data, created_at")
     .not("data->announced_chores->>0", "is", null) // a message with dates only announced no chore
-    .gte("created_at", new Date(Date.now() - ANNOUNCED_FOR).toISOString())
     .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  const ids = (data?.data as MessageData | undefined)?.announced_chores ?? [];
-  return turn.chores.filter((c) => c.status !== "ahead" && ids.includes(c.chore_id)).map((c) => c.title);
+    .limit(30);
+  const message =
+    (quoted && data?.find((m) => m.content.startsWith(quoted))) ||
+    data?.find((m) => Date.now() - Date.parse(m.created_at) <= ANNOUNCED_FOR);
+  if (!message) return null;
+  const ids = (message.data as MessageData).announced_chores ?? [];
+  return pending.filter((c) => ids.includes(c.chore_id)).map((c) => c.title);
 }
 
 async function runModel(session: Session, turn: Turn, conversationId: string) {
@@ -202,15 +207,20 @@ async function runModel(session: Session, turn: Turn, conversationId: string) {
     readMembers(session.supabase).catch(() => []),
     readPlaces(session.supabase).catch(() => []),
   ]);
-  const announced = turn.channel === "whatsapp" ? await announcedChores(turn) : [];
+  const pending = turn.chores.filter((c) => c.status !== "ahead");
+  const quotes = (recent ?? []).map((m) => (m.data as MessageData | null)?.quoted);
+  const announced =
+    turn.channel === "whatsapp" ? await announcedChores(turn, pending, quotes.find((q) => q && isMorningMessage(q))) : null;
   const input: OpenAI.Responses.ResponseInputItem[] = (recent ?? [])
     .reverse()
     .map((m) => {
       const quoted = (m.data as MessageData | null)?.quoted;
-      return {
-        role: m.role as "user" | "assistant",
-        content: quoted ? `[Em resposta a: "${quoted}"]\n${m.content}` : (m.content as string),
-      };
+      let content = m.content as string;
+      // The morning message lists chores that may be done by now: the model reads only the ones still to be done.
+      if (quoted) content = `${isMorningMessage(quoted) ? MORNING_QUOTE : `[Em resposta a: "${quoted}"]`}\n${content}`;
+      else if (m.role === "assistant" && isMorningMessage(content) && turn.chores.length > 0)
+        content = morningMessageNow(content, pending.map((c) => c.title));
+      return { role: m.role as "user" | "assistant", content };
     });
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
