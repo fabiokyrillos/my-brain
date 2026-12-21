@@ -26,8 +26,21 @@ export async function POST(request: Request) {
   if (inbound.kind === "invalid") console.warn("whatsapp inbound: unreadable payload, keys:", inbound.keys.join(", "));
   if (inbound.kind !== "message") return answer();
 
-  const member = await findMemberByPhone(inbound.phone);
-  if (!member) return answer(); // only the two members' numbers may use the door
+  let member: Awaited<ReturnType<typeof findMemberByPhone>>;
+  try {
+    member = await findMemberByPhone(inbound.phone);
+  } catch (error) {
+    // An error status on purpose: n8n shows the execution as failed (a wrong secret key is found this way).
+    console.error("whatsapp inbound: member lookup failed", error instanceof Error ? error.message : error);
+    return new Response(null, { status: 503 });
+  }
+  if (!member) {
+    // Only the two members' numbers may use the door. Never log the number, the name or the text.
+    console.warn(
+      `whatsapp inbound: sender is not a member (${inbound.phone.length} digits, device suffix: ${inbound.device ? "yes" : "no"})`,
+    );
+    return answer();
+  }
   const reply = (text: string) => answer([{ to: member.phone, text }]);
 
   let text = inbound.text;

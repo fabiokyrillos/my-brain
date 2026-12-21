@@ -25,3 +25,5 @@ One line per decision, newest last.
 - 2026-12-21: `undo_last` undoes the most recent saving message only; a second "desfazer" does not reach further back.
 - 2026-12-21: reactions, edits and deletions on WhatsApp get no answer; images, documents, stickers and locations get one line saying text and voice notes are understood for now.
 - 2026-12-21: the navigation is sticky at the top of every screen.
+- 2026-12-21: a WhatsApp JID's linked-device suffix (`<digits>:<device>@`) is stripped before the number is matched; a message from a number that is no member is logged with its digit count and whether it had a suffix, never the number or the text.
+- 2026-12-21: when the member lookup fails, the inbound route answers 503 with an empty body, so n8n shows the execution as failed.
