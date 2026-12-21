@@ -4,8 +4,8 @@
 
 - Phase: 4A.1 — "feito" answering the house's morning message
 - Date: 2026-12-21
-- Pull requests: (filled by the second pull request)
-- Commit on `main` after the merge: (filled by the second pull request)
+- Pull requests: #461 My Brain v2, Phase 4A.1: "feito" answers the morning message; the second one, Phase 4A.1 report: production check and merge commit, changes only this file
+- Commit on `main` after the merge of #461: `ee123d4cce11485c688894bf573e58239d32fd9c`
 
 ## Task checklist
 
@@ -40,8 +40,12 @@
   - No quote and nothing announced: the input is the text alone, `data` is `{}`, no line in the prompt.
   - The closing line names the first chore; a message with dates only has no closing line.
   - Both routes without the header: 401.
-- In CI: (filled by the second pull request)
-- On production: (filled by the second pull request)
+- In CI: on #461 head `d781453`, `app` success (lint, typecheck, `npm test`, build) and `casa` success; squash-merged as `ee123d4`; the run on `main` succeeded too.
+- On production (2026-12-21, 17:05 UTC):
+  - Through the Vercel connector: deployment `dpl_7F7WsRZ4QNykVX8PXCkai26aQjUq`, target production, commit `ee123d4`, state `READY`, aliased to `mybrain.maracatutech.com.br`.
+  - `/lar` signed out: 307 to `/login`.
+  - `POST` without `x-brain-secret`: `/api/whatsapp/inbound` → 401, 0 bytes; `/api/whatsapp/reminders` → 401, 0 bytes.
+  - Nothing else was checked there: no sign-in, no message, and the reminders route was not called with the secret.
 
 ## Not verified
 
