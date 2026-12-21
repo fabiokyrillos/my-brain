@@ -4,8 +4,8 @@
 
 - Phase: 3B — finance, entering money
 - Date: 2026-12-21
-- Pull requests: #455 My Brain v2, Phase 3B: finance, entering money; a second pull request records the production check and the merge commit
-- Commit on `main` after the merge: recorded by the second pull request
+- Pull requests: #455 My Brain v2, Phase 3B: finance, entering money; #456 Phase 3B report: production check and merge commit
+- Commit on `main` after the merge of #455: `1e3291e723172dd93c97f834cf6ae573cd602527` (the merge of #456 adds only this file's update)
 
 ## Task checklist
 
@@ -58,8 +58,13 @@
   - WhatsApp route (door secret, Evolution payload, mock model): "Gastei 50 no mercado." → the payment-method question; "pix" → "Lancei: mercado, R$ 50,00, Alimentação, PIX, hoje." (category sent as "alimentacao"); "Desfazer" → removed; a voice note (mock transcription "Paguei 120 de luz no boleto hoje.") → "Lancei: luz, R$ 120,00, Casa, Boleto/Débito, hoje."; "Desfazer" → removed; card then "era no pix" → undo and a new PIX row in one turn; a category "Pets" → the tool's error with the list, nothing saved, then the purchase and an entry saved from the same message; instalments on PIX → refused; "Quanto gastei em dezembro de 2026?" → the figure with the partial note; a document → the new one-line answer. Rows on WhatsApp carry `source = whatsapp`.
   - App conversation (Chromium, composer): "Comprei um tênis de 600 em 6 vezes no cartão." → "Lancei: tênis, R$ 600,00 em 6 vezes de R$ 100,00, até maio de 2027, Compras, Cartão, hoje." and the chip "Parcelado: tênis · 6× R$ 100,00 · até maio de 2027"; "Desfazer" on the chip → "Parcelamento desfeito.", 0 rows and 0 plans left.
   - The model received twelve tools on every call; the `add_transaction` description listed the categories and the eight habit lines.
-- In CI: recorded by the second pull request.
-- On production: recorded by the second pull request.
+- In CI: on #455 head `fa7c444`, `app` success (lint, typecheck, `npm test`, build) and `casa` success; squash-merged as `1e3291e`.
+- On production (2026-12-21, about 05:50 UTC):
+  - Through the Vercel connector: deployment `dpl_E45Y4WMtDZ9RBfGHchXG9kYQLbq4`, target production, commit `1e3291e`, state `READY`, aliased to `mybrain.maracatutech.com.br`.
+  - `https://mybrain.maracatutech.com.br/financas/importar` signed out: sent to the login page (200, `x-matched-path` `/login`, title "Entrar · My Brain").
+  - `GET /api/whatsapp/inbound` and `/api/whatsapp/reminders` through the connector: 405, empty body, `x-matched-path` the route itself.
+  - `curl -X POST` without `x-brain-secret` from this session (the domain was added to the session's allowed hosts on the owner's approval): `/api/whatsapp/inbound` → 401, 0 bytes; `/api/whatsapp/reminders` → 401, 0 bytes.
+  - Nothing was imported, saved or signed in to on production.
 
 ## Not verified
 
