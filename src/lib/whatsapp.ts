@@ -37,6 +37,7 @@ export type Inbound =
       device: boolean; // the JID carried a linked-device suffix (`<digits>:<device>@`), stripped from `phone`
       id: string;
       text: string | null;
+      quoted: string | null; // the text of the message a reply answers
       audio: { base64: string | null; mimetype: string; seconds: number | null } | null;
     };
 
@@ -59,6 +60,22 @@ function keysOf(body: unknown): string[] {
 
 const WRAPPERS = new Set(["messageContextInfo", "base64", "senderKeyDistributionMessage"]);
 const SILENT = new Set(["reactionMessage", "protocolMessage", "editedMessage", "pollUpdateMessage", "keepInChatMessage"]);
+
+const QUOTE_MAX = 600;
+
+/**
+ * The text of the message a reply quotes, or null. Baileys puts it in the message's own node, Evolution may put it
+ * beside the message. The quoted author's number (`participant`) is never read.
+ */
+function quotedText(data: Obj, message: Obj) {
+  for (const holder of [obj(message.extendedTextMessage), obj(message.audioMessage), data]) {
+    const quoted = obj(obj(holder?.contextInfo)?.quotedMessage);
+    const said = text(quoted?.conversation) ?? text(obj(quoted?.extendedTextMessage)?.text);
+    // Cut by character: half an emoji would be refused by the database.
+    if (said) return Array.from(said.trim()).slice(0, QUOTE_MAX).join("");
+  }
+  return null;
+}
 
 /** Reads Evolution's `messages.upsert` webhook defensively: its shape varies between versions. */
 export function parseInbound(body: unknown): Inbound {
@@ -104,5 +121,5 @@ export function parseInbound(body: unknown): Inbound {
         seconds: typeof audioMessage.seconds === "number" ? audioMessage.seconds : null,
       }
     : null;
-  return { kind: "message", phone, device, id, text: typed, audio };
+  return { kind: "message", phone, device, id, text: typed, quoted: quotedText(data, message), audio };
 }

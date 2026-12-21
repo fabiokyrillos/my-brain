@@ -58,7 +58,10 @@ export async function POST(request: Request) {
     const said = await handleMessage(session, text, {
       channel: "whatsapp",
       externalId: `wa:${inbound.id}`,
-      data: inbound.audio ? { audio: true, seconds: inbound.audio.seconds } : {},
+      data: {
+        ...(inbound.audio ? { audio: true, seconds: inbound.audio.seconds } : {}),
+        ...(inbound.quoted ? { quoted: inbound.quoted } : {}),
+      },
     });
     return said === null ? answer() : reply(said); // null: this message id was already handled
   } catch (error) {

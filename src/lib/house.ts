@@ -246,7 +246,7 @@ export function morningMessage(notices: Notice[]) {
     ...chores.map((n) => `- ${n.title}: ${n.days === 0 ? "vence hoje" : `venceu há ${days(n.days)}`}`),
     ...dates.map((n) => (n.notice === "date_today" ? `- Hoje: ${n.title}` : `- Em ${days(n.days)}: ${n.title}, ${dayText(n.on_date, "long", false)}`)),
   ];
-  if (chores.length > 0) lines.push(`Responda, por exemplo, "reguei as plantas" quando fizer.`);
+  if (chores.length > 0) lines.push(`Quando fizer, é só me dizer, por exemplo: "feito: ${chores[0].title}".`);
   return lines.join("\n");
 }
 

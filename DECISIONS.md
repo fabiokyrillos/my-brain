@@ -54,3 +54,6 @@ One line per decision, newest last.
 - 2026-12-21: the page offers "Desfazer" for each chore's latest completion recorded today; older ones, and those copied from the old app, are not one tap away from being lost.
 - 2026-12-21: the morning message is claimed once and not retried: when the send fails after the claim, the notice is lost, like a reminder's.
 - 2026-12-21: when claiming the reminders or the house notices fails, one line is logged and the other is still sent.
+- 2026-12-21: a WhatsApp reply keeps the text of the message it quotes in the user message's `data.quoted` (600 characters at most, never the author's number), and the model sees it in front of the text; `content` stays as typed.
+- 2026-12-21: on WhatsApp the prompt lists the chores of the latest morning message (36 hours) still late or due today, so "feito" does not depend on the last ten messages.
+- 2026-12-21: for a bare "feito", an open reminder is one that is overdue; a future one does not lead to a question.
