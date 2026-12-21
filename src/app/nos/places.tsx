@@ -1,14 +1,18 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { houseToday } from "@/lib/house";
+import { type PhotoRow, photoLinks } from "@/lib/photos";
 import { PLACE_KINDS, PLACE_KIND_KEYS, oneOf } from "@/lib/vocab";
-import { type Item, type Place, dayWords, formatRating, linkOf, placeKind, placeLabel, readPlaces, searchDishes, visitsText } from "@/lib/us";
+import { type Item, type Place, dayWords, formatRating, linkOf, placeKind, placeLabel, readPlaces, searchDishes, usualCity, visitsText } from "@/lib/us";
 import { ClearLink } from "@/components/clear-link";
 import { ConfirmButton } from "@/components/confirm-button";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { addVisit, addWish, deletePlace, deleteVisit, editPlace, editVisit } from "./actions";
+import { Photos } from "./photos";
+import { PlaceFields } from "./place-fields";
+import { Credit, PlacesMap } from "./places-map";
 import { card, save, summary, tab } from "./styles";
 import { DishFields, PlaceChoice } from "./visit-fields";
 
@@ -16,32 +20,36 @@ const join = (...parts: (string | null | undefined | false)[]) => parts.filter(B
 const facts = (p: Place) => join(placeKind(p.kind), p.cuisines.join(", "), p.neighborhood);
 const figures = (p: Place) =>
   join(visitsText(p.visits), p.last_visited_on && `última: ${dayWords(p.last_visited_on)}`, p.average_rating !== null && `média ${formatRating(p.average_rating)}`);
+export const LISTS = ["visitados", "quero", "mapa"] as const;
+export type List = (typeof LISTS)[number];
+const LIST_LABELS: Record<List, string> = { visitados: "Visitados", quero: "Quero ir", mapa: "Mapa" };
 const search = "flex flex-wrap items-end gap-2";
 const go = "rounded-md bg-neutral-900 px-4 py-2 text-sm text-white";
 
-export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: string; kind: string; wishlist: boolean; dish: string }) {
+export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: string; kind: string; list: List; dish: string; focus: string }) {
   const kind = oneOf(PLACE_KIND_KEYS, f.kind);
   const all = await readPlaces(db);
   const found = f.query || kind ? await readPlaces(db, { query: f.query, kind }) : all;
   // A place both visited and wanted again is in the two lists; one with neither closes the first, so none is hidden.
-  const places = found.filter((p) => (f.wishlist ? p.wants_to_go : p.visits > 0 || !p.wants_to_go));
+  const places = found.filter((p) => f.list === "mapa" || (f.list === "quero" ? p.wants_to_go : p.visits > 0 || !p.wants_to_go));
   const dishes = f.dish ? await searchDishes(db, f.dish) : [];
-  const list = (wanted: boolean) => {
-    const q = new URLSearchParams({ ver: "lugares", ...(wanted ? { lista: "quero" } : {}), ...(f.query ? { q: f.query } : {}), ...(kind ? { tipo: kind } : {}) });
+  const city = usualCity(all);
+  const href = (list: List) => {
+    const q = new URLSearchParams({ ver: "lugares", ...(list === "visitados" ? {} : { lista: list }), ...(f.query ? { q: f.query } : {}), ...(kind ? { tipo: kind } : {}) });
     return `/nos?${q}`;
   };
-  const home = f.wishlist ? "/nos?ver=lugares&lista=quero" : "/nos?ver=lugares";
+  const home = f.list === "visitados" ? "/nos?ver=lugares" : `/nos?ver=lugares&lista=${f.list}`;
 
   return (
     <>
       <details className={card}>
         <summary className={summary}>Nova visita</summary>
-        <VisitForm places={[...all].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")).map((p) => ({ id: p.place_id, label: placeLabel(p) }))} />
+        <VisitForm usualCity={city} places={[...all].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")).map((p) => ({ id: p.place_id, label: placeLabel(p) }))} />
       </details>
       <details className={card}>
         <summary className={summary}>Adicionar a &quot;Quero ir&quot;</summary>
         <NoticeForm action={addWish} keep className="flex flex-col gap-2 px-3 pb-3">
-          <PlaceBasics />
+          <PlaceFields usualCity={city} />
           <Field label="Notas (opcional)">
             <textarea name="notes" rows={2} maxLength={2000} className={inputClass} />
           </Field>
@@ -74,16 +82,15 @@ export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: stri
       </details>
 
       <div className="flex gap-4 text-sm">
-        <Link href={list(false)} aria-current={f.wishlist ? undefined : "page"} className={tab(!f.wishlist)}>
-          Visitados
-        </Link>
-        <Link href={list(true)} aria-current={f.wishlist ? "page" : undefined} className={tab(f.wishlist)}>
-          Quero ir
-        </Link>
+        {LISTS.map((l) => (
+          <Link key={l} href={href(l)} aria-current={f.list === l ? "page" : undefined} className={tab(f.list === l)}>
+            {LIST_LABELS[l]}
+          </Link>
+        ))}
       </div>
-      <form key={`${f.query}|${kind}|${f.wishlist}`} className={search}>
+      <form key={`${f.query}|${kind}|${f.list}`} className={search}>
         <input type="hidden" name="ver" value="lugares" />
-        {f.wishlist ? <input type="hidden" name="lista" value="quero" /> : null}
+        {f.list === "visitados" ? null : <input type="hidden" name="lista" value={f.list} />}
         <input name="q" defaultValue={f.query} placeholder="Nome, bairro ou cozinha" aria-label="Buscar lugar" className={`${inputClass} flex-1 basis-44`} />
         <select name="tipo" defaultValue={kind ?? ""} aria-label="Tipo" className={`${inputClass} flex-1 basis-36`}>
           <option value="">Todos os tipos</option>
@@ -100,17 +107,20 @@ export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: stri
       </form>
 
       {places.length === 0 ? <p className="text-neutral-500">{f.query || kind ? "Nada encontrado." : "Nenhum lugar ainda."}</p> : null}
-      <ul className="flex flex-col gap-2">
-        {places.map((p) => (
-          <li key={p.place_id} className={card}>
-            <Link href={`/nos?ver=lugares&lugar=${p.place_id}`} className="flex flex-col px-3 py-2">
-              <span className="break-words">{p.name}</span>
-              <span className="text-xs break-words text-neutral-500">{facts(p)}</span>
-              <span className="text-xs text-neutral-500">{figures(p)}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {f.list === "mapa" ? <PlacesMap db={db} places={places} focus={f.focus} /> : null}
+      {f.list === "mapa" ? null : (
+        <ul className="flex flex-col gap-2">
+          {places.map((p) => (
+            <li key={p.place_id} className={card}>
+              <Link href={`/nos?ver=lugares&lugar=${p.place_id}`} className="flex flex-col px-3 py-2">
+                <span className="break-words">{p.name}</span>
+                <span className="text-xs break-words text-neutral-500">{facts(p)}</span>
+                <span className="text-xs text-neutral-500">{figures(p)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }
@@ -118,18 +128,28 @@ export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: stri
 type Row = { city: string | null; address: string | null; instagram_url: string | null; maps_url: string | null; notes: string | null };
 type Visit = { id: string; visited_on: string; rating: number | null; notes: string | null; companions: string | null; visit_items: (Item & { id: string })[] };
 
-/** One place: its data, its links, and its visits with what was ordered. */
-export async function PlaceView({ db, id }: { db: SupabaseClient; id: string }) {
+/** What the person reads after saving a place, by the `aviso` of the address. */
+const NOTICES: Record<string, string> = {
+  ok: "Salvo. O lugar está no mapa.",
+  rua: "Salvo. O número não foi encontrado, então o pino ficou na rua, num ponto aproximado. Para acertar, cole no campo do mapa o link completo do Google Maps.",
+  nada: "Salvo. O endereço não foi encontrado, então o lugar não vai aparecer no mapa. Para marcar, cole no campo do mapa o link completo do Google Maps.",
+  falhou: 'Salvo, mas não consegui marcar o lugar no mapa agora. Para tentar de novo, toque em "Buscar dados" e salve.',
+  dados: 'A visita foi salva, mas os outros dados do lugar não. Confira em "Editar o lugar".',
+};
+
+/** One place: its data, its links, and its visits with what was ordered and their photos. */
+export async function PlaceView({ db, id, notice, editing }: { db: SupabaseClient; id: string; notice: string; editing: boolean }) {
   const [places, { data }] = await Promise.all([
     readPlaces(db),
     db
       .from("places")
-      .select("city, address, instagram_url, maps_url, notes, place_visits(id, visited_on, rating, notes, companions, visit_items(id, name, rating, notes))")
+      .select("city, address, instagram_url, maps_url, notes, place_visits(id, visited_on, rating, notes, companions, visit_items(id, name, rating, notes), visit_photos(id, bucket, path, caption))")
       .eq("id", id)
       .order("visited_on", { referencedTable: "place_visits", ascending: false })
       .order("created_at", { referencedTable: "place_visits", ascending: false })
       .order("rating", { referencedTable: "place_visits.visit_items", ascending: false, nullsFirst: false })
       .order("name", { referencedTable: "place_visits.visit_items" })
+      .order("created_at", { referencedTable: "place_visits.visit_photos" })
       .maybeSingle(),
   ]);
   const p = places.find((x) => x.place_id === id);
@@ -146,7 +166,8 @@ export async function PlaceView({ db, id }: { db: SupabaseClient; id: string }) 
       </>
     );
   }
-  const row = data as unknown as Row & { place_visits: Visit[] };
+  const row = data as unknown as Row & { place_visits: (Visit & { visit_photos: PhotoRow[] })[] };
+  const link = await photoLinks(db, row.place_visits.flatMap((v) => v.visit_photos));
   const links = [
     ["Instagram", linkOf(row.instagram_url, true)],
     ["Mapa", linkOf(row.maps_url)],
@@ -155,6 +176,11 @@ export async function PlaceView({ db, id }: { db: SupabaseClient; id: string }) 
   return (
     <>
       {back}
+      {Object.hasOwn(NOTICES, notice) ? (
+        <p role="status" className="rounded-md bg-neutral-100 px-3 py-2 text-sm">
+          {NOTICES[notice]}
+        </p>
+      ) : null}
       <section className="flex flex-col gap-1">
         <h2 className="text-lg font-medium break-words">{p.name}</h2>
         <p className="text-sm text-neutral-600">{facts(p)}</p>
@@ -171,6 +197,16 @@ export async function PlaceView({ db, id }: { db: SupabaseClient; id: string }) 
             ))}
           </p>
         ) : null}
+        {p.has_pin ? (
+          <p className="flex flex-wrap items-baseline gap-x-4 text-sm">
+            <Link href={`/nos?ver=lugares&lista=mapa&foco=${id}`} className="text-blue-700 underline">
+              Ver no mapa
+            </Link>
+            <Credit />
+          </p>
+        ) : (
+          <p className="text-sm text-neutral-500">Sem pino: não aparece no mapa.</p>
+        )}
       </section>
 
       <details className={card}>
@@ -179,7 +215,7 @@ export async function PlaceView({ db, id }: { db: SupabaseClient; id: string }) 
       </details>
 
       <ul className="flex flex-col gap-2">
-        {row.place_visits.map((v) => (
+        {row.place_visits.map(({ visit_photos: photos, ...v }) => (
           <li key={v.id} className={card}>
             <div className="flex flex-col gap-1 px-3 py-2 text-sm">
               <span className="text-base">{join(dayWords(v.visited_on), v.rating !== null && formatRating(v.rating))}</span>
@@ -190,6 +226,7 @@ export async function PlaceView({ db, id }: { db: SupabaseClient; id: string }) 
                   – {join(i.name, i.rating !== null && formatRating(i.rating), i.notes)}
                 </span>
               ))}
+              <Photos visitId={v.id} photos={photos.map((x) => ({ id: x.id, caption: x.caption, url: link(x) }))} />
             </div>
             <details className="border-t border-neutral-200">
               <summary className={summary}>Editar</summary>
@@ -203,28 +240,14 @@ export async function PlaceView({ db, id }: { db: SupabaseClient; id: string }) 
         ))}
       </ul>
 
-      <details className={card}>
+      <details id="editar" className={card} open={editing}>
         <summary className={summary}>Editar o lugar</summary>
         <NoticeForm key={JSON.stringify([p, row.city, row.address, row.instagram_url, row.maps_url, row.notes])} action={editPlace} keep className="flex flex-col gap-2 px-3 pb-3">
           <input type="hidden" name="id" value={id} />
-          <PlaceBasics p={p} />
-          <div className={pairClass}>
-            <Field label="Cidade">
-              <input name="city" defaultValue={row.city ?? ""} maxLength={80} className={inputClass} />
-            </Field>
-            <Field label="Endereço">
-              <input name="address" defaultValue={row.address ?? ""} maxLength={200} className={inputClass} />
-            </Field>
-            <Field label="Instagram (endereço ou @nome)">
-              <input name="instagram_url" defaultValue={row.instagram_url ?? ""} maxLength={500} autoCapitalize="none" className={inputClass} />
-            </Field>
-            <Field label="Mapa (endereço da internet)">
-              <input name="maps_url" defaultValue={row.maps_url ?? ""} maxLength={2000} autoCapitalize="none" className={inputClass} />
-            </Field>
-            <Field label="Quero ir">
-              <Select name="wants_to_go" options={{ "1": "Sim", "0": "Não" }} value={p.wants_to_go ? "1" : "0"} />
-            </Field>
-          </div>
+          <PlaceFields saved={{ ...p, ...row, cuisines: p.cuisines.join(", ") }} usualCity={usualCity(places)} />
+          <Field label="Quero ir">
+            <Select name="wants_to_go" options={{ "1": "Sim", "0": "Não" }} value={p.wants_to_go ? "1" : "0"} />
+          </Field>
           <Field label="Notas">
             <textarea name="notes" defaultValue={row.notes ?? ""} rows={3} maxLength={2000} className={inputClass} />
           </Field>
@@ -239,32 +262,13 @@ export async function PlaceView({ db, id }: { db: SupabaseClient; id: string }) 
   );
 }
 
-function PlaceBasics({ p }: { p?: Place }) {
-  return (
-    <div className={pairClass}>
-      <Field label="Nome">
-        <input name="name" defaultValue={p?.name} required maxLength={120} className={inputClass} />
-      </Field>
-      <Field label="Bairro">
-        <input name="neighborhood" defaultValue={p?.neighborhood ?? ""} maxLength={80} className={inputClass} />
-      </Field>
-      <Field label="Tipo">
-        <Select name="kind" options={PLACE_KINDS} value={p?.kind ?? "restaurant"} />
-      </Field>
-      <Field label="Cozinhas, separadas por vírgula">
-        <input name="cuisines" defaultValue={p?.cuisines.join(", ")} maxLength={400} className={inputClass} />
-      </Field>
-    </div>
-  );
-}
-
 const typedRating = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
 
 /** A new visit to a place of the list or a new one (`places`), or to the place on screen (`placeId`), or a saved one (`v`). */
-function VisitForm({ places, placeId, v }: { places?: { id: string; label: string }[]; placeId?: string; v?: Visit }) {
+function VisitForm({ places, usualCity = null, placeId, v }: { places?: { id: string; label: string }[]; usualCity?: string | null; placeId?: string; v?: Visit }) {
   return (
     <NoticeForm action={v ? editVisit : addVisit} keep className="flex flex-col gap-2 px-3 pb-3">
-      {places ? <PlaceChoice places={places} /> : null}
+      {places ? <PlaceChoice places={places} usualCity={usualCity} /> : null}
       {placeId ? <input type="hidden" name="place_id" value={placeId} /> : null}
       {placeId ? <input type="hidden" name="stay" value="1" /> : null}
       {v ? <input type="hidden" name="id" value={v.id} /> : null}

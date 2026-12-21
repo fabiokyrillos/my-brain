@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Field, inputClass, pairClass } from "@/components/fields";
-import { PLACE_KINDS } from "@/lib/vocab";
+import { Field, inputClass } from "@/components/fields";
+import { PlaceFields } from "./place-fields";
 
 /** The place of a visit: one from the list, or a new name with what is known of it. */
-export function PlaceChoice({ places }: { places: { id: string; label: string }[] }) {
+export function PlaceChoice({ places, usualCity }: { places: { id: string; label: string }[]; usualCity: string | null }) {
   const [chosen, setChosen] = useState("");
   return (
     <>
@@ -19,28 +19,7 @@ export function PlaceChoice({ places }: { places: { id: string; label: string }[
           ))}
         </select>
       </Field>
-      {chosen ? null : (
-        <div className={pairClass}>
-          <Field label="Nome do lugar novo">
-            <input name="name" required maxLength={120} className={inputClass} />
-          </Field>
-          <Field label="Bairro (opcional)">
-            <input name="neighborhood" maxLength={80} className={inputClass} />
-          </Field>
-          <Field label="Tipo">
-            <select name="kind" defaultValue="restaurant" className={inputClass}>
-              {Object.entries(PLACE_KINDS).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Cozinhas, separadas por vírgula">
-            <input name="cuisines" maxLength={200} className={inputClass} />
-          </Field>
-        </div>
-      )}
+      {chosen ? null : <PlaceFields usualCity={usualCity} />}
     </>
   );
 }

@@ -39,6 +39,7 @@ export type Inbound =
       text: string | null;
       quoted: string | null; // the text of the message a reply answers
       audio: { base64: string | null; mimetype: string; seconds: number | null } | null;
+      image: boolean;
     };
 
 type Obj = Record<string, unknown>;
@@ -121,5 +122,5 @@ export function parseInbound(body: unknown): Inbound {
         seconds: typeof audioMessage.seconds === "number" ? audioMessage.seconds : null,
       }
     : null;
-  return { kind: "message", phone, device, id, text: typed, quoted: quotedText(data, message), audio };
+  return { kind: "message", phone, device, id, text: typed, quoted: quotedText(data, message), audio, image: Boolean(message.imageMessage) };
 }

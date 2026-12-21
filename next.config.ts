@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const CASA_ORIGIN = "https://casa-amor-fluxo.netlify.app";
 
 const nextConfig: NextConfig = {
+  // A photo of a visit is sent already shrunk (src/app/nos/photos.tsx), well under Vercel's 4.5 MB for a request.
+  experimental: { serverActions: { bodySizeLimit: "2mb" } },
   async rewrites() {
     return [
       // Both forms: without the bare one, /casa would hit this app's auth proxy redirect target.
