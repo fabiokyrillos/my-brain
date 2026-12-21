@@ -4,8 +4,8 @@
 
 - Phase: 4A — the house
 - Date: 2026-12-21
-- Pull requests: recorded after the merge
-- Commit on `main` after the merge: recorded after the merge
+- Pull requests: #459 My Brain v2, Phase 4A: the house; the second one, Phase 4A report: production check and merge commit, adds only this file's update
+- Commit on `main` after the merge of #459: `b7d6becaac19f9131272df3ce1d710b95ee426fc`
 
 ## Task checklist
 
@@ -45,12 +45,17 @@
   - Reminders route: one message per member with chores and dates; a second call returned nothing; nothing again after a completion was undone; with `claim_house_notices` made to fail, one log line and the due reminder still sent.
   - Pages: 42 browser checks, no page error.
   - Signed out: `/lar` → 307 to `/login`; both WhatsApp routes without the header → 401.
-- In CI: recorded after the merge.
-- On production: recorded after the merge.
+- In CI: on #459 head `6b3bc30`, `app` success (lint, typecheck, `npm test`, build) and `casa` success; squash-merged as `b7d6bec`; the run on `main` succeeded too.
+- On production (2026-12-21, 16:00 UTC):
+  - Through the Vercel connector: deployment `dpl_6Yn71HaK3WuHQHdb9MjkjtnbX8mY`, target production, commit `b7d6bec`, state `READY`, aliased to `mybrain.maracatutech.com.br`.
+  - `/lar` signed out: 307 to `/login`; the login page answers 200, title "Entrar · My Brain".
+  - `POST` without `x-brain-secret`: `/api/whatsapp/inbound` → 401, 0 bytes; `/api/whatsapp/reminders` → 401, 0 bytes.
+  - Runtime logs, 16:05 UTC: no line at all, so no `claim_house_notices failed`. This log lists only what the code prints, and a call that works prints nothing: it is a good sign, not proof that n8n's call ran and claimed.
+  - Nothing was signed in to or saved, and the reminders route was not called with the secret.
 
 ## Not verified
 
-- **`service_role` rights on the new tables of the hosted project.** `claim_house_notices` runs with the caller's rights, so the secret key needs `select, update` on `chores` and `important_dates`, and `select` on `members`. The migration grants the tables to `authenticated` only. On the local image `service_role` gets no rights by default and the function fails with "permission denied"; the tests and the local stack grant them. The hosted project must be giving them by default, since the reminders door works there with the same pattern, but nothing was queried to confirm it. See Questions.
+- **`service_role` rights on the new tables of the hosted project.** `claim_house_notices` runs with the caller's rights, so the secret key needs `select, update` on `chores` and `important_dates`, and `select` on `members`. The migration grants the tables to `authenticated` only. On the local image `service_role` gets no rights by default and the function fails with "permission denied"; the tests and the local stack grant them. The hosted project must be giving them by default, since the reminders door works there with the same pattern, but nothing was queried to confirm it. The message arriving on the members' phones is the confirmation. See Questions.
 - The real model's choices: which tool it picks, how it matches "reguei" to a title, whether it asks when two fit, and "feito" after a morning message with one or several chores. The mock scripts the calls.
 - The morning message on a real phone, and real voice notes.
 - Browsers other than Chromium.
@@ -73,7 +78,7 @@ Nothing applied. No query of any kind was run on the hosted project. The migrati
 
 ## Questions for the coordinator
 
-- Please run this on the hosted project before 08:00 tomorrow; every column should be true. If one is false, the morning message will not go out (the due reminders still will).
+- If no morning message arrived after the deploy, please run this on the hosted project; every column should be true. If one is false, the claim fails, one line is logged at each call and only the due reminders go out.
 
   ```sql
   select has_table_privilege('service_role', 'public.chores', 'select') as chores,
@@ -85,7 +90,7 @@ Nothing applied. No query of any kind was run on the hosted project. The migrati
 
 ## Follow-ups for the owner
 
-The first call to the reminders route after the deploy, if it is past 08:00, sends the morning message for everything already late or due: expect it within five minutes of the merge, not only the next morning.
+The deploy went live at 13:00 household time, after 08:00, so n8n's first call after it announces everything already late or due: the first "Casa hoje" message is expected on 2026-12-21 at about 13:05, not only the next morning. Those chores are not announced again until their next due date.
 
 Acceptance script:
 
