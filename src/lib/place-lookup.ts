@@ -5,7 +5,7 @@ import { PLACE_KIND_KEYS, type PlaceKind, oneOf } from "./vocab.ts";
  * The code of "Buscar dados" and of the pins that must not be wrong, apart from the network so that it is tested alone
  * (place-lookup.test.ts). What a search returns is text from the web: it fills fields and nothing else, so every value
  * is checked here and what fails is dropped. A pin never comes from the model: only from the geocoder, or from the
- * coordinates written in a Google Maps link that the person pasted.
+ * coordinates of the Google Maps link that the person pasted.
  */
 
 export type Pin = { latitude: number; longitude: number };
@@ -18,7 +18,7 @@ function webAddress(value: unknown, max = 2000): URL | null {
   if (typeof value !== "string" || value.trim().length > max) return null;
   try {
     const url = new URL(value.trim());
-    return url.protocol === "https:" && url.hostname.includes(".") && !url.username && !url.port ? url : null;
+    return url.protocol === "https:" && url.hostname.includes(".") && !url.username && !url.password && !url.port ? url : null;
   } catch {
     return null;
   }
@@ -41,6 +41,67 @@ export function pinOfMapsLink(link: string | null): Pin | null {
   const path = mapsAddress(link)?.pathname.replace(/%40/g, "@").replace(/%21/g, "!").replace(/%2C/gi, ",") ?? "";
   const m = /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/.exec(path) ?? /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/.exec(path);
   return m && pinOf(m[1], m[2]);
+}
+
+/** What a field holds, when it is a Google Maps link, with or without its "https://". */
+export function mapsLinkIn(value: string) {
+  const text = value.trim();
+  return mapsAddress(/^[a-z][a-z\d+.-]*:/i.test(text) ? text : `https://${text}`)?.href ?? null;
+}
+
+/** The short form that the Share button of Google Maps gives. No other address is ever opened. */
+export function shortLink(value: unknown): URL | null {
+  const url = mapsAddress(value);
+  return url && (url.hostname === "maps.app.goo.gl" || (url.hostname === "goo.gl" && url.pathname.startsWith("/maps/"))) ? url : null;
+}
+
+/** The name in a full link, up to its first comma. A dropped pin has its coordinates there, which are not a name. */
+export function labelOfMapsLink(link: string | null): string | null {
+  const segment = /^\/maps\/place\/([^/@][^/]*)/.exec(mapsAddress(link)?.pathname ?? "")?.[1];
+  if (!segment) return null;
+  try {
+    const label = line(decodeURIComponent(segment.replace(/\+/g, " ")).split(",")[0], 120);
+    return label && !/^-?\d+\.\d+$|\d°/.test(label) ? label : null;
+  } catch {
+    return null;
+  }
+}
+
+/** `failed`: it could not be opened now, and may be another time. `why` is for the log: nothing of the link. */
+export type LinkRead = { pin: Pin | null; label: string | null; failed?: true; why?: string };
+
+/**
+ * What a Google Maps link says. A short one is opened with `open` (fetch): only the Location header is read, at most
+ * three hops, each to a short link of Google Maps, all within `ms`. The full address it leads to is read as text.
+ */
+export async function readMapsLink(link: string | null, open: (url: string, init: RequestInit) => Promise<Response>, ms = 4000): Promise<LinkRead> {
+  const nothing = { pin: null, label: null };
+  let at = mapsAddress(link)?.href ?? null;
+  try {
+    const signal = AbortSignal.timeout(ms);
+    for (let hops = 0; shortLink(at); hops++) {
+      if (hops === 3) return { ...nothing, why: "too many hops" };
+      const response = await open(at!, { redirect: "manual", credentials: "omit", cache: "no-store", signal });
+      await response.body?.cancel();
+      const to = response.headers.get("location");
+      if (!to && (response.status >= 500 || response.status === 429)) throw Object.assign(new Error(), { status: response.status });
+      if (!to) return { ...nothing, why: `status ${response.status}` };
+      at = mapsAddress(URL.canParse(to, at!) ? new URL(to, at!).href : null)?.href ?? null;
+      if (!at) return { ...nothing, why: "led outside Google Maps" };
+    }
+  } catch (error) {
+    return { ...nothing, failed: true, why: whyFailed(error) };
+  }
+  return { pin: pinOfMapsLink(at), label: labelOfMapsLink(at) };
+}
+
+/** What went wrong in a call, for the log: the error's class, HTTP status and code. Never its message, which may quote the request. */
+export function whyFailed(error: unknown) {
+  if (!(error instanceof Error)) return "unknown";
+  const e = error as Error & { status?: unknown; code?: unknown; type?: unknown; cause?: { code?: unknown } };
+  const name = e.constructor.name;
+  const code = [e.code, e.type, e.cause?.code].find((c) => typeof c === "string" && /^[\w.-]{1,60}$/.test(c));
+  return [name, e.name !== name && e.name !== "Error" && e.name, typeof e.status === "number" && e.status, code].filter(Boolean).join(" ");
 }
 
 // What the search returned.
@@ -72,9 +133,12 @@ function instagramPage(value: unknown) {
   return name && !/^(p|reel|reels|explore|accounts|stories)$/.test(name) ? `https://www.instagram.com/${name}/` : null;
 }
 
-/** A Google Maps link without coordinates: those would be the model's, and saving the link would make a pin of them. */
+/**
+ * A Google Maps link without coordinates: those would be the model's, and saving the link would make a pin of them. A
+ * short link leads to coordinates that nobody here has seen, so it is dropped.
+ */
 function mapsLink(value: unknown) {
-  const url = mapsAddress(value);
+  const url = shortLink(value) ? null : mapsAddress(value);
   if (!url || !pinOfMapsLink(url.href)) return url?.href ?? null;
   url.pathname = url.pathname
     .split("/")
@@ -110,7 +174,49 @@ export function checkFound(answer: unknown, cuisinesInUse: string[]): Found | nu
   return found.address || found.instagram_url || found.maps_url || found.cuisines.length > 0 ? found : null;
 }
 
+// The form.
+
+/** What the pasted link gave: its label, and the address of its point. `outcome`: read, read to no use, not opened. */
+export type FromLink = LinkAddress & { name: string | null; outcome: "read" | "empty" | "failed" };
+
+export const FILLED = ["name", "neighborhood", "city", "address", "kind", "cuisines", "instagram_url", "maps_url"] as const;
+export type Filled = (typeof FILLED)[number];
+export type Fill = { value: string; from: "link" | "search" };
+
+/**
+ * The fields to change, given what the form holds now. The link fills only empty fields, and the address only when the
+ * search has none; then what the search found goes over the rest, but never over a Google Maps link that is there.
+ */
+export function fillsOf(now: Record<Filled, string>, link: FromLink | null, found: Found | null) {
+  const fills: Partial<Record<Filled, Fill>> = {};
+  const linked: Partial<Record<Filled, string | null>> = link ? { name: link.name, neighborhood: link.neighborhood, city: link.city, address: found?.address ? null : link.address } : {};
+  const searched: Partial<Record<Filled, string | null>> = found ? { ...found, cuisines: found.cuisines.join(", "), maps_url: mapsLinkIn(now.maps_url) ? null : found.maps_url } : {};
+  for (const field of FILLED) {
+    const [fromLink, fromSearch] = [now[field].trim() ? null : linked[field], searched[field]];
+    if (fromLink) fills[field] = { value: fromLink, from: "link" };
+    if (fromSearch && fromSearch !== (fromLink || now[field])) fills[field] = { value: fromSearch, from: "search" };
+  }
+  return fills;
+}
+
 // The geocoder.
+
+export type LinkAddress = Pick<Found, "address" | "neighborhood" | "city" | "state" | "country">;
+
+/** The address of a point in Nominatim's reverse answer, in the form's fields. Null when it fills none of them. */
+export function addressOfReverse(answer: unknown): LinkAddress | null {
+  const a = ((answer as { address?: unknown } | null)?.address ?? {}) as Record<string, unknown>;
+  const first = (...keys: string[]) => keys.map((k) => line(a[k], 80)).find(Boolean) ?? null;
+  const [street, number] = [line(a.road, 200), line(a.house_number, 80)];
+  const found = {
+    address: line(street && number ? `${street}, ${number}` : street, 200),
+    neighborhood: first("suburb", "neighbourhood", "city_district"),
+    city: first("city", "town", "village", "municipality"),
+    state: first("state"),
+    country: first("country"),
+  };
+  return found.address || found.neighborhood || found.city ? found : null;
+}
 
 /** "Rua Um, 200 - Loja 3" → "200 Rua Um", the form Nominatim asks for in `street`. */
 export function streetQuery(address: string) {

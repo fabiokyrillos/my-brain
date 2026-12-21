@@ -2,28 +2,42 @@
 
 import { useRef, useState, useTransition } from "react";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
-import type { Found } from "@/lib/place-lookup";
+import { FILLED, type Fill, type Filled, type FromLink, fillsOf, mapsLinkIn } from "@/lib/place-lookup";
 import { PLACE_KINDS, type PlaceKind } from "@/lib/vocab";
 import { lookUpPlace } from "./actions";
 import { quiet } from "./styles";
 
-const FILLED = ["neighborhood", "city", "address", "kind", "cuisines", "instagram_url", "maps_url"] as const;
-type Filled = (typeof FILLED)[number];
-type Saved = { name: string } & Record<Filled, string | null>;
+type Saved = Record<Filled, string | null>;
+/** Where the values came from, and what the table does not keep but helps to find the pin. */
+type Origin = { sources: string[]; osm: boolean; state: string | null; country: string | null };
 
 const FAILED = "A busca não respondeu. Nada mudou no formulário; tente de novo daqui a pouco.";
 const NOTHING = "Não achei dados confiáveis de um único lugar com esse nome. Confira o nome, o bairro e a cidade; se houver mais de uma unidade, diga o bairro.";
+const UNNAMED = "Escreva o nome do lugar para buscar.";
+const UNOPENED = "Não consegui abrir o link do mapa agora. ";
+const LINK_ONLY = "O link do mapa foi lido, mas a busca não trouxe mais nada. Confira os campos antes de salvar. Nada foi salvo ainda.";
+
+function noticeOf(link: FromLink | null, failed: "nothing" | "error" | "unnamed" | null, changed: boolean) {
+  if (link?.outcome === "read" && failed) return failed === "unnamed" ? `O link do mapa foi lido, mas não diz o nome. ${UNNAMED}` : LINK_ONLY;
+  const said = failed
+    ? { nothing: NOTHING, error: FAILED, unnamed: UNNAMED }[failed]
+    : changed
+      ? "Confira os campos marcados antes de salvar. Nada foi salvo ainda."
+      : "A busca não trouxe nada diferente do que já está aqui.";
+  return link?.outcome === "failed" ? UNOPENED + said : said;
+}
 
 /**
- * The fields of a place, new or saved, with "Buscar dados": it fills the fields with what the web says, marks each one
- * it changed with what was there before, and saves nothing; the form's own button does.
+ * The fields of a place, new or saved, with "Buscar dados": it fills the fields with what the Google Maps link in the
+ * form and the web say, marks each one it changed with its origin and what was there before, and saves nothing; the
+ * form's own button does.
  */
 export function PlaceFields({ saved, usualCity }: { saved?: Saved; usualCity: string | null }) {
   const box = useRef<HTMLDivElement>(null);
   const [searching, start] = useTransition();
   const [notice, setNotice] = useState<string | null>(null);
-  const [before, setBefore] = useState<Partial<Record<Filled, string>>>({});
-  const [found, setFound] = useState<Found | null>(null);
+  const [before, setBefore] = useState<Partial<Record<Filled, { old: string; from: Fill["from"] }>>>({});
+  const [origin, setOrigin] = useState<Origin | null>(null);
   const [noCity, setNoCity] = useState(!saved?.city);
 
   const field = (name: string) => box.current?.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${name}"]`) as HTMLInputElement;
@@ -34,36 +48,38 @@ export function PlaceFields({ saved, usualCity }: { saved?: Saved; usualCity: st
   };
 
   function look() {
-    const place = { name: field("name").value.trim(), neighborhood: field("neighborhood").value, city: field("city").value };
-    if (!place.name) return setNotice("Escreva o nome do lugar para buscar.");
+    const now = () => Object.fromEntries(FILLED.map((name) => [name, field(name).value])) as Record<Filled, string>;
+    const { name, neighborhood, city, maps_url } = now();
+    if (!name.trim() && !mapsLinkIn(maps_url)) return setNotice(UNNAMED);
     setNotice(null);
     start(async () => {
-      const result = await lookUpPlace(place).catch(() => ({ failed: "error" }) as const);
-      if ("failed" in result) return setNotice(result.failed === "nothing" ? NOTHING : FAILED);
-      const marks: typeof before = {};
-      for (const name of FILLED) {
-        const value = name === "cuisines" ? result.found.cuisines.join(", ") : result.found[name];
-        const old = field(name).value;
-        if (!value || value === old) continue;
-        marks[name] = old;
-        put(name, value);
-      }
-      setBefore(marks);
-      setFound(result.found);
-      setNotice(
-        Object.keys(marks).length > 0
-          ? "Confira os campos marcados antes de salvar. Nada foi salvo ainda."
-          : "A busca não trouxe nada diferente do que já está aqui.",
-      );
+      const { link, search } = await lookUpPlace({ name, neighborhood, city, maps_url }).catch(() => ({ link: null, search: { failed: "error" } as const }));
+      const found = "found" in search ? search.found : null;
+      const failed = "failed" in search ? search.failed : null;
+      const held = now(); // what was typed while the search ran counts
+      const fills = Object.entries(fillsOf(held, link, found)) as [Filled, Fill][];
+      setNotice(noticeOf(link, failed, fills.length > 0));
+      if (!found && link?.outcome !== "read") return;
+      for (const [filled, { value }] of fills) put(filled, value);
+      const marks = Object.fromEntries(fills.map(([filled, { from }]) => [filled, { old: held[filled], from }]));
+      const osm = fills.some(([filled, { from }]) => from === "link" && filled !== "name");
+      // A second press fills less, since the fields now hold the first one's values: those keep their marks and credit.
+      setBefore((marked) => ({ ...marked, ...marks }));
+      setOrigin((o) => ({
+        sources: found?.sources ?? o?.sources ?? [],
+        osm: osm || Boolean(o?.osm),
+        state: found?.state ?? link?.state ?? null,
+        country: found?.country ?? link?.country ?? null,
+      }));
     });
   }
 
   const mark = (name: Filled) => {
-    const old = before[name];
+    const { old, from } = before[name] ?? {};
     if (old === undefined) return null;
     return (
       <p className="flex flex-wrap gap-x-2 pt-1 text-xs text-blue-800">
-        <span className="wrap-anywhere">Encontrado na busca{old ? ` · antes: ${name === "kind" ? PLACE_KINDS[old as PlaceKind] : old}` : ""}</span>
+        <span className="wrap-anywhere">Encontrado {from === "link" ? "no link" : "na busca"}{old ? ` · antes: ${name === "kind" ? PLACE_KINDS[old as PlaceKind] : old}` : ""}</span>
         <button
           type="button"
           className="underline"
@@ -80,7 +96,7 @@ export function PlaceFields({ saved, usualCity }: { saved?: Saved; usualCity: st
   const text = (name: Filled, label: string, maxLength: number, address = false) => (
     <div className="min-w-0">
       <Field label={label}>
-        <input name={name} defaultValue={saved?.[name] ?? ""} maxLength={maxLength} autoCapitalize={address ? "none" : undefined} className={inputClass} />
+        <input name={name} defaultValue={saved?.[name] ?? ""} required={name === "name"} maxLength={maxLength} autoCapitalize={address ? "none" : undefined} className={inputClass} />
       </Field>
       {mark(name)}
     </div>
@@ -96,14 +112,12 @@ export function PlaceFields({ saved, usualCity }: { saved?: Saved; usualCity: st
         unmark(name);
         if (name === "city") {
           setNoCity(!value);
-          setFound((f) => f && { ...f, state: null, country: null });
+          setOrigin((o) => o && { ...o, state: null, country: null });
         }
       }}
     >
       <div className={pairClass}>
-        <Field label="Nome">
-          <input name="name" defaultValue={saved?.name} required maxLength={120} className={inputClass} />
-        </Field>
+        {text("name", "Nome", 120)}
         {text("neighborhood", "Bairro", 80)}
         <div className="min-w-0">
           {text("city", "Cidade", 80)}
@@ -119,14 +133,19 @@ export function PlaceFields({ saved, usualCity }: { saved?: Saved; usualCity: st
       </div>
       <div role="status" className="flex flex-col gap-1 text-sm empty:hidden">
         {notice && !searching ? <p className="text-amber-800">{notice}</p> : null}
-        {found && found.sources.length > 0 ? (
+        {origin && (origin.osm || origin.sources.length > 0) ? (
           <p className="flex flex-wrap gap-x-3">
             <span className="text-neutral-500">Fontes:</span>
-            {found.sources.map((s) => (
+            {origin.sources.map((s) => (
               <a key={s} href={s} title={s} target="_blank" rel="noopener noreferrer" className="wrap-anywhere text-blue-700 underline">
                 {new URL(s).hostname.replace(/^www\./, "")}
               </a>
             ))}
+            {origin.osm ? (
+              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="text-blue-700 underline">
+                © colaboradores do OpenStreetMap
+              </a>
+            ) : null}
           </p>
         ) : null}
       </div>
@@ -142,11 +161,11 @@ export function PlaceFields({ saved, usualCity }: { saved?: Saved; usualCity: st
         {text("instagram_url", "Instagram (endereço ou @nome)", 500, true)}
         {text("maps_url", "Mapa (link do Google Maps)", 2000, true)}
       </div>
-      {found ? (
+      {origin ? (
         <>
           <input type="hidden" name="searched" value="1" />
-          <input type="hidden" name="found_state" value={found.state ?? ""} />
-          <input type="hidden" name="found_country" value={found.country ?? ""} />
+          <input type="hidden" name="found_state" value={origin.state ?? ""} />
+          <input type="hidden" name="found_country" value={origin.country ?? ""} />
         </>
       ) : null}
     </div>

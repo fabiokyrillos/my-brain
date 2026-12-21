@@ -4,8 +4,9 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { type Search, searchPlace } from "@/lib/ai/place-search";
-import { type PinNote, locate } from "@/lib/geocode";
+import { type PinNote, locate, readPlaceLink } from "@/lib/geocode";
 import { addPhoto, deletePhoto, deleteVisits } from "@/lib/photos";
+import { type FromLink, mapsLinkIn } from "@/lib/place-lookup";
 import { requireSession } from "@/lib/session";
 import { PLACE_KIND_KEYS, oneOf } from "@/lib/vocab";
 import {
@@ -90,13 +91,24 @@ function visitOf(form: FormData): VisitFields {
 
 const placePage = (id: string, note?: string) => `/nos?ver=lugares&lugar=${id}${note ? `&aviso=${note}` : ""}`;
 
-/** "Buscar dados": what the web says about one place, for the person to check in the form. Saves nothing. */
-export async function lookUpPlace(asked: { name: string; neighborhood: string; city: string }): Promise<Search> {
+/**
+ * "Buscar dados": what the Google Maps link in the form and then the web say about one place, for the person to check in
+ * the form. Saves nothing. The search gets the time that is left of the page's 60 seconds, 45 at most.
+ */
+export async function lookUpPlace(asked: { name: string; neighborhood: string; city: string; maps_url: string }): Promise<{ link: FromLink | null; search: Search }> {
+  const end = Date.now() + 57_000;
   const { supabase } = await requireSession();
   const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
-  const place = { name: text(asked?.name, 120), neighborhood: text(asked?.neighborhood, 80), city: text(asked?.city, 80) };
-  if (!place.name) return { failed: "nothing" };
-  return searchPlace(place, cuisineList((await readPlaces(supabase)).flatMap((p) => p.cuisines), 200));
+  const pasted = mapsLinkIn(text(asked?.maps_url, 2000));
+  const [link, places] = await Promise.all([pasted ? readPlaceLink(pasted) : null, readPlaces(supabase)]);
+  const place = {
+    name: text(asked?.name, 120) || link?.name || "",
+    neighborhood: text(asked?.neighborhood, 80) || link?.neighborhood || "",
+    city: text(asked?.city, 80) || link?.city || "",
+    ...(link?.name && { maps_name: link.name }),
+  };
+  if (!place.name) return { link, search: { failed: "unnamed" } };
+  return { link, search: await searchPlace(place, cuisineList(places.flatMap((p) => p.cuisines), 200), Math.min(45_000, end - Date.now())) };
 }
 
 /** What the fields of `PlaceFields` say, checked. */
