@@ -4,8 +4,8 @@
 
 - Phase: 4C — photos, a place filled in by search, and the map
 - Date: 2026-12-21
-- Pull requests: the one that carries this file; the second one records the production check
-- Commit on `main` after the merge: recorded by the second pull request
+- Pull requests: #467 My Brain v2, Phase 4C: photos, a place filled in by search, and the map; the second one, Phase 4C report: production check and merge commit, changes only this file
+- Commit on `main` after the merge of #467: `2c93ed49c4b5fbaec5df0b209c583cafb7b96b86`
 
 ## Task checklist
 
@@ -47,8 +47,12 @@
   - Photos and the rest, 26 checks: what the checklist says, plus ten at most (12 chosen, 2 left out and said so), another member's copied photo (the row goes, the file stays, one log line without the path), a refused row that removes its file, a visit, a place and an undo that remove the files, the two WhatsApp answers, and `/nos` signed out → `/login`.
 - One real call to the geocoder, through the app, for a famous museum in São Paulo: found, with an exact pin at the museum, stored on the invented place. The map was then opened once with real tiles: nine, all 200, credit visible. That User-Agent was `MyBrain/2.0` alone, since the production address does not exist locally.
 - The two usage policies and the documentation of `web_search` were read on 2026-12-21. The model already in use (`gpt-5.6-terra`) lists both `web_search` and structured output, so there is no second model id.
-- In CI: recorded by the second pull request
-- On production: recorded by the second pull request
+- In CI: on #467 head `5098c51`, `app` success (lint, typecheck, `npm test`, build) and `casa` success; squash-merged as `2c93ed4`; the run on `main` succeeded too.
+- On production (2026-12-21, 19:23 UTC):
+  - Through the Vercel connector: deployment `dpl_GEoEXJro3DUqQEv7V3QJNUtdPvxW`, target production, commit `2c93ed4`, state `READY`, aliased to `mybrain.maracatutech.com.br`. No runtime error listed in the hour before the check.
+  - `/nos` and `/nos?ver=lugares&lista=mapa` signed out: 307 to `/login`; the login page answers 200.
+  - `POST` without `x-brain-secret`: `/api/whatsapp/inbound` → 401, 0 bytes; `/api/whatsapp/reminders` → 401, 0 bytes.
+  - Nothing was signed in to, saved, uploaded or searched there, so the new screens were not seen on production.
 
 ## Not verified
 
