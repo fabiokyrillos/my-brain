@@ -14,13 +14,14 @@ import { deleteMoment, markJar, writeMoment } from "./actions";
 import { Draw } from "./draw";
 import { LISTS, PlaceView, PlacesView } from "./places";
 import { card, quiet, save, summary, tab } from "./styles";
+import { TRIP_LISTS, TripView, TripsView } from "./trips";
 
 export const metadata: Metadata = { title: "Nós · My Brain" };
 
 // "Buscar dados" waits for a web search, which may take most of a minute.
 export const maxDuration = 60;
 
-const VIEWS = { retrospectiva: "Retrospectiva", lugares: "Lugares" } as const;
+const VIEWS = { retrospectiva: "Retrospectiva", lugares: "Lugares", viagens: "Viagens" } as const;
 
 export default async function UsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSession();
@@ -46,6 +47,8 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
       {view === "lugares" && !param("lugar") ? (
         <PlacesView db={session.supabase} query={param("q")} kind={param("tipo")} list={oneOf(LISTS, param("lista")) ?? "visitados"} dish={param("prato")} focus={param("foco")} />
       ) : null}
+      {view === "viagens" && param("viagem") ? <TripView db={session.supabase} id={param("viagem")} /> : null}
+      {view === "viagens" && !param("viagem") ? <TripsView db={session.supabase} list={oneOf(TRIP_LISTS, param("lista")) ?? "viagens"} /> : null}
     </main>
   );
 }

@@ -117,7 +117,7 @@ export function houseTools(turn: Turn) {
   ];
 }
 
-const WHATSAPP_LINES = 10;
+export const WHATSAPP_LINES = 10;
 
 /** A list for the model; on WhatsApp what goes past ten lines is set apart, to be offered. */
 export function listed<T>(turn: Turn, rows: T[]) {

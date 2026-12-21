@@ -1,6 +1,6 @@
 import "server-only";
 import { fold } from "@/lib/text";
-import { type FromLink, type Pin, addressOfReverse, makeGate, pinOfResults, readMapsLink, streetQuery, whyFailed } from "@/lib/place-lookup";
+import { type FromLink, type Pin, addressOfReverse, makeGate, nameInLabel, pinOfResults, readMapsLink, streetQuery, whyFailed } from "@/lib/place-lookup";
 
 /**
  * The pin of a place, and the address of a pin, from OpenStreetMap's Nominatim. Its usage policy
@@ -57,7 +57,7 @@ export async function readPlaceLink(link: string): Promise<FromLink> {
   const { pin, label, failed } = await openLink(link);
   const reverse = pin ? await ask("reverse", { lat: String(pin.latitude), lon: String(pin.longitude) }, 6_000) : "failed";
   const at = reverse === "failed" ? null : addressOfReverse(reverse.answer);
-  return { address: null, neighborhood: null, city: null, state: null, country: null, ...at, name: label, outcome: failed ? "failed" : pin || label ? "read" : "empty" };
+  return { address: null, neighborhood: null, city: null, state: null, country: null, ...at, name: nameInLabel(label, at), outcome: failed ? "failed" : pin || label ? "read" : "empty" };
 }
 
 /**
@@ -71,13 +71,13 @@ const sameAddress = (a: Address, b: Address) =>
 
 /**
  * The pin of a place that was just saved: from the coordinates in its Google Maps link, or else from its address.
- * `before` is the place as it was, null for a new one; `asked`: the person used "Buscar dados", so an address without a
- * pin is looked up even if it is the same. `pin` is undefined when what is stored stays.
+ * `before` is the place as it was, null for a new one; `asked`: the person used "Buscar dados", so the link is read again,
+ * and an address without a pin looked up, even if they are the same. `pin` is undefined when what is stored stays.
  */
 export async function locate(before: Kept | null, now: Address & { maps_url: string | null }, asked: boolean, hints: Hints): Promise<{ pin?: Pin | null; note?: PinNote }> {
   const pinned = before !== null && before.latitude !== null && before.longitude !== null;
   const moved = !before || !sameAddress(before, now);
-  const link = now.maps_url && (!pinned || moved || now.maps_url !== before.maps_url) ? await openLink(now.maps_url) : null;
+  const link = now.maps_url && (!pinned || moved || asked || now.maps_url !== before.maps_url) ? await openLink(now.maps_url) : null;
   if (link?.pin) return { pin: link.pin, note: "ok" };
   if (!moved && pinned) return link?.failed ? { note: "mantido" } : {};
   const ofLink: PinNote | undefined = link ? (link.failed ? "fechado" : "semposicao") : undefined;

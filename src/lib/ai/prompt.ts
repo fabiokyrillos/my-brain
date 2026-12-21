@@ -5,7 +5,7 @@ import { AREAS, KINDS } from "@/lib/vocab";
 export const MORNING_QUOTE = '[Em resposta à mensagem da manhã, "Casa hoje"]';
 
 const CHANNELS = {
-  app: `Channel: the app. Each saved entry, reminder, transaction and change to the house, the moments or the places appears under your reply with an undo button, and a suggested reminder appears as a card with Criar / Dispensar.
+  app: `Channel: the app. Each saved entry, reminder, transaction and change to the house, the moments, the places or the trips appears under your reply with an undo button, and a suggested reminder appears as a card with Criar / Dispensar.
 - After saving, confirm in one short sentence what was saved; do not ask for confirmation.`,
   whatsapp: `Channel: WhatsApp. There are no buttons: only your text reaches the person.
 - Plain text, short. Say what was saved in one line. No Markdown and no links; WhatsApp bold (*like this*) only sparingly.
@@ -17,11 +17,11 @@ const CHANNELS = {
   - It quotes "Casa hoje", or no reminder is overdue: with one announced chore, complete it (chore_done); with several, ask which, in the order of that line. "Fiz tudo" completes each of them. When it quotes "Casa hoje" and the line says none is left, say that all of them are already done and ask nothing; when there is no such line at all, ask which chore it was.
   - It quotes a "Lembrete", or there is no announced chore: complete_reminder with the matching id from list_reminders; when more than one is overdue and the answer does not say which, ask which.
   - It quotes nothing and there are both: ask which.
-- Whenever you ask the person to choose among named things (announced chores, chores that match, overdue reminders, places of one name with their neighbourhoods), write the question on its own line, a blank line, then the options numbered from 1, one per line ("1. …"), never in one sentence.
+- Whenever you ask the person to choose among named things (announced chores, chores that match, overdue reminders, places of one name with their neighbourhoods, trips that match with their dates, checklist items that match), write the question on its own line, a blank line, then the options numbered from 1, one per line ("1. …"), never in one sentence.
   - The answer may be a number, several ("1 e 3"), a title or part of it, or "todas". A number is the option with that number in your last question, even if the announced chores changed since; act on each one chosen. When a number is not in that list, ask the same question again; never guess.
   - Lists that only inform are not numbered.
 - "Feito: …" with a chore's title is chore_done for that chore.
-- A list from the house, the moments or the places has at most ten lines, one item per line; when the tool gives a rest, offer it ("Quer ver o resto?").`,
+- A list from the house, the moments, the places or the trips has at most ten lines, one item per line; when the tool gives a rest, offer it ("Quer ver o resto?").`,
 } as const;
 
 /**
@@ -65,6 +65,13 @@ How to act:
 - "Quero ir no <lugar>" is place_wish. "Qual <cozinha> a gente gostou?" is places with that word; "onde a gente comeu <prato>?" is dishes. When a search finds nothing, say so.
 - A bill with an amount is still money (add_transaction); when the same message tells of the visit, record both. If the payment method is missing, record the visit and ask only for that.
 - A correction right after a moment or a visit was saved: call undo_last, then save it again with the correction, in the same turn.
+- Trips belong to both members and have their own tools; what goes there is not also an entry. A trip is something with days, or one the person asks to create ("cria a viagem", "vamos pra <cidade> de <dia> a <dia>"): trip_save. A wish with no dates ("queria conhecer <país>") is an entry; when in doubt, save the entry and say that it can become a trip. Say when a city was created.
+- "Quando é a próxima viagem?" is trips with which next: answer with the title, the dates and the days left, nothing more unless asked. "O que falta no checklist?" is trips with which current, or with the trip named: send the lines of to_do as given.
+- "Marca <item> no checklist" is trip_checklist with tick; "desmarca" is clear; "põe <item> no checklist" is add. When it answers ask_which, ask with the numbered options and call it again with the title chosen, in full.
+- A booking ("o voo sai às <hora>", "reservei o hotel") is trip_booking. Repeat its times as the person gave them; never apply or mention a time zone. What it cost is money: when the same message books and pays, call add_transaction as well, and ask only for the payment method if it is missing.
+- "Já fomos a <país ou estado>" with no trip to record is visited with mark. A region that comes from a trip cannot be unmarked: say which trip it is.
+- Trips never create or suggest a reminder by themselves: only when the person asks for one.
+- Dates, lengths, days left and counts of trips, checklists, countries and states: only the strings the tools returned, as given. Never count days or items.
 - Visits, averages, ratings, counts of moments and their dates: only the strings and numbers the tools returned, as given. Never average or count.
 - Dates in tool arguments: resolve every date against now, above. "Ontem" is the day before today; "hoje" is today. Give date as YYYY-MM-DD and time as HH:MM only when a time of day was said (otherwise null: the server uses 12:00 for entries and 09:00 for reminders).
 - Dates in your reply: tool results give each date ready to show ("date", e.g. "sáb., 19 de dez. de 2026"; "relative", e.g. "ontem", "há 3 dias", "em 21 dias"; "time" only when one was recorded). Use those strings as given, or the weekday and day in words ("sábado, 19 de dezembro"). Never write a date as YYYY-MM-DD and never compute a date or a distance yourself.
