@@ -131,9 +131,12 @@ type Visit = { id: string; visited_on: string; rating: number | null; notes: str
 /** What the person reads after saving a place, by the `aviso` of the address. */
 const NOTICES: Record<string, string> = {
   ok: "Salvo. O lugar está no mapa.",
-  rua: "Salvo. O número não foi encontrado, então o pino ficou na rua, num ponto aproximado. Para acertar, cole no campo do mapa o link completo do Google Maps.",
-  nada: "Salvo. O endereço não foi encontrado, então o lugar não vai aparecer no mapa. Para marcar, cole no campo do mapa o link completo do Google Maps.",
+  rua: "Salvo. O número não foi encontrado, então o pino ficou na rua, num ponto aproximado. Para acertar, cole no campo do mapa o link do botão Compartilhar do Google Maps.",
+  nada: "Salvo. O endereço não foi encontrado, então o lugar não vai aparecer no mapa. Para marcar, cole no campo do mapa o link do botão Compartilhar do Google Maps.",
   falhou: 'Salvo, mas não consegui marcar o lugar no mapa agora. Para tentar de novo, toque em "Buscar dados" e salve.',
+  semposicao: 'Salvo, mas sem pino: o link do mapa não traz a posição do lugar. "Buscar dados" ou um endereço com cidade também marcam o lugar no mapa.',
+  fechado: 'Salvo, mas sem pino: não consegui abrir o link do mapa agora. Tente salvar de novo daqui a pouco. "Buscar dados" ou um endereço com cidade também marcam o lugar no mapa.',
+  mantido: "Salvo, mas não consegui abrir o link do mapa agora, então o pino continua onde estava. Para tentar de novo, apague o link, salve e cole outra vez.",
   dados: 'A visita foi salva, mas os outros dados do lugar não. Confira em "Editar o lugar".',
 };
 
