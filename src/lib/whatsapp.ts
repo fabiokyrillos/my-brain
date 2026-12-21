@@ -34,6 +34,7 @@ export type Inbound =
   | {
       kind: "message";
       phone: string; // the author's digits, used only to find the member
+      device: boolean; // the JID carried a linked-device suffix (`<digits>:<device>@`), stripped from `phone`
       id: string;
       text: string | null;
       audio: { base64: string | null; mimetype: string; seconds: number | null } | null;
@@ -80,7 +81,10 @@ export function parseInbound(body: unknown): Inbound {
     .map(text)
     .find((v): v is string => v !== null && v.endsWith("@s.whatsapp.net"));
   if (!jid) return { kind: "ignore" };
-  const phone = jid.split("@")[0].replace(/\D/g, "");
+  // A linked device (WhatsApp Web, Desktop) appends `:<device>` to the number: only what comes before it counts.
+  const user = jid.split("@")[0];
+  const phone = user.split(":")[0].replace(/\D/g, "");
+  const device = user.includes(":");
 
   let message = obj(data.message);
   const wrapped = obj(obj(message?.ephemeralMessage)?.message);
@@ -100,5 +104,5 @@ export function parseInbound(body: unknown): Inbound {
         seconds: typeof audioMessage.seconds === "number" ? audioMessage.seconds : null,
       }
     : null;
-  return { kind: "message", phone, id, text: typed, audio };
+  return { kind: "message", phone, device, id, text: typed, audio };
 }
