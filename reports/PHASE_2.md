@@ -4,8 +4,8 @@
 
 - Phase: 2 — the WhatsApp door
 - Date: 2026-12-21
-- Pull requests: (filled in after the merge)
-- Commit on `main` after the merge: (filled in after the merge)
+- Pull requests: #449 My Brain v2, Phase 2: the WhatsApp door; #450 Phase 2 report: production check and merge commit
+- Commit on `main` after the merge of #449: `491b5bab23cdc7a93a3feb4707498604fa6d5e6b` (the merge of #450 adds only this file's update)
 
 ## Task checklist
 
@@ -54,11 +54,15 @@
     5. "O que eu registrei hoje?" → `search_entries` for today.
     6. The spouse's "O que você sabe sobre o carro?" → 0 rows; the owner's same question → 1 row. RLS held for the door's sessions.
   - The app: a send and a "desfazer" through the composer (Chromium) still work; the sticky nav, as above.
-- In CI: (filled in after the merge)
-- On production: (filled in after the merge)
+- In CI: on #449 head `2bc3e8c`, `app` success and `casa` success; squash-merged as `491b5ba`.
+- On production (through the Vercel connector, 2026-12-21 00:47 UTC; this session's network does not reach the domain directly):
+  - Deployment `dpl_CJEif2Bi6cMiYdQ481L2yLDF8HBN`, target production, commit `491b5ba`, state `READY`, aliased to `mybrain.maracatutech.com.br`.
+  - `https://mybrain.maracatutech.com.br/login`: 200, title "Entrar · My Brain".
+  - `GET /api/whatsapp/inbound` and `GET /api/whatsapp/reminders`: 405 with an empty body, `x-matched-path` the route itself. Both routes are live and the auth proxy no longer sends them to `/login`.
 
 ## Not verified
 
+- On production, the 401 for a `POST` without `x-brain-secret`. The Vercel connector fetches with `GET` only, and the domain is not on this session's network allowlist. The same build answered 401 locally (see above). Check from any terminal: `curl -i -X POST https://mybrain.maracatutech.com.br/api/whatsapp/inbound` → `401`, empty body (same for `/api/whatsapp/reminders`).
 - The real model's behaviour with the new tools and the WhatsApp prompt: whether it calls `undo_last` and `resolve_suggestion` at the right moments, asks with the date, keeps replies short and plain, and asks which reminder when "feito" is ambiguous. The mock scripts the tool calls; only acceptance steps on the phone show this.
 - Real transcription quality and Evolution's real audio payload (`message.base64` with "Download media" / base64 on in the Evolution webhook settings).
 - The magic-link flow against the hosted project (its auth settings, rate limits, and that `generateLink` sends no e-mail there). Locally no e-mail was sent and no limit was hit.
