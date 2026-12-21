@@ -53,6 +53,20 @@ export async function undoReminder(formData: FormData) {
   refresh();
 }
 
+/** "Desfazer" on a transaction the assistant saved. */
+export async function undoTransaction(formData: FormData) {
+  const { supabase } = await requireSession();
+  await supabase.from("transactions").delete().eq("id", idOf(formData));
+  refresh();
+}
+
+/** "Desfazer" on a purchase in instalments the assistant saved: every instalment and the plan. */
+export async function undoPlan(formData: FormData) {
+  const { supabase } = await requireSession();
+  await supabase.rpc("delete_installment_plan", { p_plan_id: idOf(formData) });
+  refresh();
+}
+
 /** "Criar" on a suggested reminder. */
 export async function confirmProposal(formData: FormData) {
   const { supabase, userId } = await requireSession();

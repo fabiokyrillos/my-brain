@@ -6,6 +6,7 @@ import { embed, toVector } from "@/lib/ai/openai";
 import { addDays, isDate, localParts, spokenWhen, startOfDay, todayLocal, zonedInstant } from "@/lib/time";
 import {
   AREA_KEYS,
+  BANKS,
   KIND_KEYS,
   MONEY_KIND_KEYS,
   PAYMENT_METHOD_KEYS,
@@ -30,6 +31,9 @@ export type Turn = {
   proposals: string[];
   found: Set<string>;
   completed: string[];
+  /** Single transactions and instalment plans created in this turn (undone like entries). */
+  transactions: string[];
+  plans: string[];
   /** The finance categories, read once per turn (the tool description lists them). */
   categories: finance.Category[];
 };
@@ -73,11 +77,61 @@ const moneyFilters = {
   include_future: { type: "boolean", description: "True only for questions about the future (instalments still to come)." },
 };
 
+/**
+ * The household's habits for choosing an expense category. A line whose category is not in the table is left out.
+ * Category names are the household's own (pt-BR).
+ */
+const HABITS: [string, string][] = [
+  ["Alimentação", "supermarket, bakery, butcher, groceries"],
+  ["Entretenimento", "restaurant, bar, snack, delivery, cinema, tickets, leisure and anything miscellaneous"],
+  ["Casa", "home bills, internet, phone, streaming and other subscriptions for the home, home goods"],
+  ["Transporte", "fuel, parking, tolls, ride apps"],
+  ["Farmácia", "pharmacy"],
+  ["Saúde", "doctor, dentist, gym, health plan"],
+  ["Compras", "clothes, electronics, online stores, gifts"],
+  ["Viagens", "flights, hotels, miles, and everyday spending during a trip"],
+];
+
+function habits(categories: finance.Category[]) {
+  return HABITS.map(([name, what]) => [finance.matchCategory(categories, name, "expense")?.name, what] as const)
+    .filter(([name]) => name)
+    .map(([name, what]) => `${what}: ${name}`)
+    .join("; ");
+}
+
 /** The finance tools; their description lists the categories as they are in the table now. */
 function financeTools(categories: finance.Category[]) {
   const names = (kind: string) =>
     categories.filter((c) => c.kind === kind && c.is_active).map((c) => c.name).join(", ") || "none yet";
   return [
+    tool(
+      "add_transaction",
+      `Save spending or income the person states ("gastei 50 no mercado no pix"). Saved at once; the person can undo. An expense needs payment_method: when the person did not say it, ask first and call this after the answer; never guess. Expense categories: ${names("expense")}. Income categories: ${names("income")}. Choosing an expense category: ${habits(categories) || "by the names above"}. For a shop you do not know, you may first call finance_list with the shop as query to see how similar purchases were categorised.`,
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["kind", "date", "description", "amount", "category", "payment_method", "installments", "amount_is_total", "bank", "counterparty"],
+        properties: {
+          kind: { type: "string", enum: MONEY_KIND_KEYS },
+          date: { ...date, description: "Local date (YYYY-MM-DD), resolved against now; today when the person gave none." },
+          description: { type: "string", description: "Short, in the person's words: the shop or the thing (mercado, luz, tênis)." },
+          amount: { type: "number", description: "The number the person said, as said. Never divided or multiplied." },
+          category: { type: "string", description: "A category name from the lists above, of this kind." },
+          payment_method: nullable({
+            type: "string",
+            enum: PAYMENT_METHOD_KEYS,
+            description: "crédito, cartão: credit_card; pix: pix; dinheiro, espécie: cash; boleto, débito, débito automático: boleto_debit. Null only when not said.",
+          }),
+          installments: nullable({ type: "integer", description: "Number of instalments, card expenses only (\"em 6 vezes\"); null otherwise." }),
+          amount_is_total: nullable({
+            type: "boolean",
+            description: "With installments: true when amount is the whole purchase (\"600 em 6 vezes\"), false when it is each instalment (\"6 vezes de 100\"). Null without installments.",
+          }),
+          bank: nullable({ type: "string", enum: [...BANKS], description: "The card's bank, only when said." }),
+          counterparty: nullable({ type: "string", description: "Income only: who paid, when said." }),
+        },
+      },
+    ),
     tool(
       "finance_totals",
       `Money totals for a period, from the database. kind expense (gastos), income (receitas) or balance (received, spent and their difference; group is ignored). Totals stop at today unless include_future. Expense categories: ${names("expense")}. Income categories: ${names("income")}.`,
@@ -193,7 +247,7 @@ const TOOLS: OpenAI.Responses.FunctionTool[] = [
   }),
   tool(
     "undo_last",
-    "Remove what your most recent saving message in this conversation created (its entries and reminders). Only when the person asks to undo (\"desfazer\", \"apaga isso\", \"não era isso\").",
+    "Remove what your most recent saving message in this conversation created (its entries, reminders, transactions and instalment purchases). Only when the person asks to undo (\"desfazer\", \"apaga isso\", \"não era isso\") or corrects what you just saved.",
     { type: "object", additionalProperties: false, required: [], properties: {} },
   ),
   tool(
@@ -371,7 +425,12 @@ async function completeReminder(turn: Turn, a: Args) {
   return r.done_at ? { done: true, title: r.title } : { moved: true, title: r.title, next: due(r.due_at, turn.timezone) };
 }
 
-type Saved = { id: string; data: { entries?: string[]; reminders?: string[]; undone?: boolean } | null };
+type Saved = {
+  id: string;
+  data: { entries?: string[]; reminders?: string[]; transactions?: string[]; plans?: string[]; undone?: boolean } | null;
+};
+const created = (d: Saved["data"]) =>
+  (d?.entries?.length ?? 0) + (d?.reminders?.length ?? 0) + (d?.transactions?.length ?? 0) + (d?.plans?.length ?? 0);
 
 async function undoLast(turn: Turn) {
   const { data } = await turn.db
@@ -381,15 +440,20 @@ async function undoLast(turn: Turn) {
     .eq("role", "assistant")
     .order("created_at", { ascending: false })
     .limit(30);
-  const last = ((data ?? []) as Saved[]).find((m) => (m.data?.entries?.length ?? 0) + (m.data?.reminders?.length ?? 0) > 0);
+  const last = ((data ?? []) as Saved[]).find((m) => created(m.data) > 0);
   if (!last || last.data?.undone) return { undone: false, note: "Nothing saved in this conversation is left to undo." };
 
   const entryIds = last.data?.entries ?? [];
   const reminderIds = last.data?.reminders ?? [];
-  const [entries, reminders] = await Promise.all([
+  const transactionIds = last.data?.transactions ?? [];
+  const planIds = last.data?.plans ?? [];
+  const [entries, reminders, transactions, plans] = await Promise.all([
     entryIds.length ? turn.db.from("entries").delete().in("id", entryIds).select("summary") : { data: [] },
     reminderIds.length ? turn.db.from("reminders").delete().in("id", reminderIds).select("title") : { data: [] },
+    transactionIds.length ? turn.db.from("transactions").delete().in("id", transactionIds).select("description") : { data: [] },
+    planIds.length ? turn.db.from("installment_plans").select("id, description").in("id", planIds) : { data: [] },
   ]);
+  for (const p of plans.data ?? []) await turn.db.rpc("delete_installment_plan", { p_plan_id: p.id });
   for (const id of reminderIds) {
     await turn.db
       .from("pending_actions")
@@ -398,8 +462,13 @@ async function undoLast(turn: Turn) {
       .eq("result->>reminder_id", id);
   }
   await turn.db.from("messages").update({ data: { ...last.data, undone: true } }).eq("id", last.id);
-  const removed = { entries: (entries.data ?? []).map((e) => e.summary), reminders: (reminders.data ?? []).map((r) => r.title) };
-  if (removed.entries.length + removed.reminders.length === 0) return { undone: false, note: "It was already removed." };
+  const removed = {
+    entries: (entries.data ?? []).map((e) => e.summary),
+    reminders: (reminders.data ?? []).map((r) => r.title),
+    transactions: (transactions.data ?? []).map((t) => t.description),
+    instalment_purchases: (plans.data ?? []).map((p) => p.description),
+  };
+  if (Object.values(removed).every((v) => v.length === 0)) return { undone: false, note: "It was already removed." };
   return { undone: true, ...removed };
 }
 
@@ -469,6 +538,91 @@ function moneyFiltersOf(turn: Turn, a: Args) {
       ...(notes.length ? { notes } : {}),
     },
   } as const;
+}
+
+/** "hoje", "ontem", or the date written out. */
+function dayInWords(d: string, timezone: string) {
+  const w = day(d, timezone);
+  return ["hoje", "ontem", "amanhã"].includes(w.relative) ? w.relative : w.date;
+}
+
+async function addTransaction(turn: Turn, a: Args) {
+  const kind = oneOf(MONEY_KIND_KEYS, a.kind);
+  const description = str(a.description, 300);
+  const amount = typeof a.amount === "number" && Number.isFinite(a.amount) ? Math.round(a.amount * 100) / 100 : null;
+  if (!kind || !description || amount === null || amount <= 0 || amount >= 1e9) {
+    return { error: "A transaction needs kind, a description and a positive amount. Nothing was saved." };
+  }
+  const method = oneOf(PAYMENT_METHOD_KEYS, a.payment_method);
+  if (kind === "expense" && !method) {
+    return { error: "No payment method. Ask \"Foi no cartão, PIX, espécie ou boleto/débito?\" and save after the answer. Nothing was saved." };
+  }
+  const category = finance.matchCategory(turn.categories, str(a.category, 80) ?? "", kind);
+  if (!category) {
+    return {
+      error: `No ${kind} category is named "${str(a.category, 80) ?? ""}". Choose one from the list; never invent one. Nothing was saved.`,
+      categories: turn.categories.filter((c) => c.kind === kind && c.is_active).map((c) => c.name),
+    };
+  }
+  const installments = typeof a.installments === "number" && Number.isInteger(a.installments) && a.installments > 1 ? a.installments : null;
+  if (installments && (kind !== "expense" || method !== "credit_card")) {
+    return { error: "Instalments only on the card. Ask whether it was on the card. Nothing was saved." };
+  }
+  if (installments && installments > 48) return { error: "At most 48 instalments. Nothing was saved." };
+  if (installments && typeof a.amount_is_total !== "boolean") {
+    return { error: "Say whether the amount is the whole purchase or each instalment; if the person did not make it clear, ask. Nothing was saved." };
+  }
+  const date = isDate(a.date) ? a.date : todayLocal(turn.timezone);
+  const bank = kind === "expense" && method === "credit_card" ? oneOf(BANKS, a.bank) : null;
+
+  let rows: finance.Added[];
+  try {
+    rows = await finance.addTransaction(turn.db, {
+      kind,
+      date,
+      description,
+      amount,
+      categoryId: category.id,
+      method,
+      installments,
+      amountIsTotal: a.amount_is_total === true,
+      source: turn.channel,
+      bank,
+      counterparty: kind === "income" ? str(a.counterparty, 120) : null,
+    });
+  } catch (error) {
+    console.error("add_transaction failed", error instanceof Error ? error.message : error);
+    return { error: "Could not save. Nothing was saved." };
+  }
+  if (rows.length === 0) return { error: "Could not save. Nothing was saved." };
+
+  const methodText = [method ? finance.methodLabel(method) : null, bank].filter(Boolean).join(" ");
+  const when = dayInWords(date, turn.timezone);
+  const base = { saved: true, kind, description, category: category.name, ...(methodText ? { payment_method: methodText } : {}), date: day(date, turn.timezone) };
+
+  if (rows.length === 1) {
+    turn.transactions.push(rows[0].transaction_id);
+    const amountText = finance.formatMoney(rows[0].row_amount);
+    return { ...base, amount_text: amountText, saved_line: [description, amountText, category.name, methodText, when].filter(Boolean).join(", ") };
+  }
+
+  turn.plans.push(rows[0].plan_id as string);
+  const each = rows[1].row_amount;
+  const first = rows[0].row_amount;
+  const total = finance.formatMoney(finance.sum(rows.map((r) => r.row_amount)));
+  const lastMonth = finance.monthLabel(rows[rows.length - 1].on_date.slice(0, 7));
+  const parts = `${rows.length} vezes de ${finance.formatMoney(each)}${first !== each ? ` (a primeira de ${finance.formatMoney(first)})` : ""}`;
+  return {
+    ...base,
+    installments: {
+      count: rows.length,
+      amount_text: finance.formatMoney(each),
+      ...(first !== each ? { first_amount_text: finance.formatMoney(first) } : {}),
+      total_text: total,
+      last_month: lastMonth,
+    },
+    saved_line: [description, `${total} em ${parts}, até ${lastMonth}`, category.name, methodText, when].join(", "),
+  };
 }
 
 const GROUP_ROWS = 15;
@@ -551,6 +705,7 @@ async function installments(turn: Turn, a: Args) {
 }
 
 const HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unknown>> = {
+  add_transaction: addTransaction,
   finance_totals: financeTotals,
   finance_list: financeList,
   installments,

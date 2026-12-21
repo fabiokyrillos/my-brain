@@ -30,9 +30,17 @@ One line per decision, newest last.
 - 2026-12-21: money belongs to the household ("tudo é nosso"): the finance tables have no owner and no visibility; every member reads and writes every row. The one exception to "mine or ours".
 - 2026-12-21: the archive schemas `legacy_brain` and `legacy_private` are dropped; nothing reads them.
 - 2026-12-21: totals stop at today in `America/Recife`; the future is reached through `installment_overview` or `p_include_future`.
-- 2026-12-21: the records are complete up to 2026-06-30; a period that ends later is shown and answered as partial, through one constant (`RECORDS_COMPLETE_UNTIL`) that Phase 3B removes.
+- 2026-12-21: the records are complete up to 2026-06-30; a period that ends later is shown and answered as partial, through one constant (`RECORDS_COMPLETE_UNTIL`), removed when the owner says the records are caught up.
 - 2026-12-21: finance tool results carry each amount ready to show (`amount_text`) and each date in words; a balance is the one subtraction, done in code in cents.
 - 2026-12-21: a category is matched by name with case and accents ignored, never guessed; other words are searched in the description and the reply says so.
 - 2026-12-21: `/financas` pages its list by day (`ate`), because `finance_list` has a limit and no offset; a page ends before its oldest, possibly cut, day.
 - 2026-12-21: a reminder to pay a card bill (fatura) is refused like one to pay an instalment, in the prompt and in `isCardInstalment`.
 - 2026-12-21: the money SQL tests are pgTAP files run against the local stack; they are not in CI.
+- 2026-12-21: every money write goes through `add_transaction` or `statement_import_apply`; a purchase in instalments is launched once, with all its months, future ones included.
+- 2026-12-21: a card statement arrives as a CSV made outside the repository; the app checks the whole file and rejects it on the first problem, naming its line; the file's `action` is advice, the four kinds are decided by amount and instalment number.
+- 2026-12-21: a statement's later instalment is never imported as a row; when its purchase is missing, the member may launch the whole purchase from its date. Credits are never imported.
+- 2026-12-21: the import preview lives in the browser; the apply re-checks every field on the server. Undoing an import deletes its `statement_imports` row.
+- 2026-12-21: the agent saves a stated purchase with `add_transaction`, not as an entry; an expense without a payment method gets one question; the reply repeats a `saved_line` built in code.
+- 2026-12-21: `undo_last` also removes transactions and instalment purchases; a correction right after a save is an undo and a new save in the same turn.
+- 2026-12-21: the statement parser is tested with Node's built-in runner (`npm test`, type stripping, no new dependency), in CI's `app` job.
+- 2026-12-21: `finance.ts` no longer imports `server-only`, so the import preview formats money with `formatMoney` in the browser.

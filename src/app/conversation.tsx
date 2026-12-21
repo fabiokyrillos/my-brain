@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { Session } from "@/lib/session";
 import type { MessageData } from "@/lib/ai/agent";
 import { formatDate, formatDateTime } from "@/lib/time";
-import { confirmProposal, dismissProposal, undoEntry, undoReminder } from "./actions";
+import { formatMoney, methodLabel, monthLabel, shortDate } from "@/lib/finance";
+import { confirmProposal, dismissProposal, undoEntry, undoPlan, undoReminder, undoTransaction } from "./actions";
 import { SubmitButton } from "@/components/submit-button";
 import { ScrollToLatest } from "./scroll-to-latest";
 
@@ -29,10 +30,19 @@ export async function Conversation({ session, conversationId }: { session: Sessi
   const entryIds = [...new Set([...all("entries"), ...all("sources")])];
   const proposalIds = all("proposals");
 
-  const [entries, proposals] = await Promise.all([
+  const transactionIds = all("transactions");
+  const planIds = all("plans");
+
+  const [entries, proposals, transactions, plans] = await Promise.all([
     entryIds.length ? db.from("entries").select("id, summary, occurred_at").in("id", entryIds) : { data: [] },
     proposalIds.length
       ? db.from("pending_actions").select("id, payload, status, result").in("id", proposalIds)
+      : { data: [] },
+    transactionIds.length
+      ? db.from("transactions").select("id, description, amount, occurred_on, payment_method, categories(name)").in("id", transactionIds)
+      : { data: [] },
+    planIds.length
+      ? db.from("installment_plans").select("id, description, installments, transactions(amount, occurred_on, installment_number)").in("id", planIds)
       : { data: [] },
   ]);
   const reminderIds = [
@@ -46,6 +56,10 @@ export async function Conversation({ session, conversationId }: { session: Sessi
   const entryById = new Map((entries.data ?? []).map((e) => [e.id as string, e]));
   const reminderById = new Map((reminders.data ?? []).map((r) => [r.id as string, r]));
   const proposalById = new Map((proposals.data ?? []).map((p) => [p.id as string, p]));
+  type Tx = { id: string; description: string; amount: number; occurred_on: string; payment_method: string | null; categories: { name: string } | null };
+  type Plan = { id: string; description: string; installments: number; transactions: { amount: number; occurred_on: string; installment_number: number }[] };
+  const transactionById = new Map(((transactions.data ?? []) as unknown as Tx[]).map((t) => [t.id, t]));
+  const planById = new Map(((plans.data ?? []) as unknown as Plan[]).map((p) => [p.id, p]));
   const tz = session.timezone;
 
   const reminderChip = (id: string) => {
@@ -94,6 +108,43 @@ export async function Conversation({ session, conversationId }: { session: Sessi
             })}
 
             {(m.data?.reminders ?? []).map(reminderChip)}
+
+            {(m.data?.transactions ?? []).map((id) => {
+              const t = transactionById.get(id);
+              return t ? (
+                <form key={id} action={undoTransaction} className={chip}>
+                  <input type="hidden" name="id" value={id} />
+                  <span className="min-w-0">
+                    Lançado: {t.description} · {formatMoney(Number(t.amount))} · {t.categories?.name ?? "—"}
+                    {t.payment_method ? ` · ${methodLabel(t.payment_method)}` : ""} · {shortDate(t.occurred_on)}
+                  </span>
+                  <SubmitButton className={undoBtn}>Desfazer</SubmitButton>
+                </form>
+              ) : (
+                <p key={id} className={`${chip} text-neutral-500`}>
+                  Lançamento desfeito.
+                </p>
+              );
+            })}
+
+            {(m.data?.plans ?? []).map((id) => {
+              const p = planById.get(id);
+              const rows = [...(p?.transactions ?? [])].sort((a, b) => a.installment_number - b.installment_number);
+              return p && rows.length > 0 ? (
+                <form key={id} action={undoPlan} className={chip}>
+                  <input type="hidden" name="id" value={id} />
+                  <span className="min-w-0">
+                    Parcelado: {p.description} · {rows.length}× {formatMoney(Number(rows[rows.length - 1].amount))} · até{" "}
+                    {monthLabel(rows[rows.length - 1].occurred_on.slice(0, 7))}
+                  </span>
+                  <SubmitButton className={undoBtn}>Desfazer</SubmitButton>
+                </form>
+              ) : (
+                <p key={id} className={`${chip} text-neutral-500`}>
+                  Parcelamento desfeito.
+                </p>
+              );
+            })}
 
             {(m.data?.proposals ?? []).map((id) => {
               const p = proposalById.get(id);
