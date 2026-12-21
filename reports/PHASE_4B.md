@@ -4,8 +4,8 @@
 
 - Phase: 4B — moments and places
 - Date: 2026-12-21
-- Pull requests: this one, My Brain v2, Phase 4B: moments and places; the second one, Phase 4B report: production check and merge commit, changes only this file
-- Commit on `main` after the merge: filled by the second pull request
+- Pull requests: #463 My Brain v2, Phase 4B: moments and places; the second one, Phase 4B report: production check and merge commit, changes only this file
+- Commit on `main` after the merge of #463: `b55a1d57cae79e754821a21485feba3a81fcbef5`
 
 ## Task checklist
 
@@ -46,8 +46,12 @@
   - Pages, 53 checks at 390 and 320 px, no page error, the chips in the app's conversation included.
   - The 42 browser checks of Phase 4A again, because the shared form component changed: all passed.
   - Signed out: `/nos` → 307 to `/login`; both WhatsApp routes without the header → 401.
-- In CI: filled by the second pull request.
-- On production: filled by the second pull request.
+- In CI: on #463 head `a14a70a`, `app` success (lint, typecheck, `npm test`, build) and `casa` success; squash-merged as `b55a1d5`; the run on `main` succeeded too.
+- On production (2026-12-21, 17:43 UTC):
+  - Through the Vercel connector: deployment `dpl_AzGGSABRPKgFHMpnkLyk4CF5aeYL`, target production, commit `b55a1d5`, state `READY`, aliased to `mybrain.maracatutech.com.br`. No runtime error listed in the hour before the check.
+  - `/nos` and `/nos?ver=lugares` signed out: 307 to `/login`; the login page answers 200, title "Entrar · My Brain".
+  - `POST` without `x-brain-secret`: `/api/whatsapp/inbound` → 401, 0 bytes; `/api/whatsapp/reminders` → 401, 0 bytes.
+  - Nothing was signed in to or saved, and the reminders route was not called with the secret.
 
 ## Not verified
 
