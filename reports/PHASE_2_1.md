@@ -4,8 +4,8 @@
 
 - Phase: 2.1 — fixes from the first real WhatsApp messages
 - Date: 2026-12-21
-- Pull requests: #<pr> My Brain v2, Phase 2.1: fixes from the first real WhatsApp messages
-- Commit on `main` after the merge: `<sha>`
+- Pull requests: #451 My Brain v2, Phase 2.1: fixes from the first real WhatsApp messages; #452 Phase 2.1 report: production check and merge commit
+- Commit on `main` after the merge of #451: `6903e6530f57b7dd66b08fbd179d472cffbf0f1f` (the merge of #452 adds only this file's update)
 
 ## Task checklist
 
@@ -34,11 +34,15 @@ None.
   - Same without the suffix (`558199990000@s.whatsapp.net`) → answered the same way and stored.
   - Unknown number with a suffix (`558188880000:62@s.whatsapp.net`) → `{"send":[]}`, 200, log line `whatsapp inbound: sender is not a member (12 digits, device suffix: yes)`; nothing stored.
   - Server started with a wrong `SUPABASE_SECRET_KEY` → `503`, empty body, log line `whatsapp inbound: member lookup failed could not read members`.
-- In CI: <to be filled after the merge>.
-- On production: <to be filled after the merge>.
+- In CI: on #451 head `d511b1d`, `app` success and `casa` success; squash-merged as `6903e65`.
+- On production (through the Vercel connector, 2026-12-21 01:22 UTC; this session's network does not reach the domain directly):
+  - Deployment `dpl_5bU8vWUpXniHvnrNHwmS2R8M6RBq`, target production, commit `6903e65`, state `READY`, aliased to `mybrain.maracatutech.com.br`.
+  - `https://mybrain.maracatutech.com.br/login`: 200, title "Entrar · My Brain".
+  - `GET /api/whatsapp/inbound`: 405 with an empty body, `x-matched-path` `/api/whatsapp/inbound`.
 
 ## Not verified
 
+- On production, a `POST` to the inbound route (the connector fetches with `GET` only), so neither the fixed parsing nor the new 503 was exercised there.
 - n8n and Evolution end to end with the fix: only a message from WhatsApp Web on the owner's phone shows it.
 - A JID with a suffix in `senderPn` (this Evolution version sends none); the same code path handles it.
 
