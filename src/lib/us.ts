@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { escapeLike, fold } from "@/lib/finance";
 import { type HouseMember, type Source, dayText, houseToday, rows } from "@/lib/house";
+import { deleteVisits } from "@/lib/photos";
 import { addDays, isDate, relativeDay } from "@/lib/time";
 import { PLACE_KINDS, type PlaceKind } from "@/lib/vocab";
 
@@ -29,6 +30,7 @@ export type Place = {
   visits: number;
   last_visited_on: string | null;
   average_rating: number | null;
+  has_pin: boolean;
 };
 export type Item = { id?: string; name: string; rating: number | null; notes: string | null };
 export type Dish = { item_id: string; item: string; item_rating: number | null; place_id: string; place: string; visited_on: string; visit_rating: number | null };
@@ -75,9 +77,9 @@ export function linkOf(value: string | null, instagram = false) {
 }
 
 /** Trimmed, without repeats. */
-export function cuisineList(list: string[]) {
+export function cuisineList(list: string[], max = 10) {
   const clean = list.map((c) => c.trim().slice(0, 40)).filter(Boolean);
-  return clean.filter((c, i) => clean.findIndex((x) => fold(x) === fold(c)) === i).slice(0, 10);
+  return clean.filter((c, i) => clean.findIndex((x) => fold(x) === fold(c)) === i).slice(0, max);
 }
 
 const past = (v: unknown): v is string => isDate(v) && addDays(v, 0) === v && v <= houseToday();
@@ -159,6 +161,13 @@ export async function searchDishes(db: Db, query: string) {
   const written = near.map((n) => names.find((x) => fold(x.name) === n)?.name as string).slice(0, 10);
   const more = (await Promise.all(written.map(search))).flat();
   return more.filter((d, i) => more.findIndex((x) => x.item_id === d.item_id) === i);
+}
+
+/** The city most of the places are in, offered while a city is not filled in. */
+export function usualCity(places: Place[]) {
+  const cities = places.map((p) => p.city?.trim()).filter((c): c is string => Boolean(c));
+  const times = (city: string) => cities.filter((c) => fold(c) === fold(city)).length;
+  return cities.reduce<string | null>((best, c) => (best === null || times(c) > times(best) ? c : best), null);
 }
 
 /** The places a name means: case and accents ignored, and the neighbourhood when given. */
@@ -300,8 +309,8 @@ export async function undoUs(db: Db, d: UsDone): Promise<string | null> {
     return moment && `${back ? "De volta ao potinho" : "Fora do potinho"}: ${moment.title}`;
   }
   if (d.did === "visit") {
-    const { data } = await db.from("place_visits").delete().eq("id", d.id).select("place_id, visited_on, places(name)").maybeSingle();
-    if (!data) return null;
+    const { data } = await db.from("place_visits").select("place_id, visited_on, places(name)").eq("id", d.id).maybeSingle();
+    if (!data || !(await deleteVisits(db, { visit: d.id }))) return null;
     const visit = data as unknown as { place_id: string; visited_on: string; places: { name: string } };
     const place = d.created ? await deleteUnvisited(db, visit.place_id) : null;
     if (d.wished) await db.from("places").update({ wants_to_go: true }).eq("id", visit.place_id);

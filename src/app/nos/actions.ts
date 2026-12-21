@@ -2,14 +2,24 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { type Search, searchPlace } from "@/lib/ai/place-search";
+import { type PinNote, locate } from "@/lib/geocode";
+import { addPhoto, deletePhoto, deleteVisits } from "@/lib/photos";
 import { requireSession } from "@/lib/session";
 import { PLACE_KIND_KEYS, oneOf } from "@/lib/vocab";
 import {
+  type PlaceFields,
+  type Refused,
   type VisitFields,
+  cuisineList,
   dayWords,
   drawMoment,
   linkOf,
   parseRating,
+  placeLabel,
+  placesNamed,
+  readPlaces,
   recordVisit,
   saveMoment,
   savePlace,
@@ -78,25 +88,66 @@ function visitOf(form: FormData): VisitFields {
   };
 }
 
-const placePage = (id: string) => `/nos?ver=lugares&lugar=${id}`;
+const placePage = (id: string, note?: string) => `/nos?ver=lugares&lugar=${id}${note ? `&aviso=${note}` : ""}`;
+
+/** "Buscar dados": what the web says about one place, for the person to check in the form. Saves nothing. */
+export async function lookUpPlace(asked: { name: string; neighborhood: string; city: string }): Promise<Search> {
+  const { supabase } = await requireSession();
+  const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  const place = { name: text(asked?.name, 120), neighborhood: text(asked?.neighborhood, 80), city: text(asked?.city, 80) };
+  if (!place.name) return { failed: "nothing" };
+  return searchPlace(place, cuisineList((await readPlaces(supabase)).flatMap((p) => p.cuisines), 200));
+}
+
+/** What the fields of `PlaceFields` say, checked. */
+function placeOf(form: FormData): PlaceFields | Refused {
+  const links = { instagram_url: linkOf(get(form, "instagram_url"), true), maps_url: linkOf(get(form, "maps_url")) };
+  if (get(form, "instagram_url") && !links.instagram_url) return { error: "O Instagram precisa ser um endereço ou um @nome." };
+  if (get(form, "maps_url") && !links.maps_url) return { error: "O mapa precisa ser um endereço da internet." };
+  return {
+    name: get(form, "name"),
+    kind: oneOf(PLACE_KIND_KEYS, form.get("kind")) ?? "restaurant",
+    cuisines: split(get(form, "cuisines")),
+    neighborhood: get(form, "neighborhood"),
+    city: get(form, "city").slice(0, 80) || null,
+    address: get(form, "address").slice(0, 200) || null,
+    ...links,
+  };
+}
+
+/** Saves the place, then its pin. What to say about the pin on the place's page, if anything. */
+async function saveWithPin(db: SupabaseClient, form: FormData, place: PlaceFields, id?: string): Promise<{ id: string; note?: PinNote } | Refused> {
+  const { data: before } = id
+    ? await db.from("places").select("address, neighborhood, city, maps_url, latitude, longitude").eq("id", id).maybeSingle()
+    : { data: null };
+  const saved = await savePlace(db, place, id);
+  if ("error" in saved) return saved;
+  const now = { address: place.address ?? null, neighborhood: place.neighborhood, city: place.city ?? null, maps_url: place.maps_url ?? null };
+  const hints = { state: get(form, "found_state").slice(0, 80) || null, country: get(form, "found_country").slice(0, 80) || null };
+  const { pin, note } = await locate(before, now, get(form, "searched") === "1", hints);
+  if (pin === undefined) return { ...saved, note };
+  const { error } = await db.from("places").update({ latitude: pin?.latitude ?? null, longitude: pin?.longitude ?? null }).eq("id", saved.id);
+  return { ...saved, note: error ? "falhou" : note };
+}
 
 /** "Nova visita": then the place's page, with what was saved. */
 export async function addVisit(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
   const id = get(form, "place_id");
-  const place = id
-    ? { id }
-    : {
-        name: get(form, "name"),
-        neighborhood: get(form, "neighborhood") || null,
-        kind: oneOf(PLACE_KIND_KEYS, form.get("kind")),
-        cuisines: split(get(form, "cuisines")),
-      };
-  const done = await recordVisit(supabase, place, visitOf(form), "app");
+  const place = id ? null : placeOf(form);
+  if (place && "error" in place) return place.error;
+  const details = place && (place.address || place.instagram_url || place.maps_url);
+  const known = details ? placesNamed(await readPlaces(supabase), place.name, place.neighborhood)[0] : undefined;
+  if (known) return `Já existe o lugar ${placeLabel(known)}: escolha-o na lista e mude os dados dele em "Editar o lugar".`;
+  const done = await recordVisit(supabase, place ?? { id }, visitOf(form), "app");
   if ("error" in done) return done.error;
-  if (get(form, "stay")) refresh();
-  else redirect(placePage(done.place_id));
-  return null;
+  if (get(form, "stay")) {
+    refresh();
+    return null;
+  }
+  // The function that records a visit knows only the name, the neighbourhood, the kind and the cuisines of a new place.
+  const saved = place && done.place_created ? await saveWithPin(supabase, form, place, done.place_id) : null;
+  redirect(placePage(done.place_id, saved ? ("error" in saved ? "dados" : saved.note) : undefined));
 }
 
 export async function editVisit(_: Notice, form: FormData): Promise<Notice> {
@@ -107,56 +158,65 @@ export async function editVisit(_: Notice, form: FormData): Promise<Notice> {
   return null;
 }
 
+/** Deletes the visit, its dishes and its photos, files first. */
 export async function deleteVisit(form: FormData) {
   const { supabase } = await requireSession();
-  await supabase.from("place_visits").delete().eq("id", get(form, "id"));
+  await deleteVisits(supabase, { visit: get(form, "id") });
   refresh();
 }
 
-/** "Quero ir": a place with no visit yet. */
+/** "Quero ir": a place with no visit yet. Its page opens when there is something to say about its pin. */
 export async function addWish(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  const saved = await savePlace(supabase, {
-    name: get(form, "name"),
-    kind: oneOf(PLACE_KIND_KEYS, form.get("kind")) ?? "restaurant",
-    cuisines: split(get(form, "cuisines")),
-    neighborhood: get(form, "neighborhood"),
-    notes: get(form, "notes").slice(0, 2000) || null,
-    wants_to_go: true,
-  });
+  const place = placeOf(form);
+  if ("error" in place) return place.error;
+  const saved = await saveWithPin(supabase, form, { ...place, notes: get(form, "notes").slice(0, 2000) || null, wants_to_go: true });
   if ("error" in saved) return saved.error;
+  if (saved.note) redirect(placePage(saved.id, saved.note));
   refresh();
   return null;
 }
 
 export async function editPlace(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  const links = { instagram_url: linkOf(get(form, "instagram_url"), true), maps_url: linkOf(get(form, "maps_url")) };
-  if (get(form, "instagram_url") && !links.instagram_url) return "O Instagram precisa ser um endereço ou um @nome.";
-  if (get(form, "maps_url") && !links.maps_url) return "O mapa precisa ser um endereço da internet.";
-  const saved = await savePlace(
+  const id = get(form, "id");
+  const place = placeOf(form);
+  if ("error" in place) return place.error;
+  const saved = await saveWithPin(
     supabase,
-    {
-      name: get(form, "name"),
-      kind: oneOf(PLACE_KIND_KEYS, form.get("kind")) ?? "restaurant",
-      cuisines: split(get(form, "cuisines")),
-      neighborhood: get(form, "neighborhood"),
-      city: get(form, "city").slice(0, 80) || null,
-      address: get(form, "address").slice(0, 200) || null,
-      notes: get(form, "notes").slice(0, 2000) || null,
-      wants_to_go: get(form, "wants_to_go") === "1",
-      ...links,
-    },
-    get(form, "id"),
+    form,
+    { ...place, notes: get(form, "notes").slice(0, 2000) || null, wants_to_go: get(form, "wants_to_go") === "1" },
+    id,
   );
   if ("error" in saved) return saved.error;
+  redirect(placePage(id, saved.note));
+}
+
+/** Deletes the place and, with it, its visits, their dishes and their photos, files first. */
+export async function deletePlace(form: FormData) {
+  const { supabase } = await requireSession();
+  await deleteVisits(supabase, { place: get(form, "id") });
+  redirect("/nos?ver=lugares");
+}
+
+/** One photo of a visit, already shrunk by the browser; the page is refreshed by the browser after the last one. */
+export async function sendPhoto(form: FormData): Promise<Notice> {
+  const { supabase } = await requireSession();
+  const photo = form.get("photo");
+  return photo instanceof Blob ? addPhoto(supabase, get(form, "visit_id"), photo) : "Escolha uma foto.";
+}
+
+export async function editCaption(_: Notice, form: FormData): Promise<Notice> {
+  const { supabase } = await requireSession();
+  const caption = get(form, "caption").slice(0, 300) || null;
+  const { data } = await supabase.from("visit_photos").update({ caption }).eq("id", get(form, "id")).select("id").maybeSingle();
+  if (!data) return "Não consegui salvar a legenda.";
   refresh();
   return null;
 }
 
-/** Deletes the place and, with it, its visits and their dishes. */
-export async function deletePlace(form: FormData) {
+export async function removePhoto(form: FormData) {
   const { supabase } = await requireSession();
-  await supabase.from("places").delete().eq("id", get(form, "id"));
-  redirect("/nos?ver=lugares");
+  await deletePhoto(supabase, get(form, "id"));
+  refresh();
 }

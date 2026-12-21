@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fold } from "@/lib/text";
 import { addDays } from "@/lib/time";
 import { PAYMENT_METHODS, type MoneyKind, type PaymentMethod } from "@/lib/vocab";
 
@@ -63,12 +64,7 @@ export const methodLabel = (method: string | null) =>
   method ? (PAYMENT_METHODS[method as PaymentMethod] ?? method) : "—";
 
 /** Case and accents ignored: "alimentacao" matches "Alimentação". */
-export const fold = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .trim();
+export { fold };
 
 export const escapeLike = (value: string) => value.replace(/[\\%_]/g, (c) => `\\${c}`);
 

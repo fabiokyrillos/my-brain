@@ -8,6 +8,7 @@ export const maxDuration = 60;
 
 const NOT_UNDERSTOOD = "Não consegui entender o áudio. Pode mandar de novo ou escrever?";
 const ONLY_TEXT = "Por enquanto eu entendo só texto e mensagens de voz; a fatura do cartão se importa no app, em Finanças.";
+const PHOTO = "Foto de uma visita se adiciona no app, em Nós, na página do lugar. Por aqui eu entendo só texto e mensagens de voz.";
 const TOO_LONG = "Mensagem longa demais (até 4.000 caracteres).";
 const FAILED = "Algo deu errado do meu lado e a mensagem não foi guardada. Tente de novo daqui a pouco.";
 
@@ -48,7 +49,7 @@ export async function POST(request: Request) {
     text = inbound.audio.base64 ? await transcribe(inbound.audio.base64, inbound.audio.mimetype) : null;
     if (!text) return reply(NOT_UNDERSTOOD);
   }
-  if (!text) return reply(ONLY_TEXT);
+  if (!text) return reply(inbound.image ? PHOTO : ONLY_TEXT);
   text = text.trim();
   if (text.length > 4000) return reply(TOO_LONG);
 

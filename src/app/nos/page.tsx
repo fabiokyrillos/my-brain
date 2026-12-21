@@ -12,10 +12,13 @@ import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { deleteMoment, markJar, writeMoment } from "./actions";
 import { Draw } from "./draw";
-import { PlaceView, PlacesView } from "./places";
+import { LISTS, PlaceView, PlacesView } from "./places";
 import { card, quiet, save, summary, tab } from "./styles";
 
 export const metadata: Metadata = { title: "Nós · My Brain" };
+
+// "Buscar dados" waits for a web search, which may take most of a minute.
+export const maxDuration = 60;
 
 const VIEWS = { retrospectiva: "Retrospectiva", lugares: "Lugares" } as const;
 
@@ -39,9 +42,9 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
       </div>
 
       {view === "retrospectiva" ? <YearView session={session} year={year} /> : null}
-      {view === "lugares" && param("lugar") ? <PlaceView db={session.supabase} id={param("lugar")} /> : null}
+      {view === "lugares" && param("lugar") ? <PlaceView db={session.supabase} id={param("lugar")} notice={param("aviso")} editing={param("editar") === "1"} /> : null}
       {view === "lugares" && !param("lugar") ? (
-        <PlacesView db={session.supabase} query={param("q")} kind={param("tipo")} wishlist={param("lista") === "quero"} dish={param("prato")} />
+        <PlacesView db={session.supabase} query={param("q")} kind={param("tipo")} list={oneOf(LISTS, param("lista")) ?? "visitados"} dish={param("prato")} focus={param("foco")} />
       ) : null}
     </main>
   );

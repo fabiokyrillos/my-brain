@@ -71,3 +71,17 @@ One line per decision, newest last.
 - 2026-12-21: the model never reads a done chore from a morning message: a reply quoting one carries a fixed mark instead of its text, and the message itself, in the conversation, keeps only the chores still to be done and the dates.
 - 2026-12-21: a reply to a morning message is about the chores of the message it quotes, whatever its age; without a quote, about those of the latest one of the last 36 hours. When none is left, the prompt says so.
 - 2026-12-21: on WhatsApp, a question among named things is a numbered list after a blank line, and a number answers the list of the assistant's last question.
+- 2026-12-21: a visit's photo goes to `place-photos` through a server action, as the signed-in member: the same path as every other write, and the row and the file succeed or fail together. The browser shrinks it to 1600 px and at most 1.5 MB, one photo per request; the action's limit is 2 MB, under the platform's 4.5 MB.
+- 2026-12-21: a photo the browser cannot open (HEIC outside Safari) is refused with a message; nothing is uploaded and no converter is added.
+- 2026-12-21: when a photo's file cannot be removed (one copied from the old app by the other member, or a Storage failure), its row still goes, and one line without the path is logged.
+- 2026-12-21: undoing a visit in the conversation removes its photos' files too, like deleting it on the page.
+- 2026-12-21: photos are not received on WhatsApp; an image there gets an answer that says they are added in the app, under "Nós".
+- 2026-12-21: "Buscar dados" uses OpenAI's hosted `web_search` with the chat model (`CHAT_MODEL`), which supports it together with structured output; no second model id.
+- 2026-12-21: an answer of the search with no page behind it counts as nothing found; two possible branches too. Coordinates in a Google Maps link the model returns are removed: the pin never comes from the model.
+- 2026-12-21: nothing from the search is saved until "Salvar"; each field it changed is marked, with its earlier value one tap away.
+- 2026-12-21: Nominatim's usage policy (read 2026-12-21): at most one request a second for the whole application, an identifying User-Agent, visible credit, results kept, no bulk run, no lookup while typing, and a service that can be switched without a code change (`GEOCODER_URL`). The gate is `makeGate` in `geocode.ts`, per server process.
+- 2026-12-21: OpenStreetMap's tile policy (read 2026-12-21): the exact tile URL, visible credit, the browser's own Referer, normal caching, no prefetching. The map loads only the tiles of the view a person opened.
+- 2026-12-21: an address found only on the street, without the number, gets a pin and the page says it is approximate; one found only by neighbourhood or city gets none.
+- 2026-12-21: a pin is looked up again only when the address changed, or when the person used "Buscar dados" and there is none; a new address that is not found clears the old pin.
+- 2026-12-21: a short Google Maps link is kept without a pin: it is not followed. The full link's coordinates are read in code, and win over the geocoder.
+- 2026-12-21: the map is Leaflet used directly in one client component, the only new dependency; on a touch screen one finger scrolls the page and two move the map.
