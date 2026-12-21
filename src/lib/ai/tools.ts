@@ -19,6 +19,7 @@ import * as finance from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, type HouseKey, type Removed, addItem, undoHouse } from "@/lib/house";
 import { type UsDone, undoUs } from "@/lib/us";
 import { HOUSE_HANDLERS, houseTools } from "./house-tools";
+import { TIP_HANDLERS, tipTools } from "./tip-tools";
 import { TRIP_HANDLERS, tripTools } from "./trip-tools";
 import { US_HANDLERS, usTools } from "./us-tools";
 import { type Args, type Turn, date, nullable, str, tool } from "./turn";
@@ -157,7 +158,7 @@ function financeTools(categories: finance.Category[]) {
 
 /** Every tool the model is given for one turn. */
 export function tools(turn: Turn) {
-  return [...TOOLS, ...financeTools(turn.categories), ...houseTools(turn), ...usTools(turn), ...tripTools(turn)];
+  return [...TOOLS, ...financeTools(turn.categories), ...houseTools(turn), ...usTools(turn), ...tripTools(turn), ...tipTools(turn)];
 }
 
 const TOOLS: OpenAI.Responses.FunctionTool[] = [
@@ -226,7 +227,7 @@ const TOOLS: OpenAI.Responses.FunctionTool[] = [
   }),
   tool(
     "undo_last",
-    "Remove what your most recent saving message in this conversation did (its entries, reminders, transactions, instalment purchases, chores marked done, chores and dates created, items added, bought or removed, moments, visits, places put on or taken off \"Quero ir\", trips, stops, bookings, checklist items added, ticked or cleared, countries and states marked or unmarked). Only when the person asks to undo (\"desfazer\", \"apaga isso\", \"não era isso\") or corrects what you just saved.",
+    "Remove what your most recent saving message in this conversation did (its entries, reminders, transactions, instalment purchases, chores marked done, chores and dates created, items added, bought or removed, moments, visits, places put on or taken off \"Quero ir\", trips, stops, bookings, checklist items added, ticked or cleared, countries and states marked or unmarked, tips created or marked). Only when the person asks to undo (\"desfazer\", \"apaga isso\", \"não era isso\") or corrects what you just saved.",
     { type: "object", additionalProperties: false, required: [], properties: {} },
   ),
   tool(
@@ -479,7 +480,7 @@ async function undoLast(turn: Turn) {
     transactions: (transactions.data ?? []).map((t) => t.description),
     instalment_purchases: (plans.data ?? []).map((p) => p.description),
     ...house.undone,
-    moments_places_and_trips: us,
+    moments_places_trips_and_tips: us,
   };
   const notes = house.notes.length ? { notes: house.notes } : {};
   if (Object.values(removed).every((v) => v.length === 0)) return { undone: false, note: "It was already removed.", ...notes };
@@ -726,6 +727,7 @@ const HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unknown>> = {
   ...HOUSE_HANDLERS,
   ...US_HANDLERS,
   ...TRIP_HANDLERS,
+  ...TIP_HANDLERS,
   save_entry: saveEntry,
   search_entries: searchEntries,
   set_reminder: setReminder,

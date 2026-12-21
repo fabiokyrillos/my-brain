@@ -32,6 +32,10 @@ export function NoticeForm({
     const seen: Record<string, number> = {};
     for (const field of form.current.elements) {
       if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) continue;
+      if (field.type === "checkbox") {
+        (field as HTMLInputElement).checked = state.typed.getAll(field.name).includes(field.value);
+        continue;
+      }
       const value = state.typed.getAll(field.name)[(seen[field.name] = (seen[field.name] ?? -1) + 1)];
       if (typeof value === "string") field.value = value;
     }

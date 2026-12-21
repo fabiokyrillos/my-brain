@@ -92,8 +92,9 @@ update public.trip_stops set starts_on = (select today from t), ends_on = (selec
 set local time zone 'Asia/Tokyo';
 select is((select starts_at::text from public.trip_bookings where title = 'Voo teste'), '2030-01-02 08:30:00', 'bookings: the time as typed');
 set local time zone 'UTC';
-select throws_ok($$insert into public.trip_bookings (trip_id, title, starts_at, ends_at)
-  values ('00000000-0000-0000-0000-000000000005', 'x', '2030-01-02 08:30', '2030-01-02 08:29')$$, '23514', null, 'bookings: no end before the start');
+select lives_ok($$insert into public.trip_bookings (trip_id, title, starts_at, ends_at)
+  values ('00000000-0000-0000-0000-000000000005', 'x', '2030-01-02 08:30', '2030-01-02 08:29')$$,
+  'bookings: one may land, in local time, before it leaves');
 
 -- visited_overview.
 select is_empty($$select 1 from public.visited_overview() where code = 'JP'$$, 'visited: a trip that starts tomorrow marks nothing');

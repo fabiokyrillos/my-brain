@@ -109,6 +109,11 @@ export const BOOKING_KINDS = { flight: "Voo", lodging: "Hospedagem", car: "Carro
 export type BookingKind = keyof typeof BOOKING_KINDS;
 export const BOOKING_KIND_KEYS = Object.keys(BOOKING_KINDS) as BookingKind[];
 
+/** What a tip costs (`city_tips.cost`). */
+export const TIP_COSTS = { cheap: "Barato", medium: "Preço médio", expensive: "Caro" } as const;
+export type TipCost = keyof typeof TIP_COSTS;
+export const TIP_COST_KEYS = Object.keys(TIP_COSTS) as TipCost[];
+
 /** Brazil's states, by the code that `cities` and `visited_marks` keep. */
 export const BRAZIL_STATES: Record<string, string> = {
   AC: "Acre", AL: "Alagoas", AP: "Amapá", AM: "Amazonas", BA: "Bahia", CE: "Ceará", DF: "Distrito Federal", ES: "Espírito Santo",

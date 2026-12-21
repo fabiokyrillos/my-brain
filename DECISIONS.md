@@ -102,3 +102,12 @@ One line per decision, newest last.
 - 2026-12-21: a name that comes from a map link loses the parts equal to the street, the neighbourhood or the city of its pin (equal, not similar); without the address of the pin the whole label stays.
 - 2026-12-21: "Buscar dados" pressed in a form makes the save read an unchanged map link again; a save without it does not.
 - 2026-12-21: `supabase/seed.sql` holds the list of countries for the local stack only; the hosted project has its own rows.
+- 2026-12-21: a tip belongs to a city, not to a trip, and to the household: a second visit to the city finds it again.
+- 2026-12-21: a booking may land, in local time, before it leaves (the check is gone from the table and from the form); a city is one per name, country and state (replaces "a second city of the same name needs the state in its name").
+- 2026-12-21: the title of a tip appears once in a city, case and accents ignored, so that the conversation can find it; two copied from the old app with one title stay, and a question tells them apart by the start of their text.
+- 2026-12-21: a category of a tip takes the spelling in use; in the conversation, one that is not in use is kept only when the model says that the person named it, in a field of its own.
+- 2026-12-21: a tip's photo is stored twice, at 1600 px and at 320 px, both made by the browser and sent in one request; the links of the open tip are signed in one call.
+- 2026-12-21: what is changed in the large view of a tip's photos is saved at once, and the page is read again only when the view is closed: each reading signs new links and downloads the small images again.
+- 2026-12-21: an old photo is replaced in this order: new files, row, old file. When the row's update gives no clear answer, the row is read again, and the new files are removed only if surely no row names them.
+- 2026-12-21: an old address counts as "did not open" only when the server tried it too and got no photo; a lost connection stops the run and counts nothing. Only those rows can be removed by the button.
+- 2026-12-21: how many photos are not bought yet is a subtraction of two counts of `city_tips_overview`, and the weight of the old photos a sum of `size_bytes`, both in code: no function returns them.

@@ -135,8 +135,9 @@ export async function saveTrip(db: Db, t: { id?: string; title: string; notes: s
 export type NewCity = { name: string; country: string; state: string | null };
 
 /**
- * A city as said or typed: the one that exists with that name in that country, case and accents ignored, or else the row
- * to create. The country must be in `countries`, and a city in Brazil needs its state.
+ * A city as said or typed: the one that exists with that name in that country (in Brazil, in that state), case and
+ * accents ignored, or else the row to create. The country must be in `countries`, and a city in Brazil needs its state,
+ * unless it is the only one of its name there.
  */
 export function cityOf(cities: City[], countries: Country[], c: NewCity): { known: City } | { row: Pick<City, "name" | "country_code" | "state_code"> } | Refused {
   const name = c.name.trim().slice(0, 80);
@@ -145,10 +146,9 @@ export function cityOf(cities: City[], countries: Country[], c: NewCity): { know
   if (!name) return { error: "Escreva o nome da cidade." };
   if (!country) return { error: `Escolha o país de ${name}.` };
   const inBrazil = country.code === "BR";
-  const known = cities.find((x) => fold(x.name) === fold(name) && x.country_code === country.code);
-  if (known && inBrazil && state && known.state_code && known.state_code !== state) {
-    return { error: `Já existe ${known.name} em ${BRAZIL_STATES[known.state_code]}. Para outra cidade com esse nome, junte o estado ao nome.` };
-  }
+  const named = cities.filter((x) => fold(x.name) === fold(name) && x.country_code === country.code);
+  const known = inBrazil && state ? (named.find((x) => x.state_code === state) ?? named.find((x) => !x.state_code)) : named[0];
+  if (inBrazil && !state && named.length > 1) return { error: `Há mais de uma cidade chamada ${named[0].name}: diga o estado.` };
   if (known) return { known };
   if (inBrazil && !(state && Object.hasOwn(BRAZIL_STATES, state))) return { error: `Escolha o estado de ${name}.` };
   return { row: { name, country_code: country.code, state_code: inBrazil ? state : null } };
@@ -167,12 +167,12 @@ export async function editCity(db: Db, id: string, c: NewCity & { notes: string 
   const [cities, countries] = await Promise.all([readCities(db), readCountries(db)]);
   const checked = cityOf(cities.filter((x) => x.id !== id), countries, c);
   if ("error" in checked) return checked;
-  if ("known" in checked) return { error: `Já existe a cidade ${checked.known.name} nesse país.` };
+  if ("known" in checked) return { error: `Já existe a cidade ${checked.known.name} nesse ${checked.known.state_code ? "estado" : "país"}.` };
   const { data } = await db.from("cities").update({ ...checked.row, notes: clean(c.notes, 2000) }).eq("id", id).select("id").maybeSingle();
   return data ? { id } : { error: "Não consegui salvar a cidade." };
 }
 
-/** Deletes those cities that no stop uses: the table refuses the others. */
+/** Deletes those cities that no stop and no tip uses: the table refuses the others. */
 export async function deleteCities(db: Db, ids: string[]) {
   for (const id of ids) await db.from("cities").delete().eq("id", id);
 }
@@ -194,7 +194,6 @@ export async function saveStop(db: Db, trip: string, s: Omit<Stop, "id"> & { id?
 export async function saveBooking(db: Db, trip: string, b: Omit<Booking, "id"> & { id?: string }): Promise<{ id: string } | Refused> {
   const title = b.title.trim().slice(0, 160);
   if (!title) return { error: "Escreva o título da reserva." };
-  if (b.starts_at && b.ends_at && b.ends_at < b.starts_at) return { error: "O fim não pode vir antes do começo." };
   const row = {
     kind: b.kind,
     title,

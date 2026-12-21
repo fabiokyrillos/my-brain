@@ -91,10 +91,10 @@ export async function writeItem(_: Notice, form: FormData): Promise<Notice> {
   return said(await saveItem(supabase, get(form, "trip_id"), { id: get(form, "id") || undefined, title: get(form, "title"), group: get(form, "new_group") || get(form, "group") }));
 }
 
-/** Deletes a row of a trip. A city that a stop uses is refused by the table. */
+/** Deletes a row of a trip. */
 export async function deleteRow(form: FormData) {
   const { supabase } = await requireSession();
-  const table = oneOf(["trip_stops", "trip_bookings", "trip_checklist_items", "cities"] as const, form.get("table"));
+  const table = oneOf(["trip_stops", "trip_bookings", "trip_checklist_items"] as const, form.get("table"));
   if (table) await supabase.from(table).delete().eq("id", get(form, "id"));
   refresh();
 }

@@ -11,6 +11,7 @@ import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { deleteMoment, markJar, writeMoment } from "./actions";
+import { CityView, TIP_FILTERS, TipView } from "./cities";
 import { Draw } from "./draw";
 import { LISTS, PlaceView, PlacesView } from "./places";
 import { card, quiet, save, summary, tab } from "./styles";
@@ -29,6 +30,16 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
   const param = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim() : "");
   const view = oneOf(Object.keys(VIEWS) as (keyof typeof VIEWS)[], param("ver")) ?? "retrospectiva";
   const year = /^\d{4}$/.test(param("ano")) ? Number(param("ano")) : Number(houseToday().slice(0, 4));
+  const tripsView = () => {
+    const db = session.supabase;
+    if (param("viagem")) return <TripView db={db} id={param("viagem")} />;
+    if (param("dica")) return <TipView db={db} id={param("dica")} />;
+    if (param("cidade")) {
+      const filter = { status: oneOf(TIP_FILTERS, param("mostrar")) ?? "fazer", category: param("cat"), mustSee: param("imperdiveis") === "1", query: param("q") };
+      return <CityView db={db} id={param("cidade")} f={filter} />;
+    }
+    return <TripsView db={db} list={oneOf(TRIP_LISTS, param("lista")) ?? "viagens"} />;
+  };
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-5 px-4 py-6">
@@ -47,8 +58,7 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
       {view === "lugares" && !param("lugar") ? (
         <PlacesView db={session.supabase} query={param("q")} kind={param("tipo")} list={oneOf(LISTS, param("lista")) ?? "visitados"} dish={param("prato")} focus={param("foco")} />
       ) : null}
-      {view === "viagens" && param("viagem") ? <TripView db={session.supabase} id={param("viagem")} /> : null}
-      {view === "viagens" && !param("viagem") ? <TripsView db={session.supabase} list={oneOf(TRIP_LISTS, param("lista")) ?? "viagens"} /> : null}
+      {view === "viagens" ? tripsView() : null}
     </main>
   );
 }
