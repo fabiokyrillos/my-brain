@@ -1,6 +1,6 @@
 import "server-only";
-import OpenAI from "openai";
-import { EMBEDDING_DIMENSIONS, EMBEDDING_MODEL } from "./models";
+import OpenAI, { toFile } from "openai";
+import { EMBEDDING_DIMENSIONS, EMBEDDING_MODEL, TRANSCRIBE_MODEL } from "./models";
 
 let client: OpenAI | null | undefined;
 
@@ -38,4 +38,26 @@ export function entryEmbeddingText(summary: string | null, rawText: string) {
 /** pgvector's text form, which PostgREST casts to vector. */
 export function toVector(values: number[]) {
   return `[${values.join(",")}]`;
+}
+
+const AUDIO_EXTENSIONS: Record<string, string> = { ogg: "ogg", opus: "ogg", mpeg: "mp3", mp3: "mp3", mp4: "m4a", aac: "m4a", wav: "wav", webm: "webm" };
+
+/** Transcribes a voice note (base64) in Portuguese; null when there is no key, no audio or the call fails. */
+export async function transcribe(base64: string, mimetype: string): Promise<string | null> {
+  const ai = openai();
+  const audio = Buffer.from(base64, "base64");
+  if (!ai || audio.length === 0) return null;
+  const type = mimetype.split(";")[0].trim() || "audio/ogg";
+  const extension = AUDIO_EXTENSIONS[type.split("/")[1] ?? ""] ?? "ogg";
+  try {
+    const res = await ai.audio.transcriptions.create({
+      model: TRANSCRIBE_MODEL,
+      language: "pt",
+      file: await toFile(audio, `voice.${extension}`, { type }),
+    });
+    return res.text.trim() || null;
+  } catch (error) {
+    console.error("transcription failed", error);
+    return null;
+  }
 }

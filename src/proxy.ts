@@ -39,6 +39,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except static assets and Casa (/casa is rewritten to Netlify and keeps its own sign-in flow).
-  matcher: ["/((?!_next/static|_next/image|favicon\\.ico|casa$|casa/).*)"],
+  // Everything except static assets, Casa (rewritten to Netlify, with its own sign-in flow)
+  // and the WhatsApp door (n8n calls it with a shared secret, not a session).
+  matcher: ["/((?!_next/static|_next/image|favicon\\.ico|casa$|casa/|api/whatsapp/).*)"],
 };

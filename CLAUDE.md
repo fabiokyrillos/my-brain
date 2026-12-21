@@ -16,6 +16,7 @@ My Brain is a second brain for two people: the owner and his wife. The database 
 - Every record is "mine" (`private`) or "ours" (`household`).
 - `entries.raw_text` is never changed.
 - Interface copy in pt-BR; code, comments, commits and docs in English.
+- Everything runs as the member, under RLS. The Supabase secret key lives in one file, `src/lib/supabase/system.ts`, and serves only the WhatsApp door: finding the member by phone, opening that member's session, and claiming due reminders. Only the two routes under `src/app/api/whatsapp/` import it.
 
 ## Process
 
@@ -43,10 +44,11 @@ Only where money is computed in SQL and where data is imported. Nothing else nee
 ## Layout
 
 - `src/app/` — routes: `/login`, `/` (Hoje: composer, conversation, reminders due), `/registros`, `/lembretes`; server actions next to each page.
-- `src/lib/ai/` — the agent: `models.ts` (every model id), `openai.ts` (server-only client, embeddings), `prompt.ts`, `tools.ts` (tool schemas and handlers), `agent.ts` (the loop).
-- `src/lib/` — `session.ts` (caller's client and member), `data.ts` (people, embeddings), `time.ts` (member time zone), `vocab.ts` (closed lists, pt-BR labels).
-- `src/proxy.ts` — refreshes the Supabase session; every route except `/login` and `/casa` needs one.
-- `src/lib/supabase/` — the server client (`@supabase/ssr`, default cookie options, shared with Casa).
+- `src/app/api/whatsapp/` — the WhatsApp door, called by n8n with `x-brain-secret`: `inbound` (Evolution's `messages.upsert`; text and voice notes) and `reminders` (every five minutes). Both answer `{ "send": [{ "to", "text" }] }`.
+- `src/lib/ai/` — the agent: `models.ts` (every model id), `openai.ts` (server-only client, embeddings, transcription), `prompt.ts` (per channel), `tools.ts` (tool schemas and handlers), `agent.ts` (the loop).
+- `src/lib/` — `session.ts` (caller's client and member), `data.ts` (people, embeddings, suggestions), `time.ts` (member time zone), `vocab.ts` (closed lists, pt-BR labels), `whatsapp.ts` (door secret, payload parsing, phone key).
+- `src/proxy.ts` — refreshes the Supabase session; every route except `/login`, `/casa` and `/api/whatsapp/` needs one.
+- `src/lib/supabase/` — the server client (`@supabase/ssr`, default cookie options, shared with Casa); `system.ts`, the secret-key client (see Product rules).
 - `next.config.ts` — rewrites `/casa` to the Casa deployment on Netlify.
 - `supabase/migrations/` — append-only SQL, named `YYYYMMDDHHMMSS_name.sql`; applied to the hosted project by hand.
 - `reports/` — phase reports. `DECISIONS.md` — one line per decision.
