@@ -26,17 +26,10 @@ import {
   visitsText,
 } from "@/lib/us";
 import { NOTHING, listed, memberNamed } from "./house-tools";
-import { type Args, type Turn, date, nullable, str, tool } from "./turn";
+import { type Args, type Turn, date, nullable, object, str, text, tool } from "./turn";
 
 /** Moments and places in the conversation: each tool wraps one function or one plain write, and answers in words. */
 
-const text = (description: string) => nullable({ type: "string", description });
-const object = (properties: Record<string, unknown>) => ({
-  type: "object",
-  additionalProperties: false,
-  required: Object.keys(properties),
-  properties,
-});
 const rating = (what: string) =>
   nullable({ type: "number", description: `${what}: the number the person said, from 1 to 5. Null when none was said; never converted from words or from another scale.` });
 

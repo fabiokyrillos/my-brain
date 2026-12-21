@@ -90,3 +90,15 @@ One line per decision, newest last.
 - 2026-12-21: a short link that the search returns is dropped: opened on saving, it would give a pin from a link that the person did not paste.
 - 2026-12-21: a save whose map link gives no pin says which it was: the link has no position, or it could not be opened now. When the place already had a pin and the new link could not be opened, the pin stays and the page says so.
 - 2026-12-21: a failed search, link or lookup is logged as the error's class, HTTP status and code, never its message. `openai` stays outside the server bundle (`serverExternalPackages`), which would shorten its class names to one letter.
+- 2026-12-21: trips, stops, bookings, checklists, cities and visited marks belong to the household, like places: no owner, no visibility.
+- 2026-12-21: a trip has no dates of its own; they are its stops'. The conversation creates a trip without dates only with a note that the days are missing; a wish with no dates is an entry.
+- 2026-12-21: a country or a state counts as visited from the first day of a stop there, or by a mark by hand. A region that comes from a trip cannot be unmarked: the page and the assistant say which trip.
+- 2026-12-21: the world map is MapSVG's file with its outlines simplified (1,238 KB to 236 KB; 397 KB to 84 KB with gzip), every region kept; Brazil's is unchanged. Both are static files, fetched only by the page that shows them and drawn without a map library.
+- 2026-12-21: territories that are on the world map and not in `countries` show their name and cannot be marked.
+- 2026-12-21: a booking's times are kept as typed, with no time zone. A day said without a time goes to the booking's notes: no time is made up.
+- 2026-12-21: a Brazilian city needs its state; a city is the same when name and country match, case and accents ignored, so a second city of the same name in another state needs the state in its name. A city that a message created goes when that message is undone, if nothing else uses it.
+- 2026-12-21: creating a trip from the conversation is all or nothing: every city and date is checked first, and a stop that fails removes what was written.
+- 2026-12-21: when an item of the checklist fits more than one, nothing is ticked and the assistant asks which. A tick that was cleared comes back, on undo, with who ticked it and when.
+- 2026-12-21: a name that comes from a map link loses the parts equal to the street, the neighbourhood or the city of its pin (equal, not similar); without the address of the pin the whole label stays.
+- 2026-12-21: "Buscar dados" pressed in a form makes the save read an unchanged map link again; a save without it does not.
+- 2026-12-21: `supabase/seed.sql` holds the list of countries for the local stack only; the hosted project has its own rows.

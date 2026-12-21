@@ -136,7 +136,7 @@ const NOTICES: Record<string, string> = {
   falhou: 'Salvo, mas não consegui marcar o lugar no mapa agora. Para tentar de novo, toque em "Buscar dados" e salve.',
   semposicao: 'Salvo, mas sem pino: o link do mapa não traz a posição do lugar. "Buscar dados" ou um endereço com cidade também marcam o lugar no mapa.',
   fechado: 'Salvo, mas sem pino: não consegui abrir o link do mapa agora. Tente salvar de novo daqui a pouco. "Buscar dados" ou um endereço com cidade também marcam o lugar no mapa.',
-  mantido: "Salvo, mas não consegui abrir o link do mapa agora, então o pino continua onde estava. Para tentar de novo, apague o link, salve e cole outra vez.",
+  mantido: 'Salvo, mas não consegui abrir o link do mapa agora, então o pino continua onde estava. Para tentar de novo, toque em "Buscar dados" e salve.',
   dados: 'A visita foi salva, mas os outros dados do lugar não. Confira em "Editar o lugar".',
 };
 

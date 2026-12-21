@@ -104,6 +104,17 @@ export function whyFailed(error: unknown) {
   return [name, e.name !== name && e.name !== "Error" && e.name, typeof e.status === "number" && e.status, code].filter(Boolean).join(" ");
 }
 
+/**
+ * The name in a label that Google wrote as "<name> - <street> - <neighbourhood>": without the parts equal to the street,
+ * the neighbourhood or the city of its point. Whole when the point's address is not known.
+ */
+export function nameInLabel(label: string | null, at: LinkAddress | null): string | null {
+  if (!label || !at) return label;
+  const known = [at.address?.split(",")[0], at.neighborhood, at.city].filter((v): v is string => Boolean(v)).map(fold);
+  const parts = label.split(" - ");
+  return parts.filter((part) => !known.includes(fold(part))).join(" - ") || parts[0];
+}
+
 // What the search returned.
 
 export type Found = {

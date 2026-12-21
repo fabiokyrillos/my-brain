@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type OpenAI from "openai";
 import type { Category } from "@/lib/finance";
 import type { Chore, HouseIds, HouseMember, Removed } from "@/lib/house";
+import type { City, Trip } from "@/lib/trips";
 import type { Place, UsDone } from "@/lib/us";
 
 /** What the tool files share: the turn, and the small helpers for schemas and arguments. */
@@ -31,12 +32,16 @@ export type Turn = {
   /** The active chores and the members, read once per turn (the tool descriptions list them). */
   chores: Chore[];
   members: HouseMember[];
-  /** The moments and places the turn changed (undone like entries), and the places the tool descriptions list. */
+  /** The moments, places and trips the turn changed (undone like entries), and what the tool descriptions list. */
   us: UsDone[];
   places: Place[];
+  trips: Trip[];
+  cities: City[];
 };
 
 export const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: "null" }] });
+export const text = (description: string) => nullable({ type: "string", description });
+export const object = (properties: Record<string, unknown>) => ({ type: "object", additionalProperties: false, required: Object.keys(properties), properties });
 export const date = { type: "string", description: "Local date, YYYY-MM-DD." };
 
 export function tool(name: string, description: string, parameters: Record<string, unknown>): OpenAI.Responses.FunctionTool {

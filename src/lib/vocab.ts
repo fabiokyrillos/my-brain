@@ -103,3 +103,16 @@ export const DATE_KIND_KEYS = Object.keys(DATE_KINDS) as DateKind[];
 export const PLACE_KINDS = { restaurant: "Restaurante", cafe: "Café", bar: "Bar", outing: "Passeio", other: "Outro" } as const;
 export type PlaceKind = keyof typeof PLACE_KINDS;
 export const PLACE_KIND_KEYS = Object.keys(PLACE_KINDS) as PlaceKind[];
+
+/** Kinds of `trip_bookings` (migration 20261221203703_phase5a_trips.sql). */
+export const BOOKING_KINDS = { flight: "Voo", lodging: "Hospedagem", car: "Carro", ticket: "Ingresso", other: "Outra reserva" } as const;
+export type BookingKind = keyof typeof BOOKING_KINDS;
+export const BOOKING_KIND_KEYS = Object.keys(BOOKING_KINDS) as BookingKind[];
+
+/** Brazil's states, by the code that `cities` and `visited_marks` keep. */
+export const BRAZIL_STATES: Record<string, string> = {
+  AC: "Acre", AL: "Alagoas", AP: "Amapá", AM: "Amazonas", BA: "Bahia", CE: "Ceará", DF: "Distrito Federal", ES: "Espírito Santo",
+  GO: "Goiás", MA: "Maranhão", MT: "Mato Grosso", MS: "Mato Grosso do Sul", MG: "Minas Gerais", PA: "Pará", PB: "Paraíba", PR: "Paraná",
+  PE: "Pernambuco", PI: "Piauí", RJ: "Rio de Janeiro", RN: "Rio Grande do Norte", RS: "Rio Grande do Sul", RO: "Rondônia", RR: "Roraima",
+  SC: "Santa Catarina", SP: "São Paulo", SE: "Sergipe", TO: "Tocantins",
+};

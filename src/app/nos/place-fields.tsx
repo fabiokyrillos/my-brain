@@ -38,6 +38,7 @@ export function PlaceFields({ saved, usualCity }: { saved?: Saved; usualCity: st
   const [notice, setNotice] = useState<string | null>(null);
   const [before, setBefore] = useState<Partial<Record<Filled, { old: string; from: Fill["from"] }>>>({});
   const [origin, setOrigin] = useState<Origin | null>(null);
+  const [pressed, setPressed] = useState(false);
   const [noCity, setNoCity] = useState(!saved?.city);
 
   const field = (name: string) => box.current?.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${name}"]`) as HTMLInputElement;
@@ -52,6 +53,7 @@ export function PlaceFields({ saved, usualCity }: { saved?: Saved; usualCity: st
     const { name, neighborhood, city, maps_url } = now();
     if (!name.trim() && !mapsLinkIn(maps_url)) return setNotice(UNNAMED);
     setNotice(null);
+    setPressed(true);
     start(async () => {
       const { link, search } = await lookUpPlace({ name, neighborhood, city, maps_url }).catch(() => ({ link: null, search: { failed: "error" } as const }));
       const found = "found" in search ? search.found : null;
@@ -161,9 +163,9 @@ export function PlaceFields({ saved, usualCity }: { saved?: Saved; usualCity: st
         {text("instagram_url", "Instagram (endereço ou @nome)", 500, true)}
         {text("maps_url", "Mapa (link do Google Maps)", 2000, true)}
       </div>
+      {pressed ? <input type="hidden" name="searched" value="1" /> : null}
       {origin ? (
         <>
-          <input type="hidden" name="searched" value="1" />
           <input type="hidden" name="found_state" value={origin.state ?? ""} />
           <input type="hidden" name="found_country" value={origin.country ?? ""} />
         </>

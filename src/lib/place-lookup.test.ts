@@ -9,6 +9,7 @@ import {
   fillsOf,
   labelOfMapsLink,
   makeGate,
+  nameInLabel,
   pinOfMapsLink,
   pinOfResults,
   readMapsLink,
@@ -170,6 +171,23 @@ test("the address of a point, from the geocoder's reverse answer", () => {
   assert.equal(addressOfReverse({ address: { ...address, suburb: undefined, neighbourhood: 7, city_district: "Distrito" } })?.neighborhood, "Distrito");
   assert.equal(addressOfReverse({ address: { ...address, city: "x".repeat(81) } })?.city, null);
   for (const nothing of [null, "text", {}, { error: "Unable to geocode" }, { address: null }, { address: { country: "País" } }]) assert.equal(addressOfReverse(nothing), null);
+});
+
+test("the name in a label: without the street, the neighbourhood and the city of its point", () => {
+  const at = { address: "Rua do Teste, 200", neighborhood: "Bairro Exemplo", city: "Cidade Exemplo", state: null, country: null };
+  assert.equal(nameInLabel("Lugar Exemplo - Rua do Teste - Bairro Exemplo", at), "Lugar Exemplo");
+  assert.equal(nameInLabel("Lugar Exemplo - RUA DO TÉSTE - bairro exemplo - Cidade Exemplo", at), "Lugar Exemplo");
+  assert.equal(nameInLabel("Lugar Exemplo - Unidade Dois - Bairro Exemplo", at), "Lugar Exemplo - Unidade Dois");
+  assert.equal(nameInLabel("Lugar Rua do Teste", at), "Lugar Rua do Teste", "only a whole part goes");
+  assert.equal(nameInLabel("Lugar-Exemplo - Outra Rua", at), "Lugar-Exemplo - Outra Rua");
+  assert.equal(nameInLabel("Bairro Exemplo - Cidade Exemplo", at), "Bairro Exemplo", "never left without a name");
+});
+
+test("the name in a label stays whole when the address of its point is not known", () => {
+  const label = "Lugar Exemplo - Rua do Teste - Bairro Exemplo";
+  assert.equal(nameInLabel(label, null), label);
+  assert.equal(nameInLabel(label, { address: null, neighborhood: null, city: "Outra", state: null, country: null }), label);
+  assert.equal(nameInLabel(null, null), null);
 });
 
 test("filling the form: what the person typed, the link, the search", () => {
