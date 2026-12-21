@@ -70,7 +70,7 @@ export const fold = (s: string) =>
     .toLowerCase()
     .trim();
 
-const escapeLike = (value: string) => value.replace(/[\\%_]/g, (c) => `\\${c}`);
+export const escapeLike = (value: string) => value.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 export type Category = { id: string; kind: MoneyKind; name: string; is_active: boolean };
 

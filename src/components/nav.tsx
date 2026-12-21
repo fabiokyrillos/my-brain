@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/lembretes", label: "Lembretes" },
   { href: "/financas", label: "Finanças" },
   { href: "/lar", label: "Casa" },
+  { href: "/nos", label: "Nós" },
 ];
 
 export function Nav() {
@@ -31,7 +32,7 @@ export function Nav() {
           </form>
         </div>
       </div>
-      <div className="flex gap-1 rounded-lg bg-neutral-100 p-1">
+      <div className="flex rounded-lg bg-neutral-100 p-1 sm:gap-1">
         {LINKS.map((l) => {
           const active = l.href === "/" ? path === "/" : path.startsWith(l.href);
           return (
@@ -39,7 +40,7 @@ export function Nav() {
               key={l.href}
               href={l.href}
               aria-current={active ? "page" : undefined}
-              className={`flex-auto rounded-md px-1 py-1.5 text-center text-xs min-[375px]:text-sm sm:px-3 ${active ? "bg-white font-medium shadow-sm" : "text-neutral-600"}`}
+              className={`flex-auto rounded-md px-0.5 py-1.5 text-center text-[11px] whitespace-nowrap min-[360px]:text-xs min-[390px]:text-sm sm:px-3 ${active ? "bg-white font-medium shadow-sm" : "text-neutral-600"}`}
             >
               {l.label}
             </Link>

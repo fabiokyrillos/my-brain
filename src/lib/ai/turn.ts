@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type OpenAI from "openai";
 import type { Category } from "@/lib/finance";
 import type { Chore, HouseIds, HouseMember, Removed } from "@/lib/house";
+import type { Place, UsDone } from "@/lib/us";
 
 /** What the tool files share: the turn, and the small helpers for schemas and arguments. */
 
@@ -30,6 +31,9 @@ export type Turn = {
   /** The active chores and the members, read once per turn (the tool descriptions list them). */
   chores: Chore[];
   members: HouseMember[];
+  /** The moments and places the turn changed (undone like entries), and the places the tool descriptions list. */
+  us: UsDone[];
+  places: Place[];
 };
 
 export const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: "null" }] });

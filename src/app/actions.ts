@@ -7,6 +7,7 @@ import { requireSession } from "@/lib/session";
 import { handleMessage } from "@/lib/ai/agent";
 import { confirmSuggestion, dismissSuggestion } from "@/lib/data";
 import { HOUSE_KEYS, addItem, undoHouse } from "@/lib/house";
+import { type UsDone, undoUs } from "@/lib/us";
 import { oneOf } from "@/lib/vocab";
 
 export async function signOut() {
@@ -76,6 +77,15 @@ export async function undoHouseChip(_: string | null, formData: FormData): Promi
   const result = key ? await undoHouse(supabase, key, idOf(formData)) : null;
   refresh();
   return result && "error" in result ? result.error : null;
+}
+
+/** "Desfazer" on a moment, a visit or a place: the chip names the message and the position, the message says what was done. */
+export async function undoUsChip(formData: FormData) {
+  const { supabase } = await requireSession();
+  const { data } = await supabase.from("messages").select("data").eq("id", idOf(formData)).maybeSingle();
+  const done = (data?.data as { us?: UsDone[] } | undefined)?.us?.[Number(formData.get("at"))];
+  if (done) await undoUs(supabase, done);
+  refresh();
 }
 
 /** "Desfazer" on an item the assistant took off the shopping list: back on it. */

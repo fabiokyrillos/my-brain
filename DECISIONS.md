@@ -57,3 +57,14 @@ One line per decision, newest last.
 - 2026-12-21: a WhatsApp reply keeps the text of the message it quotes in the user message's `data.quoted` (600 characters at most, never the author's number), and the model sees it in front of the text; `content` stays as typed.
 - 2026-12-21: on WhatsApp the prompt lists the chores of the latest morning message (36 hours) still late or due today, so "feito" does not depend on the last ten messages.
 - 2026-12-21: for a bare "feito", an open reminder is one that is overdue; a future one does not lead to a question.
+- 2026-12-21: moments and places belong to the household like money and the house: no owner and no visibility; they live at `/nos`, "Nós" in the navigation.
+- 2026-12-21: a moment belongs to the year of `happened_on`, never of the day it was written; a moment cannot be in the future.
+- 2026-12-21: the text of a moment is the person's own words, lightly cleaned; the assistant keeps a moment only when asked to, anything else stays an entry.
+- 2026-12-21: a visit is recorded only through `add_place_visit`; a rating is the number said, from 1 to 5, never converted from words or another scale.
+- 2026-12-21: a place is found by name with case and accents ignored; two of one name are told apart by the neighbourhood; an unknown name is a new place, and the reply says so.
+- 2026-12-21: the words of a place search are matched in code over the rows of `places_overview`, because the function compares letter by letter and "japonês" must find "Japonesa"; the figures stay the function's.
+- 2026-12-21: what a turn does to moments and places is kept in `messages.data.us`, one list in order; undoing a visit also removes the place it created, when it has no other visit, and puts back a place it took off "Quero ir".
+- 2026-12-21: a place with no visit that is not on "Quero ir" is listed last among the visited ones, so nothing is hidden.
+- 2026-12-21: a place's links are shown only when they are web addresses; an Instagram "@name" becomes its page.
+- 2026-12-21: a form with `keep` (`NoticeForm`) holds what was typed when the save is refused.
+- 2026-12-21: when the assistant asks which announced chore was done, it lists them one per line.

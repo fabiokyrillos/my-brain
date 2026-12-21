@@ -10,6 +10,7 @@ import type { Turn } from "./turn";
 import { embedEntry } from "@/lib/data";
 import { readCategories } from "@/lib/finance";
 import { type HouseIds, type Removed, noHouseIds, readChores, readMembers } from "@/lib/house";
+import { type UsDone, readPlaces } from "@/lib/us";
 
 const SIX_HOURS = 6 * 60 * 60 * 1000;
 const HISTORY = 10;
@@ -37,6 +38,8 @@ export type MessageData = {
   quoted?: string;
   /** Items taken off the shopping list. */
   removed?: Removed[];
+  /** Moments, visits and places it changed. */
+  us?: UsDone[];
 } & Partial<HouseIds>;
 
 export type Channel = "app" | "whatsapp";
@@ -125,6 +128,8 @@ export async function handleMessage(session: Session, text: string, door?: Door)
     removed: [],
     chores: [],
     members: [],
+    us: [],
+    places: [],
   };
 
   let reply: string;
@@ -153,6 +158,7 @@ export async function handleMessage(session: Session, text: string, door?: Door)
     plans: turn.plans,
     ...turn.house,
     removed: turn.removed,
+    us: turn.us,
     sources: sources.filter((id) => turn.found.has(id)),
     ...(failed ? { failed: true } : {}),
   };
@@ -189,11 +195,12 @@ async function runModel(session: Session, turn: Turn, conversationId: string) {
     .in("role", ["user", "assistant"])
     .order("created_at", { ascending: false })
     .limit(HISTORY);
-  [turn.categories, turn.chores, turn.members] = await Promise.all([
+  [turn.categories, turn.chores, turn.members, turn.places] = await Promise.all([
     readCategories(session.supabase),
     // Only for the tool descriptions: the handlers read again, so a failure here does not stop the turn.
     readChores(session.supabase).catch(() => []),
     readMembers(session.supabase).catch(() => []),
+    readPlaces(session.supabase).catch(() => []),
   ]);
   const announced = turn.channel === "whatsapp" ? await announcedChores(turn) : [];
   const input: OpenAI.Responses.ResponseInputItem[] = (recent ?? [])
@@ -245,7 +252,7 @@ function parseAnswer(text: string): { reply: string; sources: string[] } {
 
 /** Without the model: a statement is still saved as typed (no embedding, a plain summary); nothing is lost. */
 async function fallback(turn: Turn, text: string) {
-  const done = [turn.saved, turn.reminders, turn.transactions, turn.plans, turn.removed, ...Object.values(turn.house)];
+  const done = [turn.saved, turn.reminders, turn.transactions, turn.plans, turn.removed, turn.us, ...Object.values(turn.house)];
   if (done.some((list) => list.length > 0)) {
     return turn.channel === "app"
       ? "O assistente parou no meio do caminho. O que aparece abaixo já foi salvo; tente de novo o resto daqui a pouco."

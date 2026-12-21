@@ -42,7 +42,7 @@ export type HouseMember = { id: string; display_name: string };
 /** The household's day, the one the SQL functions use. */
 export const houseToday = () => todayLocal(DEFAULT_TIMEZONE);
 
-async function rows<T>(query: PromiseLike<{ data: unknown; error: { message: string } | null }>, what: string) {
+export async function rows<T>(query: PromiseLike<{ data: unknown; error: { message: string } | null }>, what: string) {
   const { data, error } = await query;
   if (error) throw new Error(`${what} failed: ${error.message}`);
   return (data ?? []) as T[];

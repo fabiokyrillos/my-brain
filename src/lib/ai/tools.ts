@@ -17,7 +17,9 @@ import {
 } from "@/lib/vocab";
 import * as finance from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, type HouseKey, type Removed, addItem, undoHouse } from "@/lib/house";
+import { type UsDone, undoUs } from "@/lib/us";
 import { HOUSE_HANDLERS, houseTools } from "./house-tools";
+import { US_HANDLERS, usTools } from "./us-tools";
 import { type Args, type Turn, date, nullable, str, tool } from "./turn";
 
 const MAX_ENTRIES_PER_MESSAGE = 5;
@@ -154,7 +156,7 @@ function financeTools(categories: finance.Category[]) {
 
 /** Every tool the model is given for one turn. */
 export function tools(turn: Turn) {
-  return [...TOOLS, ...financeTools(turn.categories), ...houseTools(turn)];
+  return [...TOOLS, ...financeTools(turn.categories), ...houseTools(turn), ...usTools(turn)];
 }
 
 const TOOLS: OpenAI.Responses.FunctionTool[] = [
@@ -223,7 +225,7 @@ const TOOLS: OpenAI.Responses.FunctionTool[] = [
   }),
   tool(
     "undo_last",
-    "Remove what your most recent saving message in this conversation did (its entries, reminders, transactions, instalment purchases, chores marked done, chores and dates created, items added, bought or removed). Only when the person asks to undo (\"desfazer\", \"apaga isso\", \"não era isso\") or corrects what you just saved.",
+    "Remove what your most recent saving message in this conversation did (its entries, reminders, transactions, instalment purchases, chores marked done, chores and dates created, items added, bought or removed, moments, visits, places put on or taken off \"Quero ir\"). Only when the person asks to undo (\"desfazer\", \"apaga isso\", \"não era isso\") or corrects what you just saved.",
     { type: "object", additionalProperties: false, required: [], properties: {} },
   ),
   tool(
@@ -401,11 +403,11 @@ async function completeReminder(turn: Turn, a: Args) {
 type Saved = {
   id: string;
   data:
-    | ({ entries?: string[]; reminders?: string[]; transactions?: string[]; plans?: string[]; removed?: Removed[]; undone?: boolean } & Partial<HouseIds>)
+    | ({ entries?: string[]; reminders?: string[]; transactions?: string[]; plans?: string[]; removed?: Removed[]; us?: UsDone[]; undone?: boolean } & Partial<HouseIds>)
     | null;
 };
 const created = (d: Saved["data"]) =>
-  (["entries", "reminders", "transactions", "plans", "removed", ...HOUSE_KEYS] as const).reduce((n, k) => n + (d?.[k]?.length ?? 0), 0);
+  (["entries", "reminders", "transactions", "plans", "removed", "us", ...HOUSE_KEYS] as const).reduce((n, k) => n + (d?.[k]?.length ?? 0), 0);
 
 /** How undo_last names each house list to the model. */
 const HOUSE_UNDONE: Record<HouseKey, string> = {
@@ -463,6 +465,12 @@ async function undoLast(turn: Turn) {
       .eq("result->>reminder_id", id);
   }
   const house = await undoHouseOf(turn, last.data);
+  // Newest first, so a place goes after the last of the visits that brought it.
+  const us: string[] = [];
+  for (const done of [...(last.data?.us ?? [])].reverse()) {
+    const what = await undoUs(turn.db, done);
+    if (what) us.push(what);
+  }
   await turn.db.from("messages").update({ data: { ...last.data, undone: true } }).eq("id", last.id);
   const removed = {
     entries: (entries.data ?? []).map((e) => e.summary),
@@ -470,6 +478,7 @@ async function undoLast(turn: Turn) {
     transactions: (transactions.data ?? []).map((t) => t.description),
     instalment_purchases: (plans.data ?? []).map((p) => p.description),
     ...house.undone,
+    moments_and_places: us,
   };
   const notes = house.notes.length ? { notes: house.notes } : {};
   if (Object.values(removed).every((v) => v.length === 0)) return { undone: false, note: "It was already removed.", ...notes };
@@ -714,6 +723,7 @@ const HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unknown>> = {
   finance_list: financeList,
   installments,
   ...HOUSE_HANDLERS,
+  ...US_HANDLERS,
   save_entry: saveEntry,
   search_entries: searchEntries,
   set_reminder: setReminder,
