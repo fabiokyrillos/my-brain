@@ -68,3 +68,6 @@ One line per decision, newest last.
 - 2026-12-21: a place's links are shown only when they are web addresses; an Instagram "@name" becomes its page.
 - 2026-12-21: a form with `keep` (`NoticeForm`) holds what was typed when the save is refused.
 - 2026-12-21: when the assistant asks which announced chore was done, it lists them one per line.
+- 2026-12-21: the model never reads a done chore from a morning message: a reply quoting one carries a fixed mark instead of its text, and the message itself, in the conversation, keeps only the chores still to be done and the dates.
+- 2026-12-21: a reply to a morning message is about the chores of the message it quotes, whatever its age; without a quote, about those of the latest one of the last 36 hours. When none is left, the prompt says so.
+- 2026-12-21: on WhatsApp, a question among named things is a numbered list after a blank line, and a number answers the list of the assistant's last question.

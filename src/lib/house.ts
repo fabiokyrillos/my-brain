@@ -237,12 +237,25 @@ export type Notice = {
   phone: string;
 };
 
+const MORNING = "*Casa hoje*";
+
+export const isMorningMessage = (text: string) => text.startsWith(MORNING);
+
+/** A morning message as the model reads it later: only the chores still to be done, and the dates. */
+export function morningMessageNow(text: string, pending: string[]) {
+  const aboutChores = /^(Quando fizer, |- .+: (vence hoje|venceu há .+)$)/;
+  return text
+    .split("\n")
+    .filter((line) => !aboutChores.test(line) || pending.some((title) => line.startsWith(`- ${title}: `)))
+    .join("\n");
+}
+
 /** One member's message, with everything claimed for that member. */
 export function morningMessage(notices: Notice[]) {
   const chores = notices.filter((n) => n.notice === "chore_due");
   const dates = notices.filter((n) => n.notice !== "chore_due");
   const lines = [
-    "*Casa hoje*",
+    MORNING,
     ...chores.map((n) => `- ${n.title}: ${n.days === 0 ? "vence hoje" : `venceu há ${days(n.days)}`}`),
     ...dates.map((n) => (n.notice === "date_today" ? `- Hoje: ${n.title}` : `- Em ${days(n.days)}: ${n.title}, ${dayText(n.on_date, "long", false)}`)),
   ];
