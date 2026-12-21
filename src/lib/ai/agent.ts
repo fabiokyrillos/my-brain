@@ -13,6 +13,7 @@ import { type HouseIds, type Removed, noHouseIds, readChores, readMembers } from
 
 const SIX_HOURS = 6 * 60 * 60 * 1000;
 const HISTORY = 10;
+const ANNOUNCED_FOR = 36 * 60 * 60 * 1000;
 const MAX_ROUNDS = 6;
 
 /** What an assistant message carries in `messages.data`. */
@@ -32,6 +33,8 @@ export type MessageData = {
   announced?: string[];
   /** The chores a morning message announced. */
   announced_chores?: string[];
+  /** On a person's message: the text of the message it answers (a WhatsApp reply). */
+  quoted?: string;
   /** Items taken off the shopping list. */
   removed?: Removed[];
 } & Partial<HouseIds>;
@@ -158,13 +161,30 @@ export async function handleMessage(session: Session, text: string, door?: Door)
   return reply;
 }
 
+/**
+ * Titles of the chores the member's latest morning message announced that are still late or due today, however far
+ * back that message is in the conversation. RLS leaves only the member's own messages to find.
+ */
+async function announcedChores(turn: Turn) {
+  const { data } = await turn.db
+    .from("messages")
+    .select("data")
+    .not("data->announced_chores->>0", "is", null) // a message with dates only announced no chore
+    .gte("created_at", new Date(Date.now() - ANNOUNCED_FOR).toISOString())
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const ids = (data?.data as MessageData | undefined)?.announced_chores ?? [];
+  return turn.chores.filter((c) => c.status !== "ahead" && ids.includes(c.chore_id)).map((c) => c.title);
+}
+
 async function runModel(session: Session, turn: Turn, conversationId: string) {
   const ai = openai();
   if (!ai) throw new Error("OPENAI_API_KEY is not set");
 
   const { data: recent } = await session.supabase
     .from("messages")
-    .select("role, content")
+    .select("role, content, data")
     .eq("conversation_id", conversationId)
     .in("role", ["user", "assistant"])
     .order("created_at", { ascending: false })
@@ -175,14 +195,21 @@ async function runModel(session: Session, turn: Turn, conversationId: string) {
     readChores(session.supabase).catch(() => []),
     readMembers(session.supabase).catch(() => []),
   ]);
+  const announced = turn.channel === "whatsapp" ? await announcedChores(turn) : [];
   const input: OpenAI.Responses.ResponseInputItem[] = (recent ?? [])
     .reverse()
-    .map((m) => ({ role: m.role as "user" | "assistant", content: m.content as string }));
+    .map((m) => {
+      const quoted = (m.data as MessageData | null)?.quoted;
+      return {
+        role: m.role as "user" | "assistant",
+        content: quoted ? `[Em resposta a: "${quoted}"]\n${m.content}` : (m.content as string),
+      };
+    });
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const response = await ai.responses.create({
       model: CHAT_MODEL,
-      instructions: systemPrompt(session.displayName, session.timezone, turn.channel),
+      instructions: systemPrompt(session.displayName, session.timezone, turn.channel, announced),
       input,
       tools: tools(turn),
       text: { format: ANSWER_FORMAT },
