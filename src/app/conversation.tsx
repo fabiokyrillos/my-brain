@@ -4,7 +4,8 @@ import type { MessageData } from "@/lib/ai/agent";
 import { formatDate, formatDateTime } from "@/lib/time";
 import { fold, formatMoney, methodLabel, monthLabel, shortDate } from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, houseLabels, readList } from "@/lib/house";
-import { confirmProposal, dismissProposal, restoreItem, undoEntry, undoHouseChip, undoPlan, undoReminder, undoTransaction } from "./actions";
+import { usChips } from "@/lib/us";
+import { confirmProposal, dismissProposal, restoreItem, undoEntry, undoHouseChip, undoPlan, undoReminder, undoTransaction, undoUsChip } from "./actions";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { ScrollToLatest } from "./scroll-to-latest";
@@ -43,8 +44,9 @@ export async function Conversation({ session, conversationId }: { session: Sessi
   const transactionIds = all("transactions");
   const planIds = all("plans");
 
-  const [house, list, entries, proposals, transactions, plans] = await Promise.all([
+  const [house, usChip, list, entries, proposals, transactions, plans] = await Promise.all([
     houseLabels(db, Object.fromEntries(HOUSE_KEYS.map((k) => [k, all(k)])) as HouseIds),
+    usChips(db, messages.flatMap((m) => m.data?.us ?? [])),
     messages.some((m) => m.data?.removed?.length) ? readList(db) : [],
     entryIds.length ? db.from("entries").select("id, summary, occurred_at").in("id", entryIds) : { data: [] },
     proposalIds.length
@@ -175,6 +177,24 @@ export async function Conversation({ session, conversationId }: { session: Sessi
                 );
               }),
             )}
+
+            {(m.data?.us ?? []).map((done, at) => {
+              const c = usChip(done);
+              return "undone" in c ? (
+                <p key={`us-${at}`} className={`${chip} text-neutral-500`}>
+                  {c.undone}
+                </p>
+              ) : (
+                <form key={`us-${at}`} action={undoUsChip} className={chip}>
+                  <input type="hidden" name="id" value={m.id} />
+                  <input type="hidden" name="at" value={at} />
+                  <Link href={c.href} className="min-w-0 break-words">
+                    {c.text}
+                  </Link>
+                  <SubmitButton className={undoBtn}>Desfazer</SubmitButton>
+                </form>
+              );
+            })}
 
             {(m.data?.removed ?? []).map((item) =>
               list.some((i) => fold(i.name) === fold(item.name)) ? (

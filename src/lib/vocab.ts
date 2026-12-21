@@ -98,3 +98,8 @@ export const BANKS = ["Santander", "BB", "Itaú", "Bradesco"] as const;
 export const DATE_KINDS = { birthday: "Aniversário", anniversary: "Data comemorativa", other: "Outra data" } as const;
 export type DateKind = keyof typeof DATE_KINDS;
 export const DATE_KIND_KEYS = Object.keys(DATE_KINDS) as DateKind[];
+
+/** Kinds of `places` (migration 20261221172317_phase4b_us.sql). */
+export const PLACE_KINDS = { restaurant: "Restaurante", cafe: "Café", bar: "Bar", outing: "Passeio", other: "Outro" } as const;
+export type PlaceKind = keyof typeof PLACE_KINDS;
+export const PLACE_KIND_KEYS = Object.keys(PLACE_KINDS) as PlaceKind[];

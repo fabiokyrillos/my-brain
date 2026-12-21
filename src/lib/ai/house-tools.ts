@@ -27,7 +27,7 @@ import { type Args, type Turn, date, nullable, str, tool } from "./turn";
 /** The house in the conversation: each tool wraps one function or one plain write, and answers in words. */
 
 const NO_ARGS = { type: "object", additionalProperties: false, required: [], properties: {} };
-const NOTHING = "Nothing was saved.";
+export const NOTHING = "Nothing was saved.";
 
 /** The house tools; their descriptions list the chores and the members as they are in the tables now. */
 export function houseTools(turn: Turn) {
@@ -120,7 +120,7 @@ export function houseTools(turn: Turn) {
 const WHATSAPP_LINES = 10;
 
 /** A list for the model; on WhatsApp what goes past ten lines is set apart, to be offered. */
-function listed<T>(turn: Turn, rows: T[]) {
+export function listed<T>(turn: Turn, rows: T[]) {
   if (turn.channel !== "whatsapp" || rows.length <= WHATSAPP_LINES) return { count: rows.length, rows };
   return {
     count: rows.length,
@@ -144,7 +144,7 @@ async function houseChores(turn: Turn) {
 }
 
 /** A member by the name said: the display name, or its first word. */
-function memberNamed(members: HouseMember[], name: string) {
+export function memberNamed(members: HouseMember[], name: string) {
   const wanted = fold(name);
   const found = members.filter((m) => fold(m.display_name) === wanted || fold(m.display_name).split(" ")[0] === wanted);
   return found.length === 1 ? found[0] : null;
