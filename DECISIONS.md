@@ -27,3 +27,12 @@ One line per decision, newest last.
 - 2026-12-21: the navigation is sticky at the top of every screen.
 - 2026-12-21: a WhatsApp JID's linked-device suffix (`<digits>:<device>@`) is stripped before the number is matched; a message from a number that is no member is logged with its digit count and whether it had a suffix, never the number or the text.
 - 2026-12-21: when the member lookup fails, the inbound route answers 503 with an empty body, so n8n shows the execution as failed.
+- 2026-12-21: money belongs to the household ("tudo é nosso"): the finance tables have no owner and no visibility; every member reads and writes every row. The one exception to "mine or ours".
+- 2026-12-21: the archive schemas `legacy_brain` and `legacy_private` are dropped; nothing reads them.
+- 2026-12-21: totals stop at today in `America/Recife`; the future is reached through `installment_overview` or `p_include_future`.
+- 2026-12-21: the records are complete up to 2026-06-30; a period that ends later is shown and answered as partial, through one constant (`RECORDS_COMPLETE_UNTIL`) that Phase 3B removes.
+- 2026-12-21: finance tool results carry each amount ready to show (`amount_text`) and each date in words; a balance is the one subtraction, done in code in cents.
+- 2026-12-21: a category is matched by name with case and accents ignored, never guessed; other words are searched in the description and the reply says so.
+- 2026-12-21: `/financas` pages its list by day (`ate`), because `finance_list` has a limit and no offset; a page ends before its oldest, possibly cut, day.
+- 2026-12-21: a reminder to pay a card bill (fatura) is refused like one to pay an instalment, in the prompt and in `isCardInstalment`.
+- 2026-12-21: the money SQL tests are pgTAP files run against the local stack; they are not in CI.

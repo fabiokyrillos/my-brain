@@ -6,14 +6,15 @@ This repository runs Next.js 16: read `node_modules/next/dist/docs/` before fram
 
 ## What this is
 
-My Brain is a second brain for two people: the owner and his wife. The database is the product; the web app and WhatsApp are thin doors to it. Supabase (Postgres, Auth, Storage) holds everything; `public` is the product schema, `casa` is the household's live data, and `legacy_brain` / `legacy_private` are an archive that product code never reads or writes.
+My Brain is a second brain for two people: the owner and his wife. The database is the product; the web app and WhatsApp are thin doors to it. Supabase (Postgres, Auth, Storage) holds everything; `public` is the product schema and `casa` is the old Casa app's live data, which product code does not read.
 
 ## Product rules
 
 - The assistant does no arithmetic: every figure comes from SQL.
 - What the person states is saved at once and can be undone. A write the assistant infers needs the person's confirmation.
 - Never a reminder to pay a card instalment.
-- Every record is "mine" (`private`) or "ours" (`household`).
+- Every record is "mine" (`private`) or "ours" (`household`). The one exception is money: `categories`, `transactions`, `installment_plans` and `recurring_costs` belong to the household, with no owner and no visibility, and every member reads and writes every row.
+- Money figures come only from `finance_totals`, `finance_list` and `installment_overview`. Totals stop at today in `America/Recife` unless the caller asks for the future. Money is written by `formatMoney` in `src/lib/finance.ts`.
 - `entries.raw_text` is never changed.
 - Interface copy in pt-BR; code, comments, commits and docs in English.
 - Everything runs as the member, under RLS. The Supabase secret key lives in one file, `src/lib/supabase/system.ts`, and serves only the WhatsApp door: finding the member by phone, opening that member's session, and claiming due reminders. Only the two routes under `src/app/api/whatsapp/` import it.
@@ -43,14 +44,15 @@ Only where money is computed in SQL and where data is imported. Nothing else nee
 
 ## Layout
 
-- `src/app/` — routes: `/login`, `/` (Hoje: composer, conversation, reminders due), `/registros`, `/lembretes`; server actions next to each page.
+- `src/app/` — routes: `/login`, `/` (Hoje: composer, conversation, reminders due), `/registros`, `/lembretes`, `/financas` (month, parcelamentos, recorrências); server actions next to each page.
 - `src/app/api/whatsapp/` — the WhatsApp door, called by n8n with `x-brain-secret`: `inbound` (Evolution's `messages.upsert`; text and voice notes) and `reminders` (every five minutes). Both answer `{ "send": [{ "to", "text" }] }`.
 - `src/lib/ai/` — the agent: `models.ts` (every model id), `openai.ts` (server-only client, embeddings, transcription), `prompt.ts` (per channel), `tools.ts` (tool schemas and handlers), `agent.ts` (the loop).
-- `src/lib/` — `session.ts` (caller's client and member), `data.ts` (people, embeddings, suggestions), `time.ts` (member time zone), `vocab.ts` (closed lists, pt-BR labels), `whatsapp.ts` (door secret, payload parsing, phone key).
+- `src/lib/` — `session.ts` (caller's client and member), `data.ts` (people, embeddings, suggestions), `finance.ts` (money reads and formatting, shared by `/financas` and the tools), `time.ts` (member time zone), `vocab.ts` (closed lists, pt-BR labels), `whatsapp.ts` (door secret, payload parsing, phone key).
 - `src/proxy.ts` — refreshes the Supabase session; every route except `/login`, `/casa` and `/api/whatsapp/` needs one.
 - `src/lib/supabase/` — the server client (`@supabase/ssr`, default cookie options, shared with Casa); `system.ts`, the secret-key client (see Product rules).
 - `next.config.ts` — rewrites `/casa` to the Casa deployment on Netlify.
 - `supabase/migrations/` — append-only SQL, named `YYYYMMDDHHMMSS_name.sql`; applied to the hosted project by hand.
+- `supabase/tests/` — pgTAP tests of the money functions, on invented rows; run locally with `npx supabase test db` (not in CI).
 - `reports/` — phase reports. `DECISIONS.md` — one line per decision.
 
 ## Commands
@@ -60,6 +62,7 @@ npm run dev        # local server (needs .env.local, see .env.example; OPENAI_AP
 npm run lint
 npm run typecheck
 npm run build
+npx supabase start && npx supabase test db   # money SQL tests, local stack (Docker)
 ```
 
 CI (`.github/workflows/ci.yml`): `app` (lint, typecheck, build at the root) and `casa` (`npm ci`, `npm run build` in `casa/`).

@@ -3,16 +3,19 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type OpenAI from "openai";
 import { backfillEmbeddings, confirmSuggestion, dismissSuggestion, embedEntry, setEntryPeople } from "@/lib/data";
 import { embed, toVector } from "@/lib/ai/openai";
-import { addDays, isDate, localParts, spokenWhen, startOfDay, zonedInstant } from "@/lib/time";
+import { addDays, isDate, localParts, spokenWhen, startOfDay, todayLocal, zonedInstant } from "@/lib/time";
 import {
   AREA_KEYS,
   KIND_KEYS,
+  MONEY_KIND_KEYS,
+  PAYMENT_METHOD_KEYS,
   RECURRENCE_KEYS,
   isCardInstalment,
   isNamedPerson,
   oneOf,
   visibilityOf,
 } from "@/lib/vocab";
+import * as finance from "@/lib/finance";
 
 /** What one turn of the agent did, kept for the assistant's message (`messages.data`). */
 export type Turn = {
@@ -27,6 +30,8 @@ export type Turn = {
   proposals: string[];
   found: Set<string>;
   completed: string[];
+  /** The finance categories, read once per turn (the tool description lists them). */
+  categories: finance.Category[];
 };
 
 const MAX_ENTRIES_PER_MESSAGE = 5;
@@ -58,7 +63,71 @@ function tool(name: string, description: string, parameters: Record<string, unkn
   return { type: "function", name, description, parameters, strict: true };
 }
 
-export const TOOLS: OpenAI.Responses.FunctionTool[] = [
+const moneyFilters = {
+  category: nullable({ type: "string", description: "A category name from the list above, exactly as the person named it. Null otherwise." }),
+  method: nullable({ type: "string", enum: PAYMENT_METHOD_KEYS, description: "Payment method, only when the person named one." }),
+  query: nullable({
+    type: "string",
+    description: "A word to find in the description (mercado, gasolina, restaurante, a shop's name) when it is not a category name.",
+  }),
+  include_future: { type: "boolean", description: "True only for questions about the future (instalments still to come)." },
+};
+
+/** The finance tools; their description lists the categories as they are in the table now. */
+function financeTools(categories: finance.Category[]) {
+  const names = (kind: string) =>
+    categories.filter((c) => c.kind === kind && c.is_active).map((c) => c.name).join(", ") || "none yet";
+  return [
+    tool(
+      "finance_totals",
+      `Money totals for a period, from the database. kind expense (gastos), income (receitas) or balance (received, spent and their difference; group is ignored). Totals stop at today unless include_future. Expense categories: ${names("expense")}. Income categories: ${names("income")}.`,
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["from", "to", "group", "kind", ...Object.keys(moneyFilters)],
+        properties: {
+          from: { ...date, description: "First local date included (YYYY-MM-DD)." },
+          to: { ...date, description: "Last local date included (YYYY-MM-DD)." },
+          group: { type: "string", enum: ["total", "category", "month", "method", "description"] },
+          kind: { type: "string", enum: [...MONEY_KIND_KEYS, "balance"] },
+          ...moneyFilters,
+        },
+      },
+    ),
+    tool("finance_list", "The transactions behind a figure, newest first, with the same filters as finance_totals.", {
+      type: "object",
+      additionalProperties: false,
+      required: ["from", "to", "kind", ...Object.keys(moneyFilters), "limit"],
+      properties: {
+        from: { ...date, description: "First local date included (YYYY-MM-DD)." },
+        to: { ...date, description: "Last local date included (YYYY-MM-DD)." },
+        kind: nullable({ type: "string", enum: MONEY_KIND_KEYS }),
+        ...moneyFilters,
+        limit: nullable({ type: "integer", description: "1 to 30, default 10." }),
+      },
+    }),
+    tool(
+      "installments",
+      "Card purchases paid in instalments: paid, remaining, the amount still to pay and the last month. Open plans unless only_open is false.",
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["query", "only_open"],
+        properties: {
+          query: nullable({ type: "string", description: "Part of the purchase's description; null for all." }),
+          only_open: { type: "boolean" },
+        },
+      },
+    ),
+  ];
+}
+
+/** Every tool the model is given for one turn. */
+export function tools(categories: finance.Category[]) {
+  return [...TOOLS, ...financeTools(categories)];
+}
+
+const TOOLS: OpenAI.Responses.FunctionTool[] = [
   tool(
     "save_entry",
     "Save something the person states: what happened, was decided, was asked of them, or that they want to keep. Not for a request to be reminded: that is set_reminder alone, unless the message also states something that happened or was decided. One call per unrelated fact (at most five per message). The original text is attached by the server.",
@@ -355,7 +424,136 @@ async function resolveSuggestion(turn: Turn, a: Args) {
   return { created: true, id: reminder.id, title: reminder.title, due: due(reminder.due_at, turn.timezone) };
 }
 
+/** Every amount goes back to the model ready to show, next to the number (product rule: the model does no arithmetic). */
+const money = (value: number) => ({ amount: value, amount_text: finance.formatMoney(value) });
+const day = (d: string, timezone: string) => when(zonedInstant(d, "12:00", timezone).toISOString(), timezone);
+
+/** The filters shared by the finance tools, checked; a category is matched by name, never guessed. */
+function moneyFiltersOf(turn: Turn, a: Args) {
+  if (!isDate(a.from) || !isDate(a.to)) return { error: "A period needs from and to as YYYY-MM-DD." } as const;
+  const kind = oneOf(MONEY_KIND_KEYS, a.kind);
+  const asked = str(a.category, 80);
+  let category: string | null = null;
+  if (asked) {
+    const match = finance.matchCategory(turn.categories, asked, kind);
+    if (!match) {
+      const names = turn.categories.filter((c) => !kind || c.kind === kind).map((c) => c.name);
+      return {
+        error: `No category is named "${asked}". Say so, name the categories that exist, and offer to search the descriptions for the word instead.`,
+        categories: [...new Set(names)],
+      } as const;
+    }
+    category = match.name;
+  }
+  const filters: finance.Filters = {
+    from: a.from,
+    to: a.to,
+    kind,
+    category,
+    method: oneOf(PAYMENT_METHOD_KEYS, a.method),
+    query: str(a.query, 80),
+    includeFuture: a.include_future === true,
+  };
+  const notes: string[] = [];
+  if (finance.isPartial(a.to)) {
+    notes.push("The records are complete only up to 30 June 2026: figures from July 2026 on are partial. Repeat this in one short line.");
+  }
+  if (!filters.includeFuture && a.to > todayLocal(turn.timezone)) notes.push("Totals stop at today.");
+  if (filters.query) notes.push(`Searched the descriptions for "${filters.query}": say so in the reply.`);
+  return {
+    filters,
+    shared: {
+      period: { from: day(a.from, turn.timezone), to: day(a.to, turn.timezone) },
+      ...(category ? { category } : {}),
+      ...(filters.method ? { method: finance.methodLabel(filters.method) } : {}),
+      ...(notes.length ? { notes } : {}),
+    },
+  } as const;
+}
+
+const GROUP_ROWS = 15;
+
+async function financeTotals(turn: Turn, a: Args) {
+  const checked = moneyFiltersOf(turn, a);
+  if ("error" in checked) return checked;
+  const { filters, shared } = checked;
+
+  if (a.kind === "balance") {
+    const [received, spent] = await Promise.all([
+      finance.total(turn.db, { ...filters, kind: "income" }),
+      finance.total(turn.db, { ...filters, kind: "expense" }),
+    ]);
+    return {
+      ...shared,
+      received: money(received.total),
+      spent: money(spent.total),
+      difference: money(finance.difference(received.total, spent.total)),
+    };
+  }
+
+  const kind = filters.kind ?? "expense";
+  const group = oneOf(["category", "month", "method", "description"] as const, a.group);
+  const overall = await finance.total(turn.db, { ...filters, kind });
+  const result = { ...shared, kind, total: { ...money(overall.total), items: overall.items } };
+  if (!group) return result;
+
+  const rows = await finance.totals(turn.db, { ...filters, kind }, group);
+  return {
+    ...result,
+    group,
+    groups: rows.length,
+    rows: rows.slice(0, GROUP_ROWS).map((r) => ({
+      label: group === "month" ? finance.monthLabel(r.label) : group === "method" ? finance.methodLabel(r.label) : r.label,
+      ...money(r.total),
+      items: r.items,
+    })),
+    ...(rows.length > GROUP_ROWS ? { rows_left_out: rows.length - GROUP_ROWS } : {}),
+  };
+}
+
+async function financeList(turn: Turn, a: Args) {
+  const checked = moneyFiltersOf(turn, a);
+  if ("error" in checked) return checked;
+  const limit = typeof a.limit === "number" ? Math.min(Math.max(Math.trunc(a.limit), 1), 30) : 10;
+  const rows = await finance.list(turn.db, checked.filters, limit);
+  return {
+    ...checked.shared,
+    count: rows.length,
+    limit,
+    rows: rows.map((r) => ({
+      when: day(r.occurred_on, turn.timezone),
+      kind: r.kind,
+      description: r.description,
+      ...money(r.amount),
+      category: r.category,
+      method: finance.methodLabel(r.payment_method),
+      ...(r.installment ? { installment: r.installment } : {}),
+    })),
+  };
+}
+
+async function installments(turn: Turn, a: Args) {
+  const rows = await finance.plans(turn.db, str(a.query, 80), a.only_open !== false);
+  return {
+    count: rows.length,
+    rows: rows.slice(0, 20).map((p) => ({
+      description: p.description,
+      installment: money(p.installment_amount),
+      paid: p.paid,
+      ...(p.total_is_known ? { installments: p.installments } : { installments_at_least: p.installments }),
+      remaining: p.remaining,
+      remaining_amount: money(p.remaining_amount),
+      next: p.next_on ? day(p.next_on, turn.timezone) : null,
+      last_month: finance.monthLabel(p.last_on.slice(0, 7)),
+    })),
+    ...(rows.length > 20 ? { rows_left_out: rows.length - 20 } : {}),
+  };
+}
+
 const HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unknown>> = {
+  finance_totals: financeTotals,
+  finance_list: financeList,
+  installments,
   save_entry: saveEntry,
   search_entries: searchEntries,
   set_reminder: setReminder,

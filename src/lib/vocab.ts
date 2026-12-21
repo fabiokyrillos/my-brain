@@ -51,10 +51,10 @@ export function visibilityOf(value: unknown): Visibility {
   return value === "household" ? "household" : "private";
 }
 
-/** Never a reminder to pay a card instalment (product rule), checked in code as well as in the prompt. */
+/** Never a reminder to pay a card instalment or a card bill (product rule), checked in code as well as in the prompt. */
 export function isCardInstalment(text: string) {
   const t = text.toLowerCase();
-  return /cart[aã]o/.test(t) && /(parcela|presta[cç][aã]o)/.test(t);
+  return /cart[aã]o/.test(t) && /(parcela|presta[cç][aã]o|fatura)/.test(t);
 }
 
 /** Groups and roles that are not people: `people` holds proper names of individuals only. */
@@ -75,3 +75,18 @@ export function isNamedPerson(name: string) {
     .split(/\s+/);
   return words[0] !== "" && !NOT_PEOPLE.has(words[0]);
 }
+
+/** Payment methods of `transactions` and `recurring_costs` (migration 20261221021939_phase3_finance.sql). */
+export const PAYMENT_METHODS = {
+  credit_card: "Cartão",
+  pix: "PIX",
+  cash: "Espécie",
+  boleto_debit: "Boleto/Débito",
+} as const;
+
+export type PaymentMethod = keyof typeof PAYMENT_METHODS;
+export const PAYMENT_METHOD_KEYS = Object.keys(PAYMENT_METHODS) as PaymentMethod[];
+
+export const MONEY_KINDS = { expense: "Despesa", income: "Receita" } as const;
+export type MoneyKind = keyof typeof MONEY_KINDS;
+export const MONEY_KIND_KEYS = Object.keys(MONEY_KINDS) as MoneyKind[];

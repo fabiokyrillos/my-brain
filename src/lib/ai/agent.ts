@@ -5,8 +5,9 @@ import type { Session } from "@/lib/session";
 import { openai } from "./openai";
 import { CHAT_MODEL } from "./models";
 import { systemPrompt } from "./prompt";
-import { TOOLS, afterTurn, runTool, type Turn } from "./tools";
+import { afterTurn, runTool, tools, type Turn } from "./tools";
 import { embedEntry } from "@/lib/data";
+import { readCategories } from "@/lib/finance";
 
 const SIX_HOURS = 6 * 60 * 60 * 1000;
 const HISTORY = 10;
@@ -105,6 +106,7 @@ export async function handleMessage(session: Session, text: string, door?: Door)
     proposals: [],
     found: new Set(),
     completed: [],
+    categories: [],
   };
 
   let reply: string;
@@ -148,6 +150,7 @@ async function runModel(session: Session, turn: Turn, conversationId: string) {
     .in("role", ["user", "assistant"])
     .order("created_at", { ascending: false })
     .limit(HISTORY);
+  turn.categories = await readCategories(session.supabase);
   const input: OpenAI.Responses.ResponseInputItem[] = (recent ?? [])
     .reverse()
     .map((m) => ({ role: m.role as "user" | "assistant", content: m.content as string }));
@@ -157,7 +160,7 @@ async function runModel(session: Session, turn: Turn, conversationId: string) {
       model: CHAT_MODEL,
       instructions: systemPrompt(session.displayName, session.timezone, turn.channel),
       input,
-      tools: TOOLS,
+      tools: tools(turn.categories),
       text: { format: ANSWER_FORMAT },
       reasoning: { effort: "low" },
       store: false,
