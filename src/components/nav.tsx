@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/", label: "Hoje" },
   { href: "/registros", label: "Registros" },
   { href: "/lembretes", label: "Lembretes" },
+  { href: "/financas", label: "Finanças" },
 ];
 
 export function Nav() {
@@ -37,7 +38,7 @@ export function Nav() {
               key={l.href}
               href={l.href}
               aria-current={active ? "page" : undefined}
-              className={`flex-1 rounded-md px-3 py-1.5 text-center ${active ? "bg-white font-medium shadow-sm" : "text-neutral-600"}`}
+              className={`flex-auto rounded-md px-1 py-1.5 sm:px-3 text-center ${active ? "bg-white font-medium shadow-sm" : "text-neutral-600"}`}
             >
               {l.label}
             </Link>
