@@ -4,8 +4,8 @@
 
 - Phase: 3A — finance, the reading side
 - Date: 2026-12-21
-- Pull requests: #453 My Brain v2, Phase 3A: finance, the reading side; a second, small pull request records the production check
-- Commit on `main` after the merge of #453: recorded by the second pull request
+- Pull requests: #453 My Brain v2, Phase 3A: finance, the reading side; #454 Phase 3A report: production check and merge commit
+- Commit on `main` after the merge of #453: `f2e66fc9206b5c8d3e6a0447f1174cfc7f85c82f` (the merge of #454 adds only this file's update)
 
 ## Task checklist
 
@@ -52,14 +52,18 @@
   - On WhatsApp (route with the door secret, mock model): June total; May with category "alimentacao" → "Alimentação"; income for 2026 with the partial and today notes; "notebook" plan → 7 paid of 10, 3 left, the amount left, next date and "março de 2027", matching Parcelamentos; November 2026 with the partial note; category "Mercado" → no match and the list of categories; text "supermercado" → total with the note to say it searched descriptions, and the refund lowering it; balance → received, spent, difference; group by category → rows with the overall total; method `pix`; `finance_list` with limit 3; a stated purchase → an entry, no transaction.
   - Editing on the page: a June PIX row changed to Espécie → the list shows "Espécie"; the PIX-filtered total fell by that row's amount and the Espécie-filtered total rose by it (13 → 12 and 13 → 14 rows).
   - Screenshots at 390 and 320 px: see the checklist.
-- In CI: recorded by the second pull request.
-- On production: recorded by the second pull request.
+- In CI: on #453 head `6e4c47b`, `app` success and `casa` success; squash-merged as `f2e66fc`.
+- On production (through the Vercel connector, 2026-12-21 02:41 UTC; this session's network does not reach the domain directly):
+  - Deployment `dpl_CmMnMyTiLdPhfXJBqEfEzXrFRNvW`, target production, commit `f2e66fc`, state `READY`, aliased to `mybrain.maracatutech.com.br`.
+  - `https://mybrain.maracatutech.com.br/financas` signed out: redirected to the login page (200, `x-matched-path` `/login`, title "Entrar · My Brain").
+  - `GET /api/whatsapp/inbound` and `GET /api/whatsapp/reminders`: 405 with an empty body, `x-matched-path` the route itself: both routes are live and the auth proxy does not send them to `/login`.
 
 ## Not verified
 
 - The real model's behaviour with the finance tools: whether it picks the right period and filters, keeps to `amount_text`, repeats the partial note in one line, offers the rest on WhatsApp instead of sending more than eight lines, and puts non-category words in `query`. The mock scripts the tool calls; only the acceptance script on the owner's data shows this.
 - The page and the tools against the hosted data (about 3,500 rows, 26 categories). No query of any kind was run on the hosted project. Page speed with the real volume was not measured.
 - Deleting the old branches and tags (see the checklist).
+- On production, the 401 for a `POST` without `x-brain-secret`: the Vercel connector fetches with `GET` only and the domain is not on this session's network allowlist. The same build answered 401 locally. Check from any terminal: `curl -i -X POST https://mybrain.maracatutech.com.br/api/whatsapp/inbound` → `401`, empty body (same for `/api/whatsapp/reminders`).
 
 ## Hosted database
 
