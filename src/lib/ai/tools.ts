@@ -1,5 +1,4 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import type OpenAI from "openai";
 import { backfillEmbeddings, confirmSuggestion, dismissSuggestion, embedEntry, setEntryPeople } from "@/lib/data";
 import { embed, toVector } from "@/lib/ai/openai";
@@ -17,31 +16,12 @@ import {
   visibilityOf,
 } from "@/lib/vocab";
 import * as finance from "@/lib/finance";
-
-/** What one turn of the agent did, kept for the assistant's message (`messages.data`). */
-export type Turn = {
-  db: SupabaseClient;
-  userId: string;
-  timezone: string;
-  channel: "app" | "whatsapp";
-  rawText: string;
-  conversationId: string;
-  saved: string[];
-  reminders: string[];
-  proposals: string[];
-  found: Set<string>;
-  completed: string[];
-  /** Single transactions and instalment plans created in this turn (undone like entries). */
-  transactions: string[];
-  plans: string[];
-  /** The finance categories, read once per turn (the tool description lists them). */
-  categories: finance.Category[];
-};
+import { HOUSE_KEYS, type HouseIds, type HouseKey, type Removed, addItem, undoHouse } from "@/lib/house";
+import { HOUSE_HANDLERS, houseTools } from "./house-tools";
+import { type Args, type Turn, date, nullable, str, tool } from "./turn";
 
 const MAX_ENTRIES_PER_MESSAGE = 5;
 
-const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: "null" }] });
-const date = { type: "string", description: "Local date, YYYY-MM-DD." };
 const time = nullable({ type: "string", description: "Local time, HH:MM (24h). Null when none was said." });
 const visibility = {
   type: "string",
@@ -62,10 +42,6 @@ const reminderParams = {
     entry_id: nullable({ type: "string", description: "Id of an entry saved in this turn that this reminder follows from." }),
   },
 };
-
-function tool(name: string, description: string, parameters: Record<string, unknown>): OpenAI.Responses.FunctionTool {
-  return { type: "function", name, description, parameters, strict: true };
-}
 
 const moneyFilters = {
   category: nullable({ type: "string", description: "A category name from the list above, exactly as the person named it. Null otherwise." }),
@@ -177,8 +153,8 @@ function financeTools(categories: finance.Category[]) {
 }
 
 /** Every tool the model is given for one turn. */
-export function tools(categories: finance.Category[]) {
-  return [...TOOLS, ...financeTools(categories)];
+export function tools(turn: Turn) {
+  return [...TOOLS, ...financeTools(turn.categories), ...houseTools(turn)];
 }
 
 const TOOLS: OpenAI.Responses.FunctionTool[] = [
@@ -247,7 +223,7 @@ const TOOLS: OpenAI.Responses.FunctionTool[] = [
   }),
   tool(
     "undo_last",
-    "Remove what your most recent saving message in this conversation created (its entries, reminders, transactions and instalment purchases). Only when the person asks to undo (\"desfazer\", \"apaga isso\", \"não era isso\") or corrects what you just saved.",
+    "Remove what your most recent saving message in this conversation did (its entries, reminders, transactions, instalment purchases, chores marked done, chores and dates created, items added, bought or removed). Only when the person asks to undo (\"desfazer\", \"apaga isso\", \"não era isso\") or corrects what you just saved.",
     { type: "object", additionalProperties: false, required: [], properties: {} },
   ),
   tool(
@@ -261,9 +237,6 @@ const TOOLS: OpenAI.Responses.FunctionTool[] = [
     },
   ),
 ];
-
-type Args = Record<string, unknown>;
-const str = (v: unknown, max = 500) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
 
 /** Each date goes back to the model ready to show, never as YYYY-MM-DD (see `spokenWhen`). */
 const when = (iso: string, timezone: string) => spokenWhen(iso, timezone, false);
@@ -427,10 +400,38 @@ async function completeReminder(turn: Turn, a: Args) {
 
 type Saved = {
   id: string;
-  data: { entries?: string[]; reminders?: string[]; transactions?: string[]; plans?: string[]; undone?: boolean } | null;
+  data:
+    | ({ entries?: string[]; reminders?: string[]; transactions?: string[]; plans?: string[]; removed?: Removed[]; undone?: boolean } & Partial<HouseIds>)
+    | null;
 };
 const created = (d: Saved["data"]) =>
-  (d?.entries?.length ?? 0) + (d?.reminders?.length ?? 0) + (d?.transactions?.length ?? 0) + (d?.plans?.length ?? 0);
+  (["entries", "reminders", "transactions", "plans", "removed", ...HOUSE_KEYS] as const).reduce((n, k) => n + (d?.[k]?.length ?? 0), 0);
+
+/** How undo_last names each house list to the model. */
+const HOUSE_UNDONE: Record<HouseKey, string> = {
+  completions: "chores_no_longer_done",
+  chores: "chores_created",
+  items: "items_added",
+  bought: "items_back_on_the_list",
+  dates: "dates_created",
+};
+
+/** Undoes what a message did in the house, newest first, so a chore gets back the due date it had. */
+async function undoHouseOf(turn: Turn, data: Saved["data"]) {
+  const undone: Record<string, string[]> = {};
+  const notes: string[] = [];
+  for (const key of HOUSE_KEYS) {
+    for (const id of [...(data?.[key] ?? [])].reverse()) {
+      const result = await undoHouse(turn.db, key, id);
+      if (result && "error" in result) notes.push(result.error);
+      else if (result) (undone[HOUSE_UNDONE[key]] ??= []).push(result.title);
+    }
+  }
+  for (const item of data?.removed ?? []) {
+    if (await addItem(turn.db, item.name, item.quantity, turn.channel)) (undone[HOUSE_UNDONE.bought] ??= []).push(item.name);
+  }
+  return { undone, notes };
+}
 
 async function undoLast(turn: Turn) {
   const { data } = await turn.db
@@ -461,15 +462,18 @@ async function undoLast(turn: Turn) {
       .eq("status", "confirmed")
       .eq("result->>reminder_id", id);
   }
+  const house = await undoHouseOf(turn, last.data);
   await turn.db.from("messages").update({ data: { ...last.data, undone: true } }).eq("id", last.id);
   const removed = {
     entries: (entries.data ?? []).map((e) => e.summary),
     reminders: (reminders.data ?? []).map((r) => r.title),
     transactions: (transactions.data ?? []).map((t) => t.description),
     instalment_purchases: (plans.data ?? []).map((p) => p.description),
+    ...house.undone,
   };
-  if (Object.values(removed).every((v) => v.length === 0)) return { undone: false, note: "It was already removed." };
-  return { undone: true, ...removed };
+  const notes = house.notes.length ? { notes: house.notes } : {};
+  if (Object.values(removed).every((v) => v.length === 0)) return { undone: false, note: "It was already removed.", ...notes };
+  return { undone: true, ...removed, ...notes };
 }
 
 async function resolveSuggestion(turn: Turn, a: Args) {
@@ -709,6 +713,7 @@ const HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unknown>> = {
   finance_totals: financeTotals,
   finance_list: financeList,
   installments,
+  ...HOUSE_HANDLERS,
   save_entry: saveEntry,
   search_entries: searchEntries,
   set_reminder: setReminder,

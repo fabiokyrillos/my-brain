@@ -8,7 +8,7 @@ import { supabaseEnv } from "./env";
 /**
  * The only file that uses SUPABASE_SECRET_KEY, imported only by the two routes under /api/whatsapp/.
  * It serves three things: finding the member by phone, opening a session for that member,
- * and the reminders endpoint. Everything else runs as the member, under RLS.
+ * and the reminders endpoint (due reminders and the house's morning notices). Everything else runs as the member, under RLS.
  */
 
 const NO_SESSION = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };

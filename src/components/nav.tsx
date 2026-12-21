@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/registros", label: "Registros" },
   { href: "/lembretes", label: "Lembretes" },
   { href: "/financas", label: "Finanças" },
+  { href: "/lar", label: "Casa" },
 ];
 
 export function Nav() {
@@ -19,9 +20,9 @@ export function Nav() {
       <div className="flex items-center justify-between">
         <span className="font-semibold">My Brain</span>
         <div className="flex items-center gap-4 text-neutral-600">
-          {/* Casa is another application behind a rewrite: a full page load, not a client navigation. */}
+          {/* The old Casa is another application behind a rewrite: a full page load, not a client navigation. */}
           <a href="/casa" className="underline">
-            Abrir a Casa
+            Casa antiga
           </a>
           <form action={signOut}>
             <button type="submit" className="underline">
@@ -38,7 +39,7 @@ export function Nav() {
               key={l.href}
               href={l.href}
               aria-current={active ? "page" : undefined}
-              className={`flex-auto rounded-md px-1 py-1.5 sm:px-3 text-center ${active ? "bg-white font-medium shadow-sm" : "text-neutral-600"}`}
+              className={`flex-auto rounded-md px-1 py-1.5 text-center text-xs min-[375px]:text-sm sm:px-3 ${active ? "bg-white font-medium shadow-sm" : "text-neutral-600"}`}
             >
               {l.label}
             </Link>

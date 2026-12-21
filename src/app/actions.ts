@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
 import { handleMessage } from "@/lib/ai/agent";
 import { confirmSuggestion, dismissSuggestion } from "@/lib/data";
+import { HOUSE_KEYS, addItem, undoHouse } from "@/lib/house";
+import { oneOf } from "@/lib/vocab";
 
 export async function signOut() {
   const supabase = await createClient();
@@ -64,6 +66,22 @@ export async function undoTransaction(formData: FormData) {
 export async function undoPlan(formData: FormData) {
   const { supabase } = await requireSession();
   await supabase.rpc("delete_installment_plan", { p_plan_id: idOf(formData) });
+  refresh();
+}
+
+/** "Desfazer" on something the assistant did in the house; answers when an item cannot go back to the list. */
+export async function undoHouseChip(_: string | null, formData: FormData): Promise<string | null> {
+  const { supabase } = await requireSession();
+  const key = oneOf(HOUSE_KEYS, formData.get("key"));
+  const result = key ? await undoHouse(supabase, key, idOf(formData)) : null;
+  refresh();
+  return result && "error" in result ? result.error : null;
+}
+
+/** "Desfazer" on an item the assistant took off the shopping list: back on it. */
+export async function restoreItem(formData: FormData) {
+  const { supabase } = await requireSession();
+  await addItem(supabase, String(formData.get("name") ?? ""), String(formData.get("quantity") ?? ""), "app");
   refresh();
 }
 

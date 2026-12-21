@@ -1,0 +1,43 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type OpenAI from "openai";
+import type { Category } from "@/lib/finance";
+import type { Chore, HouseIds, HouseMember, Removed } from "@/lib/house";
+
+/** What the tool files share: the turn, and the small helpers for schemas and arguments. */
+
+/** What one turn of the agent did, kept for the assistant's message (`messages.data`). */
+export type Turn = {
+  db: SupabaseClient;
+  userId: string;
+  timezone: string;
+  channel: "app" | "whatsapp";
+  rawText: string;
+  conversationId: string;
+  saved: string[];
+  reminders: string[];
+  proposals: string[];
+  found: Set<string>;
+  completed: string[];
+  /** Single transactions and instalment plans created in this turn (undone like entries). */
+  transactions: string[];
+  plans: string[];
+  /** The finance categories, read once per turn (the tool description lists them). */
+  categories: Category[];
+  /** What the turn did in the house (undone like entries), and the items it took off the list. */
+  house: HouseIds;
+  removed: Removed[];
+  /** The active chores and the members, read once per turn (the tool descriptions list them). */
+  chores: Chore[];
+  members: HouseMember[];
+};
+
+export const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: "null" }] });
+export const date = { type: "string", description: "Local date, YYYY-MM-DD." };
+
+export function tool(name: string, description: string, parameters: Record<string, unknown>): OpenAI.Responses.FunctionTool {
+  return { type: "function", name, description, parameters, strict: true };
+}
+
+export type Args = Record<string, unknown>;
+export const str = (v: unknown, max = 500) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);

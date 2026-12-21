@@ -1,0 +1,253 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { fold } from "@/lib/finance";
+import { DEFAULT_TIMEZONE, addDays, isDate, todayLocal } from "@/lib/time";
+import { DATE_KINDS, isCardInstalment, type DateKind } from "@/lib/vocab";
+
+/**
+ * The house: chores, the shopping list and the dates that matter, shared by /lar, Hoje, the agent's tools and the
+ * morning message. Days late and days left come from the SQL functions of migration 20261221153034; code only
+ * puts them in words.
+ */
+
+type Db = SupabaseClient;
+export type Source = "app" | "whatsapp";
+
+export type Chore = {
+  chore_id: string;
+  title: string;
+  every_days: number;
+  next_due_on: string;
+  days_until: number;
+  status: "late" | "today" | "ahead";
+  last_done_on: string | null;
+  last_done_by: string | null;
+  times_done: number;
+  is_active: boolean;
+};
+
+export type HouseDate = {
+  date_id: string;
+  title: string;
+  kind: DateKind;
+  is_yearly: boolean;
+  event_date: string;
+  next_on: string;
+  days_until: number;
+  notify_days_before: number;
+};
+
+export type HouseMember = { id: string; display_name: string };
+
+/** The household's day, the one the SQL functions use. */
+export const houseToday = () => todayLocal(DEFAULT_TIMEZONE);
+
+async function rows<T>(query: PromiseLike<{ data: unknown; error: { message: string } | null }>, what: string) {
+  const { data, error } = await query;
+  if (error) throw new Error(`${what} failed: ${error.message}`);
+  return (data ?? []) as T[];
+}
+
+export const readChores = (db: Db, includeInactive = false) =>
+  rows<Chore>(db.rpc("chores_overview", { p_include_inactive: includeInactive }), "chores_overview");
+export const readDates = (db: Db) => rows<HouseDate>(db.rpc("dates_overview"), "dates_overview");
+export const readMembers = (db: Db) =>
+  rows<HouseMember>(db.from("members").select("id, display_name").order("display_name"), "members");
+/** The shopping list, oldest first. */
+export const readList = (db: Db) =>
+  rows<{ id: string; name: string; quantity: string | null }>(
+    db.from("shopping_items").select("id, name, quantity").is("bought_at", null).order("added_at"),
+    "shopping list",
+  );
+
+// Words. Every number below was counted by a SQL function.
+
+const days = (n: number) => (n === 1 ? "1 dia" : `${n} dias`);
+
+/** "5 de jan.", or "5 de janeiro" with `month` long; the year appears when it is not this one. */
+export function dayText(date: string, month: "short" | "long" = "short", year = date.slice(0, 4) !== houseToday().slice(0, 4)) {
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "numeric",
+    month,
+    ...(year ? { year: "numeric" } : {}),
+    timeZone: "UTC",
+  }).format(new Date(`${date}T12:00:00Z`));
+}
+
+export const everyText = (n: number) => (n === 1 ? "todo dia" : `a cada ${n} dias`);
+
+export function choreState(n: number) {
+  return n < 0 ? `atrasada há ${days(-n)}` : n === 0 ? "vence hoje" : `em ${days(n)}`;
+}
+
+/** "2 de dez., Ana"; null when it was never done. */
+export const lastTime = (c: Chore) =>
+  c.last_done_on ? [dayText(c.last_done_on), c.last_done_by].filter(Boolean).join(", ") : null;
+
+export function daysLeft(n: number) {
+  return n < 0 ? "passou" : n === 0 ? "hoje" : n === 1 ? "falta 1 dia" : `faltam ${n} dias`;
+}
+
+/** The next day of a date, in words; a date that happens once shows its year. */
+export const dateText = (d: Pick<HouseDate, "next_on" | "is_yearly">) => dayText(d.next_on, "long", !d.is_yearly);
+
+// Writes. Each returns what the person should read when nothing was saved.
+
+type Refused = { error: string };
+
+const realDate = (v: unknown): v is string => isDate(v) && addDays(v, 0) === v;
+
+/** Creates a chore, or edits the one with `id`. Titles are unique: the conversation finds a chore by its title. */
+export async function saveChore(
+  db: Db,
+  c: { id?: string; title: string; everyDays: number; nextDueOn: string; isActive: boolean },
+): Promise<{ id: string } | Refused> {
+  const title = c.title.trim().slice(0, 120);
+  if (!title) return { error: "Escreva o nome da tarefa." };
+  if (!Number.isInteger(c.everyDays) || c.everyDays < 1 || c.everyDays > 730) return { error: "O intervalo vai de 1 a 730 dias." };
+  if (!realDate(c.nextDueOn)) return { error: "Escolha a data." };
+  if (isCardInstalment(title)) return { error: "Parcela e fatura de cartão não viram tarefa." };
+  const same = (await readChores(db, true)).find((x) => fold(x.title) === fold(title) && x.chore_id !== c.id);
+  if (same) return { error: `Já existe a tarefa "${same.title}"${same.is_active ? "" : " (inativa)"}.` };
+
+  const row = { title, every_days: c.everyDays, next_due_on: c.nextDueOn, is_active: c.isActive };
+  const query = c.id ? db.from("chores").update(row).eq("id", c.id) : db.from("chores").insert(row);
+  const { data, error } = await query.select("id").maybeSingle();
+  return error || !data ? { error: "Não consegui salvar a tarefa." } : { id: data.id as string };
+}
+
+/** Creates a date, or edits the one with `id`. */
+export async function saveDate(
+  db: Db,
+  d: { id?: string; title: string; date: string; isYearly: boolean; kind: DateKind; notifyDays: number },
+): Promise<{ id: string } | Refused> {
+  const title = d.title.trim().slice(0, 120);
+  if (!title) return { error: "Escreva o nome da data." };
+  if (!realDate(d.date)) return { error: "Essa data não existe no calendário." };
+  if (!Number.isInteger(d.notifyDays) || d.notifyDays < 0 || d.notifyDays > 60) return { error: "O aviso vai de 0 a 60 dias antes." };
+  if (isCardInstalment(title)) return { error: "Parcela e fatura de cartão não viram data." };
+  const same = (await readDates(db)).find((x) => fold(x.title) === fold(title) && x.date_id !== d.id);
+  if (same) return { error: `Já existe a data "${same.title}", em ${dateText(same)}.` };
+
+  const row = { title, event_date: d.date, is_yearly: d.isYearly, kind: d.kind, notify_days_before: d.notifyDays };
+  const query = d.id ? db.from("important_dates").update(row).eq("id", d.id) : db.from("important_dates").insert(row);
+  const { data, error } = await query.select("id").maybeSingle();
+  return error || !data ? { error: "Não consegui salvar a data." } : { id: data.id as string };
+}
+
+export type Done = { completion_id: string; title: string; done_on: string; next_due_on: string };
+
+/** `complete_chore`: today and the caller unless given. Null when refused (a day to come, a chore that is gone). */
+export async function completeChore(db: Db, id: string, source: Source, by: string | null = null, on: string | null = null) {
+  const { data, error } = await db.rpc("complete_chore", { p_chore_id: id, p_done_on: on, p_done_by: by, p_source: source });
+  if (error) console.error("complete_chore failed", error.message);
+  return ((data ?? []) as Done[])[0] ?? null;
+}
+
+export type Listed = { item_id: string; name: string; quantity: string | null; already_listed: boolean };
+
+/** `shopping_add`, after finding an open item that differs only in accents ("cafe", "café"). */
+export async function addItem(db: Db, name: string, quantity: string | null, source: Source): Promise<Listed | null> {
+  const open = (await readList(db)).find((i) => fold(i.name) === fold(name));
+  const { data, error } = await db.rpc("shopping_add", {
+    p_name: open?.name ?? name.trim().slice(0, 120),
+    p_quantity: quantity?.trim().slice(0, 60) || null,
+    p_source: source,
+  });
+  if (error) console.error("shopping_add failed", error.message);
+  return ((data ?? []) as Listed[])[0] ?? null;
+}
+
+/** Puts a bought item back on the list; refused when one with its name is already there. */
+export async function unbuy(db: Db, id: string): Promise<{ title: string } | Refused | null> {
+  const { data: item } = await db.from("shopping_items").select("name").eq("id", id).not("bought_at", "is", null).maybeSingle();
+  if (!item) return null;
+  const { error } = await db.from("shopping_items").update({ bought_at: null, bought_by: null }).eq("id", id);
+  if (error?.code === "23505") return { error: `${item.name} já está na lista.` }; // shopping_items_open_idx
+  return error ? { error: "Não consegui devolver o item à lista." } : { title: item.name as string };
+}
+
+// What a turn of the assistant did in the house, kept in `messages.data`, and its undo.
+
+/** Completions, chores created, items added, items marked as bought, dates created: ids. */
+export const HOUSE_KEYS = ["completions", "chores", "items", "bought", "dates"] as const;
+export type HouseKey = (typeof HOUSE_KEYS)[number];
+export type HouseIds = Record<HouseKey, string[]>;
+/** An item taken off the list has no row left: its undo puts it back through `shopping_add`. */
+export type Removed = { name: string; quantity: string | null };
+export const noHouseIds = (): HouseIds => ({ completions: [], chores: [], items: [], bought: [], dates: [] });
+
+/** Undoes one thing. Its name when undone, null when it was already gone. */
+export async function undoHouse(db: Db, key: HouseKey, id: string): Promise<{ title: string } | Refused | null> {
+  if (key === "bought") return unbuy(db, id);
+  if (key === "completions") {
+    const { data } = await db.rpc("undo_chore_completion", { p_completion_id: id });
+    const chore = (data as { title: string; next_due_on: string }[] | null)?.[0];
+    return chore ? { title: `${chore.title} (vencimento: ${dayText(chore.next_due_on)})` } : null;
+  }
+  const query =
+    key === "items"
+      ? db.from("shopping_items").delete().eq("id", id).select("title:name")
+      : db.from(key === "chores" ? "chores" : "important_dates").delete().eq("id", id).select("title");
+  const { data } = await query.maybeSingle();
+  return data as { title: string } | null;
+}
+
+/** The text of the chip shown under a reply, by id; an id with no text was undone. */
+export async function houseLabels(db: Db, ids: HouseIds) {
+  const pick = async <T>(table: string, columns: string, list: string[]) =>
+    list.length ? (((await db.from(table).select(columns).in("id", list)).data ?? []) as unknown as (T & { id: string })[]) : [];
+  const [completions, chores, items, dates] = await Promise.all([
+    pick<{ done_on: string; chores: { title: string }; members: { display_name: string } | null }>(
+      "chore_completions",
+      "id, done_on, chores(title), members(display_name)",
+      ids.completions,
+    ),
+    pick<{ title: string; every_days: number }>("chores", "id, title, every_days", ids.chores),
+    pick<{ name: string; quantity: string | null; bought_at: string | null }>(
+      "shopping_items",
+      "id, name, quantity, bought_at",
+      [...ids.items, ...ids.bought],
+    ),
+    pick<{ title: string; event_date: string; is_yearly: boolean }>("important_dates", "id, title, event_date, is_yearly", ids.dates),
+  ]);
+  const join = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(" · ");
+  const labels: Record<HouseKey, Map<string, string>> = {
+    completions: new Map(completions.map((c) => [c.id, join(`Feita: ${c.chores.title}`, c.members?.display_name, dayText(c.done_on))])),
+    chores: new Map(chores.map((c) => [c.id, join(`Tarefa criada: ${c.title}`, everyText(c.every_days))])),
+    items: new Map(items.map((i) => [i.id, join(`Na lista: ${i.name}`, i.quantity)])),
+    bought: new Map(items.filter((i) => i.bought_at).map((i) => [i.id, `Comprado: ${i.name}`])),
+    dates: new Map(
+      dates.map((d) => [d.id, join(`Data: ${d.title}`, dateText({ next_on: d.event_date, is_yearly: d.is_yearly }))]),
+    ),
+  };
+  return labels;
+}
+
+// The morning message.
+
+/** A row of `claim_house_notices`. */
+export type Notice = {
+  notice: "chore_due" | "date_early" | "date_today";
+  item_id: string;
+  title: string;
+  on_date: string;
+  days: number;
+  member_id: string;
+  phone: string;
+};
+
+/** One member's message, with everything claimed for that member. */
+export function morningMessage(notices: Notice[]) {
+  const chores = notices.filter((n) => n.notice === "chore_due");
+  const dates = notices.filter((n) => n.notice !== "chore_due");
+  const lines = [
+    "*Casa hoje*",
+    ...chores.map((n) => `- ${n.title}: ${n.days === 0 ? "vence hoje" : `venceu há ${days(n.days)}`}`),
+    ...dates.map((n) => (n.notice === "date_today" ? `- Hoje: ${n.title}` : `- Em ${days(n.days)}: ${n.title}, ${dayText(n.on_date, "long", false)}`)),
+  ];
+  if (chores.length > 0) lines.push(`Responda, por exemplo, "reguei as plantas" quando fizer.`);
+  return lines.join("\n");
+}
+
+export const kindLabel = (kind: DateKind) => DATE_KINDS[kind];
