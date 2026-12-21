@@ -5,7 +5,7 @@
 - Phase: 5A — trips, and the countries and states visited
 - Date: 2026-12-21
 - Pull requests: #471 Phase 5A: trips, and the countries and states visited; the second one, Phase 5A report: production check and merge commit, changes only this file
-- Commit on `main` after the merge of #471: recorded by the second pull request
+- Commit on `main` after the merge of #471: `7371d3de523f15efdfdef174a09d9bb6803f2edf`
 
 ## Task checklist
 
@@ -29,7 +29,7 @@ The world map on the wire: 1,237,882 → 236,086 bytes; with gzip 396,602 → 83
 - **A trip created in the conversation from cities without days has no stop**; the assistant asks for the days.
 - Creating a trip in the conversation is all or nothing: cities and dates are checked before anything is written.
 - `supabase/seed.sql` has the 192 countries of `casa/src/data/countries.ts`; by the prompt the hosted table has 196. The app reads the table, so nothing depends on the difference.
-- 41 lines of small helpers moved between the tool files, to be shared instead of copied.
+- Two small helpers of `us-tools.ts` (`text`, `object`) moved to `turn.ts`, to be shared instead of copied.
 
 ## Verified, and where
 
@@ -39,8 +39,12 @@ The world map on the wire: 1,237,882 → 236,086 bytes; with gzip 396,602 → 83
   - Browser, trips: 41 checks. Browser, maps: 21. Browser, the two fixes of places: 11. Pages of the other phases open without errors: 10.
   - Conversation, WhatsApp door and app: 54 checks, among them each tool, each refusal, the ten-line limit, and undo of every kind of change (a created city goes only if unused; a cleared tick comes back with who and when).
   - 390 px and 320 px: nothing wider than the screen.
-- In CI: recorded by the second pull request.
-- On production: recorded by the second pull request.
+- In CI: on #471 head `9638678`, `app` success (lint, typecheck, `npm test`, build) and `casa` success; squash-merged as `7371d3d`; the run on `main` succeeded too.
+- On production (2026-12-21, 21:21 UTC):
+  - Through the Vercel connector: deployment `dpl_GGo5AfrZv5zbbXCyZ61gkSCDduPe`, target production, commit `7371d3d`, state `READY`, aliased to `mybrain.maracatutech.com.br`.
+  - `/nos?ver=viagens` signed out: 307 to `/login`; the login page answers 200. The map files also ask for a session.
+  - `POST` without `x-brain-secret`: `/api/whatsapp/inbound` → 401, 0 bytes; `/api/whatsapp/reminders` → 401, 0 bytes.
+  - Nothing was signed in to or saved there, so the new pages were not seen on production.
 
 ## Not verified
 
