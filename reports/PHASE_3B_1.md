@@ -4,8 +4,8 @@
 
 - Phase: 3B.1 — a select that shows the old value after saving
 - Date: 2026-12-21
-- Pull requests: recorded after the merge
-- Commit on `main` after the merge: recorded after the merge
+- Pull requests: #457 My Brain v2, Phase 3B.1: forms show what was saved; #458 Phase 3B.1 report: production check and merge commit
+- Commit on `main` after the merge of #457: `ae3f1ac258cd7c7edb99e53edd69dc067a903653` (the merge of #458 adds only this file's update)
 
 ## Task checklist
 
@@ -46,8 +46,11 @@ Checked and found right:
   - Filters of `/financas` after "Limpar", after another month, after a category link, and "Limpar" with choices not sent.
   - `/registros`, `/lembretes`, Recorrências and `/financas/novo`, as listed above.
   - `npm run lint`, `npm run typecheck`, `npm test` (12/12), `npm run build`: exit 0.
-- In CI: recorded after the merge.
-- On production: recorded after the merge.
+- In CI: on #457 head `fdb6c52`, `app` success (lint, typecheck, `npm test`, build) and `casa` success; squash-merged as `ae3f1ac`.
+- On production (2026-12-21, 14:46 UTC):
+  - Through the Vercel connector: deployment `dpl_7z4E23sHKPriedtbCYdcZwJ5Y2eq`, target production, commit `ae3f1ac`, state `READY`, aliased to `mybrain.maracatutech.com.br`.
+  - `https://mybrain.maracatutech.com.br/financas` signed out: 307 to `/login`; the login page answers 200, title "Entrar · My Brain".
+  - Nothing was signed in to or saved.
 
 ## Not verified
 
