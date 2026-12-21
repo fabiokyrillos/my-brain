@@ -33,6 +33,7 @@ import {
   totals,
 } from "@/lib/finance";
 import { Nav } from "@/components/nav";
+import { ClearLink } from "@/components/clear-link";
 import { ConfirmButton } from "@/components/confirm-button";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
@@ -180,7 +181,8 @@ async function MonthView({
 
       <section className="flex flex-col gap-3">
         <h2 className="font-medium">Lançamentos</h2>
-        <form className={pairClass} action="/financas">
+        {/* Mounted again when the address changes, so the fields always show the filters in use. */}
+        <form key={href(keep)} className={pairClass} action="/financas">
           <input type="hidden" name="mes" value={month} />
           <input name="q" defaultValue={query ?? ""} placeholder="Buscar na descrição" aria-label="Buscar" className={`${inputClass} sm:col-span-2`} />
           <Select name="tipo" options={MONEY_KINDS} value={kind} empty="Despesas e receitas" />
@@ -194,9 +196,7 @@ async function MonthView({
             ))}
           </select>
           <div className="flex items-center justify-between sm:col-span-2">
-            <Link href={href({ mes: month })} className="text-sm text-neutral-600 underline">
-              Limpar
-            </Link>
+            <ClearLink href={href({ mes: month })} />
             <button type="submit" className="rounded-md bg-neutral-900 px-4 py-1.5 text-white">
               Filtrar
             </button>

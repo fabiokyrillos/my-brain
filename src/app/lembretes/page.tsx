@@ -60,7 +60,8 @@ export default async function RemindersPage() {
               <details className="border-t border-neutral-200">
                 <summary className="cursor-pointer px-3 py-1.5 text-sm text-neutral-600">Editar</summary>
                 <div className="flex flex-col gap-3 px-3 pb-3">
-                  <form action={updateReminder} className="flex flex-col gap-2">
+                  {/* "Concluir" moves a recurring reminder's date: the key brings the new one into the form. */}
+                  <form key={r.due_at} action={updateReminder} className="flex flex-col gap-2">
                     <input type="hidden" name="id" value={r.id} />
                     <Field label="Título">
                       <input name="title" defaultValue={r.title} required className={inputClass} />

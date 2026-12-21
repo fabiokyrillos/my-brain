@@ -44,3 +44,4 @@ One line per decision, newest last.
 - 2026-12-21: `undo_last` also removes transactions and instalment purchases; a correction right after a save is an undo and a new save in the same turn.
 - 2026-12-21: the statement parser is tested with Node's built-in runner (`npm test`, type stripping, no new dependency), in CI's `app` job.
 - 2026-12-21: `finance.ts` no longer imports `server-only`, so the import preview formats money with `formatMoney` in the browser.
+- 2026-12-21: a form field filled with `defaultValue` is mounted again (`key`) when its saved value changes; `Select` does it by itself, because React resets a select to the option it was mounted with.
