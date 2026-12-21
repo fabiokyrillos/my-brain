@@ -4,7 +4,7 @@
 
 - Phase: 4C.1 — a Google Maps link fills the place
 - Date: 2026-12-21
-- Pull requests: PR_ONE; the second one, Phase 4C.1 report: production check and merge commit, changes only this file
+- Pull requests: #469 Phase 4C.1: a Google Maps link fills the place; the second one, Phase 4C.1 report: production check and merge commit, changes only this file
 - Commit on `main` after the merge: to be recorded by the second pull request
 
 ## Task checklist
