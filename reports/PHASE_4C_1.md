@@ -5,7 +5,7 @@
 - Phase: 4C.1 — a Google Maps link fills the place
 - Date: 2026-12-21
 - Pull requests: #469 Phase 4C.1: a Google Maps link fills the place; the second one, Phase 4C.1 report: production check and merge commit, changes only this file
-- Commit on `main` after the merge: to be recorded by the second pull request
+- Commit on `main` after the merge of #469: `69d5826c41c2ac20447d8266430a00634d0dc1f0`
 
 ## Task checklist
 
@@ -36,8 +36,12 @@
   - `npm run lint`, `npm run typecheck`, `npm test` (33/33, 11 of them new), `npm run build`: exit 0.
   - New browser checks, 39: every case the prompt lists, in the three forms; what goes to the geocoder and to the search (no coordinates and no link in the search's input); one request per link, without cookies; the 4 seconds; "Limpar"; a second press; 390 and 320 px.
   - Phase 4C's browser checks again, 76 (search, forms, map, photos, conversation): all pass. One expected text was changed, for the last deviation above.
-- In CI: see the second pull request.
-- On production (URL and what was seen): see the second pull request.
+- In CI: on #469 head `924d786`, `app` success (lint, typecheck, `npm test`, build) and `casa` success; squash-merged as `69d5826`; the run on `main` succeeded too.
+- On production (2026-12-21, 20:03 UTC):
+  - Through the Vercel connector: deployment `dpl_23obNwLhdU7A87y2uf1ExQpNZD89`, target production, commit `69d5826`, state `READY`, aliased to `mybrain.maracatutech.com.br`.
+  - `/nos` signed out: 307 to `/login`; the login page answers 200.
+  - `POST` without `x-brain-secret`: `/api/whatsapp/inbound` → 401, 0 bytes; `/api/whatsapp/reminders` → 401, 0 bytes.
+  - Nothing was signed in to, saved, opened or searched there, so the new behaviour was not seen on production.
 
 ## Not verified
 
