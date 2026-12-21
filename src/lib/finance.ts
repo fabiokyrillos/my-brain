@@ -1,4 +1,3 @@
-import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays } from "@/lib/time";
 import { PAYMENT_METHODS, type MoneyKind, type PaymentMethod } from "@/lib/vocab";
@@ -6,12 +5,13 @@ import { PAYMENT_METHODS, type MoneyKind, type PaymentMethod } from "@/lib/vocab
 /**
  * Reads of the household's money, shared by the Finanças page and the agent's tools.
  * Every figure comes from the SQL functions of migration 20261221021939; code only formats and,
- * for a balance, subtracts two of them.
+ * for a balance, subtracts two of them. No secret here: every read goes through the caller's client, and the
+ * import page's preview imports formatMoney in the browser.
  */
 
 /**
- * The imported records are complete up to this date; later months hold only instalments launched in advance.
- * Phase 3B, which enters new spending, removes this constant and everything that reads it.
+ * The imported records are complete up to this date; later months hold only what was entered since.
+ * Removed, with everything that reads it, once the owner says the records are caught up.
  */
 export const RECORDS_COMPLETE_UNTIL = "2026-06-30";
 
@@ -25,8 +25,8 @@ export function formatMoney(value: number) {
   return BRL.format(value).replace(/\u00a0/g, " ");
 }
 
-/** Cents, so two totals are subtracted without floating-point drift. */
-const cents = (value: number) => Math.round(value * 100);
+/** Cents, so amounts are added and subtracted without floating-point drift. */
+export const cents = (value: number) => Math.round(value * 100);
 
 /** received − spent, from two totals the database returned. */
 export function difference(received: number, spent: number) {
@@ -198,4 +198,70 @@ export function parseAmount(text: string) {
   if (!/^-?\d+(\.\d{1,2})?$/.test(s)) return null;
   const n = Number(s);
   return n !== 0 && Math.abs(n) < 1e10 ? n : null;
+}
+
+/** The rows `add_transaction` created. */
+export type Added = { transaction_id: string; plan_id: string | null; number: number | null; on_date: string; row_amount: number };
+
+export type NewTransaction = {
+  kind: MoneyKind;
+  date: string;
+  description: string;
+  amount: number;
+  categoryId: string;
+  method: PaymentMethod | null;
+  installments: number | null;
+  amountIsTotal: boolean;
+  source: "app" | "whatsapp";
+  bank: string | null;
+  counterparty: string | null;
+};
+
+/** Every money write of the form and the conversation goes through `add_transaction`; it raises on bad input. */
+export async function addTransaction(db: SupabaseClient, t: NewTransaction): Promise<Added[]> {
+  const card = t.kind === "expense" && t.method === "credit_card";
+  const { data, error } = await db.rpc("add_transaction", {
+    p_kind: t.kind,
+    p_occurred_on: t.date,
+    p_description: t.description,
+    p_amount: t.amount,
+    p_category_id: t.categoryId,
+    p_payment_method: t.method,
+    p_installments: card && t.installments && t.installments > 1 ? t.installments : null,
+    p_amount_is_total: t.amountIsTotal,
+    p_source: t.source,
+    p_bank: card ? t.bank : null,
+    p_counterparty: t.kind === "income" ? t.counterparty : null,
+  });
+  if (error) throw new Error(`add_transaction failed: ${error.message}`);
+  return ((data ?? []) as Added[])
+    .map((r) => ({ ...r, row_amount: Number(r.row_amount) }))
+    .sort((a, b) => (a.number ?? 1) - (b.number ?? 1));
+}
+
+/** The sum of some amounts, in cents. */
+export const sum = (values: number[]) => values.reduce((s, v) => s + cents(v), 0) / 100;
+
+/** `finance_totals` by month, from tomorrow to twelve months ahead: what the instalments already commit. */
+export async function committed(db: SupabaseClient, today: string) {
+  const from = addDays(today, 1);
+  const to = `${Number(today.slice(0, 4)) + 1}${today.slice(4).replace("-02-29", "-02-28")}`;
+  return totals(db, { from, to, kind: "expense", category: null, method: null, query: null, includeFuture: true }, "month");
+}
+
+export type Details = {
+  id: string;
+  bank: string | null;
+  statement_text: string | null;
+  statement_imports: { bank: string; invoice_due_on: string; file_name: string | null } | null;
+};
+
+/** What `finance_list` does not return: the card's bank, the statement's own text and the import a row came from. */
+export async function details(db: SupabaseClient, ids: string[]) {
+  if (ids.length === 0) return new Map<string, Details>();
+  const { data } = await db
+    .from("transactions")
+    .select("id, bank, statement_text, statement_imports(bank, invoice_due_on, file_name)")
+    .in("id", ids);
+  return new Map(((data ?? []) as unknown as Details[]).map((d) => [d.id, d]));
 }

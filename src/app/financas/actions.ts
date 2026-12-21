@@ -1,10 +1,89 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/session";
 import { isDate } from "@/lib/time";
-import { parseAmount } from "@/lib/finance";
-import { PAYMENT_METHOD_KEYS, oneOf } from "@/lib/vocab";
+import { addTransaction, parseAmount } from "@/lib/finance";
+import { BANKS, MONEY_KIND_KEYS, PAYMENT_METHOD_KEYS, oneOf } from "@/lib/vocab";
+import type { Values } from "./novo/new-form";
+
+export type NewState = { error: string | null; values: Values; tries: number };
+
+/** "Novo lançamento": one transaction, or a card purchase in instalments, through add_transaction. */
+export async function createTransaction(prev: NewState, formData: FormData): Promise<NewState> {
+  const { supabase } = await requireSession();
+  const get = (k: string) => String(formData.get(k) ?? "").trim();
+  const values: Values = {
+    kind: oneOf(MONEY_KIND_KEYS, get("kind")) ?? "expense",
+    date: get("date"),
+    description: get("description").slice(0, 300),
+    amount: get("amount").slice(0, 20),
+    categoryId: get("category_id"),
+    method: get("payment_method"),
+    bank: get("bank"),
+    installments: get("installments"),
+    amountIsTotal: get("amount_is_total") === "1",
+    counterparty: get("counterparty").slice(0, 120),
+  };
+  const fail = (error: string): NewState => ({ error, values, tries: prev.tries + 1 });
+
+  const amount = parseAmount(values.amount);
+  const method = oneOf(PAYMENT_METHOD_KEYS, values.method);
+  const card = values.kind === "expense" && method === "credit_card";
+  const installments = card && values.installments ? Number(values.installments) : null;
+  if (!isDate(values.date)) return fail("Escolha a data.");
+  if (!values.description) return fail("Escreva a descrição.");
+  if (amount === null || amount <= 0) return fail("O valor precisa ser um número maior que zero, como 50 ou 1.234,56.");
+  if (values.kind === "expense" && !method) return fail("Escolha a forma de pagamento.");
+  if (installments !== null && !(Number.isInteger(installments) && installments >= 2 && installments <= 48)) {
+    return fail("Parcelado: de 2 a 48 vezes.");
+  }
+  const { data: category } = await supabase
+    .from("categories")
+    .select("id")
+    .eq("id", values.categoryId)
+    .eq("kind", values.kind)
+    .maybeSingle();
+  if (!category) return fail("Escolha a categoria.");
+
+  try {
+    await addTransaction(supabase, {
+      kind: values.kind,
+      date: values.date,
+      description: values.description,
+      amount,
+      categoryId: category.id,
+      method,
+      installments,
+      amountIsTotal: values.amountIsTotal,
+      source: "app",
+      bank: card ? oneOf(BANKS, values.bank) : null,
+      counterparty: values.kind === "income" ? values.counterparty || null : null,
+    });
+  } catch (error) {
+    console.error("createTransaction failed", error instanceof Error ? error.message : error);
+    return fail("Não consegui salvar. Confira o valor e tente de novo.");
+  }
+  redirect(`/financas?mes=${values.date.slice(0, 7)}`);
+}
+
+/** Recorrências: the switch between active and inactive. */
+export async function setRecurringActive(formData: FormData) {
+  const { supabase } = await requireSession();
+  await supabase
+    .from("recurring_costs")
+    .update({ is_active: formData.get("active") === "1" })
+    .eq("id", String(formData.get("id") ?? ""));
+  refresh();
+}
+
+/** Parcelamentos: "Apagar parcelamento" deletes every instalment, past and future, and the plan. */
+export async function deletePlan(formData: FormData) {
+  const { supabase } = await requireSession();
+  await supabase.rpc("delete_installment_plan", { p_plan_id: String(formData.get("id") ?? "") });
+  refresh();
+}
 
 /** Edits one transaction; for an instalment, that row only. */
 export async function updateTransaction(formData: FormData) {
@@ -17,6 +96,9 @@ export async function updateTransaction(formData: FormData) {
   const description = String(formData.get("description") ?? "").trim().slice(0, 300);
   const amount = parseAmount(String(formData.get("amount") ?? ""));
   const method = oneOf(PAYMENT_METHOD_KEYS, formData.get("payment_method"));
+  // The bank belongs to a card expense only; a known name, or the one a statement brought (kept as it was).
+  const bankField = String(formData.get("bank") ?? "").trim().slice(0, 40);
+  const bank = row.kind === "expense" && method === "credit_card" && bankField ? bankField : null;
   const { data: category } = await supabase
     .from("categories")
     .select("id")
@@ -30,7 +112,7 @@ export async function updateTransaction(formData: FormData) {
 
   await supabase
     .from("transactions")
-    .update({ occurred_on: occurredOn, description, amount, category_id: category.id, payment_method: method })
+    .update({ occurred_on: occurredOn, description, amount, category_id: category.id, payment_method: method, bank })
     .eq("id", id);
   refresh();
 }

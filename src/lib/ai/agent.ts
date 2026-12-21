@@ -20,6 +20,9 @@ export type MessageData = {
   proposals?: string[];
   sources?: string[];
   completed?: string[];
+  /** Single transactions and instalment plans the turn created, each with its own "Desfazer". */
+  transactions?: string[];
+  plans?: string[];
   failed?: boolean;
   /** Set by undo_last: what this message created was removed. */
   undone?: boolean;
@@ -106,6 +109,8 @@ export async function handleMessage(session: Session, text: string, door?: Door)
     proposals: [],
     found: new Set(),
     completed: [],
+    transactions: [],
+    plans: [],
     categories: [],
   };
 
@@ -131,6 +136,8 @@ export async function handleMessage(session: Session, text: string, door?: Door)
     reminders: turn.reminders,
     proposals: turn.proposals,
     completed: turn.completed,
+    transactions: turn.transactions,
+    plans: turn.plans,
     sources: sources.filter((id) => turn.found.has(id)),
     ...(failed ? { failed: true } : {}),
   };
@@ -194,7 +201,7 @@ function parseAnswer(text: string): { reply: string; sources: string[] } {
 
 /** Without the model: a statement is still saved as typed (no embedding, a plain summary); nothing is lost. */
 async function fallback(turn: Turn, text: string) {
-  if (turn.saved.length > 0 || turn.reminders.length > 0) {
+  if (turn.saved.length + turn.reminders.length + turn.transactions.length + turn.plans.length > 0) {
     return turn.channel === "app"
       ? "O assistente parou no meio do caminho. O que aparece abaixo já foi salvo; tente de novo o resto daqui a pouco."
       : "O assistente parou no meio do caminho. Parte já foi salva (veja em Registros); tente de novo o resto daqui a pouco.";

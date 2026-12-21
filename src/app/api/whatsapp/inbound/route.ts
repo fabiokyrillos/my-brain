@@ -7,7 +7,7 @@ import { answer, authorized, parseInbound } from "@/lib/whatsapp";
 export const maxDuration = 60;
 
 const NOT_UNDERSTOOD = "Não consegui entender o áudio. Pode mandar de novo ou escrever?";
-const ONLY_TEXT = "Por enquanto eu entendo só texto e mensagens de voz.";
+const ONLY_TEXT = "Por enquanto eu entendo só texto e mensagens de voz; a fatura do cartão se importa no app, em Finanças.";
 const TOO_LONG = "Mensagem longa demais (até 4.000 caracteres).";
 const FAILED = "Algo deu errado do meu lado e a mensagem não foi guardada. Tente de novo daqui a pouco.";
 

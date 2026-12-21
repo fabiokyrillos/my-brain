@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSession } from "@/lib/session";
 import { addDays, isDate, todayLocal } from "@/lib/time";
 import {
+  BANKS,
   MONEY_KINDS,
   MONEY_KIND_KEYS,
   PAYMENT_METHODS,
@@ -12,7 +13,10 @@ import {
 } from "@/lib/vocab";
 import {
   type Category,
+  type Details,
   type Filters,
+  committed,
+  details,
   difference,
   formatMoney,
   isPartial,
@@ -32,7 +36,7 @@ import { Nav } from "@/components/nav";
 import { ConfirmButton } from "@/components/confirm-button";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
-import { deleteTransaction, updateTransaction } from "./actions";
+import { deletePlan, deleteTransaction, setRecurringActive, updateTransaction } from "./actions";
 
 export const metadata: Metadata = { title: "Finanças · My Brain" };
 
@@ -59,7 +63,17 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
   return (
     <main className="mx-auto flex max-w-md flex-col gap-5 px-4 py-6">
       <Nav />
-      <h1 className="text-2xl font-semibold">Finanças</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h1 className="text-2xl font-semibold">Finanças</h1>
+        <div className="flex gap-4 text-sm">
+          <Link href="/financas/novo" className="underline">
+            Novo lançamento
+          </Link>
+          <Link href="/financas/importar" className="underline">
+            Importar fatura
+          </Link>
+        </div>
+      </div>
       <div className="flex gap-4 border-b border-neutral-200 text-sm">
         {Object.entries(VIEWS).map(([k, label]) => (
           <Link
@@ -74,7 +88,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
       </div>
 
       {view === "mes" ? <MonthView db={db} month={month} today={today} param={param} /> : null}
-      {view === "parcelas" ? <PlansView db={db} all={param("todas") === "1"} month={param("mes")} /> : null}
+      {view === "parcelas" ? <PlansView db={db} all={param("todas") === "1"} month={param("mes")} today={today} /> : null}
       {view === "recorrencias" ? <RecurringView db={db} /> : null}
     </main>
   );
@@ -111,6 +125,7 @@ async function MonthView({
       ? Promise.all((kind ? [kind] : MONEY_KIND_KEYS).map(async (k) => ({ kind: k, ...(await total(db, { ...filters, kind: k })) })))
       : Promise.resolve([]),
   ]);
+  const extra = await details(db, page.rows.map((r) => r.id));
   const balance = difference(received.total, spent.total);
   const largest = Math.max(...byCategory.map((c) => c.total), 0);
   const keep = { mes: month, tipo: kind, forma: method, categoria: category, q: query };
@@ -213,7 +228,7 @@ async function MonthView({
                     {formatMoney(t.amount)}
                   </span>
                 </summary>
-                <EditTransaction t={t} categories={categories} />
+                <EditTransaction t={t} categories={categories} extra={extra.get(t.id)} />
               </details>
             </li>
           ))}
@@ -261,14 +276,37 @@ function Figure({ label, value, tone = "" }: { label: string; value: string; ton
   );
 }
 
-function EditTransaction({ t, categories }: { t: Awaited<ReturnType<typeof list>>[number]; categories: Category[] }) {
+function EditTransaction({
+  t,
+  categories,
+  extra,
+}: {
+  t: Awaited<ReturnType<typeof list>>[number];
+  categories: Category[];
+  extra: Details | undefined;
+}) {
   const options = Object.fromEntries(
     categories.filter((c) => c.kind === t.kind).map((c) => [c.id, c.is_active ? c.name : `${c.name} (inativa)`]),
   );
   const current = categories.find((c) => c.kind === t.kind && c.name === t.category)?.id ?? null;
+  const bank = extra?.bank ?? null;
+  const banks = Object.fromEntries([...BANKS, ...(bank && !(BANKS as readonly string[]).includes(bank) ? [bank] : [])].map((b) => [b, b]));
+  const imported = extra?.statement_imports;
   return (
     <div className="flex flex-col gap-3 border-t border-neutral-200 px-3 py-3">
       {t.counterparty ? <p className="text-sm text-neutral-600">De: {t.counterparty}</p> : null}
+      {extra?.statement_text || imported ? (
+        <div className="flex flex-col gap-0.5 text-xs text-neutral-600">
+          {extra?.statement_text ? <p className="break-words">Na fatura: {extra.statement_text}</p> : null}
+          {imported ? (
+            <p>
+              Importado da fatura {imported.bank} com vencimento em {shortDate(imported.invoice_due_on)} de{" "}
+              {imported.invoice_due_on.slice(0, 4)}
+              {imported.file_name ? ` (${imported.file_name})` : ""}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <form action={updateTransaction} className="flex flex-col gap-2">
         <input type="hidden" name="id" value={t.id} />
         <Field label="Descrição">
@@ -298,6 +336,11 @@ function EditTransaction({ t, categories }: { t: Awaited<ReturnType<typeof list>
               empty={t.kind === "income" ? "—" : undefined}
             />
           </Field>
+          {t.kind === "expense" && t.payment_method === "credit_card" ? (
+            <Field label="Banco do cartão">
+              <Select name="bank" options={banks} value={bank} empty="—" />
+            </Field>
+          ) : null}
         </div>
         {t.installment ? <p className="text-xs text-neutral-500">Muda só esta parcela.</p> : null}
         <SubmitButton className="self-end rounded-md bg-neutral-900 px-4 py-1.5 text-white">Salvar</SubmitButton>
@@ -310,12 +353,24 @@ function EditTransaction({ t, categories }: { t: Awaited<ReturnType<typeof list>
   );
 }
 
-async function PlansView({ db, all, month }: { db: SupabaseClient; all: boolean; month: string }) {
-  const rows = await plans(db, null, !all);
+async function PlansView({ db, all, month, today }: { db: SupabaseClient; all: boolean; month: string; today: string }) {
+  const [rows, ahead] = await Promise.all([plans(db, null, !all), committed(db, today)]);
   // Open plans end soonest first; with the finished ones, the latest to end come first.
   const shown = all ? [...rows].reverse() : rows;
   return (
     <section className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1 rounded-lg border border-neutral-200 px-3 py-2 text-sm">
+        <h2 className="font-medium">Já comprometido nos próximos meses</h2>
+        {ahead.length === 0 ? <p className="text-neutral-500">Nada lançado para os próximos meses.</p> : null}
+        <ul className="flex flex-col">
+          {ahead.map((m) => (
+            <li key={m.label} className="flex justify-between gap-3">
+              <span className="first-letter:uppercase">{monthLabel(m.label)}</span>
+              <span className="whitespace-nowrap tabular-nums">{formatMoney(m.total)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
       <Link href={href({ ver: "parcelas", mes: month, todas: all ? null : "1" })} className="self-end text-sm underline">
         {all ? "Só os em aberto" : "Mostrar também os encerrados"}
       </Link>
@@ -341,6 +396,13 @@ async function PlansView({ db, all, month }: { db: SupabaseClient; all: boolean;
             <span className="text-xs text-neutral-500">
               {p.remaining > 0 ? "Última parcela" : "Última"} em {monthLabel(p.last_on.slice(0, 7))}
             </span>
+            <form action={deletePlan} className="mt-1 self-start">
+              <input type="hidden" name="id" value={p.plan_id} />
+              <ConfirmButton
+                label="Apagar parcelamento"
+                confirmLabel={`Toque de novo: apaga ${p.paid + p.remaining} ${p.paid + p.remaining === 1 ? "parcela" : "parcelas"}`}
+              />
+            </form>
           </li>
         ))}
       </ul>
@@ -351,6 +413,7 @@ async function PlansView({ db, all, month }: { db: SupabaseClient; all: boolean;
 type Recurring = {
   id: string;
   name: string;
+  category_id: string;
   due_day: number | null;
   amount_kind: string;
   payment_method: string;
@@ -361,7 +424,7 @@ type Recurring = {
 async function RecurringView({ db }: { db: SupabaseClient }) {
   const { data } = await db
     .from("recurring_costs")
-    .select("id, name, due_day, amount_kind, payment_method, is_active, categories(name)")
+    .select("id, name, category_id, due_day, amount_kind, payment_method, is_active, categories(name)")
     .order("is_active", { ascending: false })
     .order("due_day", { nullsFirst: false })
     .order("name");
@@ -382,8 +445,27 @@ async function RecurringView({ db }: { db: SupabaseClient }) {
             <span className="text-xs text-neutral-500">
               {r.categories?.name ?? "—"} · {r.amount_kind === "fixed" ? "Valor fixo" : "Valor variável"} ·{" "}
               {methodLabel(r.payment_method)}
-              {r.is_active ? "" : " · Inativa"}
             </span>
+            <div className="mt-1 flex items-center justify-between gap-3">
+              <form action={setRecurringActive}>
+                <input type="hidden" name="id" value={r.id} />
+                <input type="hidden" name="active" value={r.is_active ? "0" : "1"} />
+                <button type="submit" role="switch" aria-checked={r.is_active} className="flex items-center gap-2 text-xs text-neutral-700">
+                  <span className={`relative inline-block h-5 w-9 rounded-full ${r.is_active ? "bg-neutral-900" : "bg-neutral-300"}`}>
+                    <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white ${r.is_active ? "left-4" : "left-0.5"}`} />
+                  </span>
+                  {r.is_active ? "Ativa" : "Inativa"}
+                </button>
+              </form>
+              {r.is_active ? (
+                <Link
+                  href={`/financas/novo?${new URLSearchParams({ descricao: r.name, categoria: r.category_id, forma: r.payment_method })}`}
+                  className="rounded-md border border-neutral-300 px-3 py-1 text-neutral-900"
+                >
+                  Lançar
+                </Link>
+              ) : null}
+            </div>
           </li>
         ))}
       </ul>

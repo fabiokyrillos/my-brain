@@ -90,3 +90,6 @@ export const PAYMENT_METHOD_KEYS = Object.keys(PAYMENT_METHODS) as PaymentMethod
 export const MONEY_KINDS = { expense: "Despesa", income: "Receita" } as const;
 export type MoneyKind = keyof typeof MONEY_KINDS;
 export const MONEY_KIND_KEYS = Object.keys(MONEY_KINDS) as MoneyKind[];
+
+/** The card banks offered for a card expense; a statement may bring another name, kept as it came. */
+export const BANKS = ["Santander", "BB", "Itaú", "Bradesco"] as const;

@@ -60,3 +60,4 @@ supabase/functions/**/node_modules
 # Supabase CLI local state
 supabase/.branches
 supabase/.temp
+fatura_*.csv

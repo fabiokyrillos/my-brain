@@ -14,6 +14,8 @@ My Brain is a second brain for two people: the owner and his wife. The database 
 - What the person states is saved at once and can be undone. A write the assistant infers needs the person's confirmation.
 - Never a reminder to pay a card instalment.
 - Every record is "mine" (`private`) or "ours" (`household`). The one exception is money: `categories`, `transactions`, `installment_plans` and `recurring_costs` belong to the household, with no owner and no visibility, and every member reads and writes every row.
+- Money is written only through `add_transaction` (form, conversation) and `statement_import_apply` (card statement); application code never inserts into `transactions` or `installment_plans`. Deleting a `statement_imports` row undoes its import; `delete_installment_plan` deletes a whole purchase in instalments.
+- A statement's later instalments and its credits are never imported: instalment 1 launches every month of a purchase.
 - Money figures come only from `finance_totals`, `finance_list` and `installment_overview`. Totals stop at today in `America/Recife` unless the caller asks for the future. Money is written by `formatMoney` in `src/lib/finance.ts`.
 - `entries.raw_text` is never changed.
 - Interface copy in pt-BR; code, comments, commits and docs in English.
@@ -44,10 +46,10 @@ Only where money is computed in SQL and where data is imported. Nothing else nee
 
 ## Layout
 
-- `src/app/` — routes: `/login`, `/` (Hoje: composer, conversation, reminders due), `/registros`, `/lembretes`, `/financas` (month, parcelamentos, recorrências); server actions next to each page.
+- `src/app/` — routes: `/login`, `/` (Hoje: composer, conversation, reminders due), `/registros`, `/lembretes`, `/financas` (month, parcelamentos, recorrências), `/financas/novo` (one transaction; prefilled from the query string), `/financas/importar` (card statement CSV: preview, import, undo); server actions next to each page.
 - `src/app/api/whatsapp/` — the WhatsApp door, called by n8n with `x-brain-secret`: `inbound` (Evolution's `messages.upsert`; text and voice notes) and `reminders` (every five minutes). Both answer `{ "send": [{ "to", "text" }] }`.
 - `src/lib/ai/` — the agent: `models.ts` (every model id), `openai.ts` (server-only client, embeddings, transcription), `prompt.ts` (per channel), `tools.ts` (tool schemas and handlers), `agent.ts` (the loop).
-- `src/lib/` — `session.ts` (caller's client and member), `data.ts` (people, embeddings, suggestions), `finance.ts` (money reads and formatting, shared by `/financas` and the tools), `time.ts` (member time zone), `vocab.ts` (closed lists, pt-BR labels), `whatsapp.ts` (door secret, payload parsing, phone key).
+- `src/lib/` — `session.ts` (caller's client and member), `data.ts` (people, embeddings, suggestions), `finance.ts` (money reads, `add_transaction` and formatting, shared by `/financas` and the tools; no secrets, so the import preview uses it in the browser), `statement.ts` (the statement CSV parser and its four kinds, no imports; `statement.test.ts`), `time.ts` (member time zone), `vocab.ts` (closed lists, pt-BR labels), `whatsapp.ts` (door secret, payload parsing, phone key).
 - `src/proxy.ts` — refreshes the Supabase session; every route except `/login`, `/casa` and `/api/whatsapp/` needs one.
 - `src/lib/supabase/` — the server client (`@supabase/ssr`, default cookie options, shared with Casa); `system.ts`, the secret-key client (see Product rules).
 - `next.config.ts` — rewrites `/casa` to the Casa deployment on Netlify.
@@ -62,9 +64,10 @@ npm run dev        # local server (needs .env.local, see .env.example; OPENAI_AP
 npm run lint
 npm run typecheck
 npm run build
+npm test           # statement parser (node --test)
 npx supabase start && npx supabase test db   # money SQL tests, local stack (Docker)
 ```
 
-CI (`.github/workflows/ci.yml`): `app` (lint, typecheck, build at the root) and `casa` (`npm ci`, `npm run build` in `casa/`).
+CI (`.github/workflows/ci.yml`): `app` (lint, typecheck, `npm test`, build at the root) and `casa` (`npm ci`, `npm run build` in `casa/`).
 
 Deployments: Vercel builds the root and owns the domain; `vercel.json` skips a deploy when only `casa/` changed. Netlify builds `casa/`.

@@ -1,0 +1,114 @@
+// The statement parser and the sorting into four kinds, on invented files. Run: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { COLUMNS, StatementError, centsToAmount, kindOf, parseCsv, parseStatement } from "./statement.ts";
+
+const HEADER = COLUMNS.join(",");
+type Cells = Partial<Record<(typeof COLUMNS)[number], string>>;
+const BASE: Cells = {
+  occurred_on: "2026-11-05",
+  description: "Loja Exemplo",
+  amount: "10.00",
+  installment_number: "",
+  installments: "",
+  category: "Compras",
+  payment_method: "credit_card",
+  bank: "Banco Exemplo",
+  card_last4: "1234",
+  invoice_due_on: "2026-12-10",
+  statement_text: "LOJA EXEMPLO",
+  action: "import",
+  reason: "",
+};
+const line = (cells: Cells = {}) => COLUMNS.map((c) => ({ ...BASE, ...cells })[c] ?? "").join(",");
+const file = (...rows: string[]) => [HEADER, ...rows].join("\n") + "\n";
+const fails = (text: string, message: RegExp) =>
+  assert.throws(() => parseStatement(text), (e: unknown) => e instanceof StatementError && message.test(e.message));
+
+test("a quoted field with a comma and a doubled quote", () => {
+  const text = file(line({ description: '"Padaria, Café ""Exemplo"""', statement_text: '"PADARIA, CAFE"' }));
+  const [row] = parseStatement(text).rows;
+  assert.equal(row.description, 'Padaria, Café "Exemplo"');
+  assert.equal(row.statementText, "PADARIA, CAFE");
+});
+
+test("a quoted field across two lines keeps the line numbers of the rows after it", () => {
+  const text = file(line({ statement_text: '"linha um\nlinha dois"' }), line({ amount: "abc" }));
+  fails(text, /^Linha 4: o valor "abc"/);
+});
+
+test("CRLF line ends and a BOM are read", () => {
+  const text = "\uFEFF" + [HEADER, line(), line({ amount: "20.50" })].join("\r\n") + "\r\n";
+  const s = parseStatement(text);
+  assert.equal(s.rows.length, 2);
+  assert.equal(s.rows[1].cents, 2050);
+  assert.equal(s.bank, "Banco Exemplo");
+  assert.equal(s.invoiceDueOn, "2026-12-10");
+});
+
+test("a wrong header is refused", () => {
+  fails(file(line()).replace("occurred_on,", "date,"), /^Linha 1: o cabeçalho/);
+  fails(HEADER.replace(",reason", "") + "\n" + line() + "\n", /^Linha 1/);
+});
+
+test("a varying bank or due date is refused, naming the line", () => {
+  fails(file(line(), line({ bank: "Outro Banco" })), /^Linha 3: o banco muda/);
+  fails(file(line(), line(), line({ invoice_due_on: "2027-01-10" })), /^Linha 4: o vencimento muda/);
+});
+
+test("dates and amounts that do not parse are refused", () => {
+  fails(file(line({ occurred_on: "2026-02-30" })), /^Linha 2: a data/);
+  fails(file(line({ occurred_on: "05/11/2026" })), /^Linha 2: a data/);
+  fails(file(line({ amount: '"10,00"' })), /^Linha 2: o valor/);
+  fails(file(line({ amount: "10.5" })), /^Linha 2: o valor/);
+});
+
+test("only one of the two instalment fields set is refused", () => {
+  fails(file(line({ installment_number: "2" })), /^Linha 2: só um dos dois/);
+  fails(file(line({ installments: "6" })), /^Linha 2: só um dos dois/);
+  fails(file(line({ installment_number: "7", installments: "6" })), /^Linha 2: a parcela/);
+});
+
+test("other fields are checked", () => {
+  fails(file(line({ payment_method: "pix" })), /^Linha 2: a forma de pagamento/);
+  fails(file(line({ card_last4: "12" })), /^Linha 2: o final do cartão/);
+  fails(file(line({ action: "maybe" })), /^Linha 2: a ação/);
+  fails(file(line() + ",extra"), /^Linha 2: tem 14 colunas/);
+  fails(file(line({ description: '"aberto' })), /aspas/);
+});
+
+test("a file over 500 rows or 300 KB is refused", () => {
+  fails(file(...Array.from({ length: 501 }, () => line())), /mais de 500 linhas/);
+  fails(file(line({ statement_text: "x".repeat(400) })).repeat(1).padEnd(310 * 1024, "\n"), /300 KB/);
+});
+
+test("the four kinds: the rules decide, not the action", () => {
+  const s = parseStatement(
+    file(
+      line(), // purchase
+      line({ installment_number: "1", installments: "6" }), // purchase in 6
+      line({ installment_number: "3", installments: "6", action: "import" }), // instalment 3 marked import
+      line({ installment_number: "2", installments: "4", action: "skip" }), // instalment 2 marked skip
+      line({ amount: "-25.00", action: "import" }), // a credit marked import
+      line({ action: "skip", reason: "annual fee", category: "" }), // ignored
+      line({ amount: "0.00" }), // zero: not a purchase
+    ),
+  );
+  assert.deepEqual(s.rows.map(kindOf), ["purchase", "purchase", "earlier", "earlier", "credit", "ignored", "ignored"]);
+  assert.equal(s.rows[1].installments, 6);
+  assert.equal(s.rows[4].cents, -2500);
+  assert.equal(s.rows[5].reason, "annual fee");
+});
+
+test("an instalment 1 of 1 is a single purchase", () => {
+  const [row] = parseStatement(file(line({ installment_number: "1", installments: "1" }))).rows;
+  assert.equal(row.installments, null);
+  assert.equal(kindOf(row), "purchase");
+});
+
+test("cents and amounts", () => {
+  assert.equal(centsToAmount(123456), "1234.56");
+  assert.equal(centsToAmount(5), "0.05");
+  assert.equal(centsToAmount(-2500), "-25.00");
+  assert.deepEqual(parseCsv("a,b\n\n"), [{ line: 1, fields: ["a", "b"] }]);
+});
