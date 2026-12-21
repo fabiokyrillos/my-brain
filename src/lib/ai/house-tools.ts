@@ -130,6 +130,23 @@ export function listed<T>(turn: Turn, rows: T[]) {
   };
 }
 
+/**
+ * Lines under the name of their group, as the list `key`; a group with an empty name has no line of its own. On WhatsApp
+ * ten lines at most, names included, and the rest apart.
+ */
+export function groupedLines(turn: Turn, key: string, groups: { name: string; lines: string[] }[]) {
+  const all = groups.flatMap((g) => [...(g.name ? [{ group: g.name, head: true, text: `${g.name}:` }] : []), ...g.lines.map((text) => ({ group: g.name, head: false, text }))]);
+  const written = (list: typeof all) => list.map((l) => l.text);
+  if (turn.channel !== "whatsapp" || all.length <= WHATSAPP_LINES) return { [key]: written(all) };
+  const cut = all[WHATSAPP_LINES - 1].head ? WHATSAPP_LINES - 1 : WHATSAPP_LINES; // no group's name alone at the end
+  const rest = all.slice(cut);
+  return {
+    [key]: written(all.slice(0, cut)),
+    rest: [...(rest[0].head || !rest[0].group ? [] : [`${rest[0].group}:`]), ...written(rest)],
+    note: `Send only the lines of ${key} and offer the rest; send rest, ten lines at a time, when the person asks for it.`,
+  };
+}
+
 const choreRow = (c: Chore) => ({
   title: c.title,
   interval: everyText(c.every_days),

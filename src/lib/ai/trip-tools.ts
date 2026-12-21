@@ -37,7 +37,7 @@ import {
 } from "@/lib/trips";
 import { linkOf } from "@/lib/us";
 import { BOOKING_KINDS, BOOKING_KIND_KEYS, oneOf } from "@/lib/vocab";
-import { NOTHING, WHATSAPP_LINES, listed } from "./house-tools";
+import { NOTHING, groupedLines, listed } from "./house-tools";
 import { type Args, type Turn, date, nullable, object, str, text, tool } from "./turn";
 
 /** Trips and what was visited, in the conversation: each tool wraps one function or a few plain writes, and answers in words. */
@@ -45,7 +45,7 @@ import { type Args, type Turn, date, nullable, object, str, text, tool } from ".
 /** The tools; their descriptions list the trips and the cities as they are in the tables now. */
 export function tripTools(turn: Turn) {
   const trips = turn.trips.map((t) => `"${tripLabel(t)}"`).join(", ") || "none yet";
-  const cities = turn.cities.map((c) => `"${c.name}" (${c.country_code})`).join(", ") || "none yet";
+  const cities = turn.cities.map((c) => `"${c.name}" (${[c.country_code, c.state_code].filter(Boolean).join(", ")})`).join(", ") || "none yet";
   const trip = (without: string) => text(`The trip the person named, exactly as in the list of the tool trips, dates included; when none is it, their own words. Null when they named none: ${without}.`);
   const place = (what: string) => ({ type: "string", description: what });
   return [
@@ -123,19 +123,10 @@ function tripOf(trips: Trip[], v: unknown): Trip | { error: string } {
 
 const tripRow = (t: Trip) => ({ title: t.title, dates: tripDates(t), state: tripState(t), ...(t.days ? { length: tripLength(t) } : {}), cities: t.cities.join(", ") });
 
-/** What is still to do, as lines: each group's name, then its items. On WhatsApp ten lines at most, the rest apart. */
+/** What is still to do of a checklist, by group. */
 function toDo(turn: Turn, items: CheckItem[]) {
   const groups = byGroup(items.filter((i) => !i.is_done));
-  const lines = groups.flatMap((g) => [...(g.name || groups.length > 1 ? [{ group: g.name || "Sem grupo", head: true }] : []), ...g.items.map((i) => ({ group: g.name || "Sem grupo", item: i.title, head: false }))]);
-  const written = (list: typeof lines) => list.map((l) => ("item" in l ? `- ${l.item}` : `${l.group}:`));
-  if (turn.channel !== "whatsapp" || lines.length <= WHATSAPP_LINES) return { to_do: written(lines) };
-  const cut = lines[WHATSAPP_LINES - 1].head ? WHATSAPP_LINES - 1 : WHATSAPP_LINES; // no group's name alone at the end
-  const rest = lines.slice(cut);
-  return {
-    to_do: written(lines.slice(0, cut)),
-    rest: [...(rest[0].head ? [] : [`${rest[0].group}:`]), ...written(rest)],
-    note: "Send only the lines of to_do and offer the rest; send rest, ten lines at a time, when the person asks for it.",
-  };
+  return groupedLines(turn, "to_do", groups.map((g) => ({ name: g.name || (groups.length > 1 ? "Sem grupo" : ""), lines: g.items.map((i) => `- ${i.title}`) })));
 }
 
 async function tripsTool(turn: Turn, a: Args) {

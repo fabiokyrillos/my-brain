@@ -10,6 +10,7 @@ import type { Turn } from "./turn";
 import { embedEntry } from "@/lib/data";
 import { readCategories } from "@/lib/finance";
 import { type HouseIds, type Removed, isMorningMessage, morningMessageNow, noHouseIds, readChores, readMembers } from "@/lib/house";
+import { readTipCategories } from "@/lib/tips";
 import { readCities, readTrips } from "@/lib/trips";
 import { type UsDone, readPlaces } from "@/lib/us";
 
@@ -39,7 +40,7 @@ export type MessageData = {
   quoted?: string;
   /** Items taken off the shopping list. */
   removed?: Removed[];
-  /** Moments, visits, places and trips it changed. */
+  /** Moments, visits, places, trips and tips it changed. */
   us?: UsDone[];
 } & Partial<HouseIds>;
 
@@ -133,6 +134,7 @@ export async function handleMessage(session: Session, text: string, door?: Door)
     places: [],
     trips: [],
     cities: [],
+    tipCategories: [],
   };
 
   let reply: string;
@@ -203,7 +205,7 @@ async function runModel(session: Session, turn: Turn, conversationId: string) {
     .in("role", ["user", "assistant"])
     .order("created_at", { ascending: false })
     .limit(HISTORY);
-  [turn.categories, turn.chores, turn.members, turn.places, turn.trips, turn.cities] = await Promise.all([
+  [turn.categories, turn.chores, turn.members, turn.places, turn.trips, turn.cities, turn.tipCategories] = await Promise.all([
     readCategories(session.supabase),
     // Only for the tool descriptions: the handlers read again, so a failure here does not stop the turn.
     readChores(session.supabase).catch(() => []),
@@ -211,6 +213,7 @@ async function runModel(session: Session, turn: Turn, conversationId: string) {
     readPlaces(session.supabase).catch(() => []),
     readTrips(session.supabase).catch(() => []),
     readCities(session.supabase).catch(() => []),
+    readTipCategories(session.supabase).catch(() => []),
   ]);
   const pending = turn.chores.filter((c) => c.status !== "ahead");
   const quotes = (recent ?? []).map((m) => (m.data as MessageData | null)?.quoted);

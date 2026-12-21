@@ -4,7 +4,7 @@ import type { NextConfig } from "next";
 const CASA_ORIGIN = "https://casa-amor-fluxo.netlify.app";
 
 const nextConfig: NextConfig = {
-  // A photo of a visit is sent already shrunk (src/app/nos/photos.tsx), well under Vercel's 4.5 MB for a request.
+  // A photo is sent already shrunk (src/app/nos/shrink.ts), well under Vercel's 4.5 MB for a request.
   experimental: { serverActions: { bodySizeLimit: "2mb" } },
   // Bundled, its error classes lose their names, and the log of a failed call would say "r".
   serverExternalPackages: ["openai"],

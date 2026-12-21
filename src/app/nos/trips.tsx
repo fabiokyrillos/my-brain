@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { rows } from "@/lib/house";
 import {
   type Booking,
   type City,
@@ -21,23 +20,23 @@ import {
   tripLength,
   tripState,
 } from "@/lib/trips";
+import { readCityRows, tipsLeft } from "@/lib/tips";
 import { linkOf } from "@/lib/us";
-import { BOOKING_KINDS } from "@/lib/vocab";
+import { BOOKING_KINDS, BRAZIL_STATES } from "@/lib/vocab";
 import { ConfirmButton } from "@/components/confirm-button";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { Checklist, CopyChecklist } from "./checklist";
+import { CitiesView, CityForm, Notes, join } from "./cities";
 import { card, save, summary, tab } from "./styles";
-import { deleteRow, deleteTrip, writeBooking, writeCity, writeStop, writeTrip } from "./trip-actions";
-import { CityChoice, CityFields } from "./trip-fields";
+import { deleteRow, deleteTrip, writeBooking, writeStop, writeTrip } from "./trip-actions";
+import { CityChoice } from "./trip-fields";
 import { VisitedView } from "./visited";
 
-const join = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ");
-
-export const TRIP_LISTS = ["viagens", "paises"] as const;
+export const TRIP_LISTS = ["viagens", "cidades", "paises"] as const;
 export type TripList = (typeof TRIP_LISTS)[number];
-const LIST_LABELS: Record<TripList, string> = { viagens: "Viagens", paises: "Países e estados" };
+const LIST_LABELS: Record<TripList, string> = { viagens: "Viagens", cidades: "Cidades", paises: "Países e estados" };
 
 export async function TripsView({ db, list }: { db: SupabaseClient; list: TripList }) {
   return (
@@ -49,21 +48,15 @@ export async function TripsView({ db, list }: { db: SupabaseClient; list: TripLi
           </Link>
         ))}
       </div>
-      {list === "paises" ? <VisitedView db={db} /> : <TripList db={db} />}
+      {list === "paises" ? <VisitedView db={db} /> : list === "cidades" ? <CitiesView db={db} /> : <TripList db={db} />}
     </>
   );
 }
 
 async function TripList({ db }: { db: SupabaseClient }) {
-  const [trips, cities, countries, used] = await Promise.all([
-    readTrips(db),
-    readCities(db),
-    readCountries(db),
-    rows<{ city_id: string }>(db.from("trip_stops").select("city_id"), "cities in use"),
-  ]);
+  const trips = await readTrips(db);
   const past = trips.filter((t) => t.status === "past");
   const ahead = trips.filter((t) => t.status !== "past");
-  const unused = cities.filter((c) => !used.some((u) => u.city_id === c.id));
 
   return (
     <>
@@ -101,20 +94,6 @@ async function TripList({ db }: { db: SupabaseClient }) {
           </ul>
         </section>
       ) : null}
-      {unused.length > 0 ? (
-        <details className={card}>
-          <summary className={summary}>Cidades sem viagem</summary>
-          <ul className="flex flex-col gap-3 px-3 pb-3">
-            {unused.map((c) => (
-              <li key={c.id} className="flex flex-col gap-2">
-                <span className="font-medium wrap-anywhere">{c.name}</span>
-                <CityForm city={c} countries={countries} />
-                <Remove table="cities" id={c.id} label="Excluir a cidade" />
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
     </>
   );
 }
@@ -137,12 +116,13 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
     );
   }
   const others = trips.filter((x) => x.trip_id !== id && x.checklist_total > 0);
-  const [stops, bookings, items, cities, countries, ...lists] = await Promise.all([
+  const [stops, bookings, items, cities, countries, figures, ...lists] = await Promise.all([
     readStops(db, id),
     readBookings(db, id),
     readChecklist(db, id),
     readCities(db),
     readCountries(db),
+    readCityRows(db),
     ...others.map((x) => readChecklist(db, x.trip_id)),
   ]);
   const sources = others.map((x, i) => ({ id: x.trip_id, label: tripLabel(x), groups: byGroup(lists[i]).map((g) => ({ name: g.name, count: g.items.length })) }));
@@ -169,6 +149,9 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
                 <span className="text-base wrap-anywhere">{city?.name}</span>
                 <span className="text-neutral-600">{join([country?.flag, country?.name].filter(Boolean).join(" "), rangeText(s.starts_on, s.ends_on))}</span>
                 {s.notes ? <p className="whitespace-pre-wrap wrap-anywhere">{s.notes}</p> : null}
+                <Link href={`/nos?ver=viagens&cidade=${s.city_id}`} className="self-start underline">
+                  {tipsLeft(figures.find((c) => c.city_id === s.city_id)?.tips_want ?? 0)}
+                </Link>
                 {city?.notes ? <p className="whitespace-pre-wrap wrap-anywhere text-neutral-600">{city.notes}</p> : null}
               </div>
               <Edit>
@@ -285,14 +268,6 @@ function Remove({ table, id, label }: { table: string; id: string; label: string
   );
 }
 
-function Notes({ value }: { value?: string | null }) {
-  return (
-    <Field label="Notas (opcional)">
-      <textarea name="notes" defaultValue={value ?? ""} rows={2} maxLength={2000} className={inputClass} />
-    </Field>
-  );
-}
-
 const form = "flex flex-col gap-2";
 
 function TripForm({ t }: { t?: Trip }) {
@@ -309,7 +284,7 @@ function TripForm({ t }: { t?: Trip }) {
 }
 
 function StopForm({ trip, cities, countries, s }: { trip: string; cities: City[]; countries: Country[]; s?: Stop }) {
-  const label = (c: City) => join(c.name, countries.find((x) => x.code === c.country_code)?.name);
+  const label = (c: City) => join(c.name, c.state_code && BRAZIL_STATES[c.state_code], countries.find((x) => x.code === c.country_code)?.name);
   return (
     <NoticeForm action={writeStop} keep className={form}>
       <input type="hidden" name="trip_id" value={trip} />
@@ -325,17 +300,6 @@ function StopForm({ trip, cities, countries, s }: { trip: string; cities: City[]
       </div>
       <Notes value={s?.notes} />
       <SubmitButton className={save}>{s ? "Salvar" : "Adicionar"}</SubmitButton>
-    </NoticeForm>
-  );
-}
-
-function CityForm({ city, countries }: { city: City; countries: Country[] }) {
-  return (
-    <NoticeForm key={JSON.stringify(city)} action={writeCity} keep className={form}>
-      <input type="hidden" name="id" value={city.id} />
-      <CityFields countries={countries} saved={city} />
-      <Notes value={city.notes} />
-      <SubmitButton className={save}>Salvar a cidade</SubmitButton>
     </NoticeForm>
   );
 }
