@@ -93,3 +93,8 @@ export const MONEY_KIND_KEYS = Object.keys(MONEY_KINDS) as MoneyKind[];
 
 /** The card banks offered for a card expense; a statement may bring another name, kept as it came. */
 export const BANKS = ["Santander", "BB", "Itaú", "Bradesco"] as const;
+
+/** Kinds of `important_dates` (migration 20261221153034_phase4a_house.sql). */
+export const DATE_KINDS = { birthday: "Aniversário", anniversary: "Data comemorativa", other: "Outra data" } as const;
+export type DateKind = keyof typeof DATE_KINDS;
+export const DATE_KIND_KEYS = Object.keys(DATE_KINDS) as DateKind[];

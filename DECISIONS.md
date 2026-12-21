@@ -45,3 +45,12 @@ One line per decision, newest last.
 - 2026-12-21: the statement parser is tested with Node's built-in runner (`npm test`, type stripping, no new dependency), in CI's `app` job.
 - 2026-12-21: `finance.ts` no longer imports `server-only`, so the import preview formats money with `formatMoney` in the browser.
 - 2026-12-21: a form field filled with `defaultValue` is mounted again (`key`) when its saved value changes; `Select` does it by itself, because React resets a select to the option it was mounted with.
+- 2026-12-21: the house (chores, completions, the shopping list, important dates) belongs to the household like money: no owner and no visibility; every member reads and writes every row.
+- 2026-12-21: the house lives at `/lar`, named "Casa" in the navigation; `/casa` stays the rewrite to the old app, linked as "Casa antiga".
+- 2026-12-21: days late, days left and next dates come only from the house's SQL functions; code turns them into words and the model repeats those words.
+- 2026-12-21: a chore is found by its title, case and accents ignored; part of a title only leads to a question. Chore titles, and date titles, are therefore unique, on the page and in the conversation.
+- 2026-12-21: a chore or a date about paying a card instalment or bill is refused like a reminder, since the morning message would announce it.
+- 2026-12-21: `undo_last` and the chips also undo the house; an item taken off the list is kept by name in the message, and its undo puts it back.
+- 2026-12-21: the page offers "Desfazer" for each chore's latest completion recorded today; older ones, and those copied from the old app, are not one tap away from being lost.
+- 2026-12-21: the morning message is claimed once and not retried: when the send fails after the claim, the notice is lost, like a reminder's.
+- 2026-12-21: when claiming the reminders or the house notices fails, one line is logged and the other is still sent.

@@ -13,13 +13,14 @@ My Brain is a second brain for two people: the owner and his wife. The database 
 - The assistant does no arithmetic: every figure comes from SQL.
 - What the person states is saved at once and can be undone. A write the assistant infers needs the person's confirmation.
 - Never a reminder to pay a card instalment.
-- Every record is "mine" (`private`) or "ours" (`household`). The one exception is money: `categories`, `transactions`, `installment_plans` and `recurring_costs` belong to the household, with no owner and no visibility, and every member reads and writes every row.
+- Every record is "mine" (`private`) or "ours" (`household`). The exceptions are money (`categories`, `transactions`, `installment_plans`, `recurring_costs`) and the house (`chores`, `chore_completions`, `shopping_items`, `important_dates`): they belong to the household, with no owner and no visibility, and every member reads and writes every row.
 - Money is written only through `add_transaction` (form, conversation) and `statement_import_apply` (card statement); application code never inserts into `transactions` or `installment_plans`. Deleting a `statement_imports` row undoes its import; `delete_installment_plan` deletes a whole purchase in instalments.
 - A statement's later instalments and its credits are never imported: instalment 1 launches every month of a purchase.
 - Money figures come only from `finance_totals`, `finance_list` and `installment_overview`. Totals stop at today in `America/Recife` unless the caller asks for the future. Money is written by `formatMoney` in `src/lib/finance.ts`.
+- The house: a chore is marked done with `complete_chore`, undone with `undo_chore_completion`, and an item goes on the list with `shopping_add`; everything else is a plain write under RLS. Days late, days left and next dates come only from `chores_overview` and `dates_overview`; `src/lib/house.ts` puts them in words.
 - `entries.raw_text` is never changed.
 - Interface copy in pt-BR; code, comments, commits and docs in English.
-- Everything runs as the member, under RLS. The Supabase secret key lives in one file, `src/lib/supabase/system.ts`, and serves only the WhatsApp door: finding the member by phone, opening that member's session, and claiming due reminders. Only the two routes under `src/app/api/whatsapp/` import it.
+- Everything runs as the member, under RLS. The Supabase secret key lives in one file, `src/lib/supabase/system.ts`, and serves only the WhatsApp door: finding the member by phone, opening that member's session, and claiming due reminders and the house's morning notices (`claim_house_notices`). Only the two routes under `src/app/api/whatsapp/` import it.
 
 ## Process
 
@@ -38,7 +39,7 @@ If a task seems to need one of these, stop and ask.
 
 ## Tests
 
-Only where money is computed in SQL and where data is imported. Nothing else needs a test by default.
+Only where money or the house is computed in SQL and where data is imported. Nothing else needs a test by default.
 
 ## References
 
@@ -46,15 +47,15 @@ Only where money is computed in SQL and where data is imported. Nothing else nee
 
 ## Layout
 
-- `src/app/` — routes: `/login`, `/` (Hoje: composer, conversation, reminders due), `/registros`, `/lembretes`, `/financas` (month, parcelamentos, recorrências), `/financas/novo` (one transaction; prefilled from the query string), `/financas/importar` (card statement CSV: preview, import, undo); server actions next to each page.
-- `src/app/api/whatsapp/` — the WhatsApp door, called by n8n with `x-brain-secret`: `inbound` (Evolution's `messages.upsert`; text and voice notes) and `reminders` (every five minutes). Both answer `{ "send": [{ "to", "text" }] }`.
-- `src/lib/ai/` — the agent: `models.ts` (every model id), `openai.ts` (server-only client, embeddings, transcription), `prompt.ts` (per channel), `tools.ts` (tool schemas and handlers), `agent.ts` (the loop).
-- `src/lib/` — `session.ts` (caller's client and member), `data.ts` (people, embeddings, suggestions), `finance.ts` (money reads, `add_transaction` and formatting, shared by `/financas` and the tools; no secrets, so the import preview uses it in the browser), `statement.ts` (the statement CSV parser and its four kinds, no imports; `statement.test.ts`), `time.ts` (member time zone), `vocab.ts` (closed lists, pt-BR labels), `whatsapp.ts` (door secret, payload parsing, phone key).
+- `src/app/` — routes: `/login`, `/` (Hoje: composer, conversation, reminders due), `/registros`, `/lembretes`, `/financas` (month, parcelamentos, recorrências), `/financas/novo` (one transaction; prefilled from the query string), `/financas/importar` (card statement CSV: preview, import, undo), `/lar` ("Casa": tarefas, compras, datas; `/casa` is the old app); server actions next to each page.
+- `src/app/api/whatsapp/` — the WhatsApp door, called by n8n with `x-brain-secret`: `inbound` (Evolution's `messages.upsert`; text and voice notes) and `reminders` (every five minutes; from 08:00 also one morning message per member with the chores due and the dates). Both answer `{ "send": [{ "to", "text" }] }`.
+- `src/lib/ai/` — the agent: `models.ts` (every model id), `openai.ts` (server-only client, embeddings, transcription), `prompt.ts` (per channel), `tools.ts` (tool schemas and handlers), `house-tools.ts` (the same for the house), `turn.ts` (what they share), `agent.ts` (the loop).
+- `src/lib/` — `session.ts` (caller's client and member), `data.ts` (people, embeddings, suggestions), `finance.ts` (money reads, `add_transaction` and formatting, shared by `/financas` and the tools; no secrets, so the import preview uses it in the browser), `house.ts` (chores, shopping, dates, their undo and the morning message), `statement.ts` (the statement CSV parser and its four kinds, no imports; `statement.test.ts`), `time.ts` (member time zone), `vocab.ts` (closed lists, pt-BR labels), `whatsapp.ts` (door secret, payload parsing, phone key).
 - `src/proxy.ts` — refreshes the Supabase session; every route except `/login`, `/casa` and `/api/whatsapp/` needs one.
 - `src/lib/supabase/` — the server client (`@supabase/ssr`, default cookie options, shared with Casa); `system.ts`, the secret-key client (see Product rules).
 - `next.config.ts` — rewrites `/casa` to the Casa deployment on Netlify.
 - `supabase/migrations/` — append-only SQL, named `YYYYMMDDHHMMSS_name.sql`; applied to the hosted project by hand.
-- `supabase/tests/` — pgTAP tests of the money functions, on invented rows; run locally with `npx supabase test db` (not in CI).
+- `supabase/tests/` — pgTAP tests of the money and house functions, on invented rows; run locally with `npx supabase test db` (not in CI).
 - `reports/` — phase reports. `DECISIONS.md` — one line per decision.
 
 ## Commands
@@ -65,7 +66,7 @@ npm run lint
 npm run typecheck
 npm run build
 npm test           # statement parser (node --test)
-npx supabase start && npx supabase test db   # money SQL tests, local stack (Docker)
+npx supabase start && npx supabase test db   # SQL tests, local stack (Docker)
 ```
 
 CI (`.github/workflows/ci.yml`): `app` (lint, typecheck, `npm test`, build at the root) and `casa` (`npm ci`, `npm run build` in `casa/`).

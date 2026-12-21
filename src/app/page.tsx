@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { requireSession } from "@/lib/session";
 import { currentConversation } from "@/lib/ai/agent";
 import { addDays, formatDateTime, startOfDay, todayLocal } from "@/lib/time";
+import { choreState, dateText, daysLeft, readChores, readDates } from "@/lib/house";
 import { Nav } from "@/components/nav";
 import { SubmitButton } from "@/components/submit-button";
 import { Composer } from "./composer";
@@ -15,7 +17,7 @@ export default async function TodayPage() {
   const tomorrow = startOfDay(addDays(todayLocal(session.timezone), 1), session.timezone);
   const now = new Date().getTime();
 
-  const [conversationId, { data: due }] = await Promise.all([
+  const [conversationId, { data: due }, allChores, allDates] = await Promise.all([
     currentConversation(session, false),
     session.supabase
       .from("reminders")
@@ -24,7 +26,11 @@ export default async function TodayPage() {
       .lt("due_at", tomorrow.toISOString())
       .order("due_at")
       .limit(20),
+    readChores(session.supabase),
+    readDates(session.supabase),
   ]);
+  const chores = allChores.filter((c) => c.status !== "ahead");
+  const dates = allDates.filter((d) => d.days_until >= 0 && d.days_until <= 7);
 
   return (
     // Bottom padding keeps the latest message clear of the fixed composer.
@@ -50,6 +56,26 @@ export default async function TodayPage() {
               </span>
               <SubmitButton className="shrink-0 rounded-md border border-neutral-300 px-3 py-1">Concluir</SubmitButton>
             </form>
+          ))}
+        </section>
+      ) : null}
+
+      {chores.length + dates.length > 0 ? (
+        <section className="flex flex-col gap-2 text-sm">
+          <h2 className="text-base font-medium">Casa</h2>
+          {chores.map((c) => (
+            <Link key={c.chore_id} href="/lar" className="flex justify-between gap-3">
+              <span className="min-w-0 break-words">{c.title}</span>
+              <span className={`shrink-0 ${c.status === "late" ? "text-red-700" : "text-neutral-500"}`}>{choreState(c.days_until)}</span>
+            </Link>
+          ))}
+          {dates.map((d) => (
+            <Link key={d.date_id} href="/lar?ver=datas" className="flex justify-between gap-3">
+              <span className="min-w-0 break-words">
+                {d.title} · {dateText(d)}
+              </span>
+              <span className="shrink-0 text-neutral-500">{daysLeft(d.days_until)}</span>
+            </Link>
           ))}
         </section>
       ) : null}

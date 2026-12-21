@@ -1,4 +1,5 @@
-import { currentConversation } from "@/lib/ai/agent";
+import { type MessageData, currentConversation } from "@/lib/ai/agent";
+import { type Notice, morningMessage } from "@/lib/house";
 import { systemClient } from "@/lib/supabase/system";
 import { spokenWhen } from "@/lib/time";
 import { answer, authorized, type Send } from "@/lib/whatsapp";
@@ -30,31 +31,45 @@ function announcement(r: Due) {
     .join("\n");
 }
 
-/** Called by n8n every five minutes: announces each due reminder once, to each of its recipients. */
+/** Keeps an announcement in the member's WhatsApp conversation, so that a later "feito" has its context. */
+async function store(db: ReturnType<typeof systemClient>, memberId: string, content: string, data: MessageData) {
+  try {
+    const conversationId = await currentConversation({ supabase: db, userId: memberId }, true, "whatsapp");
+    await db.from("messages").insert({ conversation_id: conversationId, role: "assistant", content, data });
+    await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId);
+  } catch (e) {
+    console.error("could not store the announcement", e instanceof Error ? e.message : e);
+  }
+}
+
+/**
+ * Called by n8n every five minutes: announces each due reminder once, to each of its recipients, and, from the
+ * morning on, what fell due in the house, in one message to each member. A claim is not retried.
+ */
 export async function POST(request: Request) {
   if (!authorized(request)) return new Response(null, { status: 401 });
 
   const db = systemClient();
   const { data, error } = await db.rpc("claim_due_reminders", { p_limit: 20 });
-  if (error) {
-    console.error("claim_due_reminders failed", error.message);
-    return answer();
-  }
+  if (error) console.error("claim_due_reminders failed", error.message);
 
   const send: Send[] = [];
   for (const r of (data ?? []) as Due[]) {
     const text = announcement(r);
     send.push({ to: r.phone, text });
-    // Kept in the member's WhatsApp conversation, so that a later "feito" has its context.
-    try {
-      const conversationId = await currentConversation({ supabase: db, userId: r.member_id }, true, "whatsapp");
-      await db
-        .from("messages")
-        .insert({ conversation_id: conversationId, role: "assistant", content: text, data: { announced: [r.reminder_id] } });
-      await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId);
-    } catch (e) {
-      console.error("could not store the announcement", e instanceof Error ? e.message : e);
-    }
+    await store(db, r.member_id, text, { announced: [r.reminder_id] });
+  }
+
+  const house = await db.rpc("claim_house_notices");
+  if (house.error) console.error("claim_house_notices failed", house.error.message);
+  const notices = (house.data ?? []) as Notice[];
+  for (const memberId of new Set(notices.map((n) => n.member_id))) {
+    const mine = notices.filter((n) => n.member_id === memberId);
+    const text = morningMessage(mine);
+    send.push({ to: mine[0].phone, text });
+    await store(db, memberId, text, {
+      announced_chores: mine.filter((n) => n.notice === "chore_due").map((n) => n.item_id),
+    });
   }
   return answer(send);
 }

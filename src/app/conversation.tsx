@@ -2,8 +2,10 @@ import Link from "next/link";
 import type { Session } from "@/lib/session";
 import type { MessageData } from "@/lib/ai/agent";
 import { formatDate, formatDateTime } from "@/lib/time";
-import { formatMoney, methodLabel, monthLabel, shortDate } from "@/lib/finance";
-import { confirmProposal, dismissProposal, undoEntry, undoPlan, undoReminder, undoTransaction } from "./actions";
+import { fold, formatMoney, methodLabel, monthLabel, shortDate } from "@/lib/finance";
+import { HOUSE_KEYS, type HouseIds, houseLabels, readList } from "@/lib/house";
+import { confirmProposal, dismissProposal, restoreItem, undoEntry, undoHouseChip, undoPlan, undoReminder, undoTransaction } from "./actions";
+import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { ScrollToLatest } from "./scroll-to-latest";
 
@@ -11,6 +13,14 @@ type Message = { id: string; role: string; content: string; data: MessageData };
 
 const chip = "flex items-center justify-between gap-3 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm";
 const undoBtn = "shrink-0 text-neutral-700 underline";
+
+const HOUSE_UNDONE = {
+  completions: "Registro da tarefa desfeito.",
+  chores: "Tarefa desfeita.",
+  items: "Item desfeito.",
+  bought: "Compra desfeita.",
+  dates: "Data desfeita.",
+};
 
 /** The current conversation, with a chip for every saved entry and created reminder, and the answer's sources. */
 export async function Conversation({ session, conversationId }: { session: Session; conversationId: string }) {
@@ -33,7 +43,9 @@ export async function Conversation({ session, conversationId }: { session: Sessi
   const transactionIds = all("transactions");
   const planIds = all("plans");
 
-  const [entries, proposals, transactions, plans] = await Promise.all([
+  const [house, list, entries, proposals, transactions, plans] = await Promise.all([
+    houseLabels(db, Object.fromEntries(HOUSE_KEYS.map((k) => [k, all(k)])) as HouseIds),
+    messages.some((m) => m.data?.removed?.length) ? readList(db) : [],
     entryIds.length ? db.from("entries").select("id, summary, occurred_at").in("id", entryIds) : { data: [] },
     proposalIds.length
       ? db.from("pending_actions").select("id, payload, status, result").in("id", proposalIds)
@@ -145,6 +157,39 @@ export async function Conversation({ session, conversationId }: { session: Sessi
                 </p>
               );
             })}
+
+            {HOUSE_KEYS.flatMap((key) =>
+              (m.data?.[key] ?? []).map((id) => {
+                const label = house[key].get(id);
+                return label ? (
+                  <NoticeForm key={`${key}-${id}`} action={undoHouseChip} className={`${chip} flex-wrap`}>
+                    <input type="hidden" name="key" value={key} />
+                    <input type="hidden" name="id" value={id} />
+                    <span className="min-w-0 flex-1 break-words">{label}</span>
+                    <SubmitButton className={undoBtn}>Desfazer</SubmitButton>
+                  </NoticeForm>
+                ) : (
+                  <p key={`${key}-${id}`} className={`${chip} text-neutral-500`}>
+                    {HOUSE_UNDONE[key]}
+                  </p>
+                );
+              }),
+            )}
+
+            {(m.data?.removed ?? []).map((item) =>
+              list.some((i) => fold(i.name) === fold(item.name)) ? (
+                <p key={item.name} className={`${chip} text-neutral-500`}>
+                  De volta à lista: {item.name}
+                </p>
+              ) : (
+                <form key={item.name} action={restoreItem} className={chip}>
+                  <input type="hidden" name="name" value={item.name} />
+                  <input type="hidden" name="quantity" value={item.quantity ?? ""} />
+                  <span className="min-w-0 break-words">Tirado da lista: {item.name}</span>
+                  <SubmitButton className={undoBtn}>Desfazer</SubmitButton>
+                </form>
+              ),
+            )}
 
             {(m.data?.proposals ?? []).map((id) => {
               const p = proposalById.get(id);

@@ -5,9 +5,11 @@ import type { Session } from "@/lib/session";
 import { openai } from "./openai";
 import { CHAT_MODEL } from "./models";
 import { systemPrompt } from "./prompt";
-import { afterTurn, runTool, tools, type Turn } from "./tools";
+import { afterTurn, runTool, tools } from "./tools";
+import type { Turn } from "./turn";
 import { embedEntry } from "@/lib/data";
 import { readCategories } from "@/lib/finance";
+import { type HouseIds, type Removed, noHouseIds, readChores, readMembers } from "@/lib/house";
 
 const SIX_HOURS = 6 * 60 * 60 * 1000;
 const HISTORY = 10;
@@ -28,7 +30,11 @@ export type MessageData = {
   undone?: boolean;
   /** A reminder announced on WhatsApp by the reminders endpoint. */
   announced?: string[];
-};
+  /** The chores a morning message announced. */
+  announced_chores?: string[];
+  /** Items taken off the shopping list. */
+  removed?: Removed[];
+} & Partial<HouseIds>;
 
 export type Channel = "app" | "whatsapp";
 
@@ -112,6 +118,10 @@ export async function handleMessage(session: Session, text: string, door?: Door)
     transactions: [],
     plans: [],
     categories: [],
+    house: noHouseIds(),
+    removed: [],
+    chores: [],
+    members: [],
   };
 
   let reply: string;
@@ -138,6 +148,8 @@ export async function handleMessage(session: Session, text: string, door?: Door)
     completed: turn.completed,
     transactions: turn.transactions,
     plans: turn.plans,
+    ...turn.house,
+    removed: turn.removed,
     sources: sources.filter((id) => turn.found.has(id)),
     ...(failed ? { failed: true } : {}),
   };
@@ -157,7 +169,12 @@ async function runModel(session: Session, turn: Turn, conversationId: string) {
     .in("role", ["user", "assistant"])
     .order("created_at", { ascending: false })
     .limit(HISTORY);
-  turn.categories = await readCategories(session.supabase);
+  [turn.categories, turn.chores, turn.members] = await Promise.all([
+    readCategories(session.supabase),
+    // Only for the tool descriptions: the handlers read again, so a failure here does not stop the turn.
+    readChores(session.supabase).catch(() => []),
+    readMembers(session.supabase).catch(() => []),
+  ]);
   const input: OpenAI.Responses.ResponseInputItem[] = (recent ?? [])
     .reverse()
     .map((m) => ({ role: m.role as "user" | "assistant", content: m.content as string }));
@@ -167,7 +184,7 @@ async function runModel(session: Session, turn: Turn, conversationId: string) {
       model: CHAT_MODEL,
       instructions: systemPrompt(session.displayName, session.timezone, turn.channel),
       input,
-      tools: tools(turn.categories),
+      tools: tools(turn),
       text: { format: ANSWER_FORMAT },
       reasoning: { effort: "low" },
       store: false,
@@ -201,10 +218,11 @@ function parseAnswer(text: string): { reply: string; sources: string[] } {
 
 /** Without the model: a statement is still saved as typed (no embedding, a plain summary); nothing is lost. */
 async function fallback(turn: Turn, text: string) {
-  if (turn.saved.length + turn.reminders.length + turn.transactions.length + turn.plans.length > 0) {
+  const done = [turn.saved, turn.reminders, turn.transactions, turn.plans, turn.removed, ...Object.values(turn.house)];
+  if (done.some((list) => list.length > 0)) {
     return turn.channel === "app"
       ? "O assistente parou no meio do caminho. O que aparece abaixo já foi salvo; tente de novo o resto daqui a pouco."
-      : "O assistente parou no meio do caminho. Parte já foi salva (veja em Registros); tente de novo o resto daqui a pouco.";
+      : "O assistente parou no meio do caminho. Parte já foi salva (veja no app); tente de novo o resto daqui a pouco.";
   }
   if (looksLikeQuestion(text)) {
     return "Não consegui falar com o assistente agora, então não pude buscar a resposta. Tente de novo em instantes; você também pode procurar em Registros no app.";
