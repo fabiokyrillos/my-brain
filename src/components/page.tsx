@@ -44,7 +44,7 @@ export function PageHead({ title, back, root = false, children }: { title: strin
   return (
     <header className="flex flex-col">
       {back}
-      <div className={`flex min-h-11 items-center justify-between gap-x-4 gap-y-2 ${root ? "lg:flex-wrap" : "flex-wrap"}`}>
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 className="min-w-0">{title}</h1>
         {children}
         {root ? <RootButtons /> : null}
