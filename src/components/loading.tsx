@@ -6,10 +6,10 @@ const shape = "rounded-full bg-line";
  * What a page shows while it is on its way: its name and tabs at once, then grey blocks in the shape of what comes. Not a
  * `Page`: it has nothing to say or undo, and the 404 is built ahead with it, when there is no address to read.
  */
-export function PageLoading({ title, page, tabs, blocks, columns }: { title: string; page: string; tabs?: React.ReactNode; blocks: number[]; columns?: boolean }) {
+export function PageLoading({ title, back, page, tabs, blocks, columns }: { title: string; back?: React.ReactNode; page: string; tabs?: React.ReactNode; blocks: number[]; columns?: boolean }) {
   return (
     <main id="conteudo" className={layout}>
-      <PageHead title={title} />
+      <PageHead title={title} back={back} />
       {tabs}
       <Shapes page={page} blocks={blocks} columns={columns} />
     </main>

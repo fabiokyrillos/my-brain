@@ -18,13 +18,17 @@ export function Page({ children, strip, beside }: { children: React.ReactNode; s
   );
 }
 
-/** Two columns on a computer, one after the other on a phone. `wide`: the one that needs more room. */
-export function Columns({ left, right, wide }: { left: React.ReactNode; right: React.ReactNode; wide?: "right" }) {
+/**
+ * Two columns on a computer, one after the other on a phone. `wide`: the one that needs more room. `mixed`: on a phone the
+ * parts of both stand in one column, in the order of their own `max-lg:order-*`.
+ */
+export function Columns({ left, right, wide, mixed }: { left: React.ReactNode; right: React.ReactNode; wide?: "right"; mixed?: boolean }) {
   if (!right) return left;
+  const column = `flex min-w-0 flex-col gap-6 ${mixed ? "max-lg:contents" : ""}`;
   return (
-    <div className={`flex flex-col gap-6 lg:grid lg:items-start ${wide ? "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "lg:grid-cols-2"}`}>
-      <div className="flex min-w-0 flex-col gap-6">{left}</div>
-      <div className="flex min-w-0 flex-col gap-6">{right}</div>
+    <div className={`flex flex-col gap-6 lg:grid lg:items-start ${mixed ? "max-lg:[reading-flow:flex-visual]" : ""} ${wide ? "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "lg:grid-cols-2"}`}>
+      <div className={column}>{left}</div>
+      <div className={column}>{right}</div>
     </div>
   );
 }

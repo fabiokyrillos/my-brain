@@ -31,7 +31,7 @@ export function Block({
           {opens.form}
         </Disclosure>
       ) : heading ? (
-        <div className="flex min-h-11 items-center justify-between gap-3">
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3">
           {heading}
           {action}
         </div>

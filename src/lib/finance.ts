@@ -199,6 +199,96 @@ export function leftOver(received: number, spent: number) {
   return { label: value < 0 ? "Faltou" : "Sobrou", value, text: formatMoney(Math.abs(value)), missing: value < 0 };
 }
 
+// The comparison of two years and the forecast ("Análise"). They judge, so they rest only on months that are whole, in
+// the past and not after the day until when the records are complete.
+
+const settled = (month: string, today: string, until: string) => monthRange(month).to < today && monthRange(month).to <= until;
+const monthsIn = (year: number, n = 12) => monthsOf(yearRange(year)).slice(0, n);
+
+/**
+ * How many months, from January, two years are compared by: the ones settled in both. `cut`: there would be more if the
+ * records were complete.
+ */
+export function comparedMonths(year: number, other: number, today: string, until = RECORDS_COMPLETE_UNTIL) {
+  const upTo = (limit: string) => Math.min(...[year, other].map((y) => monthsIn(y).filter((m) => settled(m, today, limit)).length));
+  const count = upTo(until);
+  return { count, cut: count < upTo("9999-12-31") };
+}
+
+/** "de janeiro a junho", or "em janeiro". */
+export const monthSpan = (count: number) => (count === 1 ? `em ${NAMES[0]}` : `de ${NAMES[0]} a ${NAMES[count - 1]}`);
+
+/** "a", "a e b", "a, b e c". */
+export const listOf = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}` : names.join(""));
+
+/** The first `count` months of a year; a month without rows is zero. */
+export const firstMonths = (every: MonthTotals[], year: number, count: number): MonthTotals[] =>
+  monthsIn(year, count).map((month) => every.find((m) => m.month === month) ?? { month, spent: 0, received: 0 });
+
+/** From one value to another: the change in money, and as a whole percentage unless the earlier one is zero. */
+export function change(before: number, after: number) {
+  const value = difference(after, before);
+  const percent = before > 0 ? Math.round((Math.abs(cents(value)) * 100) / cents(before)) : null;
+  return { value, percent };
+}
+
+/** "subiu 12%", "caiu menos de 1%", "igual"; null when there is no percentage to give. */
+export function changeWords(before: number, after: number) {
+  const { value, percent } = change(before, after);
+  if (value === 0) return "igual";
+  return percent === null ? null : `${value > 0 ? "subiu" : "caiu"} ${percentText(percent)}`;
+}
+export const percentText = (percent: number) => (percent === 0 ? "menos de 1%" : `${percent}%`);
+
+/** "R$ 10,00 a mais", "R$ 10,00 a menos", "igual". */
+export function moreOrLess(before: number, after: number) {
+  const value = difference(after, before);
+  return value === 0 ? "igual" : `${formatMoney(Math.abs(value))} ${value > 0 ? "a mais" : "a menos"}`;
+}
+
+export type Moved = { label: string; before: number | null; after: number | null; value: number; percent: number | null };
+
+/** The categories of two periods, from the largest rise to the largest fall; null where one has no row of it. */
+export function whatMoved(before: TotalRow[], after: TotalRow[]): Moved[] {
+  const of = (rows: TotalRow[], label: string) => rows.find((r) => r.label === label)?.total ?? null;
+  return [...new Set([...after, ...before].map((r) => r.label))]
+    .map((label) => {
+      const [b, a] = [of(before, label), of(after, label)];
+      return { label, before: b, after: a, ...change(b ?? 0, a ?? 0) };
+    })
+    .sort((x, y) => y.value - x.value || x.label.localeCompare(y.label, "pt-BR"));
+}
+
+/** The middle value, to the cent; of an even number of them, halfway between the two in the middle. */
+export function median(values: number[]) {
+  const sorted = values.map(cents).sort((a, b) => a - b);
+  const half = sorted.length / 2;
+  return Math.round((sorted[Math.ceil(half) - 1] + sorted[Math.floor(half)]) / 2) / 100;
+}
+
+const BASIS = 6;
+/**
+ * What the next months would be if they repeated the last six settled ones, whatever years are being compared: the
+ * median of each kind, and the lowest and the highest spent. Null with fewer than three months since the first row.
+ */
+export function forecast(every: MonthTotals[], today: string, until = RECORDS_COMPLETE_UNTIL) {
+  const first = every[0]?.month;
+  if (!first || first > today) return null;
+  const months = monthsOf({ from: `${first}-01`, to: today }).filter((m) => settled(m, today, until)).slice(-BASIS);
+  if (months.length < 3) return null;
+  const basis = months.map((month) => every.find((m) => m.month === month) ?? { month, spent: 0, received: 0 });
+  const spentEach = basis.map((m) => m.spent);
+  const [received, spent] = [median(basis.map((m) => m.received)), median(spentEach)];
+  const left = difference(received, spent);
+  return { months, received, spent, lowest: Math.min(...spentEach), highest: Math.max(...spentEach), left, year: (cents(left) * 12) / 100 };
+}
+
+/** "janeiro a junho de 2031", "outubro de 2030 a março de 2031". */
+export function spanWords(months: string[]) {
+  const [first, last] = [months[0], months[months.length - 1]];
+  return first.slice(0, 4) === last.slice(0, 4) ? `${monthName(first)} a ${monthLabel(last)}` : `${monthLabel(first)} a ${monthLabel(last)}`;
+}
+
 /** The next round value at or above a positive amount: where a chart's reference line goes. */
 export function roundAbove(value: number) {
   if (value <= 0) return 0;
@@ -215,14 +305,18 @@ export function shortAmount(value: number) {
 
 const ALL = { from: null, to: null, category: null, method: null, query: null };
 
-/** The months that have any row, of either kind, the ones launched ahead too. */
-export async function monthsWithRows(db: SupabaseClient) {
-  const kinds = await Promise.all((["expense", "income"] as const).map((kind) => totals(db, { ...ALL, kind, includeFuture: true }, "month")));
-  return [...new Set(kinds.flat().map((m) => m.label))].sort();
+export type MonthTotals = { month: string; spent: number; received: number };
+
+/** The totals of every month that has a row, of either kind, the ones launched ahead too, the oldest first. */
+export async function everyMonth(db: SupabaseClient): Promise<MonthTotals[]> {
+  const [spent, received] = await Promise.all((["expense", "income"] as const).map((kind) => totals(db, { ...ALL, kind, includeFuture: true }, "month")));
+  const of = (rows: TotalRow[]) => new Map(rows.map((r) => [r.label, r.total]));
+  const [out, back] = [of(spent), of(received)];
+  return [...new Set([...out.keys(), ...back.keys()])].sort().map((month) => ({ month, spent: out.get(month) ?? 0, received: back.get(month) ?? 0 }));
 }
 
 /** The month totals of both kinds; a month without rows is zero. */
-export async function byMonth(db: SupabaseClient, p: Period) {
+export async function byMonth(db: SupabaseClient, p: Period): Promise<MonthTotals[]> {
   const [spent, received] = await Promise.all((["expense", "income"] as const).map((kind) => totals(db, { ...ALL, ...p, kind }, "month")));
   const of = (rows: TotalRow[], month: string) => rows.find((r) => r.label === month)?.total ?? 0;
   return monthsOf(p).map((month) => ({ month, spent: of(spent, month), received: of(received, month) }));

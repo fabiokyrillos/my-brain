@@ -158,3 +158,9 @@ One line per decision, newest last.
 - 2026-12-22: on a phone a chart of more than twelve months goes on in a second row of twelve, on the same scale, instead of columns too thin to press; with large text, six to a row.
 - 2026-12-22: the month first selected in the chart of a period is the last one already begun, not one still to come.
 - 2026-12-22: a category gets "menos de 1%" when it rounds to nothing, and the line "Outras" only when it stands for two or more.
+- 2026-12-22: "Análise" compares the months that are whole, past and complete in both years, not only in "Ano": a 2025 beside a 2026 stops where the records of 2026 do.
+- 2026-12-22: "Análise" names the compared months in which a year has no row at all, and with none in all of them gives no difference and no percentage: no row is not the same as nothing spent.
+- 2026-12-22: the same year in both fields of "Análise" becomes the year before it, in the address too.
+- 2026-12-22: the months of "Análise" (years, comparison, forecast) come from one read of each kind, `finance_totals` by month with no dates; its five reads go in one round.
+- 2026-12-22: the forecast's six months are counted from the first month with a row; a month without rows between two that have counts as zero.
+- 2026-12-22: `Columns` can mix its two columns into one order on a phone (`mixed`), so that "Previsão" comes after the chart there and under the answer on a computer.
