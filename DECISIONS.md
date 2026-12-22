@@ -195,3 +195,11 @@ One line per decision, newest last.
 - 2026-12-22: A reload in the middle of an answer asks for it every three seconds, for at most 75 seconds after the question; an idle app never asks.
 - 2026-12-22: A conversation shows its newest hundred messages; it showed its oldest.
 - 2026-12-22: The proposal's buttons are "Confirmar" and "Agora não"; the assistant's prompt still says "Criar" and "Dispensar", as this phase does not change it.
+- 2026-12-22: Something is "parado" from the sixteenth day late; the fifteenth is still late. A reminder's days are counted in the member's time zone, a chore's by the house's.
+- 2026-12-22: "Recomeçar de hoje" and "Pausar" use the chore's existing edit action, and "Desfazer" writes the old values back: no new write was needed.
+- 2026-12-22: A recurring reminder completed from "Pendências" moves to its next date, as everywhere, and leaves for that reason.
+- 2026-12-22: In "Pendências" the ways out are quiet links and not buttons: a page of old things would otherwise be a wall of buttons.
+- 2026-12-22: The count is read by the layout and by each page, as the layout is not rendered again on a change of page; the newest reading wins, and a failed one keeps the number there was.
+- 2026-12-22: The count includes what the other person also sees (chores, "Nosso" reminders): whoever settles it takes it from both.
+- 2026-12-22: "Próximos dias" shows five rows and says how many more there are in the seven days.
+- 2026-12-22: "nesta semana", in the sentence of Hoje, counts the dates of the next seven days, not today's, which is already among the things for today.
