@@ -15,9 +15,10 @@ export const useSay = () => useContext(Say);
 
 /**
  * The `<main>` of a page and what stays at its foot: the line about the last action, and the action strip. The line has
- * no timer: it leaves with the next action, or with the view.
+ * no timer: it leaves with the next action, or with the view. With `beside`, a computer has two columns under the first
+ * child (the page's head): the other children, and that section with the strip at its foot.
  */
-export function Frame({ className, strip, children }: { className: string; strip?: React.ReactNode; children: React.ReactNode }) {
+export function Frame({ className, strip, beside, children }: { className: string; strip?: React.ReactNode; beside?: React.ReactNode; children: React.ReactNode }) {
   const address = `${usePathname()}?${useSearchParams()}`;
   const [last, setLast] = useState<{ said: Said; address: string }>({ said: null, address });
   const [undoing, start] = useTransition();
@@ -40,36 +41,52 @@ export function Frame({ className, strip, children }: { className: string; strip
       say(error ? { error } : { text: "Desfeito." });
     });
 
+  const foot = (
+    <div
+      data-strip={strip ? "" : undefined}
+      className={`sticky bottom-(--bar) z-10 -mx-(--gutter) ${strip || said ? "mt-auto" : "-mt-6"} ${beside ? "lg:mx-0" : ""}`}
+    >
+      <div role="status" className={`${said ? "px-3 pb-2" : ""} ${beside ? "" : "lg:mx-auto lg:max-w-md"}`}>
+        {said && "error" in said ? <Notice kind="danger">{said.error}</Notice> : null}
+        {said && "text" in said ? (
+          <p className="flex min-h-13 items-center justify-between gap-3 rounded-card bg-ink py-1 pr-2 pl-4 text-label text-white">
+            <span className="flex min-w-0 items-center gap-2">
+              <Icon name="check" size={20} stroke={3} className="text-accent" />
+              {said.text}
+            </span>
+            {said.undo ? (
+              <button
+                type="button"
+                onClick={() => !undoing && undo(said)}
+                aria-disabled={undoing}
+                aria-busy={undoing}
+                className="flex min-h-11 shrink-0 items-center gap-2 px-2 font-bold text-accent underline underline-offset-4 focus-visible:outline-accent"
+              >
+                {undoing ? <Spinner size={16} /> : null}
+                Desfazer
+              </button>
+            ) : null}
+          </p>
+        ) : null}
+      </div>
+      {strip ? (
+        <div className={`border-t border-line bg-white px-(--gutter) py-2.5 ${beside ? "lg:rounded-b-block lg:px-4 lg:py-4" : "lg:hidden"}`}>{strip}</div>
+      ) : null}
+    </div>
+  );
+
   return (
     <Say.Provider value={say}>
-      <main id="conteudo" tabIndex={-1} onSubmit={() => say(null)} className={className}>
+      <main id="conteudo" tabIndex={-1} onSubmit={() => say(null)} className={`${className} ${beside ? "lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr]" : ""}`}>
         {children}
-        <div data-strip={strip ? "" : undefined} className={`sticky bottom-(--bar) z-10 -mx-4 ${strip || said ? "mt-auto" : "-mt-6"}`}>
-          <div role="status" className={said ? "px-3 pb-2" : ""}>
-            {said && "error" in said ? <Notice kind="danger">{said.error}</Notice> : null}
-            {said && "text" in said ? (
-              <p className="flex min-h-13 items-center justify-between gap-3 rounded-card bg-ink py-1 pr-2 pl-4 text-label text-white">
-                <span className="flex min-w-0 items-center gap-2">
-                  <Icon name="check" size={20} stroke={3} className="text-accent" />
-                  {said.text}
-                </span>
-                {said.undo ? (
-                  <button
-                    type="button"
-                    onClick={() => !undoing && undo(said)}
-                    aria-disabled={undoing}
-                    aria-busy={undoing}
-                    className="flex min-h-11 shrink-0 items-center gap-2 px-2 font-bold text-accent underline underline-offset-4 focus-visible:outline-accent"
-                  >
-                    {undoing ? <Spinner size={16} /> : null}
-                    Desfazer
-                  </button>
-                ) : null}
-              </p>
-            ) : null}
+        {beside ? (
+          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6 lg:rounded-block lg:border lg:border-line">
+            {beside}
+            {foot}
           </div>
-          {strip ? <div className="border-t border-line bg-white px-4 py-2.5">{strip}</div> : null}
-        </div>
+        ) : (
+          foot
+        )}
       </main>
     </Say.Provider>
   );

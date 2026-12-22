@@ -37,7 +37,7 @@ import {
   total,
   totals,
 } from "@/lib/finance";
-import { Page, PageHead } from "@/components/page";
+import { Columns, Page, PageHead } from "@/components/page";
 import { ClearLink } from "@/components/clear-link";
 import { DeleteForm } from "@/components/delete-form";
 import { Icon } from "@/components/icons";
@@ -72,7 +72,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
   return (
     <Page
       strip={
-        <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-wrap gap-2 *:flex-1 *:px-4 *:whitespace-nowrap">
           <Link href="/financas/importar" className={button.secondary}>
             Importar fatura
           </Link>
@@ -83,7 +83,17 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
         </div>
       }
     >
-      <PageHead title="Finanças" />
+      <PageHead title="Finanças">
+        <div className="flex gap-3 max-lg:hidden">
+          <Link href="/financas/importar" className={button.secondary}>
+            Importar fatura
+          </Link>
+          <Link href="/financas/novo" className={button.primary}>
+            <ButtonIcon name="plus" />
+            Lançar
+          </Link>
+        </div>
+      </PageHead>
       <MoneyTabs />
 
       {view === "mes" ? <MonthView db={db} month={month} today={today} param={param} /> : null}
@@ -133,16 +143,16 @@ async function MonthView({
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 lg:justify-start lg:gap-4">
         <Step href={href({ mes: shiftMonth(month, -1) })} label="Mês anterior" icon="left" />
-        <h2 className="text-center first-letter:uppercase">{monthLabel(month)}</h2>
+        <h2 className="text-center first-letter:uppercase lg:min-w-52">{monthLabel(month)}</h2>
         <Step href={href({ mes: shiftMonth(month, 1) })} label="Próximo mês" icon="right" />
       </div>
       {isPartial(range.to) ? <Notice kind="warning">Registros completos só até {monthLabel(RECORDS_COMPLETE_UNTIL.slice(0, 7))}.</Notice> : null}
 
       <section aria-label="Totais do mês" className="flex flex-col gap-3 rounded-block bg-surface p-4">
-        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3">
-          <div className="col-span-full">
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
+          <div className="max-lg:col-span-full lg:rounded-card lg:bg-white lg:p-3">
             <dt className="text-label text-muted">Gasto no mês</dt>
             <dd className="font-display text-[min(2.5rem,11vw)] leading-[1.1] font-extrabold">{formatMoney(spent.total)}</dd>
           </div>
@@ -152,102 +162,109 @@ async function MonthView({
         {range.to > today ? <p className="text-meta text-muted">Os totais contam só até hoje.</p> : null}
       </section>
 
-      <Block title="Por categoria">
-        {byCategory.length === 0 ? <Empty>Nenhuma despesa neste mês. O que você lançar aparece aqui, somado por categoria.</Empty> : null}
-        <ul className="flex flex-col">
-          {byCategory.map((c) => (
-            <li key={c.label} className="relative py-1.5">
-              <div className="flex min-h-8 items-center justify-between gap-3">
-                <Link href={href({ mes: month, tipo: "expense", categoria: c.label })} className="min-w-0 wrap-anywhere after:absolute after:inset-0">
-                  {c.label}
-                  <LinkPending />
-                </Link>
-                <span className="shrink-0 font-bold">{formatMoney(c.total)}</span>
-              </div>
-              <div aria-hidden className="h-1.5 rounded-full bg-line">
-                <div className="h-1.5 rounded-full bg-ink" style={{ width: `${largest > 0 ? Math.max((c.total / largest) * 100, 0) : 0}%` }} />
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Block>
-
-      {/* Mounted again when the address changes, so the fields always show the filters in use. */}
-      <Block
-        key={href(keep)}
-        title="Lançamentos"
-        opens={{
-          label: active > 0 ? `Filtrar (${active})` : "Filtrar",
-          form: (
-            <form className="flex flex-col gap-3" action="/financas">
-              <input type="hidden" name="mes" value={month} />
-              <input type="search" name="q" defaultValue={query ?? ""} placeholder="Buscar na descrição" aria-label="Buscar na descrição" className={inputClass} />
-              <div className={pairClass}>
-                <Select name="tipo" label="Tipo" options={MONEY_KINDS} value={kind} empty="Despesas e receitas" />
-                <Select name="forma" label="Forma de pagamento" options={PAYMENT_METHODS} value={method} empty="Todas as formas" />
-              </div>
-              <select name="categoria" defaultValue={category ?? ""} aria-label="Categoria" className={inputClass}>
-                <option value="">Todas as categorias</option>
-                {[...new Set(categories.map((c) => c.name))].map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-              <div className="flex items-center justify-between">
-                <ClearLink href={href({ mes: month })} />
-                <button type="submit" className={button.secondary}>
-                  Filtrar
-                </button>
-              </div>
-            </form>
-          ),
-        }}
-      >
-        {filteredTotals.map((t) => (
-          <p key={t.kind} className="text-meta">
-            {t.kind === "expense" ? "Despesas" : "Receitas"} com estes filtros: <span className="font-bold">{formatMoney(t.total)}</span>{" "}
-            <span className="text-muted">
-              ({t.items} {t.items === 1 ? "lançamento" : "lançamentos"})
-            </span>
-          </p>
-        ))}
-        {page.rows.length === 0 ? (
-          <Empty>{filtered ? "Nenhum lançamento com estes filtros. Mude ou limpe os filtros." : "Nenhum lançamento neste mês. Comece em “Lançar”."}</Empty>
-        ) : null}
-        <Rows>
-          {page.rows.map((t) => (
-            <Row
-              key={t.id}
-              lead={<DayMonth date={t.occurred_on} />}
-              title={t.description}
-              meta={[t.category, methodLabel(t.payment_method), t.installment].filter(Boolean).join(" · ")}
-              trail={
-                <span className={`font-bold whitespace-nowrap ${t.kind === "income" ? "text-positive" : ""}`}>
-                  {t.kind === "income" ? plus(t.amount) : formatMoney(t.amount)}
+      <Columns
+        wide="right"
+        left={
+          <Block title="Por categoria">
+            {byCategory.length === 0 ? <Empty>Nenhuma despesa neste mês. O que você lançar aparece aqui, somado por categoria.</Empty> : null}
+            <ul className="flex flex-col">
+              {byCategory.map((c) => (
+                <li key={c.label} className="relative py-1.5">
+                  <div className="flex min-h-8 items-center justify-between gap-3">
+                    <Link href={href({ mes: month, tipo: "expense", categoria: c.label })} className="min-w-0 wrap-anywhere after:absolute after:inset-0">
+                      {c.label}
+                      <LinkPending />
+                    </Link>
+                    <span className="shrink-0 font-bold">{formatMoney(c.total)}</span>
+                  </div>
+                  <div aria-hidden className="h-1.5 rounded-full bg-line">
+                    <div className="h-1.5 rounded-full bg-ink" style={{ width: `${largest > 0 ? Math.max((c.total / largest) * 100, 0) : 0}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Block>
+        }
+        right={
+          // Mounted again when the address changes, so the fields always show the filters in use.
+          <Block
+            key={href(keep)}
+            title="Lançamentos"
+            opens={{
+              label: active > 0 ? `Filtrar (${active})` : "Filtrar",
+              wide: true,
+              form: (
+                <form className="flex flex-col gap-3" action="/financas">
+                  <input type="hidden" name="mes" value={month} />
+                  <input type="search" name="q" defaultValue={query ?? ""} placeholder="Buscar na descrição" aria-label="Buscar na descrição" className={inputClass} />
+                  <div className={pairClass}>
+                    <Select name="tipo" label="Tipo" options={MONEY_KINDS} value={kind} empty="Despesas e receitas" />
+                    <Select name="forma" label="Forma de pagamento" options={PAYMENT_METHODS} value={method} empty="Todas as formas" />
+                  </div>
+                  <select name="categoria" defaultValue={category ?? ""} aria-label="Categoria" className={inputClass}>
+                    <option value="">Todas as categorias</option>
+                    {[...new Set(categories.map((c) => c.name))].map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="flex items-center justify-between">
+                    <ClearLink href={href({ mes: month })} />
+                    <button type="submit" className={button.secondary}>
+                      Filtrar
+                    </button>
+                  </div>
+                </form>
+              ),
+            }}
+          >
+            {filteredTotals.map((t) => (
+              <p key={t.kind} className="text-meta">
+                {t.kind === "expense" ? "Despesas" : "Receitas"} com estes filtros: <span className="font-bold">{formatMoney(t.total)}</span>{" "}
+                <span className="text-muted">
+                  ({t.items} {t.items === 1 ? "lançamento" : "lançamentos"})
                 </span>
-              }
-              opens={{ look: "line", form: <EditTransaction t={t} categories={categories} extra={extra.get(t.id)} /> }}
-            />
-          ))}
-        </Rows>
-        {cursor || page.next ? (
-          <div className="flex justify-between">
-            {cursor ? (
-              <Link href={href(keep)} className={button.text}>
-                Mais recentes
-              </Link>
-            ) : (
-              <span />
-            )}
-            {page.next ? (
-              <Link href={href({ ...keep, ate: page.next })} className={button.text}>
-                Mais antigos
-              </Link>
+              </p>
+            ))}
+            {page.rows.length === 0 ? (
+              <Empty>{filtered ? "Nenhum lançamento com estes filtros. Mude ou limpe os filtros." : "Nenhum lançamento neste mês. Comece em “Lançar”."}</Empty>
             ) : null}
-          </div>
-        ) : null}
-      </Block>
+            <Rows>
+              {page.rows.map((t) => (
+                <Row
+                  key={t.id}
+                  lead={<DayMonth date={t.occurred_on} />}
+                  title={t.description}
+                  meta={[t.category, methodLabel(t.payment_method), t.installment].filter(Boolean).join(" · ")}
+                  trail={
+                    <span className={`font-bold whitespace-nowrap ${t.kind === "income" ? "text-positive" : ""}`}>
+                      {t.kind === "income" ? plus(t.amount) : formatMoney(t.amount)}
+                    </span>
+                  }
+                  opens={{ look: "line", form: <EditTransaction t={t} categories={categories} extra={extra.get(t.id)} /> }}
+                />
+              ))}
+            </Rows>
+            {cursor || page.next ? (
+              <div className="flex justify-between">
+                {cursor ? (
+                  <Link href={href(keep)} className={button.text}>
+                    Mais recentes
+                  </Link>
+                ) : (
+                  <span />
+                )}
+                {page.next ? (
+                  <Link href={href({ ...keep, ate: page.next })} className={button.text}>
+                    Mais antigos
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
+          </Block>
+        }
+      />
     </>
   );
 }
@@ -257,7 +274,7 @@ const plus = (amount: number) => (amount > 0 ? `+${formatMoney(amount)}` : forma
 
 function Step({ href, label, icon }: { href: string; label: string; icon: "left" | "right" }) {
   return (
-    <Link href={href} aria-label={label} className="relative grid size-11 shrink-0 place-items-center rounded-full border-2 border-ink">
+    <Link href={href} aria-label={label} className="relative grid size-[44px] shrink-0 place-items-center rounded-full border-2 border-ink">
       <Icon name={icon} />
       <LinkPending />
     </Link>
@@ -281,7 +298,7 @@ async function monthPage(db: SupabaseClient, f: Filters, cursor: string | null) 
 
 function Tile({ label, value, tone = "" }: { label: string; value: string; tone?: string }) {
   return (
-    <div className="min-w-0 rounded-card bg-white p-3">
+    <div className="min-w-0 rounded-card bg-white p-3 lg:flex lg:flex-col lg:justify-between">
       <dt className="text-label text-muted">{label}</dt>
       <dd className={`font-display text-heading whitespace-nowrap ${tone}`}>{value}</dd>
     </div>
@@ -366,67 +383,72 @@ async function PlansView({ db, all, month, today }: { db: SupabaseClient; all: b
   // Open plans end soonest first; with the finished ones, the latest to end come first.
   const shown = all ? [...rows].reverse() : rows;
   return (
-    <>
-      <Block title="Já comprometido nos próximos meses">
-        {ahead.length === 0 ? <Empty>Nada lançado para os próximos meses. As parcelas de uma compra parcelada aparecem aqui.</Empty> : null}
-        <Rows>
-          {ahead.map((m) => (
-            <li key={m.label} className="flex min-h-11 items-center justify-between gap-3">
-              <span className="first-letter:uppercase">{monthLabel(m.label)}</span>
-              <span className="font-bold whitespace-nowrap">{formatMoney(m.total)}</span>
-            </li>
-          ))}
-        </Rows>
-      </Block>
-      <Block
-        title="Compras parceladas"
-        action={
-          <Link href={href({ ver: "parcelas", mes: month, todas: all ? null : "1" })} className={button.text}>
-            {all ? "Só em aberto" : "Ver encerradas"}
-          </Link>
-        }
-      >
-        {shown.length === 0 ? <Empty>Nenhum parcelamento em aberto. Para criar um, lance uma compra no cartão e marque “Parcelado”.</Empty> : null}
-        <Rows>
-          {shown.map((p) => (
-            <Row
-              key={p.plan_id}
-              quiet={p.remaining === 0}
-              title={p.description}
-              meta={
-                <>
-                  {paidOf(p)}
-                  {p.remaining > 0 ? (
-                    <>
-                      {` · faltam ${p.remaining} `}
-                      <span className="whitespace-nowrap">({formatMoney(p.remaining_amount)})</span>
-                    </>
-                  ) : (
-                    " · encerrado"
-                  )}
-                  {` · última em ${monthLabel(p.last_on.slice(0, 7))}`}
-                </>
-              }
-              opens={{
-                look: "more",
-                label: `Mais opções: ${p.description}`,
-                form: (
-                  <DeleteForm
-                    action={deletePlan}
-                    id={p.plan_id}
-                    label="Apagar parcelamento"
-                    confirmLabel={`Toque de novo: apaga ${p.paid + p.remaining} ${p.paid + p.remaining === 1 ? "parcela" : "parcelas"}`}
-                    said="Parcelamento apagado."
-                  />
-                ),
-              }}
-            >
-              <span className="font-bold">{formatMoney(p.installment_amount)}/mês</span>
-            </Row>
-          ))}
-        </Rows>
-      </Block>
-    </>
+    <Columns
+      wide="right"
+      left={
+        <Block title="Já comprometido nos próximos meses">
+          {ahead.length === 0 ? <Empty>Nada lançado para os próximos meses. As parcelas de uma compra parcelada aparecem aqui.</Empty> : null}
+          <Rows>
+            {ahead.map((m) => (
+              <li key={m.label} className="flex min-h-11 items-center justify-between gap-3">
+                <span className="first-letter:uppercase">{monthLabel(m.label)}</span>
+                <span className="font-bold whitespace-nowrap">{formatMoney(m.total)}</span>
+              </li>
+            ))}
+          </Rows>
+        </Block>
+      }
+      right={
+        <Block
+          title="Compras parceladas"
+          action={
+            <Link href={href({ ver: "parcelas", mes: month, todas: all ? null : "1" })} className={button.text}>
+              {all ? "Só em aberto" : "Ver encerradas"}
+            </Link>
+          }
+        >
+          {shown.length === 0 ? <Empty>Nenhum parcelamento em aberto. Para criar um, lance uma compra no cartão e marque “Parcelado”.</Empty> : null}
+          <Rows>
+            {shown.map((p) => (
+              <Row
+                key={p.plan_id}
+                quiet={p.remaining === 0}
+                title={p.description}
+                meta={
+                  <>
+                    {paidOf(p)}
+                    {p.remaining > 0 ? (
+                      <>
+                        {` · faltam ${p.remaining} `}
+                        <span className="whitespace-nowrap">({formatMoney(p.remaining_amount)})</span>
+                      </>
+                    ) : (
+                      " · encerrado"
+                    )}
+                    {` · última em ${monthLabel(p.last_on.slice(0, 7))}`}
+                  </>
+                }
+                opens={{
+                  look: "more",
+                  label: `Mais opções: ${p.description}`,
+                  form: (
+                    <DeleteForm
+                      action={deletePlan}
+                      id={p.plan_id}
+                      label="Apagar parcelamento"
+                      confirmLabel={`Toque de novo: apaga ${p.paid + p.remaining} ${p.paid + p.remaining === 1 ? "parcela" : "parcelas"}`}
+                      said="Parcelamento apagado."
+                    />
+                  ),
+                }}
+              >
+                <span className="font-bold">{formatMoney(p.installment_amount)}/mês</span>
+              </Row>
+            ))}
+          </Rows>
+        </Block>
+      }
+    />
   );
 }
 

@@ -44,6 +44,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Everything except static assets (among them the file that retires the old Casa's service worker, see
-  // public/casa/sw.js) and the WhatsApp door (n8n calls it with a shared secret, not a session).
-  matcher: ["/((?!_next/static|_next/image|favicon\\.ico|casa/sw\\.js$|api/whatsapp/).*)"],
+  // public/casa/sw.js), what a phone reads to keep the app on its home screen (the manifest and the icons) and the
+  // WhatsApp door (n8n calls it with a shared secret, not a session).
+  matcher: ["/((?!_next/static|_next/image|favicon\\.ico|manifest\\.webmanifest$|icon/\\d+$|apple-icon$|casa/sw\\.js$|api/whatsapp/).*)"],
 };

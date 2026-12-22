@@ -7,6 +7,7 @@ import { dayWords, linkOf } from "@/lib/us";
 import { BRAZIL_STATES, TIP_COSTS } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
 import { Block, Empty, Row, Rows } from "@/components/block";
+import { Columns } from "@/components/page";
 import { button, pill } from "@/components/button";
 import { ClearLink } from "@/components/clear-link";
 import { DeleteForm } from "@/components/delete-form";
@@ -104,81 +105,87 @@ export async function CityView({ db, id, f, stop: from }: { db: SupabaseClient; 
   return (
     <>
       {stop?.link ?? toCities}
-      <Block title={c.name}>
-        <p>{placeOf(c)}</p>
-        <p className="text-meta text-muted">{join(visitOf(c), tipFigures(c))}</p>
-        {city?.notes ? <p className="whitespace-pre-wrap wrap-anywhere">{city.notes}</p> : null}
-        {city ? (
-          <Fold label="Editar a cidade">
-            <div className="flex flex-col gap-4">
-              <CityForm city={city} countries={countries} />
-              {c.stops === 0 && c.tips === 0 ? (
-                <DeleteForm action={deleteCity} id={id} label="Excluir a cidade" />
-              ) : (
-                <p className="text-meta text-muted">Só dá para excluir uma cidade sem paradas e sem dicas.</p>
-              )}
-            </div>
-          </Fold>
-        ) : null}
-      </Block>
-
-      <Block title="Dicas" opens={{ label: "Nova dica", form: <TipForm city={id} used={used} /> }}>
-        {tips.length > 0 ? (
-          <>
-            <Tabs label="Dicas" tabs={TIP_FILTERS.map((s) => ({ href: href({ status: s }), label: FILTER_LABELS[s], active: s === f.status }))} />
-            <Fold label={filters > 0 ? `Filtrar (${filters})` : "Filtrar"}>
-              <div className="flex flex-col gap-3">
-                <div className="flex flex-wrap gap-2">
-                  <Link href={href({ mustSee: !f.mustSee })} aria-current={f.mustSee ? "true" : undefined} className={pill(f.mustSee)}>
-                    Só imperdíveis
-                  </Link>
-                  {here.map((x) => (
-                    <Link key={x} href={href({ category: x === category ? "" : x })} aria-current={x === category ? "true" : undefined} className={pill(x === category)}>
-                      {x}
-                    </Link>
-                  ))}
+      <Columns
+        wide="right"
+        left={
+          <Block title={c.name}>
+            <p>{placeOf(c)}</p>
+            <p className="text-meta text-muted">{join(visitOf(c), tipFigures(c))}</p>
+            {city?.notes ? <p className="whitespace-pre-wrap wrap-anywhere">{city.notes}</p> : null}
+            {city ? (
+              <Fold label="Editar a cidade">
+                <div className="flex flex-col gap-4">
+                  <CityForm city={city} countries={countries} />
+                  {c.stops === 0 && c.tips === 0 ? (
+                    <DeleteForm action={deleteCity} id={id} label="Excluir a cidade" />
+                  ) : (
+                    <p className="text-meta text-muted">Só dá para excluir uma cidade sem paradas e sem dicas.</p>
+                  )}
                 </div>
-                <form key={href({})} className="flex flex-wrap items-center gap-2">
-                  <input type="hidden" name="ver" value="viagens" />
-                  <input type="hidden" name="cidade" value={id} />
-                  {stop ? <input type="hidden" name="parada" value={stop.id} /> : null}
-                  {f.status === "fazer" ? null : <input type="hidden" name="mostrar" value={f.status} />}
-                  {category ? <input type="hidden" name="cat" value={category} /> : null}
-                  {f.mustSee ? <input type="hidden" name="imperdiveis" value="1" /> : null}
-                  <input type="search" name="q" defaultValue={f.query} placeholder="Título, texto ou categoria" aria-label="Buscar dica" className={`${inputClass} flex-1 basis-44`} />
-                  <button type="submit" className={button.secondary}>
-                    Buscar
-                  </button>
-                  {filters > 0 ? <ClearLink href={href({ query: "", category: "", mustSee: false })} /> : null}
-                </form>
-              </div>
-            </Fold>
-          </>
-        ) : null}
-        {shown.length === 0 ? (
-          <Empty>
-            {tips.length === 0
-              ? "Nenhuma dica ainda. Guarde a primeira em “Nova dica”."
-              : filters > 0
-                ? "Nenhuma dica com esses filtros. Mude ou limpe os filtros."
-                : f.status === "feitas"
-                  ? "Nenhuma dica feita ainda."
-                  : "Todas as dicas já foram feitas."}
-          </Empty>
-        ) : null}
-        <Rows>
-          {shown.map((t) => (
-            <Row
-              key={t.tip_id}
-              quiet={t.status === "done"}
-              lead={f.status === "fazer" ? <Tick kind="tip" id={t.tip_id} title={t.title} /> : <TipTick id={t.tip_id} title={t.title} done={t.status === "done"} />}
-              href={tipPage(t, stop?.id)}
-              title={t.title}
-              meta={join(tipFacts(t), photosText(t))}
-            />
-          ))}
-        </Rows>
-      </Block>
+              </Fold>
+            ) : null}
+          </Block>
+        }
+        right={
+          <Block title="Dicas" opens={{ label: "Nova dica", form: <TipForm city={id} used={used} /> }}>
+            {tips.length > 0 ? (
+              <>
+                <Tabs label="Dicas" tabs={TIP_FILTERS.map((s) => ({ href: href({ status: s }), label: FILTER_LABELS[s], active: s === f.status }))} />
+                <Fold label={filters > 0 ? `Filtrar (${filters})` : "Filtrar"}>
+                  <div className="flex flex-col gap-3">
+                    <div className="flex flex-wrap gap-2">
+                      <Link href={href({ mustSee: !f.mustSee })} aria-current={f.mustSee ? "true" : undefined} className={pill(f.mustSee)}>
+                        Só imperdíveis
+                      </Link>
+                      {here.map((x) => (
+                        <Link key={x} href={href({ category: x === category ? "" : x })} aria-current={x === category ? "true" : undefined} className={pill(x === category)}>
+                          {x}
+                        </Link>
+                      ))}
+                    </div>
+                    <form key={href({})} className="flex flex-wrap items-center gap-2">
+                      <input type="hidden" name="ver" value="viagens" />
+                      <input type="hidden" name="cidade" value={id} />
+                      {stop ? <input type="hidden" name="parada" value={stop.id} /> : null}
+                      {f.status === "fazer" ? null : <input type="hidden" name="mostrar" value={f.status} />}
+                      {category ? <input type="hidden" name="cat" value={category} /> : null}
+                      {f.mustSee ? <input type="hidden" name="imperdiveis" value="1" /> : null}
+                      <input type="search" name="q" defaultValue={f.query} placeholder="Título, texto ou categoria" aria-label="Buscar dica" className={`${inputClass} flex-1 basis-44`} />
+                      <button type="submit" className={button.secondary}>
+                        Buscar
+                      </button>
+                      {filters > 0 ? <ClearLink href={href({ query: "", category: "", mustSee: false })} /> : null}
+                    </form>
+                  </div>
+                </Fold>
+              </>
+            ) : null}
+            {shown.length === 0 ? (
+              <Empty>
+                {tips.length === 0
+                  ? "Nenhuma dica ainda. Guarde a primeira em “Nova dica”."
+                  : filters > 0
+                    ? "Nenhuma dica com esses filtros. Mude ou limpe os filtros."
+                    : f.status === "feitas"
+                      ? "Nenhuma dica feita ainda."
+                      : "Todas as dicas já foram feitas."}
+              </Empty>
+            ) : null}
+            <Rows>
+              {shown.map((t) => (
+                <Row
+                  key={t.tip_id}
+                  quiet={t.status === "done"}
+                  lead={f.status === "fazer" ? <Tick kind="tip" id={t.tip_id} title={t.title} /> : <TipTick id={t.tip_id} title={t.title} done={t.status === "done"} />}
+                  href={tipPage(t, stop?.id)}
+                  title={t.title}
+                  meta={join(tipFacts(t), photosText(t))}
+                />
+              ))}
+            </Rows>
+          </Block>
+        }
+      />
     </>
   );
 }
@@ -212,39 +219,44 @@ export async function TipView({ db, id, stop: from }: { db: SupabaseClient; id: 
   return (
     <>
       {stop?.link ?? <BackLink href={cityPage(city)}>{cityName ?? "Voltar"}</BackLink>}
-      <section className="flex flex-col gap-2 rounded-block bg-surface p-4">
-        <div className="flex items-start gap-1">
-          <div className="-ml-2">
-            <TipTick id={id} title={t.title} done={t.status === "done"} />
-          </div>
-          <div className="min-w-0 flex-1 pt-2">
-            <h2>{t.title}</h2>
-            <p className="text-meta wrap-anywhere text-muted">{tipFacts(t)}</p>
-          </div>
-        </div>
-        {t.body ? <p className="whitespace-pre-wrap wrap-anywhere">{t.body}</p> : null}
-        {t.notes ? <p className="text-meta whitespace-pre-wrap wrap-anywhere text-muted">Notas: {t.notes}</p> : null}
-        <div className="flex flex-wrap gap-x-5">
-          {link(t.source_url, "De onde veio")}
-          {link(t.maps_url, "Ver no mapa")}
-          {stop ? (
-            <Link href={`${cityPage(city)}&parada=${stop.id}`} className={button.text}>
-              Todas as dicas{cityName ? ` de ${cityName}` : ""}
-            </Link>
-          ) : null}
-        </div>
-        <Fold label="Editar a dica">
-          <div className="flex flex-col gap-4">
-            <TipForm key={JSON.stringify([t, city])} city={city} cities={cities} used={used} t={t} />
-            <DeleteForm action={deleteTip.bind(null, city)} id={id} label="Excluir a dica" confirmLabel="Toque de novo: apaga também as fotos dela" />
-          </div>
-        </Fold>
-      </section>
-
-      <Block title="Fotos">
-        {photosText(t) ? <p className="text-meta text-muted">{photosText(t)}</p> : null}
-        <TipPhotos tipId={id} photos={photos} max={PHOTOS_PER_TIP} />
-      </Block>
+      <Columns
+        left={
+          <section className="flex flex-col gap-2 rounded-block bg-surface p-4">
+            <div className="flex items-start gap-1">
+              <div className="-ml-2">
+                <TipTick id={id} title={t.title} done={t.status === "done"} />
+              </div>
+              <div className="min-w-0 flex-1 pt-2">
+                <h2>{t.title}</h2>
+                <p className="text-meta wrap-anywhere text-muted">{tipFacts(t)}</p>
+              </div>
+            </div>
+            {t.body ? <p className="whitespace-pre-wrap wrap-anywhere">{t.body}</p> : null}
+            {t.notes ? <p className="text-meta whitespace-pre-wrap wrap-anywhere text-muted">Notas: {t.notes}</p> : null}
+            <div className="flex flex-wrap gap-x-5">
+              {link(t.source_url, "De onde veio")}
+              {link(t.maps_url, "Ver no mapa")}
+              {stop ? (
+                <Link href={`${cityPage(city)}&parada=${stop.id}`} className={button.text}>
+                  Todas as dicas{cityName ? ` de ${cityName}` : ""}
+                </Link>
+              ) : null}
+            </div>
+            <Fold label="Editar a dica">
+              <div className="flex flex-col gap-4">
+                <TipForm key={JSON.stringify([t, city])} city={city} cities={cities} used={used} t={t} />
+                <DeleteForm action={deleteTip.bind(null, city)} id={id} label="Excluir a dica" confirmLabel="Toque de novo: apaga também as fotos dela" />
+              </div>
+            </Fold>
+          </section>
+        }
+        right={
+          <Block title="Fotos">
+            {photosText(t) ? <p className="text-meta text-muted">{photosText(t)}</p> : null}
+            <TipPhotos tipId={id} photos={photos} max={PHOTOS_PER_TIP} />
+          </Block>
+        }
+      />
     </>
   );
 }

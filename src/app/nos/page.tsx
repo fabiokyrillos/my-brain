@@ -5,7 +5,7 @@ import { type HouseMember, dayText, houseToday, readMembers } from "@/lib/house"
 import { DEFAULT_TIMEZONE, localParts } from "@/lib/time";
 import { oneOf } from "@/lib/vocab";
 import { COUPLE, type Moment, markedBy, momentCounts, momentYears, readMoments } from "@/lib/us";
-import { Page, PageHead } from "@/components/page";
+import { Columns, Page, PageHead } from "@/components/page";
 import { Block, DayMonth, Empty, Row, Rows } from "@/components/block";
 import { DeleteForm } from "@/components/delete-form";
 import { Tabs } from "@/components/tabs";
@@ -86,27 +86,37 @@ async function YearView({ session, year }: { session: Session; year: number }) {
     <>
       <Tabs label="Ano" tabs={years.map((y) => ({ href: `/nos?ano=${y}`, label: String(y), active: y === year }))} />
 
-      <Block title={`O ano de ${year}`}>
-        {counts.length > 0 ? (
-          <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))] gap-3">
-            {counts.map((c) => (
-              <div key={c.label} className="flex min-w-0 flex-col rounded-card bg-white p-3">
-                <dt className="text-label wrap-anywhere text-muted">{c.label}</dt>
-                <dd className="font-display text-heading font-bold">{c.total}</dd>
-                <dd className="text-meta text-muted">{c.in_pot} no potinho</dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <Empty>Nenhum momento em {year} ainda. Guarde o primeiro em “Novo momento”.</Empty>
-        )}
-        <p className="text-meta text-muted">O potinho é o pote de casa: o papel de cada momento vai para lá. Marque aqui quando o papel já estiver no pote.</p>
-        <Draw key={year} year={year} />
-      </Block>
-
-      {toWrite.length > 0 ? <Block title="Momentos">{list(toWrite)}</Block> : null}
-      {toWrite.length === 0 && inJar.length > 0 ? <p className="text-muted">Todos já estão no potinho.</p> : null}
-      {inJar.length > 0 ? <Block title="No potinho">{list(inJar)}</Block> : null}
+      <Columns
+        wide="right"
+        left={
+          <Block title={`O ano de ${year}`}>
+            {counts.length > 0 ? (
+              <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))] gap-3">
+                {counts.map((c) => (
+                  <div key={c.label} className="flex min-w-0 flex-col rounded-card bg-white p-3">
+                    <dt className="text-label wrap-anywhere text-muted">{c.label}</dt>
+                    <dd className="font-display text-heading font-bold">{c.total}</dd>
+                    <dd className="text-meta text-muted">{c.in_pot} no potinho</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <Empty>Nenhum momento em {year} ainda. Guarde o primeiro em “Novo momento”.</Empty>
+            )}
+            <p className="text-meta text-muted">O potinho é o pote de casa: o papel de cada momento vai para lá. Marque aqui quando o papel já estiver no pote.</p>
+            <Draw key={year} year={year} />
+          </Block>
+        }
+        right={
+          moments.length > 0 ? (
+            <>
+              {toWrite.length > 0 ? <Block title="Momentos">{list(toWrite)}</Block> : null}
+              {toWrite.length === 0 && inJar.length > 0 ? <p className="text-muted">Todos já estão no potinho.</p> : null}
+              {inJar.length > 0 ? <Block title="No potinho">{list(inJar)}</Block> : null}
+            </>
+          ) : null
+        }
+      />
     </>
   );
 }

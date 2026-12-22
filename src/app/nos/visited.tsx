@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { dayText } from "@/lib/house";
 import { type RegionKind, readCountries, readMarks, readVisited, regionName, tripsByRegion } from "@/lib/trips";
 import { BRAZIL_STATES } from "@/lib/vocab";
+import { Columns } from "@/components/page";
 import { type Region, Regions } from "./regions";
 
 /** "Países e estados": what `visited_overview` says, on the two maps and in two lists. */
@@ -34,8 +35,10 @@ export async function VisitedView({ db }: { db: SupabaseClient }) {
         {figure(been.length, "país", "países")}
         {figure(states.length, "estado do Brasil", "estados do Brasil")}
       </dl>
-      <Regions kind="country" title="Mundo" visited={been} options={countries} />
-      <Regions kind="state" title="Brasil" visited={states} options={Object.entries(BRAZIL_STATES).map(([code, name]) => ({ code, name, flag: null }))} />
+      <Columns
+        left={<Regions kind="country" title="Mundo" visited={been} options={countries} />}
+        right={<Regions kind="state" title="Brasil" visited={states} options={Object.entries(BRAZIL_STATES).map(([code, name]) => ({ code, name, flag: null }))} />}
+      />
     </>
   );
 }

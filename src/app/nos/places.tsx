@@ -1,5 +1,6 @@
 import { BackLink } from "@/components/back-link";
 import { Block, Empty, Row, Rows } from "@/components/block";
+import { Columns } from "@/components/page";
 import { button } from "@/components/button";
 import { Tabs } from "@/components/tabs";
 import Link from "next/link";
@@ -201,83 +202,88 @@ export async function PlaceView({ db, id, notice, editing }: { db: SupabaseClien
           </Notice>
         )
       ) : null}
-      <Block title={p.name}>
-        <div className="flex flex-col gap-1 wrap-anywhere">
-          <p>{facts(p)}</p>
-          <p className="text-muted">{join(figures(p), p.wants_to_go && "Quero ir")}</p>
-          {row.address || row.city ? <p>{join(row.address, row.city)}</p> : null}
-          {row.notes ? <p className="whitespace-pre-wrap">{row.notes}</p> : null}
-        </div>
-        <div className="flex flex-wrap items-center gap-x-5">
-          {links.map(([label, href]) => (
-            <a key={label} href={href} target="_blank" rel="noopener noreferrer" className={button.text}>
-              {label}
-            </a>
-          ))}
-          {p.has_pin ? (
-            <>
-              <Link href={`/nos?ver=lugares&lista=mapa&foco=${id}`} className={button.text}>
-                Ver no mapa
-              </Link>
-              <Credit />
-            </>
-          ) : (
-            <p className="text-meta text-muted">Sem pino: não aparece no mapa.</p>
-          )}
-        </div>
-        <Fold id="editar" label="Editar o lugar" open={editing}>
-          <div className="flex flex-col gap-4">
-            <NoticeForm
-              key={JSON.stringify([p, row.city, row.address, row.instagram_url, row.maps_url, row.notes])}
-              action={editPlace}
-              submit={<SubmitButton className="self-end">Salvar</SubmitButton>}
-            >
-              <input type="hidden" name="id" value={id} />
-              <PlaceFields saved={{ ...p, ...row, cuisines: p.cuisines.join(", ") }} usualCity={usualCity(places)} />
-              <Field label="Quero ir">
-                <Select name="wants_to_go" options={{ "1": "Sim", "0": "Não" }} value={p.wants_to_go ? "1" : "0"} />
-              </Field>
-              <Field label="Notas">
-                <textarea name="notes" defaultValue={row.notes ?? ""} rows={3} maxLength={2000} className={inputClass} />
-              </Field>
-            </NoticeForm>
-            <DeleteForm action={deletePlace} id={id} label="Excluir o lugar" confirmLabel="Toque de novo: apaga o lugar e as visitas dele" />
-          </div>
-        </Fold>
-      </Block>
-
-      <Block title="Visitas" opens={{ label: "Nova visita", form: <VisitForm placeId={id} /> }}>
-        {row.place_visits.length === 0 ? <Empty>Nenhuma visita ainda. Registre a primeira em “Nova visita”.</Empty> : null}
-        <Rows>
-          {row.place_visits.map(({ visit_photos: photos, ...v }) => (
-            <Row
-              key={v.id}
-              title={<span className="font-bold">{join(dayWords(v.visited_on), v.rating !== null && formatRating(v.rating))}</span>}
-              meta={v.companions ? `Com ${v.companions}` : null}
-              opens={{
-                look: "edit",
-                label: `Editar a visita de ${dayWords(v.visited_on)}`,
-                form: (
-                  <div className="flex flex-col gap-4">
-                    <VisitForm key={JSON.stringify(v)} v={v} />
-                    <DeleteForm action={deleteVisit} id={v.id} />
-                  </div>
-                ),
-              }}
-            >
-              {v.notes ? <p className="pt-1 whitespace-pre-wrap">{v.notes}</p> : null}
-              {v.visit_items.length > 0 ? (
-                <ul className="pt-1 text-meta text-muted">
-                  {v.visit_items.map((i) => (
-                    <li key={i.id}>– {join(i.name, i.rating !== null && formatRating(i.rating), i.notes)}</li>
-                  ))}
-                </ul>
-              ) : null}
-              <Photos visitId={v.id} photos={photos.map((x) => ({ id: x.id, caption: x.caption, url: link(x), old: isOldPhoto(x) }))} />
-            </Row>
-          ))}
-        </Rows>
-      </Block>
+      <Columns
+        left={
+          <Block title={p.name}>
+            <div className="flex flex-col gap-1 wrap-anywhere">
+              <p>{facts(p)}</p>
+              <p className="text-muted">{join(figures(p), p.wants_to_go && "Quero ir")}</p>
+              {row.address || row.city ? <p>{join(row.address, row.city)}</p> : null}
+              {row.notes ? <p className="whitespace-pre-wrap">{row.notes}</p> : null}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-5">
+              {links.map(([label, href]) => (
+                <a key={label} href={href} target="_blank" rel="noopener noreferrer" className={button.text}>
+                  {label}
+                </a>
+              ))}
+              {p.has_pin ? (
+                <>
+                  <Link href={`/nos?ver=lugares&lista=mapa&foco=${id}`} className={button.text}>
+                    Ver no mapa
+                  </Link>
+                  <Credit />
+                </>
+              ) : (
+                <p className="text-meta text-muted">Sem pino: não aparece no mapa.</p>
+              )}
+            </div>
+            <Fold id="editar" label="Editar o lugar" open={editing}>
+              <div className="flex flex-col gap-4">
+                <NoticeForm
+                  key={JSON.stringify([p, row.city, row.address, row.instagram_url, row.maps_url, row.notes])}
+                  action={editPlace}
+                  submit={<SubmitButton className="self-end">Salvar</SubmitButton>}
+                >
+                  <input type="hidden" name="id" value={id} />
+                  <PlaceFields saved={{ ...p, ...row, cuisines: p.cuisines.join(", ") }} usualCity={usualCity(places)} />
+                  <Field label="Quero ir">
+                    <Select name="wants_to_go" options={{ "1": "Sim", "0": "Não" }} value={p.wants_to_go ? "1" : "0"} />
+                  </Field>
+                  <Field label="Notas">
+                    <textarea name="notes" defaultValue={row.notes ?? ""} rows={3} maxLength={2000} className={inputClass} />
+                  </Field>
+                </NoticeForm>
+                <DeleteForm action={deletePlace} id={id} label="Excluir o lugar" confirmLabel="Toque de novo: apaga o lugar e as visitas dele" />
+              </div>
+            </Fold>
+          </Block>
+        }
+        right={
+          <Block title="Visitas" opens={{ label: "Nova visita", form: <VisitForm placeId={id} /> }}>
+            {row.place_visits.length === 0 ? <Empty>Nenhuma visita ainda. Registre a primeira em “Nova visita”.</Empty> : null}
+            <Rows>
+              {row.place_visits.map(({ visit_photos: photos, ...v }) => (
+                <Row
+                  key={v.id}
+                  title={<span className="font-bold">{join(dayWords(v.visited_on), v.rating !== null && formatRating(v.rating))}</span>}
+                  meta={v.companions ? `Com ${v.companions}` : null}
+                  opens={{
+                    look: "edit",
+                    label: `Editar a visita de ${dayWords(v.visited_on)}`,
+                    form: (
+                      <div className="flex flex-col gap-4">
+                        <VisitForm key={JSON.stringify(v)} v={v} />
+                        <DeleteForm action={deleteVisit} id={v.id} />
+                      </div>
+                    ),
+                  }}
+                >
+                  {v.notes ? <p className="pt-1 whitespace-pre-wrap">{v.notes}</p> : null}
+                  {v.visit_items.length > 0 ? (
+                    <ul className="pt-1 text-meta text-muted">
+                      {v.visit_items.map((i) => (
+                        <li key={i.id}>– {join(i.name, i.rating !== null && formatRating(i.rating), i.notes)}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  <Photos visitId={v.id} photos={photos.map((x) => ({ id: x.id, caption: x.caption, url: link(x), old: isOldPhoto(x) }))} />
+                </Row>
+              ))}
+            </Rows>
+          </Block>
+        }
+      />
     </>
   );
 }

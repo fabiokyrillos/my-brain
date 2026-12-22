@@ -67,23 +67,29 @@ export function Composer() {
           disabled={pending}
           onInput={fit}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) form.current?.requestSubmit();
+            if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+            // On a computer Enter sends, as the line under the field says; on a phone it breaks the line.
+            const alone = !e.shiftKey && matchMedia("(width >= 64rem)").matches;
+            if (!alone && !e.metaKey && !e.ctrlKey) return;
+            e.preventDefault();
+            form.current?.requestSubmit();
           }}
           className="max-h-34 min-h-12 min-w-0 flex-1 resize-none rounded-block border border-control bg-white px-4 py-3 placeholder:whitespace-nowrap disabled:bg-surface disabled:text-muted"
         />
         <button
           type="submit"
-          aria-label="Enviar"
           aria-disabled={pending}
           aria-busy={pending}
           // The field keeps the focus while the button is pressed: the bar would come back under the finger.
           onMouseDown={(e) => e.preventDefault()}
           onClick={(e) => pending && e.preventDefault()}
-          className="grid size-12 shrink-0 place-items-center rounded-full bg-ink text-accent aria-disabled:opacity-60"
+          className="flex size-12 shrink-0 items-center justify-center gap-2 rounded-full bg-ink font-bold text-white aria-disabled:opacity-60 lg:w-auto lg:px-5"
         >
-          {pending ? <Spinner /> : <Icon name="up" stroke={2.6} />}
+          <span className="text-accent">{pending ? <Spinner /> : <Icon name="up" stroke={2.6} />}</span>
+          <span className="max-lg:sr-only">Enviar</span>
         </button>
       </div>
+      <p className="text-meta text-muted max-lg:hidden">Enter envia. Shift + Enter quebra a linha.</p>
     </form>
   );
 }

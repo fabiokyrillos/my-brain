@@ -7,7 +7,7 @@ import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
 import { CheckField, Field, Select, inputClass, pairClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
-import { Page, PageHead } from "@/components/page";
+import { Columns, Page, PageHead } from "@/components/page";
 import { SubmitButton } from "@/components/submit-button";
 import { Tick, Ticked } from "@/components/tick";
 import { HouseTabs } from "../views";
@@ -241,42 +241,45 @@ async function ShoppingView({ db, timezone }: { db: Session["supabase"]; timezon
     ),
   ]);
   return (
-    <>
-      <Block title="Lista">
-        {open.length === 0 ? <Empty>Nada na lista. Escreva o primeiro item aqui embaixo.</Empty> : null}
-        <Rows>
-          {open.map((i) => (
-            <Row key={i.id} lead={<Tick kind="item" id={i.id} title={i.name} />} title={i.name} meta={i.quantity} />
-          ))}
-          <li className="pt-3">
-            <NewItem at="end" />
-          </li>
-        </Rows>
-      </Block>
-
-      {bought.length > 0 ? (
-        <Block>
-          <Fold label="Ver comprados">
-            <ul className="divide-y divide-line">
-              {bought.map((i) => (
-                <li key={i.id} className="flex flex-col gap-1 py-2">
-                  <span className="text-muted line-through decoration-1 wrap-anywhere">
-                    {i.name}
-                    <span className="inline-block w-full text-meta">{[i.quantity, dayText(localParts(i.bought_at, timezone).date)].filter(Boolean).join(" · ")}</span>
-                  </span>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <NoticeForm action={returnToList} submit={<SubmitButton kind="text">Voltar para a lista</SubmitButton>}>
-                      <input type="hidden" name="id" value={i.id} />
-                    </NoticeForm>
-                    <DeleteForm action={deleteItem} id={i.id} confirmLabel="Excluir mesmo?" />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </Fold>
+    <Columns
+      left={
+        <Block title="Lista">
+          {open.length === 0 ? <Empty>Nada na lista. Escreva o primeiro item aqui embaixo.</Empty> : null}
+          <Rows>
+            {open.map((i) => (
+              <Row key={i.id} lead={<Tick kind="item" id={i.id} title={i.name} />} title={i.name} meta={i.quantity} />
+            ))}
+            <li className="pt-3">
+              <NewItem at="end" />
+            </li>
+          </Rows>
         </Block>
-      ) : null}
-    </>
+      }
+      right={
+        bought.length > 0 ? (
+          <Block>
+            <Fold label="Ver comprados">
+              <ul className="divide-y divide-line">
+                {bought.map((i) => (
+                  <li key={i.id} className="flex flex-col gap-1 py-2">
+                    <span className="text-muted line-through decoration-1 wrap-anywhere">
+                      {i.name}
+                      <span className="inline-block w-full text-meta">{[i.quantity, dayText(localParts(i.bought_at, timezone).date)].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <NoticeForm action={returnToList} submit={<SubmitButton kind="text">Voltar para a lista</SubmitButton>}>
+                        <input type="hidden" name="id" value={i.id} />
+                      </NoticeForm>
+                      <DeleteForm action={deleteItem} id={i.id} confirmLabel="Excluir mesmo?" />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Fold>
+          </Block>
+        ) : null
+      }
+    />
   );
 }
 

@@ -25,9 +25,9 @@ export function Block({
     </h2>
   ) : null;
   return (
-    <section id={id} className="flex min-w-0 scroll-mt-4 flex-col gap-2 rounded-block bg-surface p-4">
+    <section id={id} className="flex min-w-0 scroll-mt-4 flex-col gap-2 rounded-block bg-surface p-4 [--gutter:1rem]">
       {opens ? (
-        <Disclosure head={heading} label={opens.label}>
+        <Disclosure head={heading} label={opens.label} wide={opens.wide}>
           {opens.form}
         </Disclosure>
       ) : heading ? (

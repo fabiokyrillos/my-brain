@@ -16,13 +16,14 @@ const bare = "cursor-pointer list-none [&::-webkit-details-marker]:hidden";
 /**
  * A head with one control at its right, which opens something right under both. It is a `<details>`: the control is its
  * summary, laid over an invisible copy that keeps its place beside the head. With `look="line"` the head itself is what
- * opens. Escape closes it.
+ * opens. Escape closes it. `wide`: on a computer it is always open, without its control.
  */
 export function Disclosure({
   head,
   label,
   look = "button",
   open,
+  wide = false,
   id,
   children,
 }: {
@@ -31,6 +32,7 @@ export function Disclosure({
   label?: string;
   look?: keyof typeof FACES | "line";
   open?: boolean;
+  wide?: boolean;
   id?: string;
   children: React.ReactNode;
 }) {
@@ -49,7 +51,7 @@ export function Disclosure({
   };
 
   return (
-    <div id={id} className="relative flex scroll-mt-4 flex-col">
+    <div id={id} data-wide={wide ? "" : undefined} className="relative flex scroll-mt-4 flex-col">
       {look === "line" ? null : (
         <div className="flex min-h-11 items-start justify-between gap-2">
           <div className="min-w-0 flex-1 self-center">{head}</div>
@@ -78,7 +80,7 @@ export function Disclosure({
             {face}
           </summary>
         )}
-        <div className="pt-3 pb-2">
+        <div className="pt-3 pb-2 [&_form]:max-w-2xl">
           <Saved.Provider
             value={(said) => {
               close();
@@ -117,7 +119,7 @@ export function Fold({ label, open, id, children }: { label: string; open?: bool
       }}
     >
       <summary className={`${bare} ${button.text}`}>{label}</summary>
-      <div className="pt-1 pb-3">
+      <div className="pt-1 pb-3 [&_form]:max-w-2xl">
         <Saved.Provider value={outer ?? own}>{children}</Saved.Provider>
       </div>
     </details>

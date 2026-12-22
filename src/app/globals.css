@@ -61,10 +61,17 @@
 :root {
   --bar: calc(3.5rem + 1px + env(safe-area-inset-bottom, 0px));
   --rail: 14.5rem;
+  --gutter: 1rem;
+}
+@media (width >= 48rem) {
+  :root {
+    --gutter: 1.5rem;
+  }
 }
 @media (width >= 64rem) {
   :root {
     --bar: 0px;
+    --gutter: 2rem;
   }
   body:has([data-bar]) {
     padding-left: var(--rail);
@@ -81,6 +88,14 @@
 }
 
 @layer base {
+  /* What the keyboard reaches stops above the bar and the action strip, not behind them. */
+  main :is(a, button, summary, input, select, textarea) {
+    scroll-margin-bottom: calc(var(--bar) + 8rem);
+  }
+  [data-strip] :is(a, button, summary, input, select, textarea) {
+    scroll-margin-bottom: 0;
+  }
+
   body {
     background-color: var(--color-ground);
     color: var(--color-ink);
@@ -97,6 +112,8 @@
     line-height: var(--text-title--line-height);
     font-weight: var(--text-title--font-weight);
     overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 8 3 3;
   }
   h2 {
     font-size: var(--text-heading);
@@ -154,10 +171,21 @@
   }
 }
 
-@layer components {
-  /* A field that the browser refused, once the person has touched it. */
-  :is(input, select, textarea):user-invalid {
-    border-color: var(--color-danger);
+/* A field that the browser refused, once the person has touched it. Outside the layers, so that it wins over a class. */
+:is(input, select, textarea):user-invalid {
+  border-color: var(--color-danger);
+}
+
+/* What is open from the start on a computer (`Disclosure`, `wide`): the content shows, and its control has no use. */
+@media (width >= 64rem) {
+  @supports selector(::details-content) {
+    [data-wide] > details::details-content {
+      content-visibility: visible;
+    }
+    [data-wide] > details > summary,
+    [data-wide] > div > [aria-hidden] {
+      display: none;
+    }
   }
 }
 

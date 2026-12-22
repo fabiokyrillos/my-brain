@@ -51,48 +51,53 @@ export default async function TodayPage() {
   const shown = (n: Note) => ({ id: n.id, content: n.content, foot: signed(n, session.timezone) });
 
   return (
-    <Page strip={<Composer />}>
-      <header>
+    <Page
+      strip={<Composer />}
+      beside={
+        <section className="flex flex-col gap-3 lg:px-4 lg:pt-4">
+          <h2>Conversa</h2>
+          {conversationId ? (
+            <Conversation session={session} conversationId={conversationId} />
+          ) : (
+            <Empty>Nenhuma conversa em andamento. Registre, pergunte ou peça no campo de baixo.</Empty>
+          )}
+        </section>
+      }
+    >
+      <header className="lg:col-span-2">
         <p className="text-muted">{todayWords(session.timezone)}</p>
         <h1 className="text-display">Olá, {session.displayName}</h1>
       </header>
 
-      <Block title="Para hoje" action={<Link href="/lembretes" className={button.text}>Ver lembretes</Link>}>
-        {due.length + chores.length + dates.length === 0 ? <Empty>Nada para hoje. Peça um lembrete na conversa, do seu jeito.</Empty> : null}
-        <Rows>
-          {due.map((r) => (
-            <Row key={r.id} lead={<Tick kind="reminder" id={r.id} title={r.title} />} title={r.title} meta={reminderMeta(r)} />
-          ))}
-          {chores.map((c) => (
-            <Row
-              key={c.chore_id}
-              lead={<Tick kind="chore" id={c.chore_id} title={c.title} />}
-              title={c.title}
-              meta={c.status === "late" ? <Late>Casa · {choreState(c.days_until)}</Late> : `Casa · ${choreState(c.days_until)}`}
-            />
-          ))}
-          {dates.map((d) => (
-            <Row
-              key={d.date_id}
-              lead={<Icon name="calendar" size={24} />}
-              title={d.title}
-              meta={`Data · ${dateText(d)}, ${daysLeft(d.days_until)}`}
-              href="/lar?ver=datas"
-            />
-          ))}
-        </Rows>
-      </Block>
+      <div className="flex min-w-0 flex-col gap-6">
+        <Block title="Para hoje" action={<Link href="/lembretes" className={button.text}>Ver lembretes</Link>}>
+          {due.length + chores.length + dates.length === 0 ? <Empty>Nada para hoje. Peça um lembrete na conversa, do seu jeito.</Empty> : null}
+          <Rows>
+            {due.map((r) => (
+              <Row key={r.id} lead={<Tick kind="reminder" id={r.id} title={r.title} />} title={r.title} meta={reminderMeta(r)} />
+            ))}
+            {chores.map((c) => (
+              <Row
+                key={c.chore_id}
+                lead={<Tick kind="chore" id={c.chore_id} title={c.title} />}
+                title={c.title}
+                meta={c.status === "late" ? <Late>Casa · {choreState(c.days_until)}</Late> : `Casa · ${choreState(c.days_until)}`}
+              />
+            ))}
+            {dates.map((d) => (
+              <Row
+                key={d.date_id}
+                lead={<Icon name="calendar" size={24} />}
+                title={d.title}
+                meta={`Data · ${dateText(d)}, ${daysLeft(d.days_until)}`}
+                href="/lar?ver=datas"
+              />
+            ))}
+          </Rows>
+        </Block>
 
-      <Board open={board.map(shown)} ticked={ticked.notes.map(shown)} tickedCount={ticked.count} max={NOTE_MAX} />
-
-      <section className="flex flex-col gap-3">
-        <h2>Conversa</h2>
-        {conversationId ? (
-          <Conversation session={session} conversationId={conversationId} />
-        ) : (
-          <Empty>Nenhuma conversa em andamento. Registre, pergunte ou peça no campo de baixo.</Empty>
-        )}
-      </section>
+        <Board open={board.map(shown)} ticked={ticked.notes.map(shown)} tickedCount={ticked.count} max={NOTE_MAX} />
+      </div>
     </Page>
   );
 }
