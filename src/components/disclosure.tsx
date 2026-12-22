@@ -16,7 +16,8 @@ const bare = "cursor-pointer list-none [&::-webkit-details-marker]:hidden";
 /**
  * A head with one control at its right, which opens something right under both. It is a `<details>`: the control is its
  * summary, laid over an invisible copy that keeps its place beside the head. Escape closes it. `wide`: on a computer it
- * is always open, without its control.
+ * is always open, without its control. A control with words goes above the head when there is no room for both, which
+ * happens with large text.
  */
 export function Disclosure({
   head,
@@ -52,9 +53,9 @@ export function Disclosure({
 
   return (
     <div id={id} data-wide={wide ? "" : undefined} className="relative flex scroll-mt-4 flex-col">
-      <div className="flex min-h-11 items-start justify-between gap-2">
-        <div className="min-w-0 flex-1 self-center">{head}</div>
-        <span aria-hidden className={`invisible shrink-0 ${looks}`}>
+      <div className={`flex min-h-11 justify-between gap-2 ${icon ? "items-start" : "flex-wrap-reverse items-end"}`}>
+        <div className={`min-w-0 self-center ${icon ? "flex-1" : "grow basis-24"}`}>{head}</div>
+        <span aria-hidden className={`invisible ml-auto shrink-0 ${icon ? "" : "max-w-full"} ${looks}`}>
           {face}
         </span>
       </div>
@@ -68,7 +69,7 @@ export function Disclosure({
         }}
         onToggle={(e) => e.currentTarget.open && e.currentTarget.querySelector<HTMLElement>("[data-focus]")?.focus()}
       >
-        <summary aria-label={icon ? label : undefined} className={`absolute top-0 right-0 ${bare} ${looks}`}>
+        <summary aria-label={icon ? label : undefined} className={`absolute top-0 right-0 max-w-full ${bare} ${looks}`}>
           {face}
         </summary>
         <div className="pt-3 pb-2 [&_form]:max-w-2xl">
