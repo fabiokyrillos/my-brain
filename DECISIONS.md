@@ -151,3 +151,10 @@ One line per decision, newest last.
 - 2026-12-22: `search_entries` finds whole words, so Registros also reads, in the same round, the entries that hold the letters typed, and shows them after those; plain SQL under RLS, no function changed.
 - 2026-12-22: on Android the keyboard composes whole words, so there the search does not wait for the end of the composition, as it does elsewhere.
 - 2026-12-22: a dish is searched from two letters; one letter in the address counts as none.
+- 2026-12-22: a period other than one calendar month is `inicio` and `fim` in the address (`ate` is the list's paging); one that is exactly a month is written `mes`; dates that cannot be, or in the wrong order, open the current month.
+- 2026-12-22: in the panel, the year in ink is the one whose months are shown; it starts as the year in which the period ends. Choosing a period closes the panel and gives the focus back to its button.
+- 2026-12-22: the arrows, the panel and the tabs keep the filters and the period; only the list's paging is dropped.
+- 2026-12-22: the chart's reference line is the first round value that no column passes, so that its label never covers one, and it is the top of the scale.
+- 2026-12-22: on a phone a chart of more than twelve months goes on in a second row of twelve, on the same scale, instead of columns too thin to press; with large text, six to a row.
+- 2026-12-22: the month first selected in the chart of a period is the last one already begun, not one still to come.
+- 2026-12-22: a category gets "menos de 1%" when it rounds to nothing, and the line "Outras" only when it stands for two or more.

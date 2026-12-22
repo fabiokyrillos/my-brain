@@ -20,32 +20,44 @@ import {
   type Category,
   type Details,
   type Filters,
+  type Period,
   type Transaction,
+  byMonth,
   committed,
   details,
   difference,
   formatMoney,
   isPartial,
+  leftOver,
   listRows,
   methodLabel,
   monthLabel,
+  monthOf,
   monthRange,
+  monthsOf,
+  monthsWithRows,
   paidOf,
+  periodParams,
   plans,
   readCategories,
-  shiftMonth,
+  readPeriod,
+  shareText,
   shortDate,
+  signedMoney,
+  sum,
   total,
   totals,
   withInstallments,
 } from "@/lib/finance";
 import { Columns, Page, PageHead } from "@/components/page";
 import { ClearLink } from "@/components/clear-link";
+import { ColumnChart } from "@/components/column-chart";
 import { DeleteForm } from "@/components/delete-form";
-import { Icon } from "@/components/icons";
+import { Fold } from "@/components/disclosure";
 import { LinkPending } from "@/components/link-pending";
 import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
 import { NoticeForm } from "@/components/notice-form";
+import { PeriodPicker } from "@/components/period-picker";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { deletePlan, deleteTransaction, setRecurringActive, updateTransaction } from "./actions";
@@ -55,7 +67,8 @@ export const metadata: Metadata = { title: "Finanças · My Brain" };
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
 const PAGE = 40;
-const VIEWS = { mes: "Mês", parcelas: "Parcelamentos", recorrencias: "Recorrências" } as const;
+const CHART_MONTHS = 24;
+const VIEWS = { periodo: "Período", parcelas: "Parcelamentos", recorrencias: "Recorrências" } as const;
 
 /** Builds a link to this page, keeping the given parameters and dropping empty ones. */
 function href(params: Record<string, string | null | undefined>) {
@@ -69,13 +82,12 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
   const sp = await searchParams;
   const param = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim() : "");
   const today = todayLocal(tz);
-  const view = oneOf(Object.keys(VIEWS) as (keyof typeof VIEWS)[], param("ver")) ?? "mes";
-  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(param("mes")) ? param("mes") : today.slice(0, 7);
+  const view = oneOf(Object.keys(VIEWS) as (keyof typeof VIEWS)[], param("ver")) ?? "periodo";
 
   return (
     <Page
       strip={
-        <div className="flex flex-wrap gap-2 *:flex-1 *:px-4 *:whitespace-nowrap">
+        <div className="flex flex-wrap gap-2 *:grow *:px-4">
           <Link href="/financas/importar" className={button.secondary}>
             Importar fatura
           </Link>
@@ -99,40 +111,44 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
       </PageHead>
       <MoneyTabs />
 
-      {view === "mes" ? <MonthView db={db} month={month} today={today} param={param} /> : null}
-      {view === "parcelas" ? <PlansView db={db} all={param("todas") === "1"} month={param("mes")} today={today} /> : null}
+      {view === "periodo" ? <PeriodView db={db} period={readPeriod(param, today)} today={today} param={param} /> : null}
+      {view === "parcelas" ? <PlansView db={db} all={param("todas") === "1"} period={{ mes: param("mes"), inicio: param("inicio"), fim: param("fim") }} today={today} /> : null}
       {view === "recorrencias" ? <RecurringView db={db} /> : null}
     </Page>
   );
 }
 
-async function MonthView({
+async function PeriodView({
   db,
-  month,
+  period,
   today,
   param,
 }: {
   db: SupabaseClient;
-  month: string;
+  period: Period;
   today: string;
   param: (k: string) => string;
 }) {
-  const range = monthRange(month);
   const kind = oneOf(MONEY_KIND_KEYS, param("tipo"));
   const method = oneOf(PAYMENT_METHOD_KEYS, param("forma"));
   const category = param("categoria") || null;
   const query = param("q") || null;
-  const cursor = isDate(param("ate")) && param("ate") >= range.from && param("ate") <= range.to ? param("ate") : null;
-  const month0: Filters = { ...range, kind: null, category: null, method: null, query: null };
-  const filters: Filters = { ...range, kind, category, method, query };
+  const cursor = isDate(param("ate")) && param("ate") >= period.from && param("ate") <= period.to ? param("ate") : null;
+  const whole: Filters = { ...period, kind: null, category: null, method: null, query: null };
+  const filters: Filters = { ...period, kind, category, method, query };
   const filtered = Boolean(kind || method || category || query);
 
-  const [categories, spent, received, byCategory, page, filteredTotals] = await Promise.all([
+  const touched = monthsOf(period);
+  const drawn = touched.slice(-CHART_MONTHS);
+
+  const [months, columns, categories, spent, received, byCategory, page, filteredTotals] = await Promise.all([
+    monthsWithRows(db),
+    touched.length > 1 ? byMonth(db, { from: drawn.length < touched.length ? monthRange(drawn[0]).from : period.from, to: period.to }) : null,
     readCategories(db),
-    total(db, { ...month0, kind: "expense" }),
-    total(db, { ...month0, kind: "income" }),
-    totals(db, { ...month0, kind: "expense" }, "category"),
-    monthPage(db, filters, cursor).then(async ({ rows, next }) => {
+    total(db, { ...whole, kind: "expense" }),
+    total(db, { ...whole, kind: "income" }),
+    totals(db, { ...whole, kind: "expense" }, "category"),
+    periodPage(db, filters, cursor).then(async ({ rows, next }) => {
       const [transactions, extra] = await Promise.all([withInstallments(db, rows), details(db, rows.map((r) => r.id))]);
       return { rows: transactions, extra, next };
     }),
@@ -142,65 +158,114 @@ async function MonthView({
   ]);
   const balance = difference(received.total, spent.total);
   const largest = Math.max(...byCategory.map((c) => c.total), 0);
-  const keep = { mes: month, tipo: kind, forma: method, categoria: category, q: query };
+  const month = monthOf(period);
+  const dates = periodParams(period);
+  const picked = Object.fromEntries(Object.entries({ tipo: kind, forma: method, categoria: category, q: query }).filter((e): e is [string, string] => Boolean(e[1])));
+  const keep = { ...dates, ...picked };
+  // The last category is not worth a line that stands for it.
+  const few = byCategory.length > 6 ? 5 : byCategory.length;
+  const rest = byCategory.slice(few);
+  const others = sum(rest.map((c) => c.total));
+  const categoryLine = (c: { label: string; total: number }) => (
+    <li key={c.label} className="relative py-1.5">
+      <div className="flex min-h-8 flex-wrap items-center gap-x-3">
+        <span className="min-w-0 flex-1 basis-24 wrap-anywhere">
+          <Link href={href({ ...dates, tipo: "expense", categoria: c.label })} className="after:absolute after:inset-0">
+            {c.label}
+            <LinkPending />
+          </Link>
+          <Share part={c.total} whole={spent.total} />
+        </span>
+        <span className="shrink-0 font-bold">{formatMoney(c.total)}</span>
+      </div>
+      <div aria-hidden className="h-1.5 rounded-full bg-line">
+        <div className="h-1.5 rounded-full bg-ink" style={{ width: `${largest > 0 ? Math.max((c.total / largest) * 100, 0) : 0}%` }} />
+      </div>
+    </li>
+  );
 
   const active = [kind, method, category, query].filter(Boolean).length;
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2 lg:justify-start lg:gap-4">
-        <Step href={href({ mes: shiftMonth(month, -1) })} label="Mês anterior" icon="left" />
-        <h2 className="text-center first-letter:uppercase lg:min-w-52">{monthLabel(month)}</h2>
-        <Step href={href({ mes: shiftMonth(month, 1) })} label="Próximo mês" icon="right" />
-      </div>
-      {isPartial(range.to) ? <Notice kind="warning">Registros completos só até {monthLabel(RECORDS_COMPLETE_UNTIL.slice(0, 7))}.</Notice> : null}
+      <PeriodPicker path="/financas" period={period} today={today} months={months} keep={picked} />
+      {isPartial(period.to) ? <Notice kind="warning">Registros completos só até {monthLabel(RECORDS_COMPLETE_UNTIL.slice(0, 7))}.</Notice> : null}
 
-      <section aria-label="Totais do mês" className="flex flex-col gap-3 rounded-block bg-surface p-4">
+      <section aria-label="Totais do período" className="flex flex-col gap-3 rounded-block bg-surface p-4">
         <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
           <div className="max-lg:col-span-full lg:rounded-card lg:bg-white lg:p-3">
-            <dt className="text-label text-muted">Gasto no mês</dt>
+            <dt className="text-label text-muted">{month ? "Gasto no mês" : "Gasto no período"}</dt>
             <dd className="font-display text-[min(2.5rem,11vw)] leading-[1.1] font-extrabold">{formatMoney(spent.total)}</dd>
           </div>
-          <Tile label="Recebido" value={plus(received.total)} tone="text-positive" />
+          <Tile label="Recebido" value={signedMoney(received.total)} tone="text-positive" />
           <Tile label="Diferença" value={formatMoney(balance)} />
         </dl>
-        {range.to > today ? <p className="text-meta text-muted">Os totais contam só até hoje.</p> : null}
+        {period.to > today ? <p className="text-meta text-muted">Os totais contam só até hoje.</p> : null}
       </section>
+
+      {columns ? (
+        <Block title="Recebido e gasto por mês">
+          {drawn.length < touched.length ? <p className="text-meta text-muted">Os últimos {CHART_MONTHS} meses do período.</p> : null}
+          {columns.some((c) => c.received || c.spent) ? (
+            <ColumnChart
+              key={`${period.from} ${period.to}`}
+              start={Math.max(columns.findLastIndex((c) => c.month <= today.slice(0, 7)), 0)}
+              months={columns.map(({ month: m }) => ({
+                month: m,
+                name: monthLabel(m),
+                open: { month: m, href: href({ mes: m, ...picked }) },
+                partial: isPartial(monthRange(m).to),
+              }))}
+              views={[
+                {
+                  label: "Recebido e gasto",
+                  series: ["Recebido", "Gasto"],
+                  columns: columns.map((c) => ({ values: [c.received, c.spent], result: leftOver(c.received, c.spent) })),
+                  totals: [sum(columns.map((c) => c.received)), sum(columns.map((c) => c.spent))],
+                },
+              ]}
+            />
+          ) : (
+            <Empty>Nada recebido nem gasto neste período, até hoje.</Empty>
+          )}
+        </Block>
+      ) : null}
 
       <Columns
         wide="right"
         left={
           <Block title="Por categoria">
-            {byCategory.length === 0 ? <Empty>Nenhuma despesa neste mês. O que você lançar aparece aqui, somado por categoria.</Empty> : null}
-            <ul className="flex flex-col">
-              {byCategory.map((c) => (
-                <li key={c.label} className="relative py-1.5">
-                  <div className="flex min-h-8 items-center justify-between gap-3">
-                    <Link href={href({ mes: month, tipo: "expense", categoria: c.label })} className="min-w-0 wrap-anywhere after:absolute after:inset-0">
-                      {c.label}
-                      <LinkPending />
-                    </Link>
-                    <span className="shrink-0 font-bold">{formatMoney(c.total)}</span>
-                  </div>
-                  <div aria-hidden className="h-1.5 rounded-full bg-line">
-                    <div className="h-1.5 rounded-full bg-ink" style={{ width: `${largest > 0 ? Math.max((c.total / largest) * 100, 0) : 0}%` }} />
-                  </div>
-                </li>
-              ))}
-            </ul>
+            {byCategory.length === 0 ? <Empty>Nenhuma despesa neste período. O que você lançar aparece aqui, somado por categoria.</Empty> : null}
+            <ul className="flex flex-col">{byCategory.slice(0, few).map(categoryLine)}</ul>
+            {rest.length > 0 ? (
+              <div className="group">
+                <p className="flex min-h-11 flex-wrap items-center gap-x-3 text-muted group-has-open:hidden">
+                  <span className="flex-1 basis-24">
+                    Outras {rest.length} categorias
+                    <Share part={others} whole={spent.total} />
+                  </span>
+                  <span className="shrink-0">{formatMoney(others)}</span>
+                </p>
+                <Fold label={`Ver as ${byCategory.length} categorias`}>
+                  <ul className="flex flex-col">{rest.map(categoryLine)}</ul>
+                </Fold>
+              </div>
+            ) : null}
           </Block>
         }
         right={
           <LiveSearch>
             <Block
-              key={month}
+              key={`${period.from} ${period.to}`}
               title="Lançamentos"
               opens={{
                 label: active > 0 ? `Filtrar (${active})` : "Filtrar",
                 wide: true,
                 form: (
                   <LiveForm path="/financas" submit="Filtrar" className="flex flex-col gap-3">
-                    <input type="hidden" name="mes" value={month} />
+                    {Object.entries(dates).map(([name, value]) => (
+                      <input key={name} type="hidden" name={name} value={value} />
+                    ))}
                     <SearchField name="q" value={query ?? ""} label="Buscar na descrição" />
                     <div className={pairClass}>
                       <Select live name="tipo" label="Tipo" options={MONEY_KINDS} value={kind} empty="Despesas e receitas" />
@@ -215,7 +280,7 @@ async function MonthView({
                       ))}
                     </select>
                     <div>
-                      <ClearLink href={href({ mes: month })} />
+                      <ClearLink href={href(dates)} />
                     </div>
                   </LiveForm>
                 ),
@@ -231,7 +296,7 @@ async function MonthView({
                   </p>
                 ))}
                 {page.rows.length === 0 ? (
-                  <Empty>{filtered ? "Nenhum lançamento com estes filtros. Mude ou limpe os filtros." : "Nenhum lançamento neste mês. Comece em “Lançar”."}</Empty>
+                  <Empty>{filtered ? "Nenhum lançamento com estes filtros. Mude ou limpe os filtros." : "Nenhum lançamento neste período. Comece em “Lançar”."}</Empty>
                 ) : null}
                 <Rows>
                   {page.rows.map((t) => (
@@ -242,7 +307,7 @@ async function MonthView({
                       meta={[t.category, methodLabel(t.payment_method), t.installment].filter(Boolean).join(" · ")}
                       trail={
                         <span className={`font-bold whitespace-nowrap ${t.kind === "income" ? "text-positive" : ""}`}>
-                          {t.kind === "income" ? plus(t.amount) : formatMoney(t.amount)}
+                          {t.kind === "income" ? signedMoney(t.amount) : formatMoney(t.amount)}
                         </span>
                       }
                       opens={{ look: "line", form: <EditTransaction t={t} categories={categories} extra={page.extra.get(t.id)} /> }}
@@ -274,23 +339,17 @@ async function MonthView({
   );
 }
 
-/** Money in, with its sign: never by colour alone. */
-const plus = (amount: number) => (amount > 0 ? `+${formatMoney(amount)}` : formatMoney(amount));
-
-function Step({ href, label, icon }: { href: string; label: string; icon: "left" | "right" }) {
-  return (
-    <Link href={href} aria-label={label} className="relative grid size-[44px] shrink-0 place-items-center rounded-full border-2 border-ink">
-      <Icon name={icon} />
-      <LinkPending />
-    </Link>
-  );
+/** How much of the period's spending a category is. */
+function Share({ part, whole }: { part: number; whole: number }) {
+  const text = shareText(part, whole);
+  return text ? <span className="text-meta text-muted"> {text}</span> : null;
 }
 
 /**
- * One page of the month's transactions, newest first. `finance_list` has a limit and no offset, so a page
+ * One page of the period's transactions, newest first. `finance_list` has a limit and no offset, so a page
  * ends before its oldest day, which may be cut, and the next page starts on that day (`ate`).
  */
-async function monthPage(db: SupabaseClient, f: Filters, cursor: string | null) {
+async function periodPage(db: SupabaseClient, f: Filters, cursor: string | null) {
   const rows = await listRows(db, { ...f, to: cursor ?? f.to }, PAGE);
   if (rows.length < PAGE) return { rows, next: null };
   const oldest = rows[rows.length - 1].occurred_on;
@@ -305,7 +364,8 @@ function Tile({ label, value, tone = "" }: { label: string; value: string; tone?
   return (
     <div className="min-w-0 rounded-card bg-white p-3 lg:flex lg:flex-col lg:justify-between">
       <dt className="text-label text-muted">{label}</dt>
-      <dd className={`font-display text-heading whitespace-nowrap ${tone}`}>{value}</dd>
+      {/* Six figures do not fit half a phone at the size of five; and large text stays inside the tile. */}
+      <dd className={`font-display text-heading whitespace-nowrap ${value.length > 13 ? "max-lg:text-[min(1rem,6.5vw)]" : "max-lg:text-[min(1.25rem,8vw)]"} ${tone}`}>{value}</dd>
     </div>
   );
 }
@@ -383,7 +443,7 @@ function EditTransaction({
   );
 }
 
-async function PlansView({ db, all, month, today }: { db: SupabaseClient; all: boolean; month: string; today: string }) {
+async function PlansView({ db, all, period, today }: { db: SupabaseClient; all: boolean; period: Record<string, string>; today: string }) {
   const [rows, ahead] = await Promise.all([plans(db, null, !all), committed(db, today)]);
   // Open plans end soonest first; with the finished ones, the latest to end come first.
   const shown = all ? [...rows].reverse() : rows;
@@ -407,7 +467,7 @@ async function PlansView({ db, all, month, today }: { db: SupabaseClient; all: b
         <Block
           title="Compras parceladas"
           action={
-            <Link href={href({ ver: "parcelas", mes: month, todas: all ? null : "1" })} className={button.text}>
+            <Link href={href({ ver: "parcelas", ...period, todas: all ? null : "1" })} className={button.text}>
               {all ? "Só em aberto" : "Ver encerradas"}
             </Link>
           }

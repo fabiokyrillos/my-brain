@@ -9,9 +9,9 @@ import { Tabs } from "@/components/tabs";
  */
 export function MoneyTabs() {
   const params = useSearchParams();
-  const month = params.get("mes");
+  const period = ["mes", "inicio", "fim"].flatMap((name) => (params.get(name) ? [[name, params.get(name)!]] : []));
   const href = (view: string | null) => {
-    const query = new URLSearchParams({ ...(view ? { ver: view } : {}), ...(month ? { mes: month } : {}) }).toString();
+    const query = new URLSearchParams([...(view ? [["ver", view]] : []), ...period]).toString();
     return query ? `/financas?${query}` : "/financas";
   };
   const view = params.get("ver");
@@ -19,7 +19,7 @@ export function MoneyTabs() {
     <Tabs
       label="Finanças"
       tabs={[
-        { href: href(null), label: "Mês", active: view !== "parcelas" && view !== "recorrencias" },
+        { href: href(null), label: "Período", active: view !== "parcelas" && view !== "recorrencias" },
         { href: href("parcelas"), label: "Parcelamentos", active: view === "parcelas" },
         { href: href("recorrencias"), label: "Recorrências", active: view === "recorrencias" },
       ]}

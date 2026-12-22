@@ -79,9 +79,9 @@ export function Row({
   children?: React.ReactNode;
 }) {
   const line = (
-    <div className="flex min-h-11 items-center gap-1">
+    <div className="flex min-h-11 flex-wrap items-center gap-1">
       {lead ? <span className="-ml-2 grid min-h-11 w-11 shrink-0 place-items-center self-start">{lead}</span> : null}
-      <div className={`flex min-w-0 flex-1 flex-col wrap-anywhere ${quiet ? "text-muted" : ""}`}>
+      <div className={`flex min-w-0 flex-1 basis-16 flex-col wrap-anywhere ${quiet ? "text-muted" : ""}`}>
         {href ? (
           <Link href={href} className="after:absolute after:inset-0">
             {title}
@@ -93,7 +93,7 @@ export function Row({
         {meta ? <span className="text-meta text-muted">{meta}</span> : null}
         {children}
       </div>
-      {trail ? <div className="ml-2 shrink-0 text-right">{trail}</div> : null}
+      {trail ? <div className="ml-auto shrink-0 pl-2 text-right">{trail}</div> : null}
     </div>
   );
   return (
