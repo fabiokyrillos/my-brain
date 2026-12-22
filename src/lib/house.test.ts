@@ -1,7 +1,7 @@
 // The words of the house and the bar that divides its chores, on invented names. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { barParts, doneText, turnText } from "./house.ts";
+import { ageText, barParts, doneText, turnText } from "./house.ts";
 
 test("the words of a turn: one for each basis, and none without an answer", () => {
   assert.equal(turnText({ basis: "assigned", display_name: "Lia" }), "com Lia");
@@ -12,6 +12,14 @@ test("the words of a turn: one for each basis, and none without an answer", () =
 
 test("how many chores, in words", () => {
   assert.deepEqual([0, 1, 7].map(doneText), ["nenhuma", "1 tarefa", "7 tarefas"]);
+});
+
+test("the words of an age: a person has a birthday, anything else completes years", () => {
+  assert.equal(ageText({ kind: "birthday", turning: 8 }), "faz 8 anos");
+  assert.equal(ageText({ kind: "birthday", turning: 1 }), "faz 1 ano");
+  assert.equal(ageText({ kind: "anniversary", turning: 8 }), "8 anos");
+  assert.equal(ageText({ kind: "other", turning: 1 }), "1 ano");
+  assert.equal(ageText({ kind: "birthday", turning: null }), null);
 });
 
 test("the parts of the bar add up to the whole, in the order given", () => {

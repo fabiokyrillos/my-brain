@@ -5,6 +5,7 @@ import {
   type ChoreTurn,
   type HouseMember,
   addItem,
+  ageText,
   choreState,
   completeChore,
   dateText,
@@ -77,7 +78,7 @@ export function houseTools(turn: Turn) {
     tool("chore_save", "Create a recurring chore. It is first due one interval from today.", {
       type: "object",
       additionalProperties: false,
-      required: ["title", "every_days"],
+      required: ["title", "every_days", "who"],
       properties: {
         title: { type: "string", description: "Short title in Portuguese, starting with the verb." },
         every_days: {
@@ -85,6 +86,10 @@ export function houseTools(turn: Turn) {
           description:
             'Days between one time and the next: the number the person said, or "toda semana" 7, "a cada quinze dias" 15, "todo mês" 30, "a cada três meses" 90, "a cada seis meses" 180, "todo ano" 365. No other conversion: ask how many days.',
         },
+        who: nullable({
+          type: "string",
+          description: `The member who always does it, when the person says so: ${[speaker, ...turn.members.filter((m) => m.id !== turn.userId).map((m) => m.display_name)].join(" or ")}. Null when the two take turns or nothing was said.`,
+        }),
       },
     }),
     tool("shopping", "The household's shopping list: the open items, oldest first.", NO_ARGS),
@@ -118,11 +123,11 @@ export function houseTools(turn: Turn) {
         action: { type: "string", enum: ["bought", "remove"] },
       },
     }),
-    tool("house_dates", "Birthdays, anniversaries and other dates, the nearest first, with the days left.", NO_ARGS),
+    tool("house_dates", "Birthdays, anniversaries and other dates, the nearest first, with the days left and, when the year is known, the age or the number of years on that day (turning).", NO_ARGS),
     tool("date_save", 'Save a date the person states ("o aniversário da minha mãe é 12 de maio"). Not for a request to be reminded.', {
       type: "object",
       additionalProperties: false,
-      required: ["title", "date", "yearly", "kind", "notify_days_before"],
+      required: ["title", "date", "yearly", "kind", "notify_days_before", "year_known"],
       properties: {
         title: { type: "string", description: 'Short title in Portuguese ("Aniversário da mãe da Ana"), clear to both members.' },
         date: {
@@ -133,6 +138,7 @@ export function houseTools(turn: Turn) {
         yearly: { type: "boolean", description: "True for birthdays and anniversaries; false for something that happens once." },
         kind: { type: "string", enum: DATE_KIND_KEYS },
         notify_days_before: nullable({ type: "integer", description: "0 to 60, only when said; null for 7." }),
+        year_known: { type: "boolean", description: "True only when the person said the year it began (of the birth, of the wedding), which is then the year of date; false otherwise." },
       },
     }),
   ];
@@ -240,8 +246,12 @@ async function choreDone(turn: Turn, a: Args) {
 
 async function choreSave(turn: Turn, a: Args) {
   const everyDays = typeof a.every_days === "number" ? a.every_days : NaN;
+  const who = str(a.who, 80);
+  const members = who ? await readMembers(turn.db) : [];
+  const owner = who ? memberNamed(members, who) : null;
+  if (who && !owner) return { error: `No member is named "${who}". ${NOTHING}`, members: members.map((m) => m.display_name) };
   const nextDueOn = Number.isInteger(everyDays) && everyDays <= 730 ? addDays(houseToday(), everyDays) : houseToday();
-  const saved = await saveChore(turn.db, { title: str(a.title, 120) ?? "", everyDays, nextDueOn, isActive: true });
+  const saved = await saveChore(turn.db, { title: str(a.title, 120) ?? "", everyDays, nextDueOn, isActive: true, assignedTo: owner?.id ?? null });
   if ("error" in saved) return { error: `${saved.error} ${NOTHING}` };
   turn.house.chores.push(saved.id);
   const chore = (await readChores(turn.db)).find((c) => c.chore_id === saved.id);
@@ -304,7 +314,7 @@ async function houseDates(turn: Turn) {
   const dates = await readDates(turn.db);
   return listed(
     turn,
-    dates.map((d) => ({ title: d.title, day: dateText(d), left: daysLeft(d.days_until), kind: kindLabel(d.kind), yearly: d.is_yearly })),
+    dates.map((d) => ({ title: d.title, day: dateText(d), left: daysLeft(d.days_until), turning: ageText(d), kind: kindLabel(d.kind), yearly: d.is_yearly })),
   );
 }
 
@@ -315,11 +325,12 @@ async function dateSave(turn: Turn, a: Args) {
     isYearly: a.yearly !== false,
     kind: oneOf(DATE_KIND_KEYS, a.kind) ?? "other",
     notifyDays: typeof a.notify_days_before === "number" ? a.notify_days_before : 7,
+    yearKnown: a.year_known === true,
   });
   if ("error" in saved) return { error: `${saved.error} ${NOTHING}` };
   turn.house.dates.push(saved.id);
   const d = (await readDates(turn.db)).find((x) => x.date_id === saved.id);
-  return { saved: true, ...(d ? { title: d.title, day: dateText(d), left: daysLeft(d.days_until), yearly: d.is_yearly } : {}) };
+  return { saved: true, ...(d ? { title: d.title, day: dateText(d), left: daysLeft(d.days_until), turning: ageText(d), yearly: d.is_yearly } : {}) };
 }
 
 export const HOUSE_HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unknown>> = {

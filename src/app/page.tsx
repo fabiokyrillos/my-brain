@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { DONE_SHOWN, NOTE_MAX, type Note, readBoard, readTicked, signed } from "@/lib/board";
-import { type Chore, choreState, dateText, daysLeft, readDates, readTurns, turnText } from "@/lib/house";
+import { type Chore, ageText, choreState, dateText, daysLeft, readDates, readTurns, turnText } from "@/lib/house";
 import { activeChores, isOld, openReminders } from "@/lib/pending";
 import { requireSession } from "@/lib/session";
 import { EXAMPLE } from "@/lib/talk";
@@ -44,7 +44,7 @@ export default async function TodayPage() {
   const soon = (days: number) => days > 0 && days <= AHEAD;
   const comingDates = dates.filter((d) => soon(d.days_until));
   const coming = [
-    ...comingDates.map((d) => ({ key: d.date_id, on: d.next_on, time: "", title: d.title, meta: `Data · ${daysLeft(d.days_until)}`, href: "/lar?ver=datas" })),
+    ...comingDates.map((d) => ({ key: d.date_id, on: d.next_on, time: "", title: d.title, meta: ["Data", daysLeft(d.days_until), ageText(d)].filter(Boolean).join(" · "), href: "/lar?ver=datas" })),
     ...chores.filter((c) => soon(c.days_until)).map((c) => ({ key: c.chore_id, on: addDays(today, c.days_until), time: "", title: c.title, meta: `Casa · ${choreState(c.days_until)}${whose(c)}`, href: "/lar" })),
     ...timed.filter((r) => soon(daysBetween(today, r.date))).map((r) => ({ key: r.id, on: r.date, time: r.time, title: r.title, meta: `Lembrete · ${relativeDay(r.date, today)}, ${r.time}`, href: "/lembretes" })),
   ].sort((a, b) => a.on.localeCompare(b.on) || a.time.localeCompare(b.time));
@@ -95,7 +95,7 @@ export default async function TodayPage() {
                   />
                 ))}
                 {due.dates.map((d) => (
-                  <Row key={d.date_id} lead={<Icon name="calendar" size={24} />} title={d.title} meta={`Data · ${dateText(d)}, ${daysLeft(d.days_until)}`} href="/lar?ver=datas" />
+                  <Row key={d.date_id} lead={<Icon name="calendar" size={24} />} title={d.title} meta={["Data", `${dateText(d)}, ${daysLeft(d.days_until)}`, ageText(d)].filter(Boolean).join(" · ")} href="/lar?ver=datas" />
                 ))}
               </Rows>
             </Block>

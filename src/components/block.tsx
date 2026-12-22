@@ -82,6 +82,32 @@ export function Feature({ label, state, title, href, go, children }: { label: st
   );
 }
 
+/**
+ * What stands out in a page when it is a day: a tile with the day over the month, then what it is, its name, which opens
+ * the dialog that edits it, and how far it is. `today`: the day has come, and the block has the colour of a note.
+ */
+export function DateFeature({ date, label, title, meta, state, today, edit }: { date: string; label: string; title: string; meta: string; state?: React.ReactNode; today: boolean; edit: Edit & { name: string } }) {
+  const [day, month] = dayOverMonth(date);
+  return (
+    <section className={`relative flex min-w-0 flex-wrap items-start gap-4 rounded-block p-4 ${today ? "bg-note" : "bg-surface"}`}>
+      <span className="flex size-16 shrink-0 flex-col items-center justify-center rounded-card bg-white leading-none">
+        <span className="font-display text-title leading-none font-extrabold">{day}</span>
+        <span className="text-nav text-muted uppercase">{month}</span>
+      </span>
+      <div className="flex min-w-0 flex-1 basis-40 flex-col items-start gap-1">
+        <p className="text-meta text-muted">{label}</p>
+        <h2 tabIndex={-1} className="max-w-full text-title font-extrabold">
+          <EditDialog {...edit} look="line">
+            {title}
+          </EditDialog>
+        </h2>
+        <p>{meta}</p>
+        {state}
+      </div>
+    </section>
+  );
+}
+
 export function Rows({ label, children }: { label?: string; children: React.ReactNode }) {
   return (
     <ul aria-label={label} className="divide-y divide-line">
@@ -180,12 +206,15 @@ export function Row({
   );
 }
 
+const dayOverMonth = (date: string) =>
+  [Number(date.slice(8, 10)), new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`)).replace(".", "")] as const;
+
 /** A date for the leading slot of a row: the day over the month. */
 export function DayMonth({ date }: { date: string }) {
-  const month = new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`)).replace(".", "");
+  const [day, month] = dayOverMonth(date);
   return (
     <span className="flex flex-col items-center leading-none">
-      <span className="font-bold">{Number(date.slice(8, 10))}</span>
+      <span className="font-bold">{day}</span>
       <span className="text-nav text-muted">{month}</span>
     </span>
   );
