@@ -181,13 +181,13 @@ function Answer({ year, other, span, now, then, missing, empty, any }: { year: n
   const inThat = `(${left.missing || before.missing ? `${before.label.toLowerCase()} ` : ""}${before.text})`;
   const compared = moreOrLess(before.value, left.value);
   return (
-    <section aria-label="Quanto sobrou" className="flex flex-col gap-2 rounded-block bg-surface p-4">
+    <section aria-label="Quanto sobrou" className="@container flex flex-col gap-2 rounded-block bg-surface p-4">
       {any ? (
         <>
           <h2 className="text-label text-muted">
             {left.label} em {year}, {span}
           </h2>
-          <p className={`flex items-center gap-2 font-display text-[min(2.5rem,10vw)] leading-[1.1] font-extrabold lg:text-[2rem] ${left.missing ? "text-danger" : left.value > 0 ? "text-positive" : ""}`}>
+          <p className={`flex items-center gap-2 font-display text-[min(2.5rem,11cqw)] leading-[1.1] font-extrabold ${left.missing ? "text-danger" : left.value > 0 ? "text-positive" : ""}`}>
             {left.missing ? <Icon name="warning" size={28} stroke={2.4} /> : null}
             {left.missing ? left.text : signedMoney(left.value)}
           </p>
