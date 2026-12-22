@@ -12,20 +12,22 @@ type Notice = string | null;
 const get = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const whole = (v: string) => (/^\d+$/.test(v) ? Number(v) : NaN);
 
-/** "Feita" (today, the signed-in member) and "Outra pessoa ou outro dia". */
-export async function markDone(_: Notice, form: FormData): Promise<Notice> {
+/** The Tick (today, the signed-in member) and "Outra pessoa ou outro dia". Answers with the record's id, to undo it. */
+export async function markDone(_: Notice, form: FormData): Promise<{ error: string } | { completion: string }> {
   const { supabase } = await requireSession();
   const on = get(form, "on");
-  if (on && (!isDate(on) || on > houseToday())) return "O dia não pode ser no futuro.";
+  if (on && (!isDate(on) || on > houseToday())) return { error: "O dia não pode ser no futuro." };
   const done = await completeChore(supabase, get(form, "id"), "app", get(form, "by") || null, on || null);
   refresh();
-  return done ? null : "Não consegui registrar. Tente de novo.";
+  return done ? { completion: done.completion_id } : { error: "Não consegui registrar. Tente de novo." };
 }
 
-export async function undoDone(form: FormData) {
+export async function undoDone(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  await undoHouse(supabase, "completions", get(form, "id"));
+  const undone = await undoHouse(supabase, "completions", get(form, "id"));
   refresh();
+  if (!undone) return "Não consegui desfazer. Tente de novo.";
+  return "error" in undone ? undone.error : null;
 }
 
 /** "Nova tarefa": due one interval from today, or today. */
@@ -53,10 +55,11 @@ export async function updateChore(_: Notice, form: FormData): Promise<Notice> {
 }
 
 /** Deletes the chore and, with it, its completions. */
-export async function deleteChore(form: FormData) {
+export async function deleteChore(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  await supabase.from("chores").delete().eq("id", get(form, "id"));
+  const { error } = await supabase.from("chores").delete().eq("id", get(form, "id"));
   refresh();
+  return error ? "Não consegui excluir a tarefa. Tente de novo." : null;
 }
 
 export async function addToList(_: Notice, form: FormData): Promise<Notice> {
@@ -69,14 +72,15 @@ export async function addToList(_: Notice, form: FormData): Promise<Notice> {
   return item.already_listed ? `${item.name} já estava na lista${item.quantity ? ` (${item.quantity})` : ""}.` : null;
 }
 
-export async function markBought(form: FormData) {
+export async function markBought(_: Notice, form: FormData): Promise<Notice> {
   const { supabase, userId } = await requireSession();
-  await supabase
+  const { error } = await supabase
     .from("shopping_items")
     .update({ bought_at: new Date().toISOString(), bought_by: userId })
     .eq("id", get(form, "id"))
     .is("bought_at", null);
   refresh();
+  return error ? "Não consegui marcar o item. Tente de novo." : null;
 }
 
 export async function returnToList(_: Notice, form: FormData): Promise<Notice> {
@@ -86,10 +90,11 @@ export async function returnToList(_: Notice, form: FormData): Promise<Notice> {
   return back && "error" in back ? back.error : null;
 }
 
-export async function deleteItem(form: FormData) {
+export async function deleteItem(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  await supabase.from("shopping_items").delete().eq("id", get(form, "id"));
+  const { error } = await supabase.from("shopping_items").delete().eq("id", get(form, "id"));
   refresh();
+  return error ? "Não consegui excluir o item. Tente de novo." : null;
 }
 
 /** Creates a date, or edits the one whose id the form carries. */
@@ -107,8 +112,9 @@ export async function writeDate(_: Notice, form: FormData): Promise<Notice> {
   return "error" in saved ? saved.error : null;
 }
 
-export async function deleteDate(form: FormData) {
+export async function deleteDate(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  await supabase.from("important_dates").delete().eq("id", get(form, "id"));
+  const { error } = await supabase.from("important_dates").delete().eq("id", get(form, "id"));
   refresh();
+  return error ? "Não consegui excluir a data. Tente de novo." : null;
 }

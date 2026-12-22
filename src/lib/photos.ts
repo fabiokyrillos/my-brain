@@ -127,9 +127,9 @@ export async function removeFiles(db: Db, photos: Stored[]) {
 /** Deletes one photo: its file, then its row. */
 export async function deletePhoto(db: Db, id: string) {
   const { data } = await db.from("visit_photos").select("bucket, path").eq("id", id).maybeSingle();
-  if (!data) return;
+  if (!data) return true;
   await removeFiles(db, [data as Stored]);
-  await db.from("visit_photos").delete().eq("id", id);
+  return !(await db.from("visit_photos").delete().eq("id", id)).error;
 }
 
 /** Deletes a visit, or a place with its visits: first the files of the photos, then the row, which takes the rest with it. */

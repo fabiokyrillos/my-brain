@@ -42,22 +42,24 @@ export async function writeTip(_: Notice, form: FormData): Promise<Notice> {
   return null;
 }
 
-export async function setTipStatus(form: FormData) {
+export async function setTipStatus(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  await markTip(supabase, get(form, "id"), { status: get(form, "status") === "done" ? "done" : "want" });
+  const saved = await markTip(supabase, get(form, "id"), { status: get(form, "status") === "done" ? "done" : "want" });
   refresh();
+  return saved === null ? "Não consegui salvar. Tente de novo." : null;
 }
 
-export async function deleteTip(form: FormData) {
+export async function deleteTip(city: string, _: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  await deleteTipWithFiles(supabase, get(form, "id"));
-  redirect(`/nos?ver=viagens&cidade=${encodeURIComponent(get(form, "city_id"))}`);
+  if ((await deleteTipWithFiles(supabase, get(form, "id"))) === null) return "Não consegui excluir a dica. Tente de novo.";
+  redirect(`/nos?ver=viagens&cidade=${encodeURIComponent(city)}`);
 }
 
 /** Deletes a city that no stop and no tip uses: the table refuses the others. */
-export async function deleteCity(form: FormData) {
+export async function deleteCity(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  await supabase.from("cities").delete().eq("id", get(form, "id"));
+  const { error } = await supabase.from("cities").delete().eq("id", get(form, "id"));
+  if (error) return "Não consegui excluir a cidade. Tente de novo.";
   redirect("/nos?ver=viagens&lista=cidades");
 }
 

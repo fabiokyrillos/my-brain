@@ -3,14 +3,14 @@
 import { Notice } from "@/components/notice";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ConfirmButton } from "@/components/confirm-button";
+import { button } from "@/components/button";
+import { DeleteForm } from "@/components/delete-form";
 import { Field, inputClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
-import { SubmitButton } from "@/components/submit-button";
+import { SubmitButton, WorkButton } from "@/components/submit-button";
 import { editCaption, reducePhoto, removePhoto, sendPhoto } from "./actions";
 import { AddPhotos } from "./add-photos";
 import { download, shrink } from "./shrink";
-import { quiet } from "./styles";
 
 /** `old`: a photo of the old app, still at its original size. */
 type Photo = { id: string; caption: string | null; url: string | null; old: boolean };
@@ -43,20 +43,21 @@ export function Photos({ visitId, photos }: { visitId: string; photos: Photo[] }
   const current = photos.find((p) => p.id === open);
 
   return (
-    <div className="flex flex-col gap-2 pt-1">
+    <div className="flex flex-col gap-2 pt-2">
       {photos.length > 0 ? (
         <ul className="grid grid-cols-4 gap-1">
           {photos.map((p, i) => (
             <li key={p.id}>
-              <button type="button" onClick={() => setOpen(p.id)} aria-label={`Abrir a foto ${i + 1}${p.caption ? `: ${p.caption}` : ""}`} className="block aspect-square w-full overflow-hidden rounded-field bg-surface text-meta text-muted">
+              <button type="button" onClick={() => setOpen(p.id)} aria-label={`Abrir a foto ${i + 1}${p.caption ? `: ${p.caption}` : ""}`} className="block aspect-square w-full overflow-hidden rounded-field bg-line text-meta text-muted">
                 {/* Not next/image: its optimizer would keep a public copy of a private photo. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {p.url ? <img src={p.url} alt="" loading="lazy" className="size-full object-cover" /> : "indisponível"}
               </button>
               {p.old ? (
-                <button
-                  type="button"
-                  disabled={reducing !== null}
+                <WorkButton
+                  kind="text"
+                  pending={reducing === p.id}
+                  disabled={reducing !== null && reducing !== p.id}
                   onClick={async () => {
                     setReducing(p.id);
                     setNotice("Reduzindo a foto…");
@@ -64,10 +65,9 @@ export function Photos({ visitId, photos }: { visitId: string; photos: Photo[] }
                     setReducing(null);
                     router.refresh();
                   }}
-                  className="w-full py-1 text-meta underline disabled:opacity-60"
                 >
                   Reduzir
-                </button>
+                </WorkButton>
               ) : null}
             </li>
           ))}
@@ -98,25 +98,21 @@ function LargePhoto({ photo, close }: { photo: Photo; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
   return (
-    <dialog ref={dialog} onClose={close} aria-label="Foto da visita" className="m-auto max-h-dvh w-full max-w-md rounded-card bg-white p-3 backdrop:bg-ink/80">
+    <dialog ref={dialog} onClose={close} aria-label="Foto da visita" className="m-auto max-h-dvh w-full max-w-md rounded-block bg-white p-4 backdrop:bg-ink/80">
       <div className="flex flex-col gap-3">
-        <button type="button" onClick={() => dialog.current?.close()} className={`${quiet} self-end`}>
+        <button type="button" onClick={() => dialog.current?.close()} className={`self-end ${button.secondary}`}>
           Fechar
         </button>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {photo.url ? <img src={photo.url} alt={photo.caption ?? "Foto da visita"} className="max-h-[70dvh] w-full object-contain" /> : <p>Não consegui abrir essa foto.</p>}
         {photo.caption ? <p className="wrap-anywhere">{photo.caption}</p> : null}
-        <NoticeForm action={editCaption} keep className="flex flex-col gap-2">
+        <NoticeForm action={editCaption} submit={<SubmitButton className="self-end">Salvar</SubmitButton>}>
           <input type="hidden" name="id" value={photo.id} />
           <Field label="Legenda">
             <input key={photo.caption} name="caption" defaultValue={photo.caption ?? ""} maxLength={300} className={inputClass} />
           </Field>
-          <SubmitButton className="self-end">Salvar</SubmitButton>
         </NoticeForm>
-        <form action={removePhoto}>
-          <input type="hidden" name="id" value={photo.id} />
-          <ConfirmButton label="Excluir a foto" />
-        </form>
+        <DeleteForm action={removePhoto} id={photo.id} label="Excluir a foto" />
       </div>
     </dialog>
   );

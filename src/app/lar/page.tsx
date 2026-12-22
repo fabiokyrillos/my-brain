@@ -1,7 +1,16 @@
-import { card, summary } from "@/app/nos/styles";
-import { HouseTabs } from "../views";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { AddRow } from "@/components/add-row";
+import { Block, DayMonth, Empty, Late, Row, Rows } from "@/components/block";
+import { button } from "@/components/button";
+import { DeleteForm } from "@/components/delete-form";
+import { Fold } from "@/components/disclosure";
+import { CheckField, Field, Select, inputClass, pairClass } from "@/components/fields";
+import { NoticeForm } from "@/components/notice-form";
+import { Page, PageHead } from "@/components/page";
+import { SubmitButton } from "@/components/submit-button";
+import { Tick, Ticked } from "@/components/tick";
+import { HouseTabs } from "../views";
 import { type Session, requireSession } from "@/lib/session";
 import { DEFAULT_TIMEZONE, localParts, startOfDay } from "@/lib/time";
 import { DATE_KINDS, oneOf } from "@/lib/vocab";
@@ -21,19 +30,14 @@ import {
   readDates,
   readList,
   readMembers,
+  rows,
 } from "@/lib/house";
-import { Page, PageHead } from "@/components/page";
-import { ConfirmButton } from "@/components/confirm-button";
-import { NoticeForm } from "@/components/notice-form";
-import { SubmitButton } from "@/components/submit-button";
-import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import {
   addToList,
   createChore,
   deleteChore,
   deleteDate,
   deleteItem,
-  markBought,
   markDone,
   returnToList,
   undoDone,
@@ -43,24 +47,30 @@ import {
 
 export const metadata: Metadata = { title: "Casa · My Brain" };
 
-const VIEWS = { tarefas: "Tarefas", compras: "Compras", datas: "Datas" } as const;
+const VIEWS = ["tarefas", "compras", "datas"] as const;
 const YES_NO = { "1": "Sim", "0": "Não" };
 const YEARLY = { "1": "Todo ano", "0": "Uma vez" };
-
 
 export default async function HousePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSession();
   const sp = await searchParams;
-  const view = oneOf(Object.keys(VIEWS) as (keyof typeof VIEWS)[], sp.ver) ?? "tarefas";
+  const view = oneOf(VIEWS, sp.ver) ?? "tarefas";
+
+  const { supabase: db } = session;
+  const opens = {
+    tarefas: { label: "Nova tarefa", form: <NewChore /> },
+    compras: { label: "Novo item", form: <NewItem /> },
+    datas: { label: "Nova data", form: <DateForm /> },
+  }[view];
 
   return (
     <Page>
-      <PageHead title="Casa" />
+      <PageHead title="Casa" opens={opens} />
       <HouseTabs />
 
       {view === "tarefas" ? <ChoresView session={session} all={sp.inativas === "1"} /> : null}
-      {view === "compras" ? <ShoppingView session={session} /> : null}
-      {view === "datas" ? <DatesView session={session} /> : null}
+      {view === "compras" ? <ShoppingView db={db} timezone={session.timezone} /> : null}
+      {view === "datas" ? <DatesView dates={await readDates(db)} /> : null}
     </Page>
   );
 }
@@ -86,237 +96,225 @@ async function ChoresView({ session, all }: { session: Session; all: boolean }) 
 
   return (
     <>
-      {recorded.length > 0 ? (
-        <section className="flex flex-col gap-1 rounded-card bg-surface px-3 py-2 text-meta">
-          <h2>Registradas hoje</h2>
-          {recorded.map((r) => (
-            <form key={r.id} action={undoDone} className="flex items-center justify-between gap-3">
-              <input type="hidden" name="id" value={r.id} />
-              <span className="min-w-0 break-words">
-                {[r.chores.title, r.members?.display_name, r.done_on === houseToday() ? null : dayText(r.done_on)].filter(Boolean).join(" · ")}
-              </span>
-              <SubmitButton kind="text" className="shrink-0">Desfazer</SubmitButton>
-            </form>
+      <Block title="Tarefas" action={<Link href={all ? "/lar" : "/lar?inativas=1"} className={button.text}>{all ? "Só as ativas" : "Ver inativas"}</Link>}>
+        {chores.length === 0 ? <Empty>Nenhuma tarefa ainda. Crie a primeira em “Nova tarefa”.</Empty> : null}
+        <Rows>
+          {[...chores.filter((c) => c.is_active), ...inactive].map((c) => (
+            <ChoreRow key={c.chore_id} c={c} members={members} userId={userId} />
           ))}
-        </section>
+        </Rows>
+      </Block>
+
+      {recorded.length > 0 ? (
+        <Block title="Registradas hoje">
+          <Rows>
+            {recorded.map((r) => (
+              <Row
+                key={r.id}
+                quiet
+                lead={<Ticked />}
+                title={<span className="line-through decoration-1">{r.chores.title}</span>}
+                meta={[r.members?.display_name, r.done_on === houseToday() ? "hoje" : dayText(r.done_on)].filter(Boolean).join(" · ")}
+                trail={
+                  <NoticeForm action={undoDone} submit={<SubmitButton kind="text">Desfazer</SubmitButton>}>
+                    <input type="hidden" name="id" value={r.id} />
+                  </NoticeForm>
+                }
+              />
+            ))}
+          </Rows>
+        </Block>
       ) : null}
-
-      {chores.length === 0 ? <p className="text-muted">Nenhuma tarefa ainda.</p> : null}
-      <ul className="flex flex-col gap-2">
-        {[...chores.filter((c) => c.is_active), ...inactive].map((c) => (
-          <ChoreCard key={c.chore_id} c={c} members={members} userId={userId} />
-        ))}
-      </ul>
-
-      <Link href={all ? "/lar" : "/lar?inativas=1"} className="self-end text-meta underline">
-        {all ? "Só as ativas" : "Mostrar também as inativas"}
-      </Link>
-
-      <details className={card}>
-        <summary className={summary}>Nova tarefa</summary>
-        <NoticeForm action={createChore} className="flex flex-col gap-2 px-3 pb-3">
-          <Field label="Tarefa">
-            <input name="title" required maxLength={120} className={inputClass} />
-          </Field>
-          <Field label="A cada quantos dias">
-            <input type="number" name="every_days" required min={1} max={730} defaultValue={7} className={inputClass} />
-          </Field>
-          <label className="flex items-center gap-2 text-meta">
-            <input type="checkbox" name="due_today" value="1" />
-            Vence hoje
-          </label>
-          <SubmitButton className="self-end">Criar</SubmitButton>
-        </NoticeForm>
-      </details>
     </>
   );
 }
 
-function ChoreCard({ c, members, userId }: { c: Chore; members: HouseMember[]; userId: string }) {
-  const last = lastTime(c);
+function NewChore() {
   return (
-    <li className={card}>
-      <div className="flex items-start justify-between gap-3 px-3 py-2">
-        <div className="flex min-w-0 flex-col">
-          <span className="break-words">{c.title}</span>
-          <span className="text-meta text-muted">
-            {everyText(c.every_days)} ·{" "}
-            {c.is_active ? (
-              <span className={c.status === "late" ? "text-danger" : c.status === "today" ? "font-bold text-ink" : ""}>
-                {choreState(c.days_until)}
-              </span>
-            ) : (
-              "inativa"
-            )}
-          </span>
-          <span className="text-meta text-muted">{last ? `última vez: ${last}` : "nenhum registro ainda"}</span>
-        </div>
-        {c.is_active ? (
-          <NoticeForm action={markDone} className="shrink-0">
-            <input type="hidden" name="id" value={c.chore_id} />
-            <SubmitButton>Feita</SubmitButton>
-          </NoticeForm>
-        ) : null}
-      </div>
-
-      {c.is_active ? (
-        <details className="border-t border-line">
-          <summary className={summary}>Outra pessoa ou outro dia</summary>
-          <NoticeForm action={markDone} className="flex flex-col gap-2 px-3 pb-3">
-            <input type="hidden" name="id" value={c.chore_id} />
-            <div className={pairClass}>
-              <Field label="Quem fez">
-                <Select name="by" options={Object.fromEntries(members.map((m) => [m.id, m.display_name]))} value={userId} />
-              </Field>
-              <Field label="Dia">
-                <input type="date" name="on" required max={houseToday()} defaultValue={houseToday()} className={inputClass} />
-              </Field>
-            </div>
-            <SubmitButton className="self-end">Registrar</SubmitButton>
-          </NoticeForm>
-        </details>
-      ) : null}
-
-      <details className="border-t border-line">
-        <summary className={summary}>Editar</summary>
-        <div className="flex flex-col gap-3 px-3 pb-3">
-          {/* Mounted again when anything saved changes, "Feita" included, so the fields show what is saved. */}
-          <NoticeForm
-            key={`${c.title}|${c.every_days}|${c.next_due_on}|${c.is_active}`}
-            action={updateChore}
-            className="flex flex-col gap-2"
-          >
-            <input type="hidden" name="id" value={c.chore_id} />
-            <Field label="Tarefa">
-              <input name="title" defaultValue={c.title} required maxLength={120} className={inputClass} />
-            </Field>
-            <div className={pairClass}>
-              <Field label="A cada quantos dias">
-                <input type="number" name="every_days" defaultValue={c.every_days} required min={1} max={730} className={inputClass} />
-              </Field>
-              <Field label="Próximo vencimento">
-                <input type="date" name="next_due_on" defaultValue={c.next_due_on} required className={inputClass} />
-              </Field>
-              <Field label="Ativa">
-                <Select name="is_active" options={YES_NO} value={c.is_active ? "1" : "0"} />
-              </Field>
-            </div>
-            <SubmitButton className="self-end">Salvar</SubmitButton>
-          </NoticeForm>
-          <form action={deleteChore} className="self-start">
-            <input type="hidden" name="id" value={c.chore_id} />
-            <ConfirmButton confirmLabel="Toque de novo: apaga a tarefa e o histórico dela" />
-          </form>
-        </div>
-      </details>
-    </li>
+    <NoticeForm action={createChore} submit={<SubmitButton className="self-end">Criar</SubmitButton>}>
+      <Field label="Tarefa">
+        <input data-focus name="title" required maxLength={120} className={inputClass} />
+      </Field>
+      <Field label="A cada quantos dias">
+        <input type="number" name="every_days" required min={1} max={730} defaultValue={7} className={inputClass} />
+      </Field>
+      <CheckField name="due_today" value="1">
+        Vence hoje
+      </CheckField>
+    </NoticeForm>
   );
 }
 
-async function ShoppingView({ session }: { session: Session }) {
-  const { supabase: db, timezone } = session;
-  const [open, { data: bought }] = await Promise.all([
+function ChoreRow({ c, members, userId }: { c: Chore; members: HouseMember[]; userId: string }) {
+  const last = lastTime(c);
+  const state = c.is_active ? choreState(c.days_until) : "inativa";
+  return (
+    <Row
+      quiet={!c.is_active}
+      lead={c.is_active ? <Tick kind="chore" id={c.chore_id} title={c.title} /> : null}
+      title={c.title}
+      meta={
+        <>
+          {c.is_active && c.status === "late" ? <Late>{state}</Late> : <span className={c.status === "today" ? "font-bold text-ink" : ""}>{state}</span>} ·{" "}
+          {everyText(c.every_days)} · {last ? `última vez: ${last}` : "nenhum registro ainda"}
+        </>
+      }
+      opens={{
+        look: "more",
+        label: `Mais opções: ${c.title}`,
+        form: (
+          <div className="flex flex-col">
+            {c.is_active ? (
+              <Fold label="Outra pessoa ou outro dia">
+                <NoticeForm action={markDone} said="Tarefa registrada." submit={<SubmitButton className="self-end">Registrar</SubmitButton>}>
+                  <input type="hidden" name="id" value={c.chore_id} />
+                  <div className={pairClass}>
+                    <Field label="Quem fez">
+                      <Select name="by" options={Object.fromEntries(members.map((m) => [m.id, m.display_name]))} value={userId} />
+                    </Field>
+                    <Field label="Dia">
+                      <input type="date" name="on" required max={houseToday()} defaultValue={houseToday()} className={inputClass} />
+                    </Field>
+                  </div>
+                </NoticeForm>
+              </Fold>
+            ) : null}
+            <Fold label="Editar">
+              <div className="flex flex-col gap-4">
+                {/* Mounted again when anything saved changes, a Tick included, so the fields show what is saved. */}
+                <NoticeForm
+                  key={`${c.title}|${c.every_days}|${c.next_due_on}|${c.is_active}`}
+                  action={updateChore}
+                  submit={<SubmitButton className="self-end">Salvar</SubmitButton>}
+                >
+                  <input type="hidden" name="id" value={c.chore_id} />
+                  <Field label="Tarefa">
+                    <input name="title" defaultValue={c.title} required maxLength={120} className={inputClass} />
+                  </Field>
+                  <div className={pairClass}>
+                    <Field label="A cada quantos dias">
+                      <input type="number" name="every_days" defaultValue={c.every_days} required min={1} max={730} className={inputClass} />
+                    </Field>
+                    <Field label="Próximo vencimento">
+                      <input type="date" name="next_due_on" defaultValue={c.next_due_on} required className={inputClass} />
+                    </Field>
+                    <Field label="Ativa">
+                      <Select name="is_active" options={YES_NO} value={c.is_active ? "1" : "0"} />
+                    </Field>
+                  </div>
+                </NoticeForm>
+                <DeleteForm action={deleteChore} id={c.chore_id} confirmLabel="Toque de novo: apaga a tarefa e o histórico dela" />
+              </div>
+            </Fold>
+          </div>
+        ),
+      }}
+    />
+  );
+}
+
+/** `at="end"`: the last row of the list, a field and a round "+". */
+function NewItem({ at }: { at?: "end" }) {
+  const name = <input data-focus={at ? undefined : ""} name="name" required maxLength={120} placeholder="Item" aria-label="Item" className={`${inputClass} flex-1 basis-32`} />;
+  const quantity = <input name="quantity" maxLength={60} placeholder="Quantidade" aria-label="Quantidade" className={`${inputClass} max-w-full flex-none basis-30`} />;
+  return at ? (
+    <AddRow action={addToList} label="Adicionar o item">
+      {name}
+      {quantity}
+    </AddRow>
+  ) : (
+    <NoticeForm action={addToList} submit={<SubmitButton className="self-end">Adicionar</SubmitButton>}>
+      <div className="flex flex-wrap gap-3">
+        {name}
+        {quantity}
+      </div>
+    </NoticeForm>
+  );
+}
+
+async function ShoppingView({ db, timezone }: { db: Session["supabase"]; timezone: string }) {
+  const [open, bought] = await Promise.all([
     readList(db),
-    db
-      .from("shopping_items")
-      .select("id, name, quantity, bought_at")
-      .not("bought_at", "is", null)
-      .order("bought_at", { ascending: false })
-      .limit(20),
+    rows<{ id: string; name: string; quantity: string | null; bought_at: string }>(
+      db.from("shopping_items").select("id, name, quantity, bought_at").not("bought_at", "is", null).order("bought_at", { ascending: false }).limit(20),
+      "bought items",
+    ),
   ]);
   return (
     <>
-      <NoticeForm action={addToList} className="flex flex-wrap items-end gap-2">
-        <input name="name" required maxLength={120} placeholder="Item" aria-label="Item" className={`${inputClass} flex-1 basis-32`} />
-        <input name="quantity" maxLength={60} placeholder="Quantidade" aria-label="Quantidade" className={`${inputClass} flex-1 basis-24`} />
-        <SubmitButton>Adicionar</SubmitButton>
-      </NoticeForm>
-
-      {open.length === 0 ? <p className="text-muted">Nada na lista.</p> : null}
-      <ul className="flex flex-col gap-2">
-        {open.map((i) => (
-          <li key={i.id} className={card}>
-            <form action={markBought} className="flex items-center justify-between gap-3 px-3 py-2">
-              <input type="hidden" name="id" value={i.id} />
-              <span className="min-w-0 break-words">
-                {i.name}
-                {i.quantity ? <span className="text-muted"> · {i.quantity}</span> : null}
-              </span>
-              <SubmitButton className="shrink-0">Comprado</SubmitButton>
-            </form>
+      <Block title="Lista">
+        {open.length === 0 ? <Empty>Nada na lista. Escreva o primeiro item aqui embaixo.</Empty> : null}
+        <Rows>
+          {open.map((i) => (
+            <Row key={i.id} lead={<Tick kind="item" id={i.id} title={i.name} />} title={i.name} meta={i.quantity} />
+          ))}
+          <li className="pt-3">
+            <NewItem at="end" />
           </li>
-        ))}
-      </ul>
+        </Rows>
+      </Block>
 
-      {(bought ?? []).length > 0 ? (
-        <details className={card}>
-          <summary className={summary}>Comprados</summary>
-          <ul className="flex flex-col gap-3 px-3 pb-3">
-            {(bought ?? []).map((i) => (
-              <li key={i.id} className="flex flex-col gap-1 text-meta">
-                <span className="break-words text-muted">
-                  {[i.name, i.quantity, dayText(localParts(i.bought_at, timezone).date)].filter(Boolean).join(" · ")}
-                </span>
-                <div className="flex items-start justify-between gap-3">
-                  <NoticeForm action={returnToList}>
-                    <input type="hidden" name="id" value={i.id} />
-                    <SubmitButton kind="text">Voltar para a lista</SubmitButton>
-                  </NoticeForm>
-                  <form action={deleteItem} className="shrink-0">
-                    <input type="hidden" name="id" value={i.id} />
-                    <ConfirmButton confirmLabel="Excluir mesmo?" />
-                  </form>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </details>
+      {bought.length > 0 ? (
+        <Block>
+          <Fold label="Ver comprados">
+            <ul className="divide-y divide-line">
+              {bought.map((i) => (
+                <li key={i.id} className="flex flex-col gap-1 py-2">
+                  <span className="text-muted line-through decoration-1 wrap-anywhere">
+                    {i.name}
+                    <span className="inline-block w-full text-meta">{[i.quantity, dayText(localParts(i.bought_at, timezone).date)].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <NoticeForm action={returnToList} submit={<SubmitButton kind="text">Voltar para a lista</SubmitButton>}>
+                      <input type="hidden" name="id" value={i.id} />
+                    </NoticeForm>
+                    <DeleteForm action={deleteItem} id={i.id} confirmLabel="Excluir mesmo?" />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Fold>
+        </Block>
       ) : null}
     </>
   );
 }
 
-async function DatesView({ session }: { session: Session }) {
-  const dates = await readDates(session.supabase);
+function DatesView({ dates }: { dates: HouseDate[] }) {
   return (
-    <>
-      {dates.length === 0 ? <p className="text-muted">Nenhuma data ainda.</p> : null}
-      <ul className="flex flex-col gap-2">
+    <Block title="Datas">
+      {dates.length === 0 ? <Empty>Nenhuma data ainda. Guarde a primeira em “Nova data”.</Empty> : null}
+      <Rows>
         {dates.map((d) => (
-          <li key={d.date_id} className={card}>
-            <div className="flex flex-col px-3 py-2">
-              <span className="break-words">{d.title}</span>
-              <span className="text-meta text-muted">
-                {dateText(d)} · <span className={d.days_until === 0 ? "font-bold text-ink" : ""}>{daysLeft(d.days_until)}</span> ·{" "}
-                {kindLabel(d.kind)}
-              </span>
-            </div>
-            <details className="border-t border-line">
-              <summary className={summary}>Editar</summary>
-              <div className="flex flex-col gap-3 px-3 pb-3">
-                <DateForm key={`${d.title}|${d.event_date}|${d.is_yearly}|${d.kind}|${d.notify_days_before}`} d={d} />
-                <form action={deleteDate} className="self-start">
-                  <input type="hidden" name="id" value={d.date_id} />
-                  <ConfirmButton />
-                </form>
-              </div>
-            </details>
-          </li>
+          <Row
+            key={d.date_id}
+            lead={<DayMonth date={d.next_on} />}
+            title={d.title}
+            meta={
+              <>
+                <span className={d.days_until === 0 ? "font-bold text-ink" : ""}>{daysLeft(d.days_until)}</span> · {dateText(d)} · {kindLabel(d.kind)}
+              </>
+            }
+            opens={{
+              look: "edit",
+              label: `Editar: ${d.title}`,
+              form: (
+                <div className="flex flex-col gap-4">
+                  <DateForm key={`${d.title}|${d.event_date}|${d.is_yearly}|${d.kind}|${d.notify_days_before}`} d={d} />
+                  <DeleteForm action={deleteDate} id={d.date_id} />
+                </div>
+              ),
+            }}
+          />
         ))}
-      </ul>
-      <details className={card}>
-        <summary className={summary}>Nova data</summary>
-        <div className="px-3 pb-3">
-          <DateForm />
-        </div>
-      </details>
-    </>
+      </Rows>
+    </Block>
   );
 }
 
 function DateForm({ d }: { d?: HouseDate }) {
   return (
-    <NoticeForm action={writeDate} className="flex flex-col gap-2">
+    <NoticeForm action={writeDate} submit={<SubmitButton className="self-end">{d ? "Salvar" : "Criar"}</SubmitButton>}>
       <input type="hidden" name="id" value={d?.date_id ?? ""} />
       <Field label="Título">
         <input name="title" defaultValue={d?.title} required maxLength={120} className={inputClass} />
@@ -343,7 +341,6 @@ function DateForm({ d }: { d?: HouseDate }) {
           />
         </Field>
       </div>
-      <SubmitButton className="self-end">{d ? "Salvar" : "Criar"}</SubmitButton>
     </NoticeForm>
   );
 }

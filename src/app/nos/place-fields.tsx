@@ -1,12 +1,13 @@
 "use client";
 
+import { button } from "@/components/button";
+import { WorkButton } from "@/components/submit-button";
 import { Notice } from "@/components/notice";
 import { useRef, useState, useTransition } from "react";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { FILLED, type Fill, type Filled, type FromLink, fillsOf, mapsLinkIn } from "@/lib/place-lookup";
 import { PLACE_KINDS, type PlaceKind } from "@/lib/vocab";
 import { lookUpPlace } from "./actions";
-import { quiet } from "./styles";
 
 type Saved = Record<Filled, string | null>;
 /** Where the values came from, and what the table does not keep but helps to find the pin. */
@@ -81,11 +82,11 @@ export function PlaceFields({ saved, usualCity }: { saved?: Saved; usualCity: st
     const { old, from } = before[name] ?? {};
     if (old === undefined) return null;
     return (
-      <p className="flex flex-wrap gap-x-2 pt-1 text-meta text-ink">
+      <p className="flex flex-wrap items-center gap-x-2 text-meta">
         <span className="wrap-anywhere">Encontrado {from === "link" ? "no link" : "na busca"}{old ? ` · antes: ${name === "kind" ? PLACE_KINDS[old as PlaceKind] : old}` : ""}</span>
         <button
           type="button"
-          className="underline"
+          className={button.text}
           onClick={() => {
             put(name, old);
             unmark(name);
@@ -108,7 +109,7 @@ export function PlaceFields({ saved, usualCity }: { saved?: Saved; usualCity: st
   return (
     <div
       ref={box}
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-3"
       // A field changed by hand is the person's again; the state and the country found go with the city they came with.
       onInput={(e) => {
         const { name, value } = e.target as HTMLInputElement;
@@ -125,14 +126,14 @@ export function PlaceFields({ saved, usualCity }: { saved?: Saved; usualCity: st
         <div className="min-w-0">
           {text("city", "Cidade", 80)}
           {noCity && usualCity ? (
-            <button type="button" onClick={() => put("city", usualCity)} className="pt-1 text-meta text-muted underline">
+            <button type="button" onClick={() => put("city", usualCity)} className={button.text}>
               Usar {usualCity}
             </button>
           ) : null}
         </div>
-        <button type="button" onClick={look} disabled={searching} className={`${quiet} self-end justify-self-start disabled:opacity-60`}>
-          {searching ? "Buscando… pode levar meio minuto" : "Buscar dados"}
-        </button>
+        <WorkButton onClick={look} pending={searching} waiting="Buscando… pode levar meio minuto" className="self-end justify-self-start">
+          Buscar dados
+        </WorkButton>
       </div>
       <div role="status" className="flex flex-col gap-1 text-meta empty:hidden">
         {notice && !searching ? <Notice kind="warning">{notice}</Notice> : null}

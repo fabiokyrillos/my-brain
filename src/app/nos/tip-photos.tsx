@@ -3,13 +3,13 @@
 import { Notice } from "@/components/notice";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { button } from "@/components/button";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Field, inputClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import type { TipPhoto } from "@/lib/tip-photos";
 import { AddPhotos } from "./add-photos";
-import { quiet } from "./styles";
 import { changeTipPhoto, oldPhotoOriginal, removeTipPhoto, sendTipPhoto } from "./tip-actions";
 
 type Change = { caption?: string | null; bought?: boolean; gone?: boolean };
@@ -47,11 +47,11 @@ export function TipPhotos({ tipId, photos, max }: { tipId: string; photos: TipPh
     <div className="flex flex-col gap-3">
       {groups.map((g) => (
         <div key={g.name ?? ""} className="flex flex-col gap-1">
-          {g.name ? <h4>{g.name}</h4> : null}
+          {g.name ? <h3>{g.name}</h3> : null}
           <ul className="grid grid-cols-3 gap-1 min-[390px]:grid-cols-4">
             {g.list.map((p) => (
               <li key={p.id}>
-                <button type="button" onClick={() => setOpen(p.id)} aria-label={`Abrir a foto${p.caption ? `: ${p.caption}` : ` ${order.indexOf(p.id) + 1}`}`} className="block aspect-square w-full overflow-hidden rounded-field bg-surface text-meta text-muted">
+                <button type="button" onClick={() => setOpen(p.id)} aria-label={`Abrir a foto${p.caption ? `: ${p.caption}` : ` ${order.indexOf(p.id) + 1}`}`} className="block aspect-square w-full overflow-hidden rounded-field bg-line text-meta text-muted">
                   {/* Not next/image: its optimizer would keep a public copy of a private photo. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {p.thumb ? <img src={p.thumb} alt="" loading="lazy" className="size-full object-cover" /> : p.old ? "Foto antiga, sem miniatura" : "indisponível"}
@@ -103,17 +103,17 @@ function LargePhoto({ photo, place, previous, next, change, remove, close }: Lar
   useEffect(() => dialog.current?.showModal(), []);
   const failed = (text: string) => setNotice({ id: photo.id, text });
   const step = (label: string, go: (() => void) | null) => (
-    <button type="button" onClick={go ?? undefined} disabled={!go} className={`${quiet} disabled:opacity-40`}>
+    <button type="button" onClick={go ?? undefined} disabled={!go} className={`${button.secondary} disabled:opacity-40`}>
       {label}
     </button>
   );
 
   return (
-    <dialog ref={dialog} onClose={close} aria-label="Foto da dica" className="m-auto max-h-dvh w-full max-w-md rounded-card bg-white p-3 backdrop:bg-ink/80">
+    <dialog ref={dialog} onClose={close} aria-label="Foto da dica" className="m-auto max-h-dvh w-full max-w-md rounded-block bg-white p-4 backdrop:bg-ink/80">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <span className="text-meta text-muted">{place}</span>
-          <button type="button" onClick={() => dialog.current?.close()} className={quiet}>
+          <button type="button" onClick={() => dialog.current?.close()} className={button.secondary}>
             Fechar
           </button>
         </div>
@@ -123,7 +123,7 @@ function LargePhoto({ photo, place, previous, next, change, remove, close }: Lar
           {step("Próxima ›", next)}
         </div>
         {photo.caption ? <p className="wrap-anywhere">{photo.caption}</p> : null}
-        <label className="flex items-center gap-2">
+        <label className="flex min-h-11 items-center gap-3">
           <input
             type="checkbox"
             checked={photo.bought}
@@ -144,8 +144,7 @@ function LargePhoto({ photo, place, previous, next, change, remove, close }: Lar
         </label>
         <NoticeForm
           key={`caption-${photo.id}`}
-          keep
-          className="flex flex-col gap-2"
+          submit={<SubmitButton className="self-end">Salvar</SubmitButton>}
           action={async (_, form) => {
             const caption = String(form.get("caption") ?? "").trim();
             if (!(await changeTipPhoto(photo.id, { caption }).catch(() => false))) return "Não consegui salvar a legenda.";
@@ -156,10 +155,9 @@ function LargePhoto({ photo, place, previous, next, change, remove, close }: Lar
           <Field label="Legenda">
             <input key={photo.caption} name="caption" defaultValue={photo.caption ?? ""} maxLength={300} className={inputClass} />
           </Field>
-          <SubmitButton className="self-end">Salvar</SubmitButton>
         </NoticeForm>
         {notice?.id === photo.id ? (
-          <Notice kind="warning" role="status">
+          <Notice kind="danger" role="alert">
             {notice.text}
           </Notice>
         ) : null}

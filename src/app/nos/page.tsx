@@ -1,50 +1,58 @@
 import { UsTabs } from "../views";
-import Link from "next/link";
 import type { Metadata } from "next";
 import { type Session, requireSession } from "@/lib/session";
 import { type HouseMember, dayText, houseToday, readMembers } from "@/lib/house";
 import { DEFAULT_TIMEZONE, localParts } from "@/lib/time";
 import { oneOf } from "@/lib/vocab";
-import { COUPLE, type Moment, dayWords, markedBy, momentCounts, momentYears, readMoments } from "@/lib/us";
+import { COUPLE, type Moment, markedBy, momentCounts, momentYears, readMoments } from "@/lib/us";
 import { Page, PageHead } from "@/components/page";
-import { ConfirmButton } from "@/components/confirm-button";
+import { Block, DayMonth, Empty, Row, Rows } from "@/components/block";
+import { DeleteForm } from "@/components/delete-form";
+import { Tabs } from "@/components/tabs";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { deleteMoment, markJar, writeMoment } from "./actions";
-import { CityView, TIP_FILTERS, TipView } from "./cities";
+import { CityView, NewCity, TIP_FILTERS, TipView } from "./cities";
 import { Draw } from "./draw";
-import { LISTS, PlaceView, PlacesView } from "./places";
-import { card, summary } from "./styles";
-import { TRIP_LISTS, TripView, TripsView } from "./trips";
+import { LISTS, NewVisit, PlaceView, PlacesView } from "./places";
+import { TRIP_LISTS, TripForm, TripView, TripsView } from "./trips";
 
 export const metadata: Metadata = { title: "Nós · My Brain" };
 
 // "Buscar dados" waits for a web search, which may take most of a minute.
 export const maxDuration = 60;
 
-const VIEWS = { retrospectiva: "Retrospectiva", lugares: "Lugares", viagens: "Viagens" } as const;
+const VIEWS = ["retrospectiva", "lugares", "viagens"] as const;
 
 export default async function UsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSession();
   const sp = await searchParams;
   const param = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim() : "");
-  const view = oneOf(Object.keys(VIEWS) as (keyof typeof VIEWS)[], param("ver")) ?? "retrospectiva";
+  const view = oneOf(VIEWS, param("ver")) ?? "retrospectiva";
   const year = /^\d{4}$/.test(param("ano")) ? Number(param("ano")) : Number(houseToday().slice(0, 4));
   const tripsView = () => {
     const db = session.supabase;
     if (param("viagem")) return <TripView db={db} id={param("viagem")} />;
-    if (param("dica")) return <TipView db={db} id={param("dica")} />;
+    if (param("dica")) return <TipView db={db} id={param("dica")} stop={param("parada")} />;
     if (param("cidade")) {
       const filter = { status: oneOf(TIP_FILTERS, param("mostrar")) ?? "fazer", category: param("cat"), mustSee: param("imperdiveis") === "1", query: param("q") };
-      return <CityView db={db} id={param("cidade")} f={filter} />;
+      return <CityView db={db} id={param("cidade")} f={filter} stop={param("parada")} />;
     }
     return <TripsView db={db} list={oneOf(TRIP_LISTS, param("lista")) ?? "viagens"} />;
   };
 
+  const opens = () => {
+    const db = session.supabase;
+    if (view === "retrospectiva") return { label: "Novo momento", form: <NewMoment session={session} year={year} /> };
+    if (view === "lugares") return param("lugar") ? undefined : { label: "Nova visita", form: <NewVisit db={db} /> };
+    if (param("viagem") || param("dica") || param("cidade")) return undefined;
+    return param("lista") === "cidades" ? { label: "Nova cidade", form: <NewCity db={db} /> } : { label: "Nova viagem", form: <TripForm /> };
+  };
+
   return (
     <Page>
-      <PageHead title="Nós" />
+      <PageHead title="Nós" opens={opens()} />
       <UsTabs />
 
       {view === "retrospectiva" ? <YearView session={session} year={year} /> : null}
@@ -57,112 +65,87 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
   );
 }
 
+async function NewMoment({ session, year }: { session: Session; year: number }) {
+  return <MomentForm members={await readMembers(session.supabase)} year={year} userId={session.userId} />;
+}
+
 async function YearView({ session, year }: { session: Session; year: number }) {
   const db = session.supabase;
   const [years, counts, moments, members] = await Promise.all([momentYears(db), momentCounts(db, year), readMoments(db, year), readMembers(db)]);
   const toWrite = moments.filter((m) => !m.in_pot_at);
   const inJar = moments.filter((m) => m.in_pot_at);
   const list = (rows: Moment[]) => (
-    <ul className="flex flex-col gap-2">
+    <Rows>
       {rows.map((m) => (
-        <MomentCard key={m.id} m={m} members={members} year={year} />
+        <MomentRow key={m.id} m={m} members={members} year={year} />
       ))}
-    </ul>
+    </Rows>
   );
 
   return (
     <>
-      <nav aria-label="Ano" className="flex flex-wrap gap-2 text-meta">
-        {years.map((y) => (
-          <Link
-            key={y}
-            href={`/nos?ano=${y}`}
-            aria-current={y === year ? "page" : undefined}
-            className={`rounded-field px-3 py-1 ${y === year ? "bg-ink text-white" : "border border-control"}`}
-          >
-            {y}
-          </Link>
-        ))}
-      </nav>
+      <Tabs label="Ano" tabs={years.map((y) => ({ href: `/nos?ano=${y}`, label: String(y), active: y === year }))} />
 
-      {counts.length > 0 ? (
-        <dl className="flex flex-wrap gap-2">
-          {counts.map((c) => (
-            <div key={c.label} className="flex min-w-24 flex-1 flex-col rounded-card bg-surface px-3 py-2">
-              <dt className="text-meta text-muted">{c.label}</dt>
-              <dd className="text-heading font-display font-bold">{c.total}</dd>
-              <dd className="text-meta text-muted">{c.in_pot} no potinho</dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        <p className="text-muted">Nenhum momento em {year} ainda.</p>
-      )}
+      <Block title={`O ano de ${year}`}>
+        {counts.length > 0 ? (
+          <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))] gap-3">
+            {counts.map((c) => (
+              <div key={c.label} className="flex min-w-0 flex-col rounded-card bg-white p-3">
+                <dt className="text-label wrap-anywhere text-muted">{c.label}</dt>
+                <dd className="font-display text-heading font-bold">{c.total}</dd>
+                <dd className="text-meta text-muted">{c.in_pot} no potinho</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <Empty>Nenhum momento em {year} ainda. Guarde o primeiro em “Novo momento”.</Empty>
+        )}
+        <p className="text-meta text-muted">O potinho é o pote de casa: o papel de cada momento vai para lá. Marque aqui quando o papel já estiver no pote.</p>
+        <Draw key={year} year={year} />
+      </Block>
 
-      <Draw key={year} year={year} />
-
-      {toWrite.length > 0 ? list(toWrite) : null}
-      {toWrite.length === 0 && inJar.length > 0 ? <p className="text-meta text-muted">Todos já estão no potinho.</p> : null}
-
-      <details className={card}>
-        <summary className={summary}>Novo momento</summary>
-        <div className="px-3 pb-3">
-          <MomentForm members={members} year={year} userId={session.userId} />
-        </div>
-      </details>
-
-      {inJar.length > 0 ? (
-        <section className="flex flex-col gap-2 text-muted">
-          <h2>No potinho</h2>
-          {list(inJar)}
-        </section>
-      ) : null}
+      {toWrite.length > 0 ? <Block title="Momentos">{list(toWrite)}</Block> : null}
+      {toWrite.length === 0 && inJar.length > 0 ? <p className="text-muted">Todos já estão no potinho.</p> : null}
+      {inJar.length > 0 ? <Block title="No potinho">{list(inJar)}</Block> : null}
     </>
   );
 }
 
-function MomentCard({ m, members, year }: { m: Moment; members: HouseMember[]; year: number }) {
+function MomentRow({ m, members, year }: { m: Moment; members: HouseMember[]; year: number }) {
   return (
-    <li className={card}>
-      <div className="flex flex-col gap-1 px-3 py-2">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-col">
-            <span className="text-meta text-muted">
-              {dayWords(m.happened_on)} · {markedBy(members, m.marked_by)}
-            </span>
-            <strong className="break-words font-bold">{m.title}</strong>
+    <Row
+      quiet={Boolean(m.in_pot_at)}
+      lead={<DayMonth date={m.happened_on} />}
+      title={<span className="font-bold">{m.title}</span>}
+      meta={[markedBy(members, m.marked_by), m.in_pot_at && `no potinho desde ${dayText(localParts(m.in_pot_at, DEFAULT_TIMEZONE).date)}`].filter(Boolean).join(" · ")}
+      opens={{
+        look: "edit",
+        label: `Editar: ${m.title}`,
+        form: (
+          <div className="flex flex-col gap-4">
+            {/* Mounted again when anything saved changes, so the fields show what is saved. */}
+            <MomentForm key={JSON.stringify([m.title, m.body, m.happened_on, m.marked_by])} m={m} members={members} year={year} userId={null} />
+            <DeleteForm action={deleteMoment} id={m.id} />
           </div>
-          <form action={markJar} className="shrink-0">
-            <input type="hidden" name="id" value={m.id} />
-            <input type="hidden" name="in_jar" value={m.in_pot_at ? "0" : "1"} />
-            <SubmitButton>{m.in_pot_at ? "Tirar do potinho" : "No potinho"}</SubmitButton>
-          </form>
-        </div>
-        {m.body ? <p className="whitespace-pre-wrap break-words text-meta">{m.body}</p> : null}
-        {m.in_pot_at ? <span className="text-meta">no potinho desde {dayText(localParts(m.in_pot_at, DEFAULT_TIMEZONE).date)}</span> : null}
-      </div>
-      <details className="border-t border-line">
-        <summary className={summary}>Editar</summary>
-        <div className="flex flex-col gap-3 px-3 pb-3">
-          {/* Mounted again when anything saved changes, so the fields show what is saved. */}
-          <MomentForm key={JSON.stringify([m.title, m.body, m.happened_on, m.marked_by])} m={m} members={members} year={year} userId={null} />
-          <form action={deleteMoment} className="self-start">
-            <input type="hidden" name="id" value={m.id} />
-            <ConfirmButton />
-          </form>
-        </div>
-      </details>
-    </li>
+        ),
+      }}
+    >
+      {m.body ? <p className="pt-1 whitespace-pre-wrap">{m.body}</p> : null}
+      <NoticeForm action={markJar} submit={<SubmitButton kind="text">{m.in_pot_at ? "Tirar do potinho" : "No potinho"}</SubmitButton>}>
+        <input type="hidden" name="id" value={m.id} />
+        <input type="hidden" name="in_jar" value={m.in_pot_at ? "0" : "1"} />
+      </NoticeForm>
+    </Row>
   );
 }
 
 function MomentForm({ m, members, year, userId }: { m?: Moment; members: HouseMember[]; year: number; userId: string | null }) {
   return (
-    <NoticeForm action={writeMoment} keep className="flex flex-col gap-2 text-ink">
+    <NoticeForm action={writeMoment} submit={<SubmitButton className="self-end">{m ? "Salvar" : "Guardar"}</SubmitButton>}>
       <input type="hidden" name="id" value={m?.id ?? ""} />
       <input type="hidden" name="year" value={year} />
       <Field label="Título">
-        <input name="title" defaultValue={m?.title} required maxLength={120} className={inputClass} />
+        <input data-focus={m ? undefined : ""} name="title" defaultValue={m?.title} required maxLength={120} className={inputClass} />
       </Field>
       <div className={pairClass}>
         <Field label="Data">
@@ -175,7 +158,6 @@ function MomentForm({ m, members, year, userId }: { m?: Moment; members: HouseMe
       <Field label="Texto">
         <textarea name="body" defaultValue={m?.body ?? ""} rows={4} maxLength={4000} className={inputClass} />
       </Field>
-      <SubmitButton className="self-end">{m ? "Salvar" : "Guardar"}</SubmitButton>
     </NoticeForm>
   );
 }

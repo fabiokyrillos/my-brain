@@ -63,16 +63,18 @@ export async function writeMoment(_: Notice, form: FormData): Promise<Notice> {
 }
 
 /** "No potinho": sets or clears the day the paper note went into the jar. */
-export async function markJar(form: FormData) {
+export async function markJar(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  await setInJar(supabase, get(form, "id"), get(form, "in_jar") === "1");
+  const saved = await setInJar(supabase, get(form, "id"), get(form, "in_jar") === "1");
   refresh();
+  return saved ? null : "Não consegui salvar. Tente de novo.";
 }
 
-export async function deleteMoment(form: FormData) {
+export async function deleteMoment(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  await supabase.from("moments").delete().eq("id", get(form, "id"));
+  const { error } = await supabase.from("moments").delete().eq("id", get(form, "id"));
   refresh();
+  return error ? "Não consegui excluir o momento. Tente de novo." : null;
 }
 
 function visitOf(form: FormData): VisitFields {
@@ -171,10 +173,11 @@ export async function editVisit(_: Notice, form: FormData): Promise<Notice> {
 }
 
 /** Deletes the visit, its dishes and its photos, files first. */
-export async function deleteVisit(form: FormData) {
+export async function deleteVisit(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  await deleteVisits(supabase, { visit: get(form, "id") });
+  const gone = await deleteVisits(supabase, { visit: get(form, "id") });
   refresh();
+  return gone ? null : "Não consegui excluir a visita. Tente de novo.";
 }
 
 /** "Quero ir": a place with no visit yet. Its page opens when there is something to say about its pin. */
@@ -201,13 +204,13 @@ export async function editPlace(_: Notice, form: FormData): Promise<Notice> {
     id,
   );
   if ("error" in saved) return saved.error;
-  redirect(placePage(id, saved.note));
+  redirect(placePage(id, saved.note ?? "salvo"));
 }
 
 /** Deletes the place and, with it, its visits, their dishes and their photos, files first. */
-export async function deletePlace(form: FormData) {
+export async function deletePlace(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  await deleteVisits(supabase, { place: get(form, "id") });
+  if (!(await deleteVisits(supabase, { place: get(form, "id") }))) return "Não consegui excluir o lugar. Tente de novo.";
   redirect("/nos?ver=lugares");
 }
 
@@ -234,8 +237,9 @@ export async function editCaption(_: Notice, form: FormData): Promise<Notice> {
   return null;
 }
 
-export async function removePhoto(form: FormData) {
+export async function removePhoto(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  await deletePhoto(supabase, get(form, "id"));
+  const gone = await deletePhoto(supabase, get(form, "id"));
   refresh();
+  return gone ? null : "Não consegui excluir a foto. Tente de novo.";
 }

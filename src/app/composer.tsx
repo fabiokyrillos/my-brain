@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useActionState, useEffect, useLayoutEffect, useRef } from "react";
 import { Icon, Spinner } from "@/components/icons";
 import { Notice } from "@/components/notice";
@@ -15,6 +16,12 @@ export function Composer() {
   );
   const form = useRef<HTMLFormElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
+
+  // "Pedir um lembrete", in Lembretes, leads here to write.
+  const asked = useSearchParams().has("escrever");
+  useEffect(() => {
+    if (asked) field.current?.focus();
+  }, [asked]);
 
   const fit = () => {
     if (!field.current) return;
@@ -62,7 +69,7 @@ export function Composer() {
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) form.current?.requestSubmit();
           }}
-          className="max-h-34 min-h-12 min-w-0 flex-1 resize-none rounded-block border border-control bg-white px-4 py-3 disabled:bg-surface disabled:text-muted"
+          className="max-h-34 min-h-12 min-w-0 flex-1 resize-none rounded-block border border-control bg-white px-4 py-3 placeholder:whitespace-nowrap disabled:bg-surface disabled:text-muted"
         />
         <button
           type="submit"

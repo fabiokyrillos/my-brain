@@ -56,6 +56,12 @@ export const readCountries = (db: Db) => rows<Country>(db.from("countries").sele
 export const readCities = (db: Db) => rows<City>(db.from("cities").select("id, name, country_code, state_code, notes").order("name"), "cities");
 export const readStops = (db: Db, trip: string) =>
   rows<Stop>(db.from("trip_stops").select("id, city_id, starts_on, ends_on, notes").eq("trip_id", trip).order("starts_on").order("ends_on"), "stops");
+/** One stop with the title of its trip; null when it does not exist. */
+export async function readStop(db: Db, id: string) {
+  const { data } = await db.from("trip_stops").select("trip_id, city_id, trips(title)").eq("id", id).maybeSingle();
+  const row = data as unknown as { trip_id: string; city_id: string; trips: { title: string } } | null;
+  return row && { trip_id: row.trip_id, city_id: row.city_id, trip: row.trips.title };
+}
 export const readBookings = (db: Db, trip: string) =>
   rows<Booking>(
     db.from("trip_bookings").select("id, kind, title, starts_at, ends_at, location, confirmation_code, link, notes").eq("trip_id", trip)

@@ -4,7 +4,8 @@ import { formatDateTime } from "@/lib/time";
 import { readCategories, shortDate } from "@/lib/finance";
 import { BackLink } from "@/components/back-link";
 import { Page, PageHead } from "@/components/page";
-import { ConfirmButton } from "@/components/confirm-button";
+import { Block, Empty, Row, Rows } from "@/components/block";
+import { DeleteForm } from "@/components/delete-form";
 import { ImportFlow } from "./import-flow";
 import { undoImport } from "./actions";
 
@@ -43,40 +44,39 @@ export default async function ImportPage() {
   return (
     <Page>
       <PageHead title="Importar fatura" back={<BackLink href="/financas">Finanças</BackLink>} />
-      <p className="text-meta text-muted">
+      <p className="text-muted">
         O arquivo .csv da fatura do cartão. Primeiro vem a prévia; nada é salvo antes de você confirmar.
       </p>
 
       <ImportFlow categories={options} />
 
-      <section className="flex flex-col gap-2">
-        <h2>Importações</h2>
-        {imports.length === 0 ? <p className="text-meta text-muted">Nenhuma fatura importada ainda.</p> : null}
-        <ul className="flex flex-col gap-2">
+      <Block title="Importações">
+        {imports.length === 0 ? <Empty>Nenhuma fatura importada ainda. Escolha o arquivo acima para começar.</Empty> : null}
+        <Rows>
           {imports.map((i, n) => (
-            <li key={i.id} className="flex flex-col gap-2 rounded-card bg-surface px-3 py-2 text-meta">
-              <div className="flex flex-col gap-0.5">
-                <span className="font-bold">
-                  {i.bank} · vence em {shortDate(i.invoice_due_on)} de {i.invoice_due_on.slice(0, 4)}
-                </span>
-                <span className="text-meta text-muted">
-                  {formatDateTime(i.created_at, tz)}
-                  {i.members?.display_name ? ` · por ${i.members.display_name}` : ""} · {counts[n]}{" "}
-                  {counts[n] === 1 ? "lançamento" : "lançamentos"}
-                </span>
-                {i.file_name ? <span className="break-all text-meta text-muted">{i.file_name}</span> : null}
-              </div>
-              <form action={undoImport} className="self-start">
-                <input type="hidden" name="id" value={i.id} />
-                <ConfirmButton
-                  label="Desfazer importação"
-                  confirmLabel={`Toque de novo: apaga ${counts[n]} ${counts[n] === 1 ? "lançamento" : "lançamentos"}`}
-                />
-              </form>
-            </li>
+            <Row
+              key={i.id}
+              title={`${i.bank} · vence em ${shortDate(i.invoice_due_on)} de ${i.invoice_due_on.slice(0, 4)}`}
+              meta={[formatDateTime(i.created_at, tz), i.members?.display_name && `por ${i.members.display_name}`, `${counts[n]} ${counts[n] === 1 ? "lançamento" : "lançamentos"}`, i.file_name]
+                .filter(Boolean)
+                .join(" · ")}
+              opens={{
+                look: "more",
+                label: `Mais opções: ${i.bank}, vence em ${shortDate(i.invoice_due_on)}`,
+                form: (
+                  <DeleteForm
+                    action={undoImport}
+                    id={i.id}
+                    label="Desfazer importação"
+                    confirmLabel={`Toque de novo: apaga ${counts[n]} ${counts[n] === 1 ? "lançamento" : "lançamentos"}`}
+                    said="Importação desfeita."
+                  />
+                ),
+              }}
+            />
           ))}
-        </ul>
-      </section>
+        </Rows>
+      </Block>
     </Page>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { pill } from "@/components/button";
 import { Notice } from "@/components/notice";
 import { ActionStrip } from "@/components/page";
 import { SubmitButton } from "@/components/submit-button";
@@ -46,23 +47,38 @@ function Form({
 
   return (
     <form action={action} className="flex grow flex-col gap-3">
-      <div className="flex gap-1 rounded-card bg-surface p-1 text-meta">
+      <div className="flex gap-2">
         {(Object.keys(MONEY_KINDS) as MoneyKind[]).map((k) => (
-          <label key={k} className={`flex-1 cursor-pointer rounded-field py-1.5 text-center ${kind === k ? "bg-white font-bold shadow-sm" : "text-muted"}`}>
+          <label
+            key={k}
+            className={`${pill(kind === k)} flex-1 cursor-pointer justify-center has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink`}
+          >
             <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="sr-only" />
             {MONEY_KINDS[k]}
           </label>
         ))}
       </div>
+      <label className="flex flex-col gap-1 rounded-block bg-surface p-4 text-label">
+        {card && split ? "Valor, da parcela ou total: diga abaixo" : "Valor"}
+        <span className="flex items-baseline gap-2 font-display text-display">
+          <span aria-hidden>R$</span>
+          <input
+            name="amount"
+            inputMode="decimal"
+            defaultValue={v.amount}
+            required
+            placeholder="0,00"
+            autoComplete="off"
+            className="w-full min-w-0 rounded-field border border-control bg-white px-3 py-1 font-display text-display"
+          />
+        </span>
+      </label>
       <Field label="Descrição">
         <input name="description" defaultValue={v.description} required maxLength={300} className={inputClass} />
       </Field>
       <div className={pairClass}>
         <Field label="Data">
           <input type="date" name="date" defaultValue={v.date} required className={inputClass} />
-        </Field>
-        <Field label={card && split ? "Valor (R$), veja abaixo" : "Valor (R$)"}>
-          <input name="amount" inputMode="decimal" defaultValue={v.amount} required placeholder="0,00" className={inputClass} />
         </Field>
         <Field label="Categoria">
           <select key={kind} name="category_id" defaultValue={kind === v.kind ? v.categoryId : ""} required className={inputClass}>
@@ -95,7 +111,7 @@ function Form({
       ) : null}
 
       {card ? (
-        <div className="flex flex-col gap-2 rounded-card bg-surface px-3 py-3">
+        <div className="flex flex-col gap-2 rounded-block bg-surface p-4">
           <Field label="Banco do cartão (opcional)">
             <select name="bank" defaultValue={v.bank} className={inputClass}>
               <option value="">—</option>
@@ -106,8 +122,8 @@ function Form({
               ))}
             </select>
           </Field>
-          <label className="flex items-center gap-2 text-meta">
-            <input type="checkbox" checked={split} onChange={(e) => setSplit(e.target.checked)} />
+          <label className="flex min-h-11 items-center gap-3">
+            <input type="checkbox" checked={split} onChange={(e) => setSplit(e.target.checked)} className="size-5" />
             Parcelado
           </label>
           {split ? (
@@ -115,13 +131,13 @@ function Form({
               <Field label="Em quantas vezes">
                 <input name="installments" type="number" min={2} max={48} defaultValue={v.installments || "2"} required className={inputClass} />
               </Field>
-              <fieldset className="flex flex-col gap-1 text-meta">
-                <legend className="text-muted">O valor acima é</legend>
-                <label className="flex items-center gap-2">
-                  <input type="radio" name="amount_is_total" value="0" defaultChecked={!v.amountIsTotal} /> valor da parcela
+              <fieldset className="flex flex-col">
+                <legend className="text-label">O valor acima é</legend>
+                <label className="flex min-h-11 items-center gap-3">
+                  <input type="radio" className="size-5" name="amount_is_total" value="0" defaultChecked={!v.amountIsTotal} /> valor da parcela
                 </label>
-                <label className="flex items-center gap-2">
-                  <input type="radio" name="amount_is_total" value="1" defaultChecked={v.amountIsTotal} /> valor total
+                <label className="flex min-h-11 items-center gap-3">
+                  <input type="radio" className="size-5" name="amount_is_total" value="1" defaultChecked={v.amountIsTotal} /> valor total
                 </label>
               </fieldset>
             </>

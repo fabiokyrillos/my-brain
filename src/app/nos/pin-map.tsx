@@ -88,7 +88,7 @@ export function PinMap({ pins, focus }: { pins: Pin[]; focus: string }) {
   return (
     <div className="flex flex-col gap-1">
       {/* Its own stacking context: Leaflet's layers would cover the sticky navigation. */}
-      <div ref={box} role="region" aria-label="Mapa dos lugares" className="isolate h-[55dvh] max-h-96 min-h-64 w-full rounded-card bg-surface bg-surface" />
+      <div ref={box} role="region" aria-label="Mapa dos lugares" className="isolate h-[55dvh] max-h-96 min-h-64 w-full rounded-card bg-surface" />
       <p className="flex flex-wrap items-center gap-x-4 text-meta text-muted">
         <span className="flex items-center gap-1">
           <span aria-hidden className={VISITED} /> Visitado

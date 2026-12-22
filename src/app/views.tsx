@@ -42,14 +42,17 @@ export function HouseTabs() {
 }
 
 export function UsTabs() {
-  const view = useSearchParams().get("ver");
+  const params = useSearchParams();
+  const view = params.get("ver");
+  const cities = !params.get("viagem") && (params.get("lista") === "cidades" || params.has("cidade") || params.has("dica"));
   return (
     <Tabs
       label="Nós"
       tabs={[
         { href: "/nos", label: "Retrospectiva", active: view !== "lugares" && view !== "viagens" },
         { href: "/nos?ver=lugares", label: "Lugares", active: view === "lugares" },
-        { href: "/nos?ver=viagens", label: "Viagens", active: view === "viagens" },
+        { href: "/nos?ver=viagens", label: "Viagens", active: view === "viagens" && !cities },
+        { href: "/nos?ver=viagens&lista=cidades", label: "Cidades", active: view === "viagens" && cities },
       ]}
     />
   );

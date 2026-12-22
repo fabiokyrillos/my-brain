@@ -1,10 +1,10 @@
 "use client";
 
 import { Notice } from "@/components/notice";
+import { button } from "@/components/button";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { type Copies, shrink } from "./shrink";
-import { quiet } from "./styles";
 
 /**
  * "Adicionar fotos": several at once, each made small here and sent alone by `send`, which answers with a problem or
@@ -44,13 +44,13 @@ export function AddPhotos({ count, max, of, camera = false, send }: { count: num
     router.refresh();
   }
 
-  const button = (label: string, source: { multiple: true } | { capture: "environment" }) => (
-    <label className={`${quiet} focus-within:outline-2 ${sending ? "opacity-60" : "cursor-pointer"}`}>
+  const source = (label: string, from: { multiple: true } | { capture: "environment" }) => (
+    <label className={`${button.secondary} has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${sending ? "opacity-60" : "cursor-pointer"}`}>
       {label}
       <input
         type="file"
         accept="image/*"
-        {...source}
+        {...from}
         disabled={sending !== null}
         className="sr-only"
         onChange={(e) => {
@@ -66,8 +66,8 @@ export function AddPhotos({ count, max, of, camera = false, send }: { count: num
     <>
       {room > 0 ? (
         <div className="flex flex-wrap gap-2">
-          {button(sending ?? "Adicionar fotos", { multiple: true })}
-          {camera && !sending ? button("Tirar foto", { capture: "environment" }) : null}
+          {source(sending ?? "Adicionar fotos", { multiple: true })}
+          {camera && !sending ? source("Tirar foto", { capture: "environment" }) : null}
         </div>
       ) : null}
       {notice ? (

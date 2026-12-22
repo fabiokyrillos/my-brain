@@ -128,3 +128,11 @@ One line per decision, newest last.
 - 2026-12-22: the tabs read the address in the browser (`src/app/views.tsx`), so that a page and its `loading.tsx` show the same ones.
 - 2026-12-22: Hoje opens at its top; after a send it goes to what the person wrote, with the answer under it, and a refused message stays in the field.
 - 2026-12-22: `/login` keeps the root layout, where the navigation draws nothing.
+- 2026-12-22: "done" is one control, `Tick`: the item leaves, and one line at the foot of the page says what was done, with "Desfazer", until the next action or another address; it has no timer. Tips of a city use it too.
+- 2026-12-22: undoing a recurring reminder writes its old date back through `updateReminder`, since reopening it would keep the next one.
+- 2026-12-22: server actions of forms and ticks answer with a sentence when nothing was saved, instead of saying nothing or breaking the page; what they write did not change.
+- 2026-12-22: `NoticeForm` always keeps what was typed after a refusal; after a save it closes what it was opened in and the page says "Salvo.".
+- 2026-12-22: what opens inside a page is a native `<details>` (`Disclosure`, `Fold`): Escape closes it and gives the focus back to its control.
+- 2026-12-22: Nós has four tabs on one level; "Cidades" keeps its old addresses, and "Países e estados" is a link in "Viagens".
+- 2026-12-22: a city opened from a stop carries `parada=<id>` in the address, so that a tip leads back to that stop.
+- 2026-12-22: "Adicionar lugar" is the control of the list "Quero ir"; the filters of places and of tips are behind "Filtrar", as in Finanças and Registros.
