@@ -55,8 +55,8 @@ import { VisitedView } from "./visited";
 export const TRIP_LISTS = ["viagens", "cidades", "paises"] as const;
 export type TripList = (typeof TRIP_LISTS)[number];
 
-export async function TripsView({ db, list }: { db: SupabaseClient; list: TripList }) {
-  if (list === "cidades") return <CitiesView db={db} />;
+export async function TripsView({ db, list, query }: { db: SupabaseClient; list: TripList; query: string }) {
+  if (list === "cidades") return <CitiesView db={db} query={query} />;
   if (list === "paises") {
     return (
       <>

@@ -1,5 +1,7 @@
 const LONGEST_SIDE = 1600;
+/** The longest side of a small copy: of a photo, and of the cover of a city, which its card shows larger. */
 const THUMB_SIDE = 320;
+export const COVER_THUMB_SIDE = 480;
 /** What a shrunk photo may weigh: the request that carries it is limited to 2 MB (next.config.ts). */
 const MAX_BYTES = 1_500_000;
 
@@ -27,8 +29,8 @@ export async function download(url: string): Promise<Blob | null> {
 
 export type Copies = { photo: Blob; thumb: Blob };
 
-/** The photo at 1600 px on its longest side and a thumbnail at 320 px, upright, as JPEG; null when this browser cannot read the file. */
-export async function shrink(file: Blob): Promise<Copies | null> {
+/** The photo at 1600 px on its longest side and a thumbnail at 320 px (or at `thumbSide`), upright, as JPEG; null when this browser cannot read the file. */
+export async function shrink(file: Blob, thumbSide = THUMB_SIDE): Promise<Copies | null> {
   const address = URL.createObjectURL(file);
   try {
     // Drawn from an <img>, a photo comes out the way it was taken; the new file keeps nothing else (no GPS position).
@@ -36,7 +38,7 @@ export async function shrink(file: Blob): Promise<Copies | null> {
     image.src = address;
     await image.decode();
     const large = draw(image, image.naturalWidth, image.naturalHeight, LONGEST_SIDE);
-    const small = large && draw(large, large.width, large.height, THUMB_SIDE);
+    const small = large && draw(large, large.width, large.height, thumbSide);
     const thumb = small && (await jpeg(small, 0.7));
     if (!thumb) return null;
     for (const quality of [0.8, 0.6, 0.4]) {

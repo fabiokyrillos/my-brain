@@ -3,10 +3,13 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/session";
+import { type CoverChoice, chooseCover, clearCover, coverChoices, deleteCityWithFiles, saveCover } from "@/lib/covers";
+import { findCover } from "@/lib/cover-search";
 import { addTipPhoto, deleteTipPhoto, deleteTipWithFiles, deleteUnopened, fetchElsewhere, originalOf, replaceOldPhoto } from "@/lib/tip-photos";
 import { markTip, saveTip } from "@/lib/tips";
+import { isId } from "@/lib/text";
 import { linkOf } from "@/lib/us";
-import { TIP_COST_KEYS, oneOf } from "@/lib/vocab";
+import { BRAZIL_STATES, TIP_COST_KEYS, oneOf } from "@/lib/vocab";
 
 /** Each action used by a NoticeForm answers with a line for the person, or null when it was saved. */
 type Notice = string | null;
@@ -57,11 +60,10 @@ export async function deleteTip(to: Record<string, string>, _: Notice, form: For
   redirect(inner(to));
 }
 
-/** Deletes a city that no stop and no tip uses: the table refuses the others. */
+/** Deletes a city that no stop and no tip uses, with the files of its cover. */
 export async function deleteCity(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  const { error } = await supabase.from("cities").delete().eq("id", get(form, "id"));
-  if (error) return "Não consegui excluir a cidade. Tente de novo.";
+  if (!(await deleteCityWithFiles(supabase, get(form, "id")))) return "Não consegui excluir a cidade. Tente de novo.";
   redirect("/nos?ver=viagens&lista=cidades");
 }
 
@@ -89,6 +91,47 @@ export async function changeTipPhoto(id: string, change: { caption: string } | {
 export async function removeTipPhoto(id: string): Promise<boolean> {
   const { supabase } = await requireSession();
   return deleteTipPhoto(supabase, String(id));
+}
+
+// The cover of a city. The page is read again with the answer, so the card and the top of the page have the new one.
+
+/** The photos of the city's tips, to choose a cover from; null when they could not be read. */
+export async function coverPhotos(city: string): Promise<CoverChoice[] | null> {
+  const { supabase } = await requireSession();
+  return isId(String(city)) ? coverChoices(supabase, String(city)).catch(() => null) : null;
+}
+
+export async function chooseCoverPhoto(city: string, photo: string): Promise<Notice> {
+  const { supabase } = await requireSession();
+  const problem = isId(String(city)) ? await chooseCover(supabase, String(city), String(photo)) : "Essa cidade não existe mais.";
+  refresh();
+  return problem;
+}
+
+/** "Buscar na Wikipédia": one photo to confirm. Nothing is saved. */
+export async function searchCover(city: string) {
+  const { supabase } = await requireSession();
+  if (!isId(String(city))) return "failed" as const;
+  const { data } = await supabase.from("cities").select("name, state_code, countries(name)").eq("id", String(city)).maybeSingle();
+  const row = data as unknown as { name: string; state_code: string | null; countries: { name: string } } | null;
+  return row ? findCover(row.name, (row.state_code && BRAZIL_STATES[row.state_code]) || row.countries.name) : ("failed" as const);
+}
+
+/** A cover made small in the browser: a photo the member sent, or, with a credit and a source, the one confirmed. */
+export async function sendCover(form: FormData): Promise<Notice> {
+  const { supabase } = await requireSession();
+  const [copies, credit, source] = [copiesOf(form), get(form, "credit"), get(form, "source")];
+  if (!copies || !isId(get(form, "city"))) return "Escolha uma foto.";
+  const problem = await saveCover(supabase, get(form, "city"), copies, credit || source ? { credit, source } : null);
+  refresh();
+  return problem;
+}
+
+export async function removeCover(_: Notice, form: FormData): Promise<Notice> {
+  const { supabase } = await requireSession();
+  const problem = await clearCover(supabase, get(form, "id"));
+  refresh();
+  return problem;
 }
 
 // Old photos: "Reduzir fotos antigas", and one opened before that.

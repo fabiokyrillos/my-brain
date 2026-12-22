@@ -28,3 +28,53 @@ export function Card({ href, picture, title, lines, badge }: { href: string; pic
     </li>
   );
 }
+
+/** The same where the picture is most of it: two columns on a phone, three or four where the page has the room. */
+export function Tiles({ children }: { children: React.ReactNode }) {
+  return <ul className="grid grid-cols-2 gap-x-3 gap-y-5 @min-[46rem]/page:grid-cols-3 @min-[63rem]/page:grid-cols-4">{children}</ul>;
+}
+
+/** One of them, a link as a whole: the picture (4:3), and under it the name and its lines. */
+export function Tile({ href, picture, title, lines }: { href: string; picture: React.ReactNode; title: string; lines: string[] }) {
+  return (
+    <li className="relative flex min-w-0 flex-col gap-2">
+      {picture}
+      <div className="flex min-w-0 flex-col gap-0.5 wrap-anywhere">
+        <h3 className="font-display text-heading text-ink">
+          <Link href={href} className="after:absolute after:inset-0 after:rounded-card">
+            {title}
+            <LinkPending />
+          </Link>
+        </h3>
+        {lines.map((line) => (
+          <p key={line} className="text-meta text-muted">
+            {line}
+          </p>
+        ))}
+      </div>
+    </li>
+  );
+}
+
+/** The first of the tiles, when one matters more than the others: across two columns, on ink, its picture (120 px) at the left. */
+export function MainTile({ href, picture, label, title, lines }: { href: string; picture: React.ReactNode; label: string; title: string; lines: (string | false)[] }) {
+  return (
+    <li className="relative col-span-2 flex min-w-0 flex-wrap items-center gap-4 self-start rounded-block bg-ink p-4 text-white">
+      {picture}
+      <div className="flex min-w-0 flex-1 basis-36 flex-col gap-1 wrap-anywhere">
+        <p className="text-meta">{label}</p>
+        <h3 className="font-display text-title font-extrabold text-white">
+          <Link href={href} className="after:absolute after:inset-0 after:rounded-block">
+            {title}
+            <LinkPending />
+          </Link>
+        </h3>
+        {lines.filter(Boolean).map((line) => (
+          <p key={String(line)} className="text-label">
+            {line}
+          </p>
+        ))}
+      </div>
+    </li>
+  );
+}

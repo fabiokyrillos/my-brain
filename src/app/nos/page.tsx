@@ -40,7 +40,7 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
       const filter = { status: oneOf(TIP_FILTERS, param("mostrar")) ?? "fazer", category: param("cat"), mustSee: param("imperdiveis") === "1", query: param("q") };
       return <CityView db={db} id={param("cidade")} f={filter} from={from} />;
     }
-    return <TripsView db={db} list={oneOf(TRIP_LISTS, param("lista")) ?? "viagens"} />;
+    return <TripsView db={db} list={oneOf(TRIP_LISTS, param("lista")) ?? "viagens"} query={param("q")} />;
   };
 
   /** One place, trip, city or tip has the way back to its list, and not the buttons of a root page. */
