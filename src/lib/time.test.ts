@@ -1,7 +1,7 @@
 // The short dates of the lists, and when a thing leaves them for "Pendências". Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { daysBetween, isStale, lastTime, shortDay, shortMonth } from "./time.ts";
+import { daysBetween, inMonth, isStale, lastTime, shortDay, shortMonth } from "./time.ts";
 
 test("a short date, with the year only when it is another one", () => {
   assert.equal(shortDay("2031-01-22"), "22 jan");
@@ -13,6 +13,12 @@ test("the last time of something: the day this year, the month before it", () =>
   assert.equal(shortMonth("2031-09-30"), "set 2031");
   assert.equal(lastTime("2031-12-20", "2031-12-31"), "20 dez");
   assert.equal(lastTime("2030-12-20", "2031-01-02"), "dez 2030");
+});
+
+test("a month in a sentence, with the year only when it is another one", () => {
+  assert.equal(inMonth("2031-03-01", "2031-12-31"), "em março");
+  assert.equal(inMonth("2030-12-31", "2031-01-01"), "em dezembro de 2030");
+  assert.equal(inMonth("2032-01-05", "2031-12-31"), "em janeiro de 2032");
 });
 
 test("sixteen days late is standing still, fifteen is not", () => {

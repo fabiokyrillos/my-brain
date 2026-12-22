@@ -10,7 +10,7 @@ export const Saved = createContext<((said: string) => void) | null>(null);
 export const useSaved = () => useContext(Saved);
 
 const round = "grid size-11 place-items-center rounded-full";
-const FACES = { button: button.secondary, more: round, edit: round };
+const FACES = { button: button.secondary, main: button.primary, more: round, edit: round };
 const bare = "cursor-pointer list-none [&::-webkit-details-marker]:hidden";
 
 /**
@@ -31,6 +31,7 @@ export function Disclosure({
   head: React.ReactNode;
   /** The control's words, or its name when it is an icon ("more", "edit"). */
   label?: string;
+  /** "main": the main action of the page. */
   look?: keyof typeof FACES;
   open?: boolean;
   wide?: boolean;

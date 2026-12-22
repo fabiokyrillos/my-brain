@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { rows } from "@/lib/house";
-import { type Place, formatRating, placeKind } from "@/lib/us";
+import type { Pictured } from "@/lib/photos";
+import { type Place, placeKind } from "@/lib/us";
 import { counted } from "@/lib/text";
 import { Block, Empty, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
@@ -16,7 +17,7 @@ export function Credit() {
 }
 
 /** "Mapa": the places that have a pin, on the map; under it, the others, each with a link to its edit. */
-export async function PlacesMap({ db, places, focus }: { db: SupabaseClient; places: Place[]; focus: string }) {
+export async function PlacesMap({ db, places, photos, focus }: { db: SupabaseClient; places: Place[]; photos: Map<string, Pictured>; focus: string }) {
   const positions = await rows<{ id: string; latitude: number; longitude: number }>(
     db.from("places").select("id, latitude, longitude").not("latitude", "is", null).not("longitude", "is", null),
     "pins",
@@ -24,8 +25,8 @@ export async function PlacesMap({ db, places, focus }: { db: SupabaseClient; pla
   const pins = places.flatMap((p) => {
     const at = positions.find((x) => x.id === p.place_id);
     if (!at) return [];
-    const facts = [placeKind(p.kind), p.average_rating === null ? "sem nota" : `média ${formatRating(p.average_rating)}`].join(" · ");
-    return [{ id: p.place_id, name: p.name, facts, wished: p.wants_to_go, latitude: at.latitude, longitude: at.longitude }];
+    const facts = [placeKind(p.kind), p.neighborhood].filter(Boolean).join(" · ");
+    return [{ id: p.place_id, name: p.name, facts, kind: p.kind, wished: p.wants_to_go, visits: p.visits, pictured: photos.has(p.place_id), latitude: at.latitude, longitude: at.longitude }];
   });
   const missing = places.filter((p) => !pins.some((x) => x.id === p.place_id));
 

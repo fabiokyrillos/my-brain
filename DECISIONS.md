@@ -227,3 +227,10 @@ One line per decision, newest last.
 - 2026-12-22: The outlines are cut from the two maps of `public/maps/` at the build and served at `/formas/<code>`, without a session: they are geography, and the browser may keep them. Only what is large or near the mainland is drawn, or the islands far away would make the country too small to recognise.
 - 2026-12-22: The photos of a visit saved before thumbnails get theirs when a member presses "Criar miniaturas"; a photo of the old app gets its own with "Reduzir", so it is not in that line.
 - 2026-12-22: A thumbnail that cannot be read is no longer replaced by the full photo, in the photos of a tip too.
+- 2026-12-22: A list of places is made of cards on the page itself, white with a thin border, so that a stand-in's grey tile shows; a grey block holds what is not known by its picture.
+- 2026-12-22: "Faz tempo que não vamos" needs a rating: a place nobody rated is not one the two said was good. Its photo stands above the words on a phone and beside them on a computer, where it would push the list off the screen.
+- 2026-12-22: The words of when, on places, name the month ("última em novembro"), with the year when it is not this one; no count of months or days is made in code.
+- 2026-12-22: The photo of a place, in the lists and at the top of its page, is the first of its latest visit that has one; in a list, that has a thumbnail.
+- 2026-12-22: A pin of the map opens a sheet that is not a dialog: at the foot where the page has the room of a phone (a computer with the conversation docked too), at the right of the map where it has more. Several places at one pin are listed first.
+- 2026-12-22: What the sheet shows is read again whenever the page behind it is, so that it never tells an old story.
+- 2026-12-22: "Registrar visita", on the sheet of a place not visited yet, leads to its page with the form open (`registrar=1`).

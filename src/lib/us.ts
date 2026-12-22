@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { escapeLike, fold } from "@/lib/finance";
 import { type NoteDone, isNoteDone, noteChips, undoNote } from "@/lib/board";
 import { type HouseMember, type Source, dayText, houseToday, rows } from "@/lib/house";
-import { deleteVisits } from "@/lib/photos";
+import { type Pictured, deleteVisits, photoLinks, thumbOf } from "@/lib/photos";
 import { addDays, isDate, relativeDay } from "@/lib/time";
 import { type TipDone, isTipDone, tipChips, undoTip } from "@/lib/tips";
 import { type TripDone, isTripDone, tripChips, undoTrip } from "@/lib/trips";
@@ -178,6 +178,41 @@ export function placesNamed(places: Place[], name: string, neighborhood?: string
   const wanted = fold(name);
   const named = places.filter((p) => fold(p.name) === wanted || fold(placeLabel(p)) === wanted);
   return neighborhood?.trim() ? named.filter((p) => fold(p.neighborhood ?? "") === fold(neighborhood)) : named;
+}
+
+/** What the map tells of a place without leaving it: the figures, the last three visits and the last small photos. */
+export type Story = {
+  average: string | null;
+  visits: number;
+  wished: boolean;
+  last: { id: string; day: string; rating: string | null; dishes: string }[];
+  photos: string[];
+};
+
+/** Null when the place is gone. */
+export async function readStory(db: Db, id: string): Promise<Story | null> {
+  type Row = { id: string; visited_on: string; rating: number | null; visit_items: { name: string }[]; visit_photos: (Omit<Pictured, "thumb_path"> & { thumb_path: string | null })[] };
+  const [places, visits] = await Promise.all([
+    readPlaces(db),
+    rows<Row>(
+      db.from("place_visits").select("id, visited_on, rating, visit_items(name), visit_photos(bucket, path, thumb_path)").eq("place_id", id)
+        .order("visited_on", { ascending: false }).order("created_at", { ascending: false })
+        .order("rating", { referencedTable: "visit_items", ascending: false, nullsFirst: false }).order("name", { referencedTable: "visit_items" })
+        .order("created_at", { referencedTable: "visit_photos" }),
+      "visits of a place",
+    ),
+  ]);
+  const place = places.find((p) => p.place_id === id);
+  if (!place) return null;
+  const small = visits.flatMap((v) => v.visit_photos).filter((p): p is Pictured => p.thumb_path !== null).slice(0, 6).map(thumbOf);
+  const link = await photoLinks(db, small);
+  return {
+    average: place.average_rating === null ? null : formatRating(place.average_rating),
+    visits: place.visits,
+    wished: place.wants_to_go,
+    last: visits.slice(0, 3).map((v) => ({ id: v.id, day: dayWords(v.visited_on), rating: v.rating === null ? null : formatRating(v.rating), dishes: v.visit_items.map((i) => i.name).join(", ") })),
+    photos: small.flatMap((p) => link(p) ?? []),
+  };
 }
 
 export type PlaceFields = {

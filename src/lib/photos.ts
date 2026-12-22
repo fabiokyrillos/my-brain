@@ -33,22 +33,21 @@ export async function photoLinks(db: Db, photos: Stored[]) {
   return (p: Stored) => links.get(`${p.bucket}/${p.path}`) ?? null;
 }
 
-/** The small picture of each place: of its latest visit that has one, the first. A photo without a small copy is not shown. */
-export async function placePictures(db: Db) {
-  type Row = { place_id: string; visit_photos: { bucket: string; thumb_path: string }[] };
+export type Pictured = { bucket: string; path: string; thumb_path: string };
+export const thumbOf = (p: Pictured): Stored => ({ bucket: p.bucket, path: p.thumb_path });
+
+/** The photo that stands for each place, by its id: the first of its latest visit that has one with a small copy. */
+export async function placePhotos(db: Db) {
+  type Row = { place_id: string; visit_photos: Pictured[] };
   const visits = await rows<Row>(
-    db.from("place_visits").select("place_id, visit_photos!inner(bucket, thumb_path)").not("visit_photos.thumb_path", "is", null)
+    db.from("place_visits").select("place_id, visit_photos!inner(bucket, path, thumb_path)").not("visit_photos.thumb_path", "is", null)
       .order("visited_on", { ascending: false }).order("created_at", { ascending: false })
       .order("created_at", { referencedTable: "visit_photos" }).limit(1, { referencedTable: "visit_photos" }),
-    "place pictures",
+    "photos of places",
   );
-  const first = new Map<string, Stored>();
-  for (const { place_id, visit_photos: [p] } of visits) if (p && !first.has(place_id)) first.set(place_id, { bucket: p.bucket, path: p.thumb_path });
-  const link = await photoLinks(db, [...first.values()]);
-  return (place: string) => {
-    const file = first.get(place);
-    return file ? link(file) : null;
-  };
+  const first = new Map<string, Pictured>();
+  for (const { place_id, visit_photos: [p] } of visits) if (p && !first.has(place_id)) first.set(place_id, p);
+  return first;
 }
 
 export async function isJpeg(file: Blob) {
