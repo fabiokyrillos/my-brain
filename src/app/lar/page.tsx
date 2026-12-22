@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { AddRow } from "@/components/add-row";
-import { Block, DayMonth, Empty, Row, Rows } from "@/components/block";
+import { Block, Empty, Row, Rows } from "@/components/block";
 import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
-import { Field, Select, inputClass, pairClass } from "@/components/fields";
+import { Field, inputClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { Columns, Page, PageHead } from "@/components/page";
 import { SubmitButton } from "@/components/submit-button";
@@ -11,15 +11,15 @@ import { Tick } from "@/components/tick";
 import { HouseTabs } from "../views";
 import { type Session, requireSession } from "@/lib/session";
 import { localParts } from "@/lib/time";
-import { DATE_KINDS, oneOf } from "@/lib/vocab";
-import { type HouseDate, dateText, dayText, daysLeft, kindLabel, readDates, readList, rows } from "@/lib/house";
-import { addToList, deleteDate, deleteItem, returnToList, writeDate } from "./actions";
+import { oneOf } from "@/lib/vocab";
+import { dayText, readDates, readList, rows } from "@/lib/house";
+import { addToList, deleteItem, returnToList, updateItem } from "./actions";
 import { ChoresView } from "./chores";
+import { DatesView } from "./dates";
 
 export const metadata: Metadata = { title: "Casa · My Brain" };
 
 const VIEWS = ["tarefas", "compras", "datas"] as const;
-const YEARLY = { "1": "Todo ano", "0": "Uma vez" };
 
 export default async function HousePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSession();
@@ -37,6 +37,20 @@ export default async function HousePage({ searchParams }: { searchParams: Promis
       {view === "compras" ? <ShoppingView db={db} timezone={session.timezone} /> : null}
       {view === "datas" ? <DatesView dates={await readDates(db)} /> : null}
     </Page>
+  );
+}
+
+function ItemFields({ i }: { i: { id: string; name: string; quantity: string | null } }) {
+  return (
+    <>
+      <input type="hidden" name="id" value={i.id} />
+      <Field label="Item">
+        <input name="name" defaultValue={i.name} required maxLength={120} className={inputClass} />
+      </Field>
+      <Field label="Quantidade">
+        <input name="quantity" defaultValue={i.quantity ?? ""} maxLength={60} className={inputClass} />
+      </Field>
+    </>
   );
 }
 
@@ -65,7 +79,13 @@ async function ShoppingView({ db, timezone }: { db: Session["supabase"]; timezon
           {open.length === 0 ? <Empty>Nada na lista. Escreva o primeiro item aqui embaixo.</Empty> : null}
           <Rows>
             {open.map((i) => (
-              <Row key={i.id} lead={<Tick kind="item" id={i.id} title={i.name} />} title={i.name} meta={i.quantity} />
+              <Row
+                key={i.id}
+                lead={<Tick kind="item" id={i.id} title={i.name} />}
+                title={i.name}
+                meta={i.quantity}
+                edit={{ name: `Editar: ${i.name}`, title: "Editar item", action: updateItem, fields: <ItemFields i={i} /> }}
+              />
             ))}
             <li className="pt-3">
               <NewItem />
@@ -98,69 +118,5 @@ async function ShoppingView({ db, timezone }: { db: Session["supabase"]; timezon
         ) : null
       }
     />
-  );
-}
-
-function DatesView({ dates }: { dates: HouseDate[] }) {
-  return (
-    <Block title="Datas" opens={{ label: "Nova data", form: <NewDate /> }}>
-      {dates.length === 0 ? <Empty>Nenhuma data ainda. Guarde a primeira em “Nova data”.</Empty> : null}
-      <Rows>
-        {dates.map((d) => (
-          <Row
-            key={d.date_id}
-            lead={<DayMonth date={d.next_on} />}
-            title={d.title}
-            meta={
-              <>
-                <span className={d.days_until === 0 ? "font-bold text-ink" : ""}>{daysLeft(d.days_until)}</span> · {dateText(d)} · {kindLabel(d.kind)}
-              </>
-            }
-            edit={{ name: `Editar: ${d.title}`, title: "Editar data", action: writeDate, fields: <DateFields d={d} />, remove: { action: deleteDate, id: d.date_id } }}
-          />
-        ))}
-      </Rows>
-    </Block>
-  );
-}
-
-function NewDate() {
-  return (
-    <NoticeForm action={writeDate} submit={<SubmitButton className="self-end">Criar</SubmitButton>}>
-      <DateFields />
-    </NoticeForm>
-  );
-}
-
-function DateFields({ d }: { d?: HouseDate }) {
-  return (
-    <>
-      <input type="hidden" name="id" value={d?.date_id ?? ""} />
-      <Field label="Título">
-        <input name="title" defaultValue={d?.title} required maxLength={120} className={inputClass} />
-      </Field>
-      <div className={pairClass}>
-        <Field label="Data">
-          <input type="date" name="event_date" defaultValue={d?.event_date} required className={inputClass} />
-        </Field>
-        <Field label="Repete">
-          <Select name="is_yearly" options={YEARLY} value={d?.is_yearly === false ? "0" : "1"} />
-        </Field>
-        <Field label="Tipo">
-          <Select name="kind" options={DATE_KINDS} value={d?.kind ?? "birthday"} />
-        </Field>
-        <Field label="Avisar quantos dias antes">
-          <input
-            type="number"
-            name="notify_days_before"
-            defaultValue={d?.notify_days_before ?? 7}
-            required
-            min={0}
-            max={60}
-            className={inputClass}
-          />
-        </Field>
-      </div>
-    </>
   );
 }

@@ -214,3 +214,11 @@ One line per decision, newest last.
 - 2026-12-22: The assistant says the counts of the division as they come, and not who did more: that would be a comparison.
 - 2026-12-22: `src/lib/house.ts` is no longer `server-only`: it holds no secret, and its words are tested by `node --test`, as those of `finance.ts` are.
 - 2026-12-22: The assistant's prompt and the result of its tool name a proposal's buttons as the app does, "Confirmar" and "Agora não" (the coordinator's answer to Phase 8A).
+- 2026-12-22: Datas shows the next date first, then the next thirty days, then the others by month; the ones that happen once and are behind are folded.
+- 2026-12-22: An age is said only when a person ticked "O ano está certo" (`important_dates.year_known`); the dates that were already there start without it, because their year may be a guess. A date that happens once never has it.
+- 2026-12-22: "faz N anos" is for a birthday and "N anos" for the other kinds, on Datas, on Hoje and in the assistant's results: `ageText` in `src/lib/house.ts`. The morning message does not change.
+- 2026-12-22: A date that falls today stands on the colour of the notes (`--color-note`); a date tomorrow says "amanhã", not "em 1 dia".
+- 2026-12-22: The next date says its year only when it is more than a year away.
+- 2026-12-22: An item of the shopping list is edited in the dialog (name, quantity) while it is not bought; a name that is already on the list is refused, as two rows of the same thing would be.
+- 2026-12-22: A recurring cost and a purchase in instalments are not edited: they are deleted and launched again.
+- 2026-12-22: In the conversation, who does a chore and whether the year of a date is right are said when it is created; no tool changes an existing chore or date, and none was added.

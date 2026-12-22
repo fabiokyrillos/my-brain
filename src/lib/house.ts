@@ -42,6 +42,10 @@ export type HouseDate = {
   next_on: string;
   days_until: number;
   notify_days_before: number;
+  /** The year of `event_date` is the real one. */
+  year_known: boolean;
+  /** The age, or how many years, on the next occurrence. */
+  turning: number | null;
 };
 
 export type HouseMember = { id: string; display_name: string };
@@ -101,7 +105,7 @@ export function turnText(t: Pick<ChoreTurn, "basis" | "display_name"> | undefine
   return `${{ assigned: "com", usual: "costuma ser", turn: "vez de" }[t.basis]} ${t.display_name}`;
 }
 
-/** "18 tarefas", "1 tarefa", "nenhuma". */
+/** "7 tarefas", "1 tarefa", "nenhuma". */
 export const doneText = (n: number) => (n === 0 ? "nenhuma" : counted(n, "tarefa", "tarefas"));
 
 /** The narrowest part of the bar, in pixels: one chore among hundreds is still seen. */
@@ -122,6 +126,12 @@ export const lastTime = (c: Chore) =>
 
 export function daysLeft(n: number) {
   return n < 0 ? "passou" : n === 0 ? "hoje" : n === 1 ? "falta 1 dia" : `faltam ${n} dias`;
+}
+
+/** The age that a birthday brings ("faz 8 anos"), or how many years any other date completes ("8 anos"); nothing when the database has none. */
+export function ageText(d: Pick<HouseDate, "kind" | "turning">) {
+  if (d.turning === null) return null;
+  return `${d.kind === "birthday" ? "faz " : ""}${counted(d.turning, "ano", "anos")}`;
 }
 
 /** The next day of a date, in words; a date that happens once shows its year. */
@@ -152,10 +162,10 @@ export async function saveChore(
   return error || !data ? { error: "Não consegui salvar a tarefa." } : { id: data.id as string };
 }
 
-/** Creates a date, or edits the one with `id`. */
+/** Creates a date, or edits the one with `id`. `yearKnown` counts only for a date that comes back every year. */
 export async function saveDate(
   db: Db,
-  d: { id?: string; title: string; date: string; isYearly: boolean; kind: DateKind; notifyDays: number },
+  d: { id?: string; title: string; date: string; isYearly: boolean; kind: DateKind; notifyDays: number; yearKnown: boolean },
 ): Promise<{ id: string } | Refused> {
   const title = d.title.trim().slice(0, 120);
   if (!title) return { error: "Escreva o nome da data." };
@@ -165,7 +175,7 @@ export async function saveDate(
   const same = (await readDates(db)).find((x) => fold(x.title) === fold(title) && x.date_id !== d.id);
   if (same) return { error: `Já existe a data "${same.title}", em ${dateText(same)}.` };
 
-  const row = { title, event_date: d.date, is_yearly: d.isYearly, kind: d.kind, notify_days_before: d.notifyDays };
+  const row = { title, event_date: d.date, is_yearly: d.isYearly, kind: d.kind, notify_days_before: d.notifyDays, year_known: d.isYearly && d.yearKnown };
   const query = d.id ? db.from("important_dates").update(row).eq("id", d.id) : db.from("important_dates").insert(row);
   const { data, error } = await query.select("id").maybeSingle();
   return error || !data ? { error: "Não consegui salvar a data." } : { id: data.id as string };
@@ -192,6 +202,23 @@ export async function addItem(db: Db, name: string, quantity: string | null, sou
   });
   if (error) console.error("shopping_add failed", error.message);
   return ((data ?? []) as Listed[])[0] ?? null;
+}
+
+/** Changes the name and the quantity of an item that is still on the list. */
+export async function saveItem(db: Db, i: { id: string; name: string; quantity: string }): Promise<{ id: string } | Refused> {
+  const name = i.name.trim().slice(0, 120);
+  if (!name) return { error: "Escreva o item." };
+  const same = (await readList(db)).find((x) => fold(x.name) === fold(name) && x.id !== i.id);
+  if (same) return { error: `${same.name} já está na lista${same.quantity ? ` (${same.quantity})` : ""}.` };
+  const { data, error } = await db
+    .from("shopping_items")
+    .update({ name, quantity: i.quantity.trim().slice(0, 60) || null })
+    .eq("id", i.id)
+    .is("bought_at", null)
+    .select("id")
+    .maybeSingle();
+  if (error) return { error: "Não consegui salvar o item. Tente de novo." };
+  return data ? { id: data.id as string } : { error: "Esse item não está mais na lista." };
 }
 
 /** Puts a bought item back on the list; refused when one with its name is already there. */

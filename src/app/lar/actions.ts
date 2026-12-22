@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { requireSession } from "@/lib/session";
 import { addDays, isDate } from "@/lib/time";
 import { DATE_KIND_KEYS, oneOf } from "@/lib/vocab";
-import { addItem, completeChore, houseToday, saveChore, saveDate, unbuy, undoHouse } from "@/lib/house";
+import { addItem, completeChore, houseToday, saveChore, saveDate, saveItem, unbuy, undoHouse } from "@/lib/house";
 
 /** Each action used by a NoticeForm answers with a line for the person, or null when there is nothing to say. */
 type Notice = string | null;
@@ -76,6 +76,13 @@ export async function addToList(_: Notice, form: FormData): Promise<Notice> {
   return item.already_listed ? `${item.name} já estava na lista${item.quantity ? ` (${item.quantity})` : ""}.` : null;
 }
 
+export async function updateItem(_: Notice, form: FormData): Promise<Notice> {
+  const { supabase } = await requireSession();
+  const saved = await saveItem(supabase, { id: get(form, "id"), name: get(form, "name"), quantity: get(form, "quantity") });
+  refresh();
+  return "error" in saved ? saved.error : null;
+}
+
 export async function markBought(_: Notice, form: FormData): Promise<Notice> {
   const { supabase, userId } = await requireSession();
   const { error } = await supabase
@@ -111,6 +118,7 @@ export async function writeDate(_: Notice, form: FormData): Promise<Notice> {
     isYearly: get(form, "is_yearly") === "1",
     kind: oneOf(DATE_KIND_KEYS, form.get("kind")) ?? "birthday",
     notifyDays: whole(get(form, "notify_days_before")),
+    yearKnown: get(form, "year_known") === "1",
   });
   refresh();
   return "error" in saved ? saved.error : null;
