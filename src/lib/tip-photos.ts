@@ -13,7 +13,7 @@ import { LINK_LIFE, filesOf, isJpeg, isNamed, removeFiles, replaceFiles, uploadC
 type Db = SupabaseClient;
 type Where = { bucket: string | null; path: string | null; thumb_path: string | null; legacy_url: string | null };
 type Row = Where & { id: string; tip_id: string };
-/** For the page: `url` and `thumb` of a new photo; both null when its files cannot be read, or when the photo is `old`. */
+/** For the page: `url` and `thumb` of a new photo, each null when its file cannot be read; both null when the photo is `old`. */
 export type TipPhoto = { id: string; caption: string | null; bought: boolean; old: boolean; url: string | null; thumb: string | null };
 
 const BUCKET = "city-tip-photos";
@@ -34,7 +34,7 @@ export async function readTipPhotos(db: Db, tip: string): Promise<TipPhoto[]> {
   const links = new Map((data ?? []).map((s) => [s.path, s.error ? null : s.signedUrl]));
   return photos.map((p) => {
     const link = (path: string | null) => (isOld(p) || !path ? null : (links.get(path) ?? null));
-    return { id: p.id, caption: p.caption, bought: p.bought, old: isOld(p), url: link(p.path), thumb: link(p.thumb_path) ?? link(p.path) };
+    return { id: p.id, caption: p.caption, bought: p.bought, old: isOld(p), url: link(p.path), thumb: link(p.thumb_path) };
   });
 }
 

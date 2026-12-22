@@ -32,6 +32,11 @@ const PATHS = {
   car: "M4 16v-3l2-6h12l2 6v3M4 13h16M4 16h16v3h-3v-3M7 16v3H4v-3",
   ticket: "M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4V7ZM14 7v10",
   other: "M12 4v5M12 15v5M4 12h5M15 12h5",
+  restaurant: "M7 3v18M4 3v4.5a3 3 0 0 0 6 0V3M17 21V3c-2 1-3 3.5-3 6.5V13h3",
+  cafe: "M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V9ZM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3v2.5M12.5 3v2.5",
+  bar: "M4 5h16l-8 8-8-8ZM12 13v7M8 20h8",
+  outing: "M3 19 9.5 8l4.3 7.2L16 12l5 7H3ZM18 6.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0",
+  photo: "M4 5h16v14H4zM4 16.5 8.5 11l4 4.5L15 13l5 5M16 9h.01",
 } as const;
 
 export type IconName = keyof typeof PATHS;

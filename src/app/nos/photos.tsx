@@ -7,13 +7,15 @@ import { button } from "@/components/button";
 import { DeleteForm } from "@/components/delete-form";
 import { Field, inputClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
+import { Picture } from "@/components/picture";
+import { PHOTO_STAND } from "@/components/stand";
 import { SubmitButton, WorkButton } from "@/components/submit-button";
 import { editCaption, reducePhoto, removePhoto, sendPhoto } from "./actions";
 import { AddPhotos } from "./add-photos";
 import { download, shrink } from "./shrink";
 
-/** `old`: a photo of the old app, still at its original size. */
-type Photo = { id: string; caption: string | null; url: string | null; old: boolean };
+/** `thumb`: its small copy, null while it has none. `old`: a photo of the old app, still at its original size. */
+type Photo = { id: string; caption: string | null; url: string | null; thumb: string | null; old: boolean };
 
 const MAX_PHOTOS = 10;
 
@@ -31,6 +33,7 @@ async function reduce(photo: Photo) {
   const form = new FormData();
   form.set("id", photo.id);
   form.set("photo", copies.photo, "foto.jpg");
+  form.set("thumb", copies.thumb, "miniatura.jpg");
   return reducePhoto(form).catch(() => "failed" as const);
 }
 
@@ -48,10 +51,8 @@ export function Photos({ visitId, photos }: { visitId: string; photos: Photo[] }
         <ul className="grid grid-cols-4 gap-1">
           {photos.map((p, i) => (
             <li key={p.id}>
-              <button type="button" onClick={() => setOpen(p.id)} aria-label={`Abrir a foto ${i + 1}${p.caption ? `: ${p.caption}` : ""}`} className="block aspect-square w-full overflow-hidden rounded-field bg-line text-meta text-muted">
-                {/* Not next/image: its optimizer would keep a public copy of a private photo. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {p.url ? <img src={p.url} alt="" loading="lazy" className="size-full object-cover" /> : "indisponível"}
+              <button type="button" onClick={() => setOpen(p.id)} aria-label={`Abrir a foto ${i + 1}${p.caption ? `: ${p.caption}` : ""}`} className="block w-full cursor-pointer rounded-field">
+                <Picture src={p.thumb} stand={PHOTO_STAND} on="surface" className="aspect-square rounded-field" />
               </button>
               {p.old ? (
                 <WorkButton
@@ -82,10 +83,11 @@ export function Photos({ visitId, photos }: { visitId: string; photos: Photo[] }
         count={photos.length}
         max={MAX_PHOTOS}
         of="visita"
-        send={({ photo }) => {
+        send={({ photo, thumb }) => {
           const form = new FormData();
           form.set("visit_id", visitId);
           form.set("photo", photo, "foto.jpg");
+          form.set("thumb", thumb, "miniatura.jpg");
           return sendPhoto(form);
         }}
       />
@@ -104,7 +106,7 @@ function LargePhoto({ photo, close }: { photo: Photo; close: () => void }) {
           Fechar
         </button>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {photo.url ? <img src={photo.url} alt={photo.caption ?? "Foto da visita"} className="max-h-[70dvh] w-full object-contain" /> : <p>Não consegui abrir essa foto.</p>}
+        {photo.url ? <img src={photo.url} alt={photo.caption ?? "Foto da visita"} decoding="async" className="aspect-square max-h-[60dvh] w-full object-contain" /> : <p>Não consegui abrir essa foto.</p>}
         {photo.caption ? <p className="wrap-anywhere">{photo.caption}</p> : null}
         <NoticeForm action={editCaption} submit={<SubmitButton className="self-end">Salvar</SubmitButton>}>
           <input type="hidden" name="id" value={photo.id} />

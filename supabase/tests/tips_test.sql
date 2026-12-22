@@ -1,7 +1,7 @@
--- The tips of a city and their photos (migration 20261221215625_phase5b_tips.sql), on invented rows.
+-- The tips of a city, their photos and its cover (migrations 20261221215625_phase5b_tips.sql and 20261222170949_phase8c_covers.sql), on invented rows.
 -- Run against the local stack: npx supabase test db
 begin;
-select plan(41);
+select plan(50);
 -- Supabase refuses a delete from SQL; allowed in this transaction only, to try the policy the Storage API goes through.
 set local storage.allow_delete_query = 'true';
 
@@ -138,8 +138,21 @@ select is((select count(*) from storage.objects where bucket_id in ('city-tip-ph
 with gone as (delete from storage.objects where bucket_id in ('city-tip-photos', 'tip-photos') returning 1)
 select is((select count(*) from gone), 2::bigint, 'storage: and removes from both');
 
+-- The cover of a city.
+select throws_ok($$update public.cities set cover_path = 'covers/a.jpg' where name = 'Cidade Um'$$, '23514', null, 'cover: refused without its thumbnail');
+select throws_ok($$update public.cities set cover_thumb_path = 'covers/a-480.jpg' where name = 'Cidade Um'$$, '23514', null, 'cover: refused, a thumbnail alone');
+select throws_ok($$update public.cities set cover_source_url = 'https://example.test/a' where name = 'Cidade Um'$$, '23514', null, 'cover: refused, a source without a file');
+select throws_ok($$update public.cities set cover_path = 'covers/a.jpg', cover_thumb_path = 'covers/a-480.jpg', cover_source_url = 'https://example.test/a' where name = 'Cidade Um'$$,
+  '23514', null, 'cover: refused, a source without a credit');
+select throws_ok($$update public.cities set cover_source_url = 'https://example.test/a', cover_credit = 'Autor' where name = 'Cidade Um'$$, '23514', null, 'cover: refused, a source and a credit without a file');
+select lives_ok($$update public.cities set cover_path = 'covers/a.jpg', cover_thumb_path = 'covers/a-480.jpg' where name = 'Cidade Um'$$, 'cover: a file of a member, without credit');
+select lives_ok($$update public.cities set cover_credit = 'Autor', cover_source_url = 'https://example.test/a' where name = 'Cidade Um'$$, 'cover: a file with its credit and source');
+select lives_ok($$update public.cities set cover_photo_id = (select p.id from public.tip_photos p join public.city_tips t on t.id = p.tip_id where t.title = 'beta' limit 1) where name = 'Cidade Um'$$,
+  'cover: one of the photos of its tips');
+
 -- Deleting.
 delete from public.city_tips where title = 'beta';
+select results_eq($$select cover_photo_id, cover_path from public.cities where name = 'Cidade Um'$$, $$values (null::uuid, 'covers/a.jpg')$$, 'cover: a photo that is deleted leaves it, and the city stays');
 select results_eq($$select tip_id from public.tip_photos order by tip_id$$,
   $$values ('00000000-0000-0000-0000-0000000000d3'::uuid), ('00000000-0000-0000-0000-0000000000d5'::uuid)$$, 'deleting a tip deletes its photos, and only them');
 select throws_ok($$delete from public.cities where name = 'Cidade Cinco'$$, '23503', null, 'refused: deleting a city that has a tip');
