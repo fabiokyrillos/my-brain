@@ -14,6 +14,7 @@ export function Block({
   action,
   opens,
   id,
+  plain = false,
   children,
 }: {
   title?: string;
@@ -22,6 +23,8 @@ export function Block({
   action?: React.ReactNode;
   opens?: Opens;
   id?: string;
+  /** No ground of its own: it holds cards or other blocks. */
+  plain?: boolean;
   children?: React.ReactNode;
 }) {
   // The heading takes the focus when the last item of the block leaves it.
@@ -40,9 +43,9 @@ export function Block({
       name
     );
   return (
-    <section id={id} className="flex min-w-0 scroll-mt-4 flex-col gap-2 rounded-block bg-surface p-4 [--gutter:1rem]">
+    <section id={id} className={`flex min-w-0 scroll-mt-4 flex-col ${plain ? "gap-3" : "gap-2 rounded-block bg-surface p-4 [--gutter:1rem]"}`}>
       {opens ? (
-        <Disclosure head={heading} label={opens.label} wide={opens.wide}>
+        <Disclosure head={heading} label={opens.label} wide={opens.wide} open={opens.open} look={opens.main ? "main" : "button"}>
           {opens.form}
         </Disclosure>
       ) : heading ? (
@@ -58,11 +61,12 @@ export function Block({
 
 /**
  * What stands out in a page, one thing at most: a grey block that is a link as a whole. `label`: what it is; `state`: a
- * `Badge` at the right; `go`: where it leads, in words, at the foot.
+ * `Badge` at the right; `go`: where it leads, in words, at the foot; `picture`: at its left, or, with `over`, above the
+ * words where there is no room for two columns.
  */
-export function Feature({ label, state, title, href, go, children }: { label: string; state?: React.ReactNode; title: string; href: string; go: string; children?: React.ReactNode }) {
-  return (
-    <section className="relative flex min-w-0 flex-col gap-3 rounded-block bg-surface p-4">
+export function Feature({ label, state, title, href, go, picture, over = false, children }: { label: string; state?: React.ReactNode; title: string; href: string; go?: string; picture?: React.ReactNode; over?: boolean; children?: React.ReactNode }) {
+  const words = (
+    <div className={`flex min-w-0 flex-col gap-3 ${over ? "wide:flex-1" : "flex-1 basis-36"}`}>
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <p className="text-label text-muted">{label}</p>
         {state}
@@ -74,10 +78,18 @@ export function Feature({ label, state, title, href, go, children }: { label: st
         </Link>
       </h2>
       {children}
-      <span aria-hidden className={`self-end ${button.text}`}>
-        {go}
-        <Icon name="right" size={18} />
-      </span>
+      {go ? (
+        <span aria-hidden className={`self-end ${button.text}`}>
+          {go}
+          <Icon name="right" size={18} />
+        </span>
+      ) : null}
+    </div>
+  );
+  return (
+    <section className={`relative flex min-w-0 gap-4 rounded-block bg-surface p-4 ${over ? "flex-col wide:flex-row wide:items-center" : "flex-wrap items-start"}`}>
+      {picture}
+      {words}
     </section>
   );
 }

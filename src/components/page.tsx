@@ -38,8 +38,8 @@ export function Columns({ left, right, wide, mixed }: { left: React.ReactNode; r
   );
 }
 
-/** A control of a block that opens a form right under it. `wide`: on a computer the form is always open. */
-export type Opens = { label: string; form: React.ReactNode; wide?: boolean };
+/** A control of a block that opens a form right under it. `wide`: on a computer the form is always open. `main`: the main action of the page. `open`: an address opened it. */
+export type Opens = { label: string; form: React.ReactNode; wide?: boolean; main?: boolean; open?: boolean };
 
 /**
  * The top of a page: its name, and beside it the page's own links. `root`: one of the four pages of the bar, which on a

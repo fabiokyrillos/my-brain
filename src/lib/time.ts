@@ -132,5 +132,9 @@ export const shortDay = (date: string, year = date.slice(0, 4)) => `${Number(dat
 /** "2025-11-20" → "nov 2025". */
 export const shortMonth = (date: string) => `${monthOnly(date)} ${date.slice(0, 4)}`;
 
+/** The month a date is in, for a sentence: "em novembro", and "em julho de 2025" when the year is not that of `today`. */
+export const inMonth = (date: string, today: string) =>
+  `em ${new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))}${date.slice(0, 4) === today.slice(0, 4) ? "" : ` de ${date.slice(0, 4)}`}`;
+
 /** The last time of something: "20 dez" in the year of `today`, "nov 2025" in any other. */
 export const lastTime = (date: string, today: string) => (date.slice(0, 4) === today.slice(0, 4) ? shortDay(date) : shortMonth(date));

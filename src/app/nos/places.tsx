@@ -1,15 +1,17 @@
 import { BackLink } from "@/components/back-link";
 import { Badge } from "@/components/badge";
-import { Block, Empty, Row, Rows } from "@/components/block";
+import { Block, Empty, Feature, Row, Rows } from "@/components/block";
+import { Card, Cards } from "@/components/card";
 import { Columns } from "@/components/page";
 import { button } from "@/components/button";
 import { Segments } from "@/components/tabs";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { houseToday } from "@/lib/house";
-import { type PhotoRow, filesOf, isOldPhoto, photoLinks, placePictures, withoutThumb } from "@/lib/photos";
+import { type PhotoRow, filesOf, isOldPhoto, photoLinks, placePhotos, thumbOf, withoutThumb } from "@/lib/photos";
+import { longAway } from "@/lib/places";
 import { counted } from "@/lib/text";
-import { lastTime } from "@/lib/time";
+import { inMonth, lastTime } from "@/lib/time";
 import { PLACE_KINDS, PLACE_KIND_KEYS, oneOf } from "@/lib/vocab";
 import { type Item, type Place, dayWords, formatRating, linkOf, placeKind, placeLabel, readPlaces, searchDishes, usualCity, visitsText } from "@/lib/us";
 import { ClearLink } from "@/components/clear-link";
@@ -19,6 +21,7 @@ import { LiveForm, LiveSearch, Results, SearchBar } from "@/components/live-form
 import { Notice } from "@/components/notice";
 import { NoticeForm } from "@/components/notice-form";
 import { Picture } from "@/components/picture";
+import { OutLink } from "@/components/round-link";
 import { placeStand } from "@/components/stand";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
@@ -30,15 +33,12 @@ import { Thumbnails } from "./thumbnails";
 import { DishFields, PlaceChoice } from "./visit-fields";
 
 const join = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ");
-const facts = (p: Place) => join(placeKind(p.kind), p.cuisines.join(", "), p.neighborhood);
-/** For a list, on two lines: what it is and where, then how often and the last time. Nothing is said of what it lacks. */
-const lines = (p: Place, today: string) => [
-  join(p.kind !== "restaurant" && placeKind(p.kind), p.cuisines.join(", "), p.neighborhood),
-  join(p.visits > 0 && visitsText(p.visits), p.last_visited_on && `última: ${lastTime(p.last_visited_on, today)}`),
-];
+/** On one line: the star never stands alone. */
+const average = (p: Place) => p.average_rating !== null && `média ${formatRating(p.average_rating)}`.replaceAll(" ", "\u00a0");
+/** How good, how often and when last. Nothing is said of what a place lacks. */
+const figures = (p: Place, today: string) => join(average(p), p.visits > 0 && visitsText(p.visits), p.last_visited_on && `última ${inMonth(p.last_visited_on, today)}`);
 const Rating = ({ of }: { of: number | null }) => (of === null ? null : <Badge>{formatRating(of)}</Badge>);
-const figures = (p: Place) =>
-  join(visitsText(p.visits), p.last_visited_on && `última: ${dayWords(p.last_visited_on)}`, p.average_rating !== null && `média ${formatRating(p.average_rating)}`);
+const placeHref = (id: string) => `/nos?ver=lugares&lugar=${id}`;
 export const LISTS = ["visitados", "quero", "mapa"] as const;
 export type List = (typeof LISTS)[number];
 const LIST_LABELS: Record<List, string> = { visitados: "Visitados", quero: "Quero ir", mapa: "Mapa" };
@@ -50,9 +50,9 @@ const EMPTY: Record<List, string> = {
 
 export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: string; kind: string; list: List; focus: string }) {
   const kind = oneOf(PLACE_KIND_KEYS, f.kind);
-  const [all, pictureOf, thumbless, matches, items] = await Promise.all([
+  const [all, photos, thumbless, matches, items] = await Promise.all([
     readPlaces(db),
-    f.list === "mapa" ? null : placePictures(db),
+    placePhotos(db),
     f.list === "mapa" ? [] : withoutThumb(db),
     f.query || kind ? readPlaces(db, { query: f.query, kind }) : null,
     [...f.query].length > 1 ? searchDishes(db, f.query) : [],
@@ -62,6 +62,29 @@ export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: stri
   const places = found.filter((p) => f.list === "mapa" || (f.list === "quero" ? p.wants_to_go : p.visits > 0 || !p.wants_to_go));
   const dishes = kind ? items.filter((d) => all.some((p) => p.place_id === d.place_id && p.kind === kind)) : items;
   const today = houseToday();
+  const away = f.list === "visitados" && !f.query && !kind ? longAway(all, today) : null;
+  // Every picture of the page in one call: the small ones, and the one of "Faz tempo que não vamos", which is large.
+  const large = away && photos.get(away.place_id);
+  const shown = f.list === "mapa" ? [] : places.flatMap((p) => photos.get(p.place_id) ?? []);
+  const link = await photoLinks(db, [...shown.map(thumbOf), ...(large ? [large] : [])]);
+  const pictureOf = (p: Place) => {
+    const photo = photos.get(p.place_id);
+    return photo ? link(thumbOf(photo)) : null;
+  };
+  const cards = (
+    <Cards>
+      {places.map((p, i) => (
+        <Card
+          key={p.place_id}
+          href={placeHref(p.place_id)}
+          picture={<Picture src={pictureOf(p)} stand={placeStand(p.kind)} eager={i < 6 && !away} className="size-22 shrink-0 rounded-field" />}
+          title={p.name}
+          lines={[join(placeKind(p.kind), p.neighborhood), f.list !== "quero" && figures(p, today)]}
+          badge={f.list === "quero" ? <Badge look="card">Quero ir</Badge> : null}
+        />
+      ))}
+    </Cards>
+  );
   const href = (to: { list?: List; q?: string; tipo?: string }) => {
     const { list, q, tipo } = { list: f.list, q: f.query, tipo: kind ?? "", ...to };
     return `/nos?${new URLSearchParams({ ver: "lugares", ...(list === "visitados" ? {} : { lista: list }), ...(q ? { q } : {}), ...(tipo ? { tipo } : {}) })}`;
@@ -93,12 +116,23 @@ export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: stri
       </LiveForm>
 
       <Results className="flex flex-col gap-6">
-        {f.list === "mapa" ? <PlacesMap db={db} places={places} focus={f.focus} /> : null}
+        {f.list === "mapa" ? <PlacesMap db={db} places={places} photos={photos} focus={f.focus} /> : null}
+        {away ? (
+          <Feature
+            label="Faz tempo que não vamos"
+            title={away.name}
+            href={placeHref(away.place_id)}
+            over={Boolean(large)}
+            picture={<Picture src={large ? link(large) : null} stand={placeStand(away.kind)} on="surface" eager className={large ? "aspect-video w-full rounded-card wide:w-1/2" : "size-22 shrink-0 rounded-field"} />}
+          >
+            <p>{join(away.last_visited_on && `última vez ${inMonth(away.last_visited_on, today)}`, average(away))}</p>
+          </Feature>
+        ) : null}
         {f.query || kind ? (
           <>
             {places.length > 0 && f.list !== "mapa" ? (
-              <Block title="Lugares" count={counted(places.length, "lugar", "lugares")}>
-                <PlaceRows places={places} pictureOf={pictureOf} today={today} />
+              <Block plain title="Lugares" count={counted(places.length, "lugar", "lugares")}>
+                {cards}
               </Block>
             ) : null}
             {dishes.length > 0 ? (
@@ -108,7 +142,7 @@ export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: stri
                     <Row
                       key={d.item_id}
                       roomy
-                      href={`/nos?ver=lugares&lugar=${d.place_id}`}
+                      href={placeHref(d.place_id)}
                       title={d.item}
                       meta={[d.place, lastTime(d.visited_on, today)]}
                       trail={<Rating of={d.item_rating} />}
@@ -125,11 +159,12 @@ export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: stri
           </>
         ) : f.list === "mapa" && places.length > 0 ? null : (
           <Block
+            plain={places.length > 0}
             title={f.list === "mapa" ? undefined : LIST_LABELS[f.list]}
             count={places.length > 0 ? counted(places.length, "lugar", "lugares") : undefined}
             opens={f.list === "quero" ? wish : visit}
           >
-            {places.length === 0 ? <Empty>{EMPTY[f.list]}</Empty> : <PlaceRows places={places} pictureOf={pictureOf} today={today} />}
+            {places.length === 0 ? <Empty>{EMPTY[f.list]}</Empty> : cards}
           </Block>
         )}
         <Thumbnails ids={thumbless} />
@@ -137,22 +172,6 @@ export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: stri
     </LiveSearch>
   );
 }
-
-const PlaceRows = ({ places, pictureOf, today }: { places: Place[]; pictureOf: ((place: string) => string | null) | null; today: string }) => (
-  <Rows>
-    {places.map((p, i) => (
-      <Row
-        key={p.place_id}
-        roomy
-        lead={<Picture src={pictureOf?.(p.place_id) ?? null} stand={placeStand(p.kind)} on="surface" eager={i < 8} className="size-11 rounded-field" />}
-        href={`/nos?ver=lugares&lugar=${p.place_id}`}
-        title={p.name}
-        meta={lines(p, today)}
-        trail={<Rating of={p.average_rating} />}
-      />
-    ))}
-  </Rows>
-);
 
 /** "Nova visita", the control of the list. */
 function NewVisit({ all }: { all: Place[] }) {
@@ -175,8 +194,8 @@ const NOTICES: Record<string, string> = {
   dados: 'A visita foi salva, mas os outros dados do lugar não. Confira em "Editar o lugar".',
 };
 
-/** One place: its data, its links, and its visits with what was ordered and their photos. */
-export async function PlaceView({ db, id, notice, editing }: { db: SupabaseClient; id: string; notice: string; editing: boolean }) {
+/** One place: its latest photo, its data and links, and its visits, each with what was ordered and its photos. */
+export async function PlaceView({ db, id, notice, editing, registering }: { db: SupabaseClient; id: string; notice: string; editing: boolean; registering: boolean }) {
   const [places, { data }] = await Promise.all([
     readPlaces(db),
     db
@@ -202,10 +221,9 @@ export async function PlaceView({ db, id, notice, editing }: { db: SupabaseClien
   }
   const row = data as unknown as Data & { place_visits: (Visit & { visit_photos: PhotoRow[] })[] };
   const link = await photoLinks(db, row.place_visits.flatMap((v) => v.visit_photos.flatMap(filesOf)));
-  const links = [
-    ["Instagram", linkOf(row.instagram_url, true)],
-    ["Mapa", linkOf(row.maps_url)],
-  ].filter((l): l is [string, string] => Boolean(l[1]));
+  const latest = row.place_visits.flatMap((v) => v.visit_photos).at(0);
+  const hero = latest && link(latest);
+  const [instagram, maps] = [linkOf(row.instagram_url, true), linkOf(row.maps_url)];
 
   return (
     <>
@@ -224,19 +242,24 @@ export async function PlaceView({ db, id, notice, editing }: { db: SupabaseClien
       ) : null}
       <Columns
         left={
-          <Block title={p.name}>
-            <div className="flex flex-col gap-1 wrap-anywhere">
-              <p>{facts(p)}</p>
-              <p className="text-muted">{join(figures(p), p.wants_to_go && "Quero ir")}</p>
-              {row.address || row.city ? <p>{join(row.address, row.city)}</p> : null}
+          <section className="flex min-w-0 flex-col gap-4">
+            {hero ? <Picture src={hero} stand={placeStand(p.kind)} eager className="aspect-video w-full rounded-block" /> : null}
+            <div className="flex flex-col items-start gap-1 wrap-anywhere">
+              <h2 className="text-title font-extrabold">{p.name}</h2>
+              <p>{join(placeKind(p.kind), p.cuisines.join(", "))}</p>
+              {p.neighborhood || row.city ? <p>{join(p.neighborhood, row.city)}</p> : null}
+              <p className="font-bold">{join(average(p), visitsText(p.visits))}</p>
+              {p.wants_to_go ? <Badge look="card">Quero ir</Badge> : null}
+              {row.address ? <p className="text-label text-muted">{row.address}</p> : null}
               {row.notes ? <p className="whitespace-pre-wrap">{row.notes}</p> : null}
             </div>
+            {instagram || maps ? (
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                {instagram ? <OutLink href={instagram} icon="instagram">Instagram</OutLink> : null}
+                {maps ? <OutLink href={maps} icon="pin">Maps</OutLink> : null}
+              </div>
+            ) : null}
             <div className="flex flex-wrap items-center gap-x-5">
-              {links.map(([label, href]) => (
-                <a key={label} href={href} target="_blank" rel="noopener noreferrer" className={button.text}>
-                  {label}
-                </a>
-              ))}
               {p.has_pin ? (
                 <>
                   <Link href={`/nos?ver=lugares&lista=mapa&foco=${id}`} className={button.text}>
@@ -272,39 +295,44 @@ export async function PlaceView({ db, id, notice, editing }: { db: SupabaseClien
                 Editar o lugar
               </EditDialog>
             </div>
-          </Block>
+          </section>
         }
         right={
-          <Block title="Visitas" count={row.place_visits.length > 0 ? counted(row.place_visits.length, "visita", "visitas") : undefined} opens={{ label: "Nova visita", form: <VisitForm placeId={id} /> }}>
+          <Block plain title="Visitas" count={p.visits > 0 ? visitsText(p.visits) : undefined} opens={{ label: "Nova visita", main: true, open: registering, form: <VisitForm placeId={id} /> }}>
             {row.place_visits.length === 0 ? <Empty>Nenhuma visita ainda. Registre a primeira em “Nova visita”.</Empty> : null}
-            <Rows>
+            <ul className="flex flex-col gap-3">
               {row.place_visits.map(({ visit_photos: photos, ...v }) => (
-                <Row
-                  key={v.id}
-                  roomy
-                  title={dayWords(v.visited_on)}
-                  trail={<Rating of={v.rating} />}
-                  meta={v.companions ? `Com ${v.companions}` : null}
-                  edit={{
-                    name: `Editar a visita de ${dayWords(v.visited_on)}`,
-                    title: "Editar visita",
-                    action: editVisit,
-                    fields: <VisitFields v={v} />,
-                    remove: { action: deleteVisit, id: v.id },
-                  }}
-                >
-                  {v.notes ? <p className="pt-1 whitespace-pre-wrap">{v.notes}</p> : null}
-                  {v.visit_items.length > 0 ? (
-                    <ul className="pt-1 text-meta text-muted">
-                      {v.visit_items.map((i) => (
-                        <li key={i.id}>– {join(i.name, i.rating !== null && formatRating(i.rating), i.notes)}</li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  <Photos visitId={v.id} photos={photos.map((x) => ({ id: x.id, caption: x.caption, url: link(x), thumb: x.thumb_path && link({ bucket: x.bucket, path: x.thumb_path }), old: isOldPhoto(x) }))} />
-                </Row>
+                <li key={v.id}>
+                  <Block
+                    title={dayWords(v.visited_on)}
+                    action={
+                      <span className="flex items-center gap-1">
+                        <Rating of={v.rating} />
+                        <EditDialog
+                          look="edit"
+                          name={`Editar a visita de ${dayWords(v.visited_on)}`}
+                          title="Editar visita"
+                          action={editVisit}
+                          fields={<VisitFields v={v} />}
+                          remove={{ action: deleteVisit, id: v.id }}
+                        />
+                      </span>
+                    }
+                  >
+                    {v.companions ? <p className="text-label text-muted wrap-anywhere">Com {v.companions}</p> : null}
+                    {v.notes ? <p className="wrap-anywhere whitespace-pre-wrap">{v.notes}</p> : null}
+                    {v.visit_items.length > 0 ? (
+                      <Rows label="Pratos">
+                        {v.visit_items.map((i) => (
+                          <Row key={i.id} title={i.name} meta={i.notes} trail={<Rating of={i.rating} />} />
+                        ))}
+                      </Rows>
+                    ) : null}
+                    <Photos visitId={v.id} photos={photos.map((x) => ({ id: x.id, caption: x.caption, url: link(x), thumb: x.thumb_path && link({ bucket: x.bucket, path: x.thumb_path }), old: isOldPhoto(x) }))} />
+                  </Block>
+                </li>
               ))}
-            </Rows>
+            </ul>
           </Block>
         }
       />

@@ -8,6 +8,7 @@ import { type PinNote, locate, readPlaceLink } from "@/lib/geocode";
 import { type Replaced, addPhoto, addThumb, deletePhoto, deleteVisits, replaceOldVisitPhoto, thumblessLink } from "@/lib/photos";
 import { type FromLink, mapsLinkIn } from "@/lib/place-lookup";
 import { requireSession } from "@/lib/session";
+import { isId } from "@/lib/text";
 import { PLACE_KIND_KEYS, oneOf } from "@/lib/vocab";
 import {
   type PlaceFields,
@@ -21,6 +22,7 @@ import {
   placeLabel,
   placesNamed,
   readPlaces,
+  readStory,
   recordVisit,
   saveMoment,
   savePlace,
@@ -218,6 +220,12 @@ const copiesOf = (form: FormData) => {
   const [photo, thumb] = [form.get("photo"), form.get("thumb")];
   return photo instanceof Blob && thumb instanceof Blob ? { photo, thumb } : null;
 };
+
+/** What the sheet of a pin shows of its place. */
+export async function placeStory(id: string) {
+  const { supabase } = await requireSession();
+  return isId(String(id)) ? readStory(supabase, String(id)) : null;
+}
 
 /** One photo of a visit, already shrunk by the browser; the page is refreshed by the browser after the last one. */
 export async function sendPhoto(form: FormData): Promise<Notice> {

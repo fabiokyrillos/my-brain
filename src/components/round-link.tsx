@@ -12,3 +12,15 @@ export function RoundLink({ href, name, icon, children }: { href: string; name: 
     </Link>
   );
 }
+
+/** A page of another site: a round button with its name beside it. */
+export function OutLink({ href, icon, children }: { href: string; icon: IconName; children: React.ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full text-label">
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-surface">
+        <Icon name={icon} />
+      </span>
+      {children}
+    </a>
+  );
+}
