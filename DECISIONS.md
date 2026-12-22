@@ -222,3 +222,8 @@ One line per decision, newest last.
 - 2026-12-22: An item of the shopping list is edited in the dialog (name, quantity) while it is not bought; a name that is already on the list is refused, as two rows of the same thing would be.
 - 2026-12-22: A recurring cost and a purchase in instalments are not edited: they are deleted and launched again.
 - 2026-12-22: In the conversation, who does a chore and whether the year of a date is right are said when it is created; no tool changes an existing chore or date, and none was added.
+- 2026-12-22: A list may show pictures, and only small ones (320 px, a city's cover 480 px); a full-size photo loads when a person opens it, or as the one hero of a screen. This replaces "No list loads an image".
+- 2026-12-22: A picture that is missing, or that does not come, is a stand-in of its own: the icon of the kind of place, or the outline of the country (of the state, in Brazil). A letter never stands for a picture.
+- 2026-12-22: The outlines are cut from the two maps of `public/maps/` at the build and served at `/formas/<code>`, without a session: they are geography, and the browser may keep them. Only what is large or near the mainland is drawn, or the islands far away would make the country too small to recognise.
+- 2026-12-22: The photos of a visit saved before thumbnails get theirs when a member presses "Criar miniaturas"; a photo of the old app gets its own with "Reduzir", so it is not in that line.
+- 2026-12-22: A thumbnail that cannot be read is no longer replaced by the full photo, in the photos of a tip too.

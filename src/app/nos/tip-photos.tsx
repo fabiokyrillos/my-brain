@@ -7,6 +7,8 @@ import { button } from "@/components/button";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Field, inputClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
+import { Picture } from "@/components/picture";
+import { PHOTO_STAND } from "@/components/stand";
 import { SubmitButton } from "@/components/submit-button";
 import type { TipPhoto } from "@/lib/tip-photos";
 import { AddPhotos } from "./add-photos";
@@ -51,10 +53,8 @@ export function TipPhotos({ tipId, photos, max }: { tipId: string; photos: TipPh
           <ul className="grid grid-cols-3 gap-1 min-[390px]:grid-cols-4">
             {g.list.map((p) => (
               <li key={p.id}>
-                <button type="button" onClick={() => setOpen(p.id)} aria-label={`Abrir a foto${p.caption ? `: ${p.caption}` : ` ${order.indexOf(p.id) + 1}`}`} className="block aspect-square w-full overflow-hidden rounded-field bg-line text-meta text-muted">
-                  {/* Not next/image: its optimizer would keep a public copy of a private photo. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {p.thumb ? <img src={p.thumb} alt="" loading="lazy" className="size-full object-cover" /> : p.old ? "Foto antiga, sem miniatura" : "indisponível"}
+                <button type="button" onClick={() => setOpen(p.id)} aria-label={`Abrir a foto${p.caption ? `: ${p.caption}` : ` ${order.indexOf(p.id) + 1}`}`} className="block w-full cursor-pointer rounded-field">
+                  <Picture src={p.thumb} stand={PHOTO_STAND} on="surface" className="aspect-square rounded-field" />
                 </button>
               </li>
             ))}
@@ -117,7 +117,7 @@ function LargePhoto({ photo, place, previous, next, change, remove, close }: Lar
             Fechar
           </button>
         </div>
-        <Picture key={photo.id} photo={photo} />
+        <Original key={photo.id} photo={photo} />
         <div className="flex justify-between gap-2">
           {step("‹ Anterior", previous)}
           {step("Próxima ›", next)}
@@ -176,7 +176,7 @@ function LargePhoto({ photo, place, previous, next, change, remove, close }: Lar
 }
 
 /** The photo large. An old one has no link on the page: its original is asked for here, once it is opened. */
-function Picture({ photo }: { photo: TipPhoto }) {
+function Original({ photo }: { photo: TipPhoto }) {
   const [url, setUrl] = useState(photo.url);
   const [closed, setClosed] = useState(!photo.old && !photo.url);
   useEffect(() => {
@@ -197,5 +197,5 @@ function Picture({ photo }: { photo: TipPhoto }) {
   if (closed) return <p>Não consegui abrir essa foto.</p>;
   if (!url) return <p className="text-muted">Abrindo a foto original…</p>;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={url} alt={photo.caption ?? "Foto da dica"} referrerPolicy="no-referrer" onError={() => setClosed(true)} className="max-h-[60dvh] w-full object-contain" />;
+  return <img src={url} alt={photo.caption ?? "Foto da dica"} referrerPolicy="no-referrer" onError={() => setClosed(true)} decoding="async" className="aspect-square max-h-[60dvh] w-full object-contain" />;
 }

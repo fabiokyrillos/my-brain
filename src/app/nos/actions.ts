@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { type Search, searchPlace } from "@/lib/ai/place-search";
 import { type PinNote, locate, readPlaceLink } from "@/lib/geocode";
-import { type Replaced, addPhoto, deletePhoto, deleteVisits, replaceOldVisitPhoto } from "@/lib/photos";
+import { type Replaced, addPhoto, addThumb, deletePhoto, deleteVisits, replaceOldVisitPhoto, thumblessLink } from "@/lib/photos";
 import { type FromLink, mapsLinkIn } from "@/lib/place-lookup";
 import { requireSession } from "@/lib/session";
 import { PLACE_KIND_KEYS, oneOf } from "@/lib/vocab";
@@ -214,18 +214,35 @@ export async function deletePlace(_: Notice, form: FormData): Promise<Notice> {
   redirect("/nos?ver=lugares");
 }
 
+const copiesOf = (form: FormData) => {
+  const [photo, thumb] = [form.get("photo"), form.get("thumb")];
+  return photo instanceof Blob && thumb instanceof Blob ? { photo, thumb } : null;
+};
+
 /** One photo of a visit, already shrunk by the browser; the page is refreshed by the browser after the last one. */
 export async function sendPhoto(form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  const photo = form.get("photo");
-  return photo instanceof Blob ? addPhoto(supabase, get(form, "visit_id"), photo) : "Escolha uma foto.";
+  const copies = copiesOf(form);
+  return copies ? addPhoto(supabase, get(form, "visit_id"), copies) : "Escolha uma foto.";
+}
+
+/** "Criar miniaturas", one photo at a time: where the photo is, then its thumbnail. */
+export async function photoToShrink(id: string) {
+  const { supabase } = await requireSession();
+  return thumblessLink(supabase, String(id));
+}
+
+export async function sendThumb(form: FormData): Promise<boolean> {
+  const { supabase } = await requireSession();
+  const thumb = form.get("thumb");
+  return thumb instanceof Blob && addThumb(supabase, get(form, "id"), thumb);
 }
 
 /** "Reduzir" on a photo of the old app; the page is refreshed by the browser. */
 export async function reducePhoto(form: FormData): Promise<Replaced> {
   const { supabase } = await requireSession();
-  const photo = form.get("photo");
-  return photo instanceof Blob ? replaceOldVisitPhoto(supabase, get(form, "id"), photo) : "failed";
+  const copies = copiesOf(form);
+  return copies ? replaceOldVisitPhoto(supabase, get(form, "id"), copies) : "failed";
 }
 
 export async function editCaption(_: Notice, form: FormData): Promise<Notice> {

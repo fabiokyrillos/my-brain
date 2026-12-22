@@ -1,15 +1,16 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { rows } from "@/lib/house";
 
 /**
  * Photos of a visit: the file in Storage, and a row of `visit_photos` that says which file. Everything runs as the
- * member, under the Storage policies. New files go to `place-photos`; a row copied from the old app names another
- * bucket, so the bucket is always read from the row.
+ * member, under the Storage policies. New files go to `place-photos`, each photo with a small copy (`thumb_path`), which
+ * is all that a list shows; a row copied from the old app names another bucket, so the bucket is always read from the row.
  */
 
 type Db = SupabaseClient;
 type Stored = { bucket: string; path: string };
-export type PhotoRow = Stored & { id: string; caption: string | null };
+export type PhotoRow = Stored & { id: string; caption: string | null; thumb_path: string | null };
 
 const BUCKET = "place-photos";
 /** A photo copied from the old app, still in that app's bucket and at its original size. */
@@ -20,8 +21,8 @@ export const LINK_LIFE = 30 * 60;
 
 const byBucket = (photos: Stored[]) => [...new Set(photos.map((p) => p.bucket))].map((b) => [b, photos.filter((p) => p.bucket === b).map((p) => p.path)] as const);
 
-/** The short-lived address of each photo; a photo whose file cannot be read has none. */
-export async function photoLinks(db: Db, photos: PhotoRow[]) {
+/** The short-lived address of each file, all made in one call for each bucket; a file that cannot be read has none. */
+export async function photoLinks(db: Db, photos: Stored[]) {
   const signed = await Promise.all(
     byBucket(photos).map(async ([bucket, paths]) => {
       const { data } = await db.storage.from(bucket).createSignedUrls(paths, LINK_LIFE);
@@ -32,34 +33,90 @@ export async function photoLinks(db: Db, photos: PhotoRow[]) {
   return (p: Stored) => links.get(`${p.bucket}/${p.path}`) ?? null;
 }
 
+/** The small picture of each place: of its latest visit that has one, the first. A photo without a small copy is not shown. */
+export async function placePictures(db: Db) {
+  type Row = { place_id: string; visit_photos: { bucket: string; thumb_path: string }[] };
+  const visits = await rows<Row>(
+    db.from("place_visits").select("place_id, visit_photos!inner(bucket, thumb_path)").not("visit_photos.thumb_path", "is", null)
+      .order("visited_on", { ascending: false }).order("created_at", { ascending: false })
+      .order("created_at", { referencedTable: "visit_photos" }).limit(1, { referencedTable: "visit_photos" }),
+    "place pictures",
+  );
+  const first = new Map<string, Stored>();
+  for (const { place_id, visit_photos: [p] } of visits) if (p && !first.has(place_id)) first.set(place_id, { bucket: p.bucket, path: p.thumb_path });
+  const link = await photoLinks(db, [...first.values()]);
+  return (place: string) => {
+    const file = first.get(place);
+    return file ? link(file) : null;
+  };
+}
+
 export async function isJpeg(file: Blob) {
   const head = new Uint8Array(await file.slice(0, 3).arrayBuffer());
   return head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
 }
 
-/** Stores one photo already shrunk to JPEG. The row comes after the file; a file whose row fails is removed. Null when saved. */
-export async function addPhoto(db: Db, visitId: string, file: Blob): Promise<string | null> {
+type Copies = { photo: Blob; thumb: Blob };
+const areJpeg = async ({ photo, thumb }: Copies) => (await isJpeg(photo)) && (await isJpeg(thumb));
+
+/** Stores one photo already shrunk to JPEG, with its thumbnail. The row comes after the files; those whose row fails are removed. Null when saved. */
+export async function addPhoto(db: Db, visitId: string, copies: Copies): Promise<string | null> {
   const failed = "Não consegui guardar a foto. Tente de novo.";
-  if (!(await isJpeg(file))) return "Esse arquivo não é uma foto que eu consiga guardar.";
+  if (!(await areJpeg(copies))) return "Esse arquivo não é uma foto que eu consiga guardar.";
   const { data: visit } = await db.from("place_visits").select("id, visit_photos(id)").eq("id", visitId).maybeSingle();
   if (!visit) return "Essa visita não existe mais.";
   if (visit.visit_photos.length >= PHOTOS_PER_VISIT) return `São no máximo ${PHOTOS_PER_VISIT} fotos por visita.`;
 
-  const row = newRow(visit.id, file);
-  if (!(await uploadCopies(db, row, { photo: file }))) return failed;
+  const row = newRow(visit.id, copies.photo);
+  if (!(await uploadCopies(db, row, copies))) return failed;
   const { error } = await db.from("visit_photos").insert({ visit_id: visit.id, ...row, source: "app" });
   if (!error) return null;
   console.error("visit_photos insert failed", error.code);
   return (await isNamed(db, "visit_photos", row)) ? null : failed;
 }
 
-const newRow = (visitId: string, file: Blob) => ({ bucket: BUCKET, path: `visits/${visitId}/${crypto.randomUUID()}.jpg`, mime_type: "image/jpeg", size_bytes: file.size });
+const newRow = (visitId: string, photo: Blob) => {
+  const name = `visits/${visitId}/${crypto.randomUUID()}`;
+  return { bucket: BUCKET, path: `${name}.jpg`, thumb_path: `${name}-320.jpg`, mime_type: "image/jpeg", size_bytes: photo.size };
+};
 
 /** "Reduzir" on a photo of the old app: the small file takes its place. */
-export async function replaceOldVisitPhoto(db: Db, id: string, photo: Blob): Promise<Replaced> {
-  const { data, error } = await db.from("visit_photos").select("id, visit_id, bucket, path").eq("id", id).maybeSingle();
-  if (error || !data || !(await isJpeg(photo))) return "failed";
-  return isOldPhoto(data) ? replaceFiles(db, "visit_photos", data, newRow(data.visit_id, photo), { photo }) : "small";
+export async function replaceOldVisitPhoto(db: Db, id: string, copies: Copies): Promise<Replaced> {
+  const { data, error } = await db.from("visit_photos").select("id, visit_id, bucket, path, thumb_path").eq("id", id).maybeSingle();
+  if (error || !data || !(await areJpeg(copies))) return "failed";
+  return isOldPhoto(data) ? replaceFiles(db, "visit_photos", data, newRow(data.visit_id, copies.photo), copies) : "small";
+}
+
+// "Criar miniaturas": the photos saved before a photo had a small copy. One of the old app gets its own with "Reduzir".
+
+export const withoutThumb = async (db: Db) =>
+  (await rows<{ id: string }>(db.from("visit_photos").select("id").eq("bucket", BUCKET).is("thumb_path", null).order("created_at"), "photos without a thumbnail")).map((p) => p.id);
+
+const readThumbless = async (db: Db, id: string) => {
+  const { data, error } = await db.from("visit_photos").select("visit_id, bucket, path, thumb_path").eq("id", id).maybeSingle();
+  if (error) throw new Error("visit photo not read");
+  return data && !data.thumb_path && !isOldPhoto(data) ? { visit: data.visit_id as string, bucket: BUCKET, path: data.path as string } : null;
+};
+
+/** Where the browser finds a photo that still has no thumbnail; "done" when it has one by now, or is gone. */
+export async function thumblessLink(db: Db, id: string): Promise<{ url: string | null } | "done"> {
+  const photo = await readThumbless(db, id);
+  return photo ? { url: (await photoLinks(db, [photo]))(photo) } : "done";
+}
+
+/** Stores the thumbnail of a photo that has none: the file, then the row. False when it still has none. */
+export async function addThumb(db: Db, id: string, thumb: Blob): Promise<boolean> {
+  const photo = await readThumbless(db, id);
+  if (!photo) return true;
+  const file = { bucket: BUCKET, path: `visits/${photo.visit}/${crypto.randomUUID()}-320.jpg` };
+  if (!(await isJpeg(thumb)) || (await db.storage.from(BUCKET).upload(file.path, thumb, { contentType: "image/jpeg" })).error) return false;
+  const { error } = await db.from("visit_photos").update({ thumb_path: file.path }).eq("id", id).eq("path", photo.path).is("thumb_path", null);
+  if (error) console.error("visit_photos update failed", error.code);
+  // Another device may have been first: the file that no row names goes, and in doubt it stays.
+  const { data: now, error: unread } = await db.from("visit_photos").select("thumb_path").eq("id", id).maybeSingle();
+  if (unread) return false;
+  if (now?.thumb_path !== file.path) await removeFiles(db, [file]);
+  return !now || Boolean(now.thumb_path);
 }
 
 // The files of a photo, of a visit or of a tip.
@@ -124,20 +181,20 @@ export async function removeFiles(db: Db, photos: Stored[]) {
   return all;
 }
 
-/** Deletes one photo: its file, then its row. */
+/** Deletes one photo: its files, then its row. */
 export async function deletePhoto(db: Db, id: string) {
-  const { data } = await db.from("visit_photos").select("bucket, path").eq("id", id).maybeSingle();
+  const { data } = await db.from("visit_photos").select("bucket, path, thumb_path").eq("id", id).maybeSingle();
   if (!data) return true;
-  await removeFiles(db, [data as Stored]);
+  await removeFiles(db, filesOf(data));
   return !(await db.from("visit_photos").delete().eq("id", id)).error;
 }
 
 /** Deletes a visit, or a place with its visits: first the files of the photos, then the row, which takes the rest with it. */
 export async function deleteVisits(db: Db, of: { visit: string } | { place: string }) {
-  const photos = db.from("visit_photos").select("bucket, path, place_visits!inner(place_id)");
+  const photos = db.from("visit_photos").select("bucket, path, thumb_path, place_visits!inner(place_id)");
   const { data, error } = await ("visit" in of ? photos.eq("visit_id", of.visit) : photos.eq("place_visits.place_id", of.place));
   if (error) return false; // deleting now would leave files that no row names
-  await removeFiles(db, data as unknown as Stored[]);
+  await removeFiles(db, (data as unknown as Where[]).flatMap(filesOf));
   const [table, id] = "visit" in of ? ["place_visits", of.visit] : ["places", of.place];
   const { data: gone } = await db.from(table).delete().eq("id", id).select("id");
   return (gone ?? []).length > 0;

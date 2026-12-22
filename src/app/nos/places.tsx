@@ -7,7 +7,7 @@ import { Segments } from "@/components/tabs";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { houseToday } from "@/lib/house";
-import { type PhotoRow, isOldPhoto, photoLinks } from "@/lib/photos";
+import { type PhotoRow, filesOf, isOldPhoto, photoLinks, placePictures, withoutThumb } from "@/lib/photos";
 import { counted } from "@/lib/text";
 import { lastTime } from "@/lib/time";
 import { PLACE_KINDS, PLACE_KIND_KEYS, oneOf } from "@/lib/vocab";
@@ -18,12 +18,15 @@ import { Icon } from "@/components/icons";
 import { LiveForm, LiveSearch, Results, SearchBar } from "@/components/live-form";
 import { Notice } from "@/components/notice";
 import { NoticeForm } from "@/components/notice-form";
+import { Picture } from "@/components/picture";
+import { placeStand } from "@/components/stand";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { addVisit, addWish, deletePlace, deleteVisit, editPlace, editVisit } from "./actions";
 import { Photos } from "./photos";
 import { PlaceFields } from "./place-fields";
 import { Credit, PlacesMap } from "./places-map";
+import { Thumbnails } from "./thumbnails";
 import { DishFields, PlaceChoice } from "./visit-fields";
 
 const join = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ");
@@ -34,11 +37,6 @@ const lines = (p: Place, today: string) => [
   join(p.visits > 0 && visitsText(p.visits), p.last_visited_on && `última: ${lastTime(p.last_visited_on, today)}`),
 ];
 const Rating = ({ of }: { of: number | null }) => (of === null ? null : <Badge>{formatRating(of)}</Badge>);
-const Initial = ({ name }: { name: string }) => (
-  <span aria-hidden className="grid size-10 place-items-center rounded-full bg-white font-display text-heading font-bold uppercase">
-    {[...name.trim()][0]}
-  </span>
-);
 const figures = (p: Place) =>
   join(visitsText(p.visits), p.last_visited_on && `última: ${dayWords(p.last_visited_on)}`, p.average_rating !== null && `média ${formatRating(p.average_rating)}`);
 export const LISTS = ["visitados", "quero", "mapa"] as const;
@@ -52,8 +50,10 @@ const EMPTY: Record<List, string> = {
 
 export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: string; kind: string; list: List; focus: string }) {
   const kind = oneOf(PLACE_KIND_KEYS, f.kind);
-  const [all, matches, items] = await Promise.all([
+  const [all, pictureOf, thumbless, matches, items] = await Promise.all([
     readPlaces(db),
+    f.list === "mapa" ? null : placePictures(db),
+    f.list === "mapa" ? [] : withoutThumb(db),
     f.query || kind ? readPlaces(db, { query: f.query, kind }) : null,
     [...f.query].length > 1 ? searchDishes(db, f.query) : [],
   ]);
@@ -98,7 +98,7 @@ export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: stri
           <>
             {places.length > 0 && f.list !== "mapa" ? (
               <Block title="Lugares" count={counted(places.length, "lugar", "lugares")}>
-                <PlaceRows places={places} today={today} />
+                <PlaceRows places={places} pictureOf={pictureOf} today={today} />
               </Block>
             ) : null}
             {dishes.length > 0 ? (
@@ -129,21 +129,22 @@ export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: stri
             count={places.length > 0 ? counted(places.length, "lugar", "lugares") : undefined}
             opens={f.list === "quero" ? wish : visit}
           >
-            {places.length === 0 ? <Empty>{EMPTY[f.list]}</Empty> : <PlaceRows places={places} today={today} />}
+            {places.length === 0 ? <Empty>{EMPTY[f.list]}</Empty> : <PlaceRows places={places} pictureOf={pictureOf} today={today} />}
           </Block>
         )}
+        <Thumbnails ids={thumbless} />
       </Results>
     </LiveSearch>
   );
 }
 
-const PlaceRows = ({ places, today }: { places: Place[]; today: string }) => (
+const PlaceRows = ({ places, pictureOf, today }: { places: Place[]; pictureOf: ((place: string) => string | null) | null; today: string }) => (
   <Rows>
-    {places.map((p) => (
+    {places.map((p, i) => (
       <Row
         key={p.place_id}
         roomy
-        lead={<Initial name={p.name} />}
+        lead={<Picture src={pictureOf?.(p.place_id) ?? null} stand={placeStand(p.kind)} on="surface" eager={i < 8} className="size-11 rounded-field" />}
         href={`/nos?ver=lugares&lugar=${p.place_id}`}
         title={p.name}
         meta={lines(p, today)}
@@ -180,7 +181,7 @@ export async function PlaceView({ db, id, notice, editing }: { db: SupabaseClien
     readPlaces(db),
     db
       .from("places")
-      .select("city, address, instagram_url, maps_url, notes, place_visits(id, visited_on, rating, notes, companions, visit_items(id, name, rating, notes), visit_photos(id, bucket, path, caption))")
+      .select("city, address, instagram_url, maps_url, notes, place_visits(id, visited_on, rating, notes, companions, visit_items(id, name, rating, notes), visit_photos(id, bucket, path, thumb_path, caption))")
       .eq("id", id)
       .order("visited_on", { referencedTable: "place_visits", ascending: false })
       .order("created_at", { referencedTable: "place_visits", ascending: false })
@@ -200,7 +201,7 @@ export async function PlaceView({ db, id, notice, editing }: { db: SupabaseClien
     );
   }
   const row = data as unknown as Data & { place_visits: (Visit & { visit_photos: PhotoRow[] })[] };
-  const link = await photoLinks(db, row.place_visits.flatMap((v) => v.visit_photos));
+  const link = await photoLinks(db, row.place_visits.flatMap((v) => v.visit_photos.flatMap(filesOf)));
   const links = [
     ["Instagram", linkOf(row.instagram_url, true)],
     ["Mapa", linkOf(row.maps_url)],
@@ -300,7 +301,7 @@ export async function PlaceView({ db, id, notice, editing }: { db: SupabaseClien
                       ))}
                     </ul>
                   ) : null}
-                  <Photos visitId={v.id} photos={photos.map((x) => ({ id: x.id, caption: x.caption, url: link(x), old: isOldPhoto(x) }))} />
+                  <Photos visitId={v.id} photos={photos.map((x) => ({ id: x.id, caption: x.caption, url: link(x), thumb: x.thumb_path && link({ bucket: x.bucket, path: x.thumb_path }), old: isOldPhoto(x) }))} />
                 </Row>
               ))}
             </Rows>
