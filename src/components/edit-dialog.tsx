@@ -74,7 +74,8 @@ function Sheet({ title, action, fields, about, note, remove, closed, saved }: Om
 
   useLayoutEffect(() => {
     box.current?.showModal();
-    box.current?.querySelector<HTMLElement>("form :is(input:not([type=hidden]), select, textarea)")?.focus();
+    const first = box.current?.querySelector<HTMLElement>("form [data-focus]") ?? box.current?.querySelector<HTMLElement>("form :is(input:not([type=hidden]), select, textarea)");
+    first?.focus();
   }, []);
 
   return (

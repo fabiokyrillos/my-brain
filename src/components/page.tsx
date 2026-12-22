@@ -1,4 +1,7 @@
+import { Suspense } from "react";
+import { Bell } from "./bell";
 import { Frame } from "./done-line";
+import { PendingCount } from "./pending-count";
 import { RoundLink } from "./round-link";
 
 /** Width (1040 px of content at most), gutters, gaps between sections, and the room for the bar. */
@@ -7,12 +10,15 @@ export const layout =
 
 /**
  * The wrapper of every page: width, gutters, the gaps between sections, the room for the bar, and the line that says
- * what was just done. `strip`: what goes in the action strip of a phone.
+ * what was just done. `strip`: what goes in the action strip of a phone. Every page counts what is behind the bell.
  */
 export function Page({ children, strip }: { children: React.ReactNode; strip?: React.ReactNode }) {
   return (
     <Frame strip={strip} className={layout}>
       {children}
+      <Suspense>
+        <PendingCount />
+      </Suspense>
     </Frame>
   );
 }
@@ -56,19 +62,8 @@ export function PageHead({ title, back, root = false, children }: { title: strin
 export function RootButtons() {
   return (
     <div className="flex shrink-0 gap-2 lg:hidden">
+      <Bell />
       <RoundLink href="/mais" name="Conta e mais" icon="person" />
-    </div>
-  );
-}
-
-/**
- * The main action of a form page on a phone, in a white band right above the bar. It is sticky, not fixed: what comes
- * before it ends above it, whatever its height. On a computer it is just the end of the form.
- */
-export function ActionStrip({ children }: { children: React.ReactNode }) {
-  return (
-    <div data-strip className="sticky bottom-(--bar) z-10 -mx-(--gutter) mt-auto flex flex-col gap-2.5 border-t border-line bg-white px-(--gutter) py-2.5 lg:static lg:mx-0 lg:mt-0 lg:items-end lg:border-0 lg:px-0">
-      {children}
     </div>
   );
 }

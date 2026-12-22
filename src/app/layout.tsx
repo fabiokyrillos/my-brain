@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { FocusRing } from "@/components/focus-ring";
 import { Nav } from "@/components/nav";
+import { PendingCount } from "@/components/pending-count";
 import { ShellProvider, TakeTalk } from "@/components/shell";
 import { readTalk } from "@/lib/conversation";
 import { memberName } from "@/lib/session";
@@ -39,6 +40,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <div className="@container/page">{children}</div>
           <Suspense>
             <Conversation />
+          </Suspense>
+          <Suspense>
+            <PendingCount />
           </Suspense>
         </ShellProvider>
         <FocusRing />

@@ -30,6 +30,9 @@ export type Earlier = { conversations: { id: string; day: string; time: string; 
 /** The first words of an answer, for a line of the page. */
 export const firstLine = (content: string) => content.trim().split("\n", 1)[0].slice(0, 140);
 
+/** What a person may write, where a page invites them to. */
+export const EXAMPLE = "me lembra de ligar para o dentista amanhã às 9h";
+
 /** Longest message the assistant takes. */
 export const MESSAGE_MAX = 4000;
 

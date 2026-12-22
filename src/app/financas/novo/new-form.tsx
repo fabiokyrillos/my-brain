@@ -2,7 +2,7 @@
 
 import { pill } from "@/components/button";
 import { Notice } from "@/components/notice";
-import { ActionStrip } from "@/components/page";
+import { ActionStrip } from "@/components/action-strip";
 import { SubmitButton } from "@/components/submit-button";
 import { useActionState, useState } from "react";
 import { Field, inputClass, pairClass } from "@/components/fields";

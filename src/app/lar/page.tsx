@@ -13,7 +13,9 @@ import { SubmitButton } from "@/components/submit-button";
 import { Tick, Ticked } from "@/components/tick";
 import { HouseTabs } from "../views";
 import { type Session, requireSession } from "@/lib/session";
-import { DEFAULT_TIMEZONE, localParts, startOfDay } from "@/lib/time";
+import { activeChores } from "@/lib/pending";
+import { counted } from "@/lib/text";
+import { DEFAULT_TIMEZONE, isStale, localParts, startOfDay } from "@/lib/time";
 import { DATE_KINDS, oneOf } from "@/lib/vocab";
 import {
   type Chore,
@@ -45,11 +47,11 @@ import {
   updateChore,
   writeDate,
 } from "./actions";
+import { ChoreFields } from "./chore-fields";
 
 export const metadata: Metadata = { title: "Casa · My Brain" };
 
 const VIEWS = ["tarefas", "compras", "datas"] as const;
-const YES_NO = { "1": "Sim", "0": "Não" };
 const YEARLY = { "1": "Todo ano", "0": "Uma vez" };
 
 export default async function HousePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -75,8 +77,8 @@ type Recorded = { id: string; chore_id: string; done_on: string; chores: { title
 
 async function ChoresView({ session, all }: { session: Session; all: boolean }) {
   const { supabase: db, userId } = session;
-  const [chores, members, { data }] = await Promise.all([
-    readChores(db, all),
+  const [everything, members, { data }] = await Promise.all([
+    all ? readChores(db, true) : activeChores(db),
     readMembers(db),
     // Recorded today, on either channel: each chore's latest record can still be undone here.
     db
@@ -88,17 +90,28 @@ async function ChoresView({ session, all }: { session: Session; all: boolean }) 
       .limit(50),
   ]);
   const recorded = ((data ?? []) as unknown as Recorded[]).filter((r, i, list) => list.findIndex((x) => x.chore_id === r.chore_id) === i);
+  // What stands still for too long is behind the bell.
+  const still = everything.filter((c) => c.is_active && isStale(c.days_until)).length;
+  const chores = everything.filter((c) => !c.is_active || !isStale(c.days_until));
   const inactive = chores.filter((c) => !c.is_active);
 
   return (
     <>
       <Block title="Tarefas" opens={{ label: "Nova tarefa", form: <NewChore /> }}>
-        {chores.length === 0 ? <Empty>Nenhuma tarefa ainda. Crie a primeira em “Nova tarefa”.</Empty> : null}
+        {everything.length === 0 ? <Empty>Nenhuma tarefa ainda. Crie a primeira em “Nova tarefa”.</Empty> : null}
         <Rows>
           {[...chores.filter((c) => c.is_active), ...inactive].map((c) => (
             <ChoreRow key={c.chore_id} c={c} members={members} userId={userId} />
           ))}
         </Rows>
+        {still > 0 ? (
+          <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 border-t border-line text-muted">
+            <span>{counted(still, "tarefa parada", "tarefas paradas")} há mais de 15 dias</span>
+            <Link href="/pendencias" className={button.text}>
+              Rever
+            </Link>
+          </div>
+        ) : null}
         <Link href={all ? "/lar" : "/lar?inativas=1"} className={`self-start ${button.text}`}>
           {all ? "Só as ativas" : "Ver inativas"}
         </Link>
@@ -184,25 +197,7 @@ function ChoreRow({ c, members, userId }: { c: Chore; members: HouseMember[]; us
                 title="Editar tarefa"
                 action={updateChore}
                 remove={{ action: deleteChore, id: c.chore_id, also: "Apaga também o histórico dela." }}
-                fields={
-                  <>
-                    <input type="hidden" name="id" value={c.chore_id} />
-                    <Field label="Tarefa">
-                      <input name="title" defaultValue={c.title} required maxLength={120} className={inputClass} />
-                    </Field>
-                    <div className={pairClass}>
-                      <Field label="A cada quantos dias">
-                        <input type="number" name="every_days" defaultValue={c.every_days} required min={1} max={730} className={inputClass} />
-                      </Field>
-                      <Field label="Próximo vencimento">
-                        <input type="date" name="next_due_on" defaultValue={c.next_due_on} required className={inputClass} />
-                      </Field>
-                      <Field label="Ativa">
-                        <Select name="is_active" options={YES_NO} value={c.is_active ? "1" : "0"} />
-                      </Field>
-                    </div>
-                  </>
-                }
+                fields={<ChoreFields c={c} />}
               >
                 Editar
               </EditDialog>

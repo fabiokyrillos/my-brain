@@ -3,7 +3,7 @@
 import { Block, DayMonth, Empty, Row, Rows } from "@/components/block";
 import { Fold } from "@/components/disclosure";
 import { Notice } from "@/components/notice";
-import { ActionStrip } from "@/components/page";
+import { ActionStrip } from "@/components/action-strip";
 import { WorkButton } from "@/components/submit-button";
 import { button } from "@/components/button";
 import Link from "next/link";
