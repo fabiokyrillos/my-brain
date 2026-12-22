@@ -9,8 +9,8 @@ import { firstLine } from "@/lib/talk";
 
 export const OFFLINE = "Não consegui falar com o servidor. Confira a conexão e tente de novo.";
 
-/** What the page has to say about the last action: done (with a way back, when there is one), or why it failed. */
-export type Said = { text: string; undo?: () => Promise<string | null>; tick?: string } | { error: string } | null;
+/** What the page has to say about the last action: done (with a way back, when there is one), or why it failed. `more`: what may be added to it. */
+export type Said = { text: string; more?: { label: string; run: () => void }; undo?: () => Promise<string | null>; tick?: string } | { error: string } | null;
 
 const Say = createContext<(said: Said) => void>(() => {});
 export const useSay = () => useContext(Say);
@@ -65,11 +65,16 @@ export function Frame({ className, strip, children }: { className: string; strip
         ) : null}
         {said && "error" in said ? <Notice kind="danger">{said.error}</Notice> : null}
         {said && "text" in said ? (
-          <p className="flex min-h-13 items-center justify-between gap-3 rounded-card bg-ink py-1 pr-2 pl-4 text-label text-white">
-            <span className="flex min-w-0 items-center gap-2">
+          <div className={`flex min-h-13 items-center justify-between gap-x-3 rounded-card bg-ink py-1 pr-2 pl-4 text-label text-white ${said.more ? "flex-wrap" : ""}`}>
+            <p className="flex min-h-11 min-w-0 items-center gap-2 wrap-anywhere">
               <Icon name="check" size={20} stroke={3} className="text-accent" />
               {said.text}
-            </span>
+            </p>
+            {said.more ? (
+              <button type="button" onClick={said.more.run} className="ml-auto flex min-h-11 shrink-0 cursor-pointer items-center px-2 font-bold text-accent underline underline-offset-4 focus-visible:outline-accent">
+                {said.more.label}
+              </button>
+            ) : null}
             {said.undo ? (
               <button
                 type="button"
@@ -82,7 +87,7 @@ export function Frame({ className, strip, children }: { className: string; strip
                 Desfazer
               </button>
             ) : null}
-          </p>
+          </div>
         ) : null}
       </div>
       {strip ? <div className="border-t border-line bg-white px-(--gutter) py-2.5 lg:hidden">{strip}</div> : null}

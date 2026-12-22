@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { GROUPS, groupOf } from "./regions.ts";
+import { named } from "./text.ts";
 import { BRAZIL_STATES } from "./vocab.ts";
 
 const COUNTRIES = `
@@ -23,4 +24,21 @@ const inOneGroup = (kind: "country" | "state", codes: string[]) => {
 
 test("every country of the list has one continent", () => inOneGroup("country", COUNTRIES));
 test("every state has one region", () => inOneGroup("state", Object.keys(BRAZIL_STATES)));
+test("every continent has a box of its own, inside the map of the world", () => {
+  assert.equal(GROUPS.country.length, 6);
+  for (const g of GROUPS.country) {
+    assert.ok(g.box, g.key);
+    const [left, top, right, bottom] = g.box;
+    assert.ok(0 <= left && left < right && right <= 1009.6727 && 0 <= top && top < bottom && bottom <= 665.96301, g.key);
+  }
+});
+test("a country is found without its accents and in any case", () => {
+  const list = ["África do Sul", "Coreia do Sul", "Japão"].map((name) => ({ name }));
+  const found = (typed: string) => named(list, typed).map((x) => x.name);
+  assert.deepEqual(found("africa"), ["África do Sul"]);
+  assert.deepEqual(found(" JAPAO "), ["Japão"]);
+  assert.deepEqual(found("sul"), ["África do Sul", "Coreia do Sul"]);
+  assert.deepEqual(found("xyz"), []);
+  assert.equal(found("").length, 3);
+});
 test("a territory outside the list has none", () => assert.equal(groupOf("country", "GL"), undefined));

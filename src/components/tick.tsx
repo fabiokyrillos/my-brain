@@ -62,14 +62,14 @@ const KINDS = {
   },
 };
 
-/** The control for "done", everywhere: a ring that fills. */
-export function TickButton({ title, checked, onPress, id, ref }: { title: string; checked: boolean; onPress: () => void; id?: string; ref?: React.Ref<HTMLButtonElement> }) {
+/** The control for "done", everywhere: a ring that fills. `name`: what it is called, when it is not "Concluir: …". */
+export function TickButton({ title, name = `Concluir: ${title}`, checked, onPress, id, ref }: { title: string; name?: string; checked: boolean; onPress: () => void; id?: string; ref?: React.Ref<HTMLButtonElement> }) {
   return (
     <button
       ref={ref}
       type="button"
       data-tick={id}
-      aria-label={`Concluir: ${title}`}
+      aria-label={name}
       aria-pressed={checked}
       onClick={onPress}
       className="relative z-1 grid size-11 place-items-center rounded-full"

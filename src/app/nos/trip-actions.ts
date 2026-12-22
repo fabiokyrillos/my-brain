@@ -136,7 +136,10 @@ const markOf = (form: FormData) => ({
 
 export async function mark(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  return said(await markVisited(supabase, markOf(form)));
+  const saved = await markVisited(supabase, markOf(form));
+  // When the other person marked it first, the page must show that too.
+  refresh();
+  return said(saved);
 }
 
 export async function changeMark(_: Notice, form: FormData): Promise<Notice> {

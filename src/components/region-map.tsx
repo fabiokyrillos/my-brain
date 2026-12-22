@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { boxOf, frameOf } from "@/lib/outline";
 import { type Group, type RegionKind, groupOf } from "@/lib/regions";
+import { Icon } from "./icons";
 
 /** The two files of public/maps: their size, what comes before the code in a region's id, and their borders. */
 const MAPS = {
@@ -15,6 +16,13 @@ const GROUNDS: Record<Group["colour"], string> = { 1: "bg-map-1", 2: "bg-map-2",
 
 /** The colour of a continent or of a region of Brazil, always beside its name. */
 export const Swatch = ({ of, onInk = false }: { of: Group; onInk?: boolean }) => <span aria-hidden className={`inline-block size-3 shrink-0 rounded-[4px] ${onInk ? "ring-1 ring-white" : ""} ${GROUNDS[of.colour]}`} />;
+
+/** The mark of what was visited, in the colour of its group, whose name stands over the list. */
+export const Disc = ({ of }: { of: Group }) => (
+  <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full ${GROUNDS[of.colour]} ${[1, 5, 6].includes(of.colour) ? "text-white" : "text-ink"}`}>
+    <Icon name="check" size={18} stroke={3.2} />
+  </span>
+);
 
 type Shape = { code: string; d: string };
 /** Each file is read once for as long as the app is open. */
@@ -32,9 +40,9 @@ async function shapesOf(kind: RegionKind) {
 
 /**
  * The world or Brazil, with what was visited in the colour of its continent or region. `near`: the regions that the map
- * goes to. `label`: its name; without one it is decoration. Its box has its size before the file comes.
+ * goes to; `box`: where it goes when there is none. `label`: its name; without one it is decoration. Its box has its size before the file comes.
  */
-export function RegionMap({ kind, visited, near = [], label, onPress, className = "" }: { kind: RegionKind; visited: string[]; near?: string[]; label?: string; onPress?: (code: string) => void; className?: string }) {
+export function RegionMap({ kind, visited, near = [], box, label, onPress, className = "" }: { kind: RegionKind; visited: string[]; near?: string[]; box?: Group["box"]; label?: string; onPress?: (code: string) => void; className?: string }) {
   const map = MAPS[kind];
   const [shapes, setShapes] = useState<Shape[] | "failed" | null>(() => read.get(kind) ?? null);
 
@@ -51,7 +59,7 @@ export function RegionMap({ kind, visited, near = [], label, onPress, className 
   }, [kind]);
 
   const all = Array.isArray(shapes) ? shapes : [];
-  const boxes = near.length > 0 ? all.filter((s) => near.includes(s.code)).map((s) => boxOf(s.d)) : [];
+  const boxes = near.length > 0 ? all.filter((s) => near.includes(s.code)).map((s) => boxOf(s.d)) : box ? [box] : [];
   const { x, y, scale } = frameOf(boxes.filter((b) => b !== null), map.width, map.height);
 
   return (
