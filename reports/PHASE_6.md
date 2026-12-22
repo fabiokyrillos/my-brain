@@ -5,7 +5,7 @@
 - Phase: 6 — the board, three leftovers, and the old Casa leaves the repository
 - Date: 2026-12-22 (UTC)
 - Pull requests: #475 Phase 6: the board, and the old Casa leaves the repository; the second one, with the production check, changes only this file
-- Commit on `main` after the merge: recorded by the second pull request
+- Commit on `main` after the merge of #475: `bc123f59625886aa7a42cd88c6e105e71680310e`
 
 ## Task checklist
 
@@ -49,8 +49,13 @@
   - "Nova cidade" and "Reduzir", 19 checks: another state accepted; the same name and state refused with "Já existe a cidade … nesse estado."; a tip added to a city with no trip. The order upload, row, old file removed, read from the log; the photo of the other member made small while its old file stays, and the page says so; a failed upload and a failed row leave the photo as it was and no file behind; no button on photos of `place-photos`. Because the code is now shared: adding a photo to a visit and to a tip, and "Reduzir fotos antigas", still work.
   - `/casa`, 12 checks: `/casa`, `/casa/` and `/casa/qualquer/coisa` signed out to `/login`, signed in to `/lar`; `/casamento` is not taken for it; a browser with a stand-in for the old worker ends on `/lar` at the first opening, with no worker and no cache left.
   - The server's log had no note, path, address or caption.
-- In CI: recorded by the second pull request.
-- On production: recorded by the second pull request.
+- In CI, on #475: `app` (lint, typecheck, `npm test`, build) green. The checks of the Netlify site `casa-amor-fluxo` failed ("Deploy failed"): its settings said its base directory is `casa/`, which this phase deletes. Netlify's own log was not read. They will probably fail on every pull request until the site is turned off.
+- On production (2026-12-22, 00:15 UTC):
+  - Through the Vercel connector: deployment `dpl_G7JfC4cVDpRMQ43PwfRzK99pmosH`, target production, commit `bc123f5`, state `READY`.
+  - `/`, `/lar`, `/casa` and `/casa/qualquer/coisa` signed out: 307 to `/login`; the login page answers 200.
+  - `/casa/sw.js`: 200, the same file as in the repository.
+  - `POST` without `x-brain-secret`: `/api/whatsapp/inbound` → 401, 0 bytes; `/api/whatsapp/reminders` → 401, 0 bytes.
+  - Nothing was signed in to or saved there, so the board was not seen on production, nor `/casa` opening `/lar` for someone signed in.
 
 ## Not verified
 
