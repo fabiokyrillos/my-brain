@@ -146,3 +146,8 @@ One line per decision, newest last.
 - 2026-12-22: the functions run in `gru1`, next to the database (`vercel.json`); nothing is cached between requests to make pages faster.
 - 2026-12-22: the session and the member's row are read once per request, with React's `cache`, which ends with that rendering.
 - 2026-12-22: a trip, a city or a tip opened by its address is read in one round; an id that is not one says that it does not exist, before any read.
+- 2026-12-22: a search answers by itself 300 ms after the last key, with one shared piece (`LiveForm`): the address is replaced, never pushed, and the fields are never mounted again, so the focus stays.
+- 2026-12-22: "Limpar" replaces the address too, so that "Voltar" leaves the page.
+- 2026-12-22: `search_entries` finds whole words, so Registros also reads, in the same round, the entries that hold the letters typed, and shows them after those; plain SQL under RLS, no function changed.
+- 2026-12-22: on Android the keyboard composes whole words, so there the search does not wait for the end of the composition, as it does elsewhere.
+- 2026-12-22: a dish is searched from two letters; one letter in the address counts as none.

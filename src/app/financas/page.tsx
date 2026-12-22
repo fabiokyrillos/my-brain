@@ -44,6 +44,7 @@ import { ClearLink } from "@/components/clear-link";
 import { DeleteForm } from "@/components/delete-form";
 import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
+import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
@@ -190,83 +191,83 @@ async function MonthView({
           </Block>
         }
         right={
-          // Mounted again when the address changes, so the fields always show the filters in use.
-          <Block
-            key={href(keep)}
-            title="Lançamentos"
-            opens={{
-              label: active > 0 ? `Filtrar (${active})` : "Filtrar",
-              wide: true,
-              form: (
-                <form className="flex flex-col gap-3" action="/financas">
-                  <input type="hidden" name="mes" value={month} />
-                  <input type="search" name="q" defaultValue={query ?? ""} placeholder="Buscar na descrição" aria-label="Buscar na descrição" className={inputClass} />
-                  <div className={pairClass}>
-                    <Select name="tipo" label="Tipo" options={MONEY_KINDS} value={kind} empty="Despesas e receitas" />
-                    <Select name="forma" label="Forma de pagamento" options={PAYMENT_METHODS} value={method} empty="Todas as formas" />
-                  </div>
-                  <select name="categoria" defaultValue={category ?? ""} aria-label="Categoria" className={inputClass}>
-                    <option value="">Todas as categorias</option>
-                    {[...new Set(categories.map((c) => c.name))].map((name) => (
-                      <option key={name} value={name}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="flex items-center justify-between">
-                    <ClearLink href={href({ mes: month })} />
-                    <button type="submit" className={button.secondary}>
-                      Filtrar
-                    </button>
-                  </div>
-                </form>
-              ),
-            }}
-          >
-            {filteredTotals.map((t) => (
-              <p key={t.kind} className="text-meta">
-                {t.kind === "expense" ? "Despesas" : "Receitas"} com estes filtros: <span className="font-bold">{formatMoney(t.total)}</span>{" "}
-                <span className="text-muted">
-                  ({t.items} {t.items === 1 ? "lançamento" : "lançamentos"})
-                </span>
-              </p>
-            ))}
-            {page.rows.length === 0 ? (
-              <Empty>{filtered ? "Nenhum lançamento com estes filtros. Mude ou limpe os filtros." : "Nenhum lançamento neste mês. Comece em “Lançar”."}</Empty>
-            ) : null}
-            <Rows>
-              {page.rows.map((t) => (
-                <Row
-                  key={t.id}
-                  lead={<DayMonth date={t.occurred_on} />}
-                  title={t.description}
-                  meta={[t.category, methodLabel(t.payment_method), t.installment].filter(Boolean).join(" · ")}
-                  trail={
-                    <span className={`font-bold whitespace-nowrap ${t.kind === "income" ? "text-positive" : ""}`}>
-                      {t.kind === "income" ? plus(t.amount) : formatMoney(t.amount)}
+          <LiveSearch>
+            <Block
+              key={month}
+              title="Lançamentos"
+              opens={{
+                label: active > 0 ? `Filtrar (${active})` : "Filtrar",
+                wide: true,
+                form: (
+                  <LiveForm path="/financas" submit="Filtrar" className="flex flex-col gap-3">
+                    <input type="hidden" name="mes" value={month} />
+                    <SearchField name="q" value={query ?? ""} label="Buscar na descrição" />
+                    <div className={pairClass}>
+                      <Select live name="tipo" label="Tipo" options={MONEY_KINDS} value={kind} empty="Despesas e receitas" />
+                      <Select live name="forma" label="Forma de pagamento" options={PAYMENT_METHODS} value={method} empty="Todas as formas" />
+                    </div>
+                    <select name="categoria" defaultValue={category ?? ""} aria-label="Categoria" className={inputClass}>
+                      <option value="">Todas as categorias</option>
+                      {[...new Set(categories.map((c) => c.name))].map((name) => (
+                        <option key={name} value={name}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                    <div>
+                      <ClearLink href={href({ mes: month })} />
+                    </div>
+                  </LiveForm>
+                ),
+              }}
+            >
+              <Results>
+                {filteredTotals.map((t) => (
+                  <p key={t.kind} className="text-meta">
+                    {t.kind === "expense" ? "Despesas" : "Receitas"} com estes filtros: <span className="font-bold">{formatMoney(t.total)}</span>{" "}
+                    <span className="text-muted">
+                      ({t.items} {t.items === 1 ? "lançamento" : "lançamentos"})
                     </span>
-                  }
-                  opens={{ look: "line", form: <EditTransaction t={t} categories={categories} extra={page.extra.get(t.id)} /> }}
-                />
-              ))}
-            </Rows>
-            {cursor || page.next ? (
-              <div className="flex justify-between">
-                {cursor ? (
-                  <Link href={href(keep)} className={button.text}>
-                    Mais recentes
-                  </Link>
-                ) : (
-                  <span />
-                )}
-                {page.next ? (
-                  <Link href={href({ ...keep, ate: page.next })} className={button.text}>
-                    Mais antigos
-                  </Link>
+                  </p>
+                ))}
+                {page.rows.length === 0 ? (
+                  <Empty>{filtered ? "Nenhum lançamento com estes filtros. Mude ou limpe os filtros." : "Nenhum lançamento neste mês. Comece em “Lançar”."}</Empty>
                 ) : null}
-              </div>
-            ) : null}
-          </Block>
+                <Rows>
+                  {page.rows.map((t) => (
+                    <Row
+                      key={t.id}
+                      lead={<DayMonth date={t.occurred_on} />}
+                      title={t.description}
+                      meta={[t.category, methodLabel(t.payment_method), t.installment].filter(Boolean).join(" · ")}
+                      trail={
+                        <span className={`font-bold whitespace-nowrap ${t.kind === "income" ? "text-positive" : ""}`}>
+                          {t.kind === "income" ? plus(t.amount) : formatMoney(t.amount)}
+                        </span>
+                      }
+                      opens={{ look: "line", form: <EditTransaction t={t} categories={categories} extra={page.extra.get(t.id)} /> }}
+                    />
+                  ))}
+                </Rows>
+                {cursor || page.next ? (
+                  <div className="flex justify-between">
+                    {cursor ? (
+                      <Link href={href(keep)} className={button.text}>
+                        Mais recentes
+                      </Link>
+                    ) : (
+                      <span />
+                    )}
+                    {page.next ? (
+                      <Link href={href({ ...keep, ate: page.next })} className={button.text}>
+                        Mais antigos
+                      </Link>
+                    ) : null}
+                  </div>
+                ) : null}
+              </Results>
+            </Block>
+          </LiveSearch>
         }
       />
     </>

@@ -14,6 +14,7 @@ import { ClearLink } from "@/components/clear-link";
 import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
 import { CheckField, Field, Select, inputClass, pairClass } from "@/components/fields";
+import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Tabs } from "@/components/tabs";
@@ -128,61 +129,62 @@ export async function CityView({ db, id, f, stop: from }: { db: SupabaseClient; 
         }
         right={
           <Block title="Dicas" opens={{ label: "Nova dica", form: <TipForm city={id} used={used} /> }}>
-            {tips.length > 0 ? (
-              <>
-                <Tabs label="Dicas" tabs={TIP_FILTERS.map((s) => ({ href: href({ status: s }), label: FILTER_LABELS[s], active: s === f.status }))} />
-                <Fold label={filters > 0 ? `Filtrar (${filters})` : "Filtrar"}>
-                  <div className="flex flex-col gap-3">
-                    <div className="flex flex-wrap gap-2">
-                      <Link href={href({ mustSee: !f.mustSee })} aria-current={f.mustSee ? "true" : undefined} className={pill(f.mustSee)}>
-                        Só imperdíveis
-                      </Link>
-                      {here.map((x) => (
-                        <Link key={x} href={href({ category: x === category ? "" : x })} aria-current={x === category ? "true" : undefined} className={pill(x === category)}>
-                          {x}
+            <LiveSearch>
+              {tips.length > 0 ? (
+                <>
+                  <Tabs label="Dicas" tabs={TIP_FILTERS.map((s) => ({ href: href({ status: s }), label: FILTER_LABELS[s], active: s === f.status }))} />
+                  <Fold label={filters > 0 ? `Filtrar (${filters})` : "Filtrar"}>
+                    <div className="flex flex-col gap-3">
+                      <div className="flex flex-wrap gap-2">
+                        <Link href={href({ mustSee: !f.mustSee })} aria-current={f.mustSee ? "true" : undefined} className={pill(f.mustSee)}>
+                          Só imperdíveis
                         </Link>
-                      ))}
+                        {here.map((x) => (
+                          <Link key={x} href={href({ category: x === category ? "" : x })} aria-current={x === category ? "true" : undefined} className={pill(x === category)}>
+                            {x}
+                          </Link>
+                        ))}
+                      </div>
+                      <LiveForm path="/nos" className="flex flex-wrap items-center gap-2">
+                        <input type="hidden" name="ver" value="viagens" />
+                        <input type="hidden" name="cidade" value={id} />
+                        {stop ? <input type="hidden" name="parada" value={stop.id} /> : null}
+                        {f.status === "fazer" ? null : <input type="hidden" name="mostrar" value={f.status} />}
+                        {category ? <input type="hidden" name="cat" value={category} /> : null}
+                        {f.mustSee ? <input type="hidden" name="imperdiveis" value="1" /> : null}
+                        <SearchField name="q" value={f.query} label="Buscar dica" placeholder="Título, texto ou categoria" className="flex-1 basis-44" />
+                        {filters > 0 ? <ClearLink href={href({ query: "", category: "", mustSee: false })} /> : null}
+                      </LiveForm>
                     </div>
-                    <form key={href({})} className="flex flex-wrap items-center gap-2">
-                      <input type="hidden" name="ver" value="viagens" />
-                      <input type="hidden" name="cidade" value={id} />
-                      {stop ? <input type="hidden" name="parada" value={stop.id} /> : null}
-                      {f.status === "fazer" ? null : <input type="hidden" name="mostrar" value={f.status} />}
-                      {category ? <input type="hidden" name="cat" value={category} /> : null}
-                      {f.mustSee ? <input type="hidden" name="imperdiveis" value="1" /> : null}
-                      <input type="search" name="q" defaultValue={f.query} placeholder="Título, texto ou categoria" aria-label="Buscar dica" className={`${inputClass} flex-1 basis-44`} />
-                      <button type="submit" className={button.secondary}>
-                        Buscar
-                      </button>
-                      {filters > 0 ? <ClearLink href={href({ query: "", category: "", mustSee: false })} /> : null}
-                    </form>
-                  </div>
-                </Fold>
-              </>
-            ) : null}
-            {shown.length === 0 ? (
-              <Empty>
-                {tips.length === 0
-                  ? "Nenhuma dica ainda. Guarde a primeira em “Nova dica”."
-                  : filters > 0
-                    ? "Nenhuma dica com esses filtros. Mude ou limpe os filtros."
-                    : f.status === "feitas"
-                      ? "Nenhuma dica feita ainda."
-                      : "Todas as dicas já foram feitas."}
-              </Empty>
-            ) : null}
-            <Rows>
-              {shown.map((t) => (
-                <Row
-                  key={t.tip_id}
-                  quiet={t.status === "done"}
-                  lead={f.status === "fazer" ? <Tick kind="tip" id={t.tip_id} title={t.title} /> : <TipTick id={t.tip_id} title={t.title} done={t.status === "done"} />}
-                  href={tipPage(t, stop?.id)}
-                  title={t.title}
-                  meta={join(tipFacts(t), photosText(t))}
-                />
-              ))}
-            </Rows>
+                  </Fold>
+                </>
+              ) : null}
+              <Results>
+                {shown.length === 0 ? (
+                  <Empty>
+                    {tips.length === 0
+                      ? "Nenhuma dica ainda. Guarde a primeira em “Nova dica”."
+                      : filters > 0
+                        ? "Nenhuma dica com esses filtros. Mude ou limpe os filtros."
+                        : f.status === "feitas"
+                          ? "Nenhuma dica feita ainda."
+                          : "Todas as dicas já foram feitas."}
+                  </Empty>
+                ) : null}
+                <Rows>
+                  {shown.map((t) => (
+                    <Row
+                      key={t.tip_id}
+                      quiet={t.status === "done"}
+                      lead={f.status === "fazer" ? <Tick kind="tip" id={t.tip_id} title={t.title} /> : <TipTick id={t.tip_id} title={t.title} done={t.status === "done"} />}
+                      href={tipPage(t, stop?.id)}
+                      title={t.title}
+                      meta={join(tipFacts(t), photosText(t))}
+                    />
+                  ))}
+                </Rows>
+              </Results>
+            </LiveSearch>
           </Block>
         }
       />

@@ -1,7 +1,7 @@
 import { BackLink } from "@/components/back-link";
 import { Block, Empty, Row, Rows } from "@/components/block";
-import { button } from "@/components/button";
 import type { Metadata } from "next";
+import { escapeLike } from "@/lib/finance";
 import { requireSession } from "@/lib/session";
 import { addDays, formatDateTime, isDate, localParts, startOfDay } from "@/lib/time";
 import { AREAS, AREA_KEYS, KINDS, KIND_KEYS, VISIBILITIES, oneOf } from "@/lib/vocab";
@@ -9,6 +9,7 @@ import { Page, PageHead } from "@/components/page";
 import { ClearLink } from "@/components/clear-link";
 import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
+import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
@@ -27,6 +28,9 @@ type Entry = {
   raw_text: string;
 };
 
+const COLUMNS = "id, owner_id, visibility, occurred_at, kind, area, summary, raw_text";
+const SHOWN = 50;
+
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function EntriesPage({ searchParams }: { searchParams: Search }) {
@@ -41,18 +45,28 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
   const area = oneOf(AREA_KEYS, param("area"));
   const kind = oneOf(KIND_KEYS, param("kind"));
 
+  const since = isDate(from) ? startOfDay(from, tz).toISOString() : null;
+  const before = isDate(to) ? startOfDay(addDays(to, 1), tz).toISOString() : null;
   const read = id
-    ? db.from("entries").select("id, owner_id, visibility, occurred_at, kind, area, summary, raw_text").eq("id", id)
-    : db.rpc("search_entries", {
-        p_query: q || null,
-        p_from: isDate(from) ? startOfDay(from, tz).toISOString() : null,
-        p_to: isDate(to) ? startOfDay(addDays(to, 1), tz).toISOString() : null,
-        p_area: area,
-        p_kind: kind,
-        p_limit: 50,
-      });
-  const [{ data: found }, { data: members }] = await Promise.all([read, db.from("members").select("id, display_name")]);
-  const entries = (found ?? []) as Entry[];
+    ? db.from("entries").select(COLUMNS).eq("id", id)
+    : db.rpc("search_entries", { p_query: q || null, p_from: since, p_to: before, p_area: area, p_kind: kind, p_limit: SHOWN });
+  // `search_entries` finds whole words. While one is being typed, the entries that hold its letters come after those.
+  const holding = () => {
+    const part = JSON.stringify(`%${escapeLike(q)}%`);
+    let query = db.from("entries").select(COLUMNS).or(`summary.ilike.${part},raw_text.ilike.${part}`);
+    if (since) query = query.gte("occurred_at", since);
+    if (before) query = query.lt("occurred_at", before);
+    if (area) query = query.eq("area", area);
+    if (kind) query = query.eq("kind", kind);
+    return query.order("occurred_at", { ascending: false }).limit(SHOWN);
+  };
+  const [{ data: found }, { data: held }, { data: members }] = await Promise.all([
+    read,
+    q && !id ? holding() : { data: [] },
+    db.from("members").select("id, display_name"),
+  ]);
+  const byWord = (found ?? []) as Entry[];
+  const entries = [...byWord, ...((held ?? []) as Entry[]).filter((e) => !byWord.some((w) => w.id === e.id))].slice(0, SHOWN);
   const ids = entries.map((e) => e.id);
   const { data: links } = ids.length ? await db.from("entry_people").select("entry_id, people(name)").in("entry_id", ids) : { data: [] };
   const peopleOf = new Map<string, string[]>();
@@ -67,69 +81,64 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
     <Page>
       <PageHead title="Registros" back={<BackLink href="/mais" className="lg:hidden">Mais</BackLink>} />
 
-      {/* Mounted again when the address changes, so the fields always show the filters in use. */}
-      <form key={JSON.stringify([q, from, to, area, kind])} action="/registros" className="flex flex-col gap-1">
-        <div className="flex gap-2">
-          <input type="search" name="q" defaultValue={q} placeholder="Buscar nos registros" aria-label="Buscar nos registros" className={`${inputClass} flex-1`} />
-          <button type="submit" className={button.secondary}>
-            Buscar
-          </button>
-        </div>
-        <Fold label={filters > 0 ? `Filtrar (${filters})` : "Filtrar"}>
-          <div className="flex flex-col gap-3 rounded-block bg-surface p-4">
-            <div className={pairClass}>
-              <Field label="De">
-                <input type="date" name="from" defaultValue={from} className={inputClass} />
-              </Field>
-              <Field label="Até">
-                <input type="date" name="to" defaultValue={to} className={inputClass} />
-              </Field>
-              <Field label="Área">
-                <Select name="area" options={AREAS} value={area} empty="Todas as áreas" />
-              </Field>
-              <Field label="Tipo">
-                <Select name="kind" options={KINDS} value={kind} empty="Todos os tipos" />
-              </Field>
+      <LiveSearch>
+        <LiveForm path="/registros" className="flex flex-col gap-1">
+          <SearchField name="q" value={q} label="Buscar nos registros" />
+          <Fold label={filters > 0 ? `Filtrar (${filters})` : "Filtrar"}>
+            <div className="flex flex-col gap-3 rounded-block bg-surface p-4">
+              <div className={pairClass}>
+                <Field label="De">
+                  <input type="date" name="from" defaultValue={from} className={inputClass} />
+                </Field>
+                <Field label="Até">
+                  <input type="date" name="to" defaultValue={to} className={inputClass} />
+                </Field>
+                <Field label="Área">
+                  <Select live name="area" options={AREAS} value={area} empty="Todas as áreas" />
+                </Field>
+                <Field label="Tipo">
+                  <Select live name="kind" options={KINDS} value={kind} empty="Todos os tipos" />
+                </Field>
+              </div>
+              <div>
+                <ClearLink href="/registros" />
+              </div>
             </div>
-            <div className="flex items-center justify-between">
-              <ClearLink href="/registros" />
-              <button type="submit" className={button.secondary}>
-                Filtrar
-              </button>
-            </div>
-          </div>
-        </Fold>
-      </form>
-      {id ? <BackLink href="/registros">Todos os registros</BackLink> : null}
+          </Fold>
+        </LiveForm>
+        {id ? <BackLink href="/registros">Todos os registros</BackLink> : null}
 
-      <Block>
-        {entries.length === 0 ? (
-          <Empty>
-            {q || filters > 0 || id ? "Nenhum registro encontrado. Tente outras palavras ou limpe os filtros." : "Nenhum registro ainda. O que você escrever na conversa, em Hoje, fica guardado aqui."}
-          </Empty>
-        ) : null}
-        <Rows>
-          {entries.map((e) => {
-            const mine = e.owner_id === session.userId;
-            return (
-              <Row
-                key={e.id}
-                title={e.summary ?? e.raw_text.slice(0, 140)}
-                meta={[
-                  formatDateTime(e.occurred_at, tz),
-                  KINDS[e.kind as keyof typeof KINDS] ?? e.kind,
-                  e.area ? (AREAS[e.area as keyof typeof AREAS] ?? e.area) : null,
-                  e.visibility === "household" ? "Nosso" : null,
-                  mine ? null : `por ${memberName.get(e.owner_id) ?? "outra pessoa"}`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-                opens={{ look: "line", open: Boolean(id), form: <EditEntry e={e} tz={tz} people={peopleOf.get(e.id) ?? []} /> }}
-              />
-            );
-          })}
-        </Rows>
-      </Block>
+        <Results>
+          <Block>
+            {entries.length === 0 ? (
+              <Empty>
+                {q || filters > 0 || id ? "Nenhum registro encontrado. Tente outras palavras ou limpe os filtros." : "Nenhum registro ainda. O que você escrever na conversa, em Hoje, fica guardado aqui."}
+              </Empty>
+            ) : null}
+            <Rows>
+              {entries.map((e) => {
+                const mine = e.owner_id === session.userId;
+                return (
+                  <Row
+                    key={e.id}
+                    title={e.summary ?? e.raw_text.slice(0, 140)}
+                    meta={[
+                      formatDateTime(e.occurred_at, tz),
+                      KINDS[e.kind as keyof typeof KINDS] ?? e.kind,
+                      e.area ? (AREAS[e.area as keyof typeof AREAS] ?? e.area) : null,
+                      e.visibility === "household" ? "Nosso" : null,
+                      mine ? null : `por ${memberName.get(e.owner_id) ?? "outra pessoa"}`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    opens={{ look: "line", open: Boolean(id), form: <EditEntry e={e} tz={tz} people={peopleOf.get(e.id) ?? []} /> }}
+                  />
+                );
+              })}
+            </Rows>
+          </Block>
+        </Results>
+      </LiveSearch>
     </Page>
   );
 }
