@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { supabaseEnv } from "./env";
 
-/** A Supabase client bound to the request's session cookies (default cookie options, shared with Casa). */
+/** A Supabase client bound to the request's session cookies (default cookie options). */
 export async function createClient() {
   const cookieStore = await cookies();
   const { url, key } = supabaseEnv();

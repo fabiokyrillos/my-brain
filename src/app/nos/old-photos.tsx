@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmButton } from "@/components/confirm-button";
-import { shrink } from "./shrink";
+import { download, shrink } from "./shrink";
 import { card, quiet } from "./styles";
 import { oldPhotoBytes, oldPhotoOriginal, reduceOldPhoto, removeUnopened } from "./tip-actions";
 
@@ -14,8 +14,7 @@ async function original(id: string): Promise<Blob | "failed" | "closed" | "done"
   const from = await oldPhotoOriginal(id);
   if (from === "done") return "done";
   if (from.url) {
-    const res = await fetch(from.url, { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", signal: AbortSignal.timeout(120_000) }).catch(() => null);
-    const blob = res?.ok ? await res.blob().catch(() => null) : null;
+    const blob = await download(from.url);
     if (blob) return blob;
   }
   if (!from.elsewhere) return "failed";

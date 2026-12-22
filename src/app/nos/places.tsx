@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { houseToday } from "@/lib/house";
-import { type PhotoRow, photoLinks } from "@/lib/photos";
+import { type PhotoRow, isOldPhoto, photoLinks } from "@/lib/photos";
 import { PLACE_KINDS, PLACE_KIND_KEYS, oneOf } from "@/lib/vocab";
 import { type Item, type Place, dayWords, formatRating, linkOf, placeKind, placeLabel, readPlaces, searchDishes, usualCity, visitsText } from "@/lib/us";
 import { ClearLink } from "@/components/clear-link";
@@ -229,7 +229,7 @@ export async function PlaceView({ db, id, notice, editing }: { db: SupabaseClien
                   – {join(i.name, i.rating !== null && formatRating(i.rating), i.notes)}
                 </span>
               ))}
-              <Photos visitId={v.id} photos={photos.map((x) => ({ id: x.id, caption: x.caption, url: link(x) }))} />
+              <Photos visitId={v.id} photos={photos.map((x) => ({ id: x.id, caption: x.caption, url: link(x), old: isOldPhoto(x) }))} />
             </div>
             <details className="border-t border-neutral-200">
               <summary className={summary}>Editar</summary>

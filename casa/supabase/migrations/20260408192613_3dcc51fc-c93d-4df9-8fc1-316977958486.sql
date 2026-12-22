@@ -1,1 +1,0 @@
-ALTER TABLE public.retrospective_events DROP CONSTRAINT retrospective_events_marker_check;

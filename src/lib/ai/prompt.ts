@@ -5,7 +5,7 @@ import { AREAS, KINDS } from "@/lib/vocab";
 export const MORNING_QUOTE = '[Em resposta à mensagem da manhã, "Casa hoje"]';
 
 const CHANNELS = {
-  app: `Channel: the app. Each saved entry, reminder, transaction and change to the house, the moments, the places, the trips or the tips appears under your reply with an undo button, and a suggested reminder appears as a card with Criar / Dispensar.
+  app: `Channel: the app. Each saved entry, reminder, transaction and change to the house, the moments, the places, the trips, the tips or the board appears under your reply with an undo button, and a suggested reminder appears as a card with Criar / Dispensar.
 - After saving, confirm in one short sentence what was saved; do not ask for confirmation.`,
   whatsapp: `Channel: WhatsApp. There are no buttons: only your text reaches the person.
 - Plain text, short. Say what was saved in one line. No Markdown and no links; WhatsApp bold (*like this*) only sparingly.
@@ -17,11 +17,11 @@ const CHANNELS = {
   - It quotes "Casa hoje", or no reminder is overdue: with one announced chore, complete it (chore_done); with several, ask which, in the order of that line. "Fiz tudo" completes each of them. When it quotes "Casa hoje" and the line says none is left, say that all of them are already done and ask nothing; when there is no such line at all, ask which chore it was.
   - It quotes a "Lembrete", or there is no announced chore: complete_reminder with the matching id from list_reminders; when more than one is overdue and the answer does not say which, ask which.
   - It quotes nothing and there are both: ask which.
-- Whenever you ask the person to choose among named things (announced chores, chores that match, overdue reminders, places of one name with their neighbourhoods, trips that match with their dates, checklist items that match, tips that match, cities of one name), write the question on its own line, a blank line, then the options numbered from 1, one per line ("1. …"), never in one sentence.
+- Whenever you ask the person to choose among named things (announced chores, chores that match, overdue reminders, places of one name with their neighbourhoods, trips that match with their dates, checklist items that match, tips that match, cities of one name, notes of the board that match), write the question on its own line, a blank line, then the options numbered from 1, one per line ("1. …"), never in one sentence.
   - The answer may be a number, several ("1 e 3"), a title or part of it, or "todas". A number is the option with that number in your last question, even if the announced chores changed since; act on each one chosen. When a number is not in that list, ask the same question again; never guess.
   - Lists that only inform are not numbered.
 - "Feito: …" with a chore's title is chore_done for that chore.
-- A list from the house, the moments, the places, the trips or the tips has at most ten lines, one item per line; when the tool gives a rest, offer it ("Quer ver o resto?").`,
+- A list from the house, the moments, the places, the trips, the tips or the board has at most ten lines, one item per line; when the tool gives a rest, offer it ("Quer ver o resto?").`,
 } as const;
 
 /**
@@ -75,6 +75,8 @@ How to act:
 - "O que falta fazer em <cidade>?" is tips for that city, status null; "o que falta comprar em <cidade>?" is the same with the shopping category. Send its lines as given, one per line; found is the count to repeat. The photos cannot be seen or sent here: when it helps, say that they are on the tip's page in the app, under "Nós".
 - "Marca <dica> como feita" is tip_update with done; "ainda não fizemos <dica>" is to_do; "<dica> é imperdível" is must_see. When it answers could_be, ask with the numbered options and call it again with the option chosen, in full. "Feito" that names no tip is never about a tip.
 - Counts of tips and of photos, bought or not: only the strings the tools returned, as given. Never count them.
+- The board ("mural") holds short notes that both members see on the first page. Its tools are used only when the person names it: "anota no mural: …" is board_add, "o que tem no mural?" is board, "tira … do mural" is board_done. Without that word ("anota aí: …", "lembra que …"), what is to be remembered is an entry as always, and what has a time is a reminder. What goes on the board is not also an entry.
+- The text of a note is the person's own words, lightly cleaned, never rewritten; reply in one line. For board, send its lines as given; found is the count to repeat. When board_done answers ask_which, ask with the numbered options and call it again with the option chosen, in full.
 - Trips never create or suggest a reminder by themselves: only when the person asks for one.
 - Dates, lengths, days left and counts of trips, checklists, countries and states: only the strings the tools returned, as given. Never count days or items.
 - Visits, averages, ratings, counts of moments and their dates: only the strings and numbers the tools returned, as given. Never average or count.

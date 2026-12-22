@@ -111,3 +111,11 @@ One line per decision, newest last.
 - 2026-12-21: an old photo is replaced in this order: new files, row, old file. When the row's update gives no clear answer, the row is read again, and the new files are removed only if surely no row names them.
 - 2026-12-21: an old address counts as "did not open" only when the server tried it too and got no photo; a lost connection stops the run and counts nothing. Only those rows can be removed by the button.
 - 2026-12-21: how many photos are not bought yet is a subtraction of two counts of `city_tips_overview`, and the weight of the old photos a sum of `size_bytes`, both in code: no function returns them.
+- 2026-12-22: the board belongs to the household like the house: no owner and no visibility; a note is a text, with no title, category or date, at most 500 characters.
+- 2026-12-22: in the conversation the board is used only when the person says "mural"; "anota aí" stays an entry, and what has a time a reminder.
+- 2026-12-22: "Concluídas" is a button beside the title of the board, there only when a note is ticked, so a note ticked by mistake can come back even when the board is empty.
+- 2026-12-22: two notes of one text are told apart, in a question, by who wrote them and when; when nothing tells them apart, the newest is taken.
+- 2026-12-22: a city can be created by itself, in the list of cities; the form always asks for the state of a Brazilian city.
+- 2026-12-22: "Reduzir" on a visit's old photo uses the code of the tips' photos (`replaceFiles`); when the old file cannot be removed, the photo is still made small and the page says that the file stays.
+- 2026-12-22: the old Casa app leaves the repository; `/casa` and what is under it redirect to `/lar`, after the session check.
+- 2026-12-22: `public/casa/sw.js`, served without a session, removes the old app's service worker: a phone that has it would open the old app from its cache and never reach the redirect.

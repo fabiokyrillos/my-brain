@@ -163,13 +163,17 @@ export async function cityIdFor(db: Db, c: NewCity): Promise<{ id: string; creat
   return data ? { id: data.id as string, created: true } : { error: "Não consegui salvar a cidade." };
 }
 
-export async function editCity(db: Db, id: string, c: NewCity & { notes: string | null }): Promise<{ id: string } | Refused> {
+/** Creates a city, or edits the one with `id`: one per name, country and state. */
+export async function saveCity(db: Db, c: NewCity & { id?: string; notes: string | null }): Promise<{ id: string } | Refused> {
+  // Here the state is a field of the form: left empty, it does not mean the city of that name in another state.
+  if (c.name.trim() && c.country === "BR" && !c.state) return { error: `Escolha o estado de ${c.name.trim()}.` };
   const [cities, countries] = await Promise.all([readCities(db), readCountries(db)]);
-  const checked = cityOf(cities.filter((x) => x.id !== id), countries, c);
+  const checked = cityOf(cities.filter((x) => x.id !== c.id), countries, c);
   if ("error" in checked) return checked;
   if ("known" in checked) return { error: `Já existe a cidade ${checked.known.name} nesse ${checked.known.state_code ? "estado" : "país"}.` };
-  const { data } = await db.from("cities").update({ ...checked.row, notes: clean(c.notes, 2000) }).eq("id", id).select("id").maybeSingle();
-  return data ? { id } : { error: "Não consegui salvar a cidade." };
+  const row = { ...checked.row, notes: clean(c.notes, 2000) };
+  const { data } = await (c.id ? db.from("cities").update(row).eq("id", c.id) : db.from("cities").insert(row)).select("id").maybeSingle();
+  return data ? { id: data.id as string } : { error: "Não consegui salvar a cidade." };
 }
 
 /** Deletes those cities that no stop and no tip uses: the table refuses the others. */

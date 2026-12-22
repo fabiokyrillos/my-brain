@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { type Search, searchPlace } from "@/lib/ai/place-search";
 import { type PinNote, locate, readPlaceLink } from "@/lib/geocode";
-import { addPhoto, deletePhoto, deleteVisits } from "@/lib/photos";
+import { type Replaced, addPhoto, deletePhoto, deleteVisits, replaceOldVisitPhoto } from "@/lib/photos";
 import { type FromLink, mapsLinkIn } from "@/lib/place-lookup";
 import { requireSession } from "@/lib/session";
 import { PLACE_KIND_KEYS, oneOf } from "@/lib/vocab";
@@ -216,6 +216,13 @@ export async function sendPhoto(form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
   const photo = form.get("photo");
   return photo instanceof Blob ? addPhoto(supabase, get(form, "visit_id"), photo) : "Escolha uma foto.";
+}
+
+/** "Reduzir" on a photo of the old app; the page is refreshed by the browser. */
+export async function reducePhoto(form: FormData): Promise<Replaced> {
+  const { supabase } = await requireSession();
+  const photo = form.get("photo");
+  return photo instanceof Blob ? replaceOldVisitPhoto(supabase, get(form, "id"), photo) : "failed";
 }
 
 export async function editCaption(_: Notice, form: FormData): Promise<Notice> {

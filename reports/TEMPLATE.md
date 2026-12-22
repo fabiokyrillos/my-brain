@@ -37,7 +37,7 @@ Every statement applied to the hosted Supabase project in this phase, and on who
 
 ## Weight
 
-- Lines of code at the root, excluding `casa/` and lockfiles:
+- Lines of code at the root, excluding lockfiles:
 - Dependencies in `package.json` (dependencies + devDependencies):
 - Test files:
 - Files in `supabase/migrations`:

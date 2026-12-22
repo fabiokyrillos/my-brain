@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
 import { handleMessage } from "@/lib/ai/agent";
+import { deleteNote, saveNote, tickNote } from "@/lib/board";
 import { confirmSuggestion, dismissSuggestion } from "@/lib/data";
 import { HOUSE_KEYS, addItem, undoHouse } from "@/lib/house";
 import { type UsDone, undoUs } from "@/lib/us";
@@ -79,7 +80,7 @@ export async function undoHouseChip(_: string | null, formData: FormData): Promi
   return result && "error" in result ? result.error : null;
 }
 
-/** "Desfazer" on a moment, a visit or a place: the chip names the message and the position, the message says what was done. */
+/** "Desfazer" on a moment, a visit, a place, a trip, a tip or a note of the board: the chip names the message and the position, the message says what was done. */
 export async function undoUsChip(formData: FormData) {
   const { supabase } = await requireSession();
   const { data } = await supabase.from("messages").select("data").eq("id", idOf(formData)).maybeSingle();
@@ -112,5 +113,43 @@ export async function dismissProposal(formData: FormData) {
 export async function completeReminder(formData: FormData) {
   const { supabase } = await requireSession();
   await supabase.rpc("complete_reminder", { p_id: idOf(formData) });
+  refresh();
+}
+
+// The board.
+
+export async function addNote(_: string | null, formData: FormData): Promise<string | null> {
+  const { supabase } = await requireSession();
+  const saved = await saveNote(supabase, String(formData.get("content") ?? ""));
+  if ("error" in saved) return saved.error;
+  refresh();
+  return null;
+}
+
+export async function editNote(_: string | null, formData: FormData): Promise<string | null> {
+  const { supabase } = await requireSession();
+  const id = idOf(formData);
+  const saved = id ? await saveNote(supabase, String(formData.get("content") ?? ""), { id }) : { error: "Essa nota não existe mais." };
+  if ("error" in saved) return saved.error;
+  refresh();
+  return null;
+}
+
+/** One press on a note of the board. Throws when it was not saved: the page then shows the note again. */
+export async function tickOff(id: string) {
+  const { supabase, userId } = await requireSession();
+  await tickNote(supabase, String(id), { by: userId });
+  refresh();
+}
+
+export async function putNoteBack(formData: FormData) {
+  const { supabase } = await requireSession();
+  await tickNote(supabase, idOf(formData), null);
+  refresh();
+}
+
+export async function removeNote(formData: FormData) {
+  const { supabase } = await requireSession();
+  await deleteNote(supabase, idOf(formData));
   refresh();
 }

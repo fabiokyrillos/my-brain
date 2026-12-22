@@ -12,6 +12,8 @@ type Stored = { bucket: string; path: string };
 export type PhotoRow = Stored & { id: string; caption: string | null };
 
 const BUCKET = "place-photos";
+/** A photo copied from the old app, still in that app's bucket and at its original size. */
+export const isOldPhoto = (p: Stored) => p.bucket !== BUCKET;
 export const PHOTOS_PER_VISIT = 10;
 /** Seconds a photo's address works: long enough to scroll the page and open a photo. */
 export const LINK_LIFE = 30 * 60;
@@ -43,26 +45,83 @@ export async function addPhoto(db: Db, visitId: string, file: Blob): Promise<str
   if (!visit) return "Essa visita não existe mais.";
   if (visit.visit_photos.length >= PHOTOS_PER_VISIT) return `São no máximo ${PHOTOS_PER_VISIT} fotos por visita.`;
 
-  const path = `visits/${visit.id}/${crypto.randomUUID()}.jpg`;
-  const { error: uploadError } = await db.storage.from(BUCKET).upload(path, file, { contentType: "image/jpeg" });
-  if (uploadError) {
-    console.error("photo upload failed", uploadError.name);
-    return failed;
-  }
-  const { error } = await db.from("visit_photos").insert({ visit_id: visit.id, bucket: BUCKET, path, mime_type: "image/jpeg", size_bytes: file.size, source: "app" });
+  const row = newRow(visit.id, file);
+  if (!(await uploadCopies(db, row, { photo: file }))) return failed;
+  const { error } = await db.from("visit_photos").insert({ visit_id: visit.id, ...row, source: "app" });
   if (!error) return null;
   console.error("visit_photos insert failed", error.code);
-  await removeFiles(db, [{ bucket: BUCKET, path }]);
-  return failed;
+  return (await isNamed(db, "visit_photos", row)) ? null : failed;
 }
 
-/** Removes the files. One that stays (the copied photo, for a member who does not own it) is logged, never its path. */
+const newRow = (visitId: string, file: Blob) => ({ bucket: BUCKET, path: `visits/${visitId}/${crypto.randomUUID()}.jpg`, mime_type: "image/jpeg", size_bytes: file.size });
+
+/** "Reduzir" on a photo of the old app: the small file takes its place. */
+export async function replaceOldVisitPhoto(db: Db, id: string, photo: Blob): Promise<Replaced> {
+  const { data, error } = await db.from("visit_photos").select("id, visit_id, bucket, path").eq("id", id).maybeSingle();
+  if (error || !data || !(await isJpeg(photo))) return "failed";
+  return isOldPhoto(data) ? replaceFiles(db, "visit_photos", data, newRow(data.visit_id, photo), { photo }) : "small";
+}
+
+// The files of a photo, of a visit or of a tip.
+
+type Table = "visit_photos" | "tip_photos";
+type Where = { bucket: string | null; path: string | null; thumb_path?: string | null };
+export type NewFile = Stored & { thumb_path?: string; mime_type: string; size_bytes: number };
+
+export const filesOf = (p: Where): Stored[] =>
+  p.bucket ? [p.path, p.thumb_path].filter((x): x is string => Boolean(x)).map((path) => ({ bucket: p.bucket as string, path })) : [];
+
+/** Uploads the photo and, when the row has one, its thumbnail. False when one failed: then none is left. */
+export async function uploadCopies(db: Db, file: NewFile, { photo, thumb }: { photo: Blob; thumb?: Blob }) {
+  for (const [path, blob] of [[file.path, photo], [file.thumb_path, thumb]] as const) {
+    if (!path || !blob) continue;
+    const { error } = await db.storage.from(file.bucket).upload(path, blob, { contentType: "image/jpeg" });
+    if (!error) continue;
+    console.error("photo upload failed", error.name);
+    await removeFiles(db, filesOf(file));
+    return false;
+  }
+  return true;
+}
+
+/**
+ * After a write that did not answer well: whether a row names the new file all the same. Only when surely none does are
+ * the files removed; in doubt they stay, since a file nobody names does less harm than a row that names nothing.
+ */
+export async function isNamed(db: Db, table: Table, file: NewFile) {
+  const { data, error } = await db.from(table).select("id").eq("bucket", file.bucket).eq("path", file.path).maybeSingle();
+  if (data) return true;
+  if (!error) await removeFiles(db, filesOf(file));
+  return false;
+}
+
+/** "kept": the photo is small, and its old file could not be removed. */
+export type Replaced = "small" | "kept" | "failed";
+
+/**
+ * Puts the small files in the place of an old photo: uploads them, points the row at them, then removes the old file.
+ * A failure in the middle leaves at most a file that no row names.
+ */
+export async function replaceFiles(db: Db, table: Table, old: Where & { id: string }, file: NewFile, copies: { photo: Blob; thumb?: Blob }): Promise<Replaced> {
+  if (!(await uploadCopies(db, file, copies))) return "failed";
+  // Only a row still as it was read: another run may have replaced this photo in the meantime.
+  const update = db.from(table).update(table === "tip_photos" ? { ...file, legacy_url: null } : file).eq("id", old.id);
+  const { data, error } = await (old.path ? update.eq("bucket", old.bucket as string).eq("path", old.path) : update.not("legacy_url", "is", null)).select("id");
+  if (error) console.error(`${table} update failed`, error.code);
+  if ((error || data.length === 0) && !(await isNamed(db, table, file))) return "failed";
+  return (await removeFiles(db, filesOf(old))) ? "small" : "kept";
+}
+
+/** Removes the files; false when one stayed. One that stays (the copied photo, for a member who does not own it) is logged, never its path. */
 export async function removeFiles(db: Db, photos: Stored[]) {
+  let all = true;
   for (const [bucket, paths] of byBucket(photos)) {
     const { data, error } = await db.storage.from(bucket).remove(paths);
     const left = paths.length - (error ? 0 : (data?.length ?? 0));
     if (left > 0) console.error(`photo files not removed: ${left} in ${bucket}`);
+    all &&= left <= 0;
   }
+  return all;
 }
 
 /** Deletes one photo: its file, then its row. */
