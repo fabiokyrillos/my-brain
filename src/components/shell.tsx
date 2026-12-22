@@ -30,9 +30,13 @@ type Shell = {
   working: boolean;
   /** An answer that arrived and was not seen. */
   news: Shown | null;
+  /** The last answer of the conversation under way. */
+  last: Shown | null;
+  /** How many things wait behind the bell. */
+  pending: number;
 };
 
-const Shared = createContext<Shell>({ open: () => {}, close: () => {}, shown: false, working: false, news: null });
+const Shared = createContext<Shell>({ open: () => {}, close: () => {}, shown: false, working: false, news: null, last: null, pending: 0 });
 export const useTalk = () => useContext(Shared);
 
 const Receive = createContext<(talk: Talk | null) => void>(() => {});
@@ -40,6 +44,14 @@ const Receive = createContext<(talk: Talk | null) => void>(() => {});
 export function TakeTalk({ talk }: { talk: Talk | null }) {
   const receive = useContext(Receive);
   useEffect(() => receive(talk), [talk, receive]);
+  return null;
+}
+
+const Count = createContext<(count: number | null, at: number) => void>(() => {});
+/** The same for what waits behind the bell, which every page counts. */
+export function TakePending({ count, at }: { count: number | null; at: number }) {
+  const receive = useContext(Count);
+  useEffect(() => receive(count, at), [count, at, receive]);
   return null;
 }
 
@@ -90,6 +102,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
   const [seen, setSeen] = useState<string | null>(null);
   const [docked, setDocked] = useState(first);
   const [sheet, setSheet] = useState(false);
+  const [pending, setPending] = useState({ count: 0, at: 0 });
 
   const shown = !signedOut && (sheet || (docked && wide));
   const latest = talk?.messages.at(-1);
@@ -135,6 +148,8 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     },
     [take],
   );
+
+  const counted = useCallback((count: number | null, at: number) => setPending((had) => (count === null ? { count: 0, at: 0 } : at < had.at ? had : { count, at })), []);
 
   /** Reads the conversation; true when it could. */
   const look = useCallback(async () => {
@@ -343,10 +358,12 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     [router, open],
   );
 
-  const shell = useMemo(() => ({ open, close, shown, working, news }), [open, close, shown, working, news]);
+  const last = lastAnswer(talk);
+  const shell = useMemo(() => ({ open, close, shown, working, news, last, pending: pending.count }), [open, close, shown, working, news, last, pending.count]);
 
   return (
     <Receive.Provider value={receive}>
+      <Count.Provider value={counted}>
       <Shared.Provider value={shell}>
         <Suspense>
           <Address moved={moved} />
@@ -369,6 +386,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
           />
         )}
       </Shared.Provider>
+      </Count.Provider>
     </Receive.Provider>
   );
 }

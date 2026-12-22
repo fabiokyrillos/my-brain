@@ -1,87 +1,111 @@
 import Link from "next/link";
-import { requireSession } from "@/lib/session";
-import { addDays, localParts, relativeDay, startOfDay, todayLocal, todayWords } from "@/lib/time";
 import { DONE_SHOWN, NOTE_MAX, type Note, readBoard, readTicked, signed } from "@/lib/board";
-import { choreState, dateText, daysLeft, readChores, readDates, rows } from "@/lib/house";
-import { Block, Empty, Late, Row, Rows } from "@/components/block";
+import { choreState, dateText, daysLeft, readDates } from "@/lib/house";
+import { activeChores, isOld, openReminders } from "@/lib/pending";
+import { requireSession } from "@/lib/session";
+import { EXAMPLE } from "@/lib/talk";
+import { counted } from "@/lib/text";
+import { addDays, daysBetween, isStale, localParts, relativeDay, todayLocal, todayWords } from "@/lib/time";
+import { Block, DayMonth, Empty, Late, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { Icon } from "@/components/icons";
 import { Columns, Page, RootButtons } from "@/components/page";
 import { Tick } from "@/components/tick";
 import { Board } from "./board";
+import { TalkRow } from "./talk-row";
 
+/** How far "Próximos dias" looks, and how many rows it has at most. */
+const AHEAD = 7;
+const ROWS = 5;
+
+/** The picture of the day. What stands still for too long is not here: it is behind the bell. */
 export default async function TodayPage() {
   const session = await requireSession();
-  const today = todayLocal(session.timezone);
-  const tomorrow = startOfDay(addDays(today, 1), session.timezone);
+  const { supabase: db, timezone: tz } = session;
+  const today = todayLocal(tz);
   const now = new Date().getTime();
 
-  const [due, allChores, allDates, board, ticked] = await Promise.all([
-    rows<{ id: string; title: string; due_at: string }>(
-      session.supabase
-        .from("reminders")
-        .select("id, title, due_at")
-        .is("done_at", null)
-        .lt("due_at", tomorrow.toISOString())
-        .order("due_at")
-        .limit(20),
-      "reminders",
-    ),
-    readChores(session.supabase),
-    readDates(session.supabase),
-    readBoard(session.supabase),
-    readTicked(session.supabase, DONE_SHOWN),
-  ]);
-  const chores = allChores.filter((c) => c.status !== "ahead");
-  const dates = allDates.filter((d) => d.days_until >= 0 && d.days_until <= 7);
+  const [reminders, chores, dates, board, ticked] = await Promise.all([openReminders(db), activeChores(db), readDates(db), readBoard(db), readTicked(db, DONE_SHOWN)]);
+
+  const timed = reminders.filter((r) => !isOld(r, tz)).map((r) => ({ ...r, ...localParts(r.due_at, tz) }));
+  const due = {
+    reminders: timed.filter((r) => r.date <= today),
+    chores: chores.filter((c) => c.status !== "ahead" && !isStale(c.days_until)),
+    dates: dates.filter((d) => d.days_until === 0),
+  };
+  const things = due.reminders.length + due.chores.length + due.dates.length;
+
+  const soon = (days: number) => days > 0 && days <= AHEAD;
+  const comingDates = dates.filter((d) => soon(d.days_until));
+  const coming = [
+    ...comingDates.map((d) => ({ key: d.date_id, on: d.next_on, time: "", title: d.title, meta: `Data · ${daysLeft(d.days_until)}`, href: "/lar?ver=datas" })),
+    ...chores.filter((c) => soon(c.days_until)).map((c) => ({ key: c.chore_id, on: addDays(today, c.days_until), time: "", title: c.title, meta: `Casa · ${choreState(c.days_until)}`, href: "/lar" })),
+    ...timed.filter((r) => soon(daysBetween(today, r.date))).map((r) => ({ key: r.id, on: r.date, time: r.time, title: r.title, meta: `Lembrete · ${relativeDay(r.date, today)}, ${r.time}`, href: "/lembretes" })),
+  ].sort((a, b) => a.on.localeCompare(b.on) || a.time.localeCompare(b.time));
 
   /** "Lembrete · 14:00"; from another day, the day too. */
-  const reminderMeta = (r: { due_at: string }) => {
-    const { date, time } = localParts(r.due_at, session.timezone);
-    const words = `Lembrete · ${date === today ? "" : `${relativeDay(date, today)}, `}${time}`;
+  const reminderMeta = (r: (typeof timed)[number]) => {
+    const words = `Lembrete · ${r.date === today ? "" : `${relativeDay(r.date, today)}, `}${r.time}`;
     return Date.parse(r.due_at) < now ? <Late>{words}</Late> : words;
   };
-  const shown = (n: Note) => ({ id: n.id, content: n.content, foot: signed(n, session.timezone) });
+  const shown = (n: Note) => ({ id: n.id, content: n.content, foot: signed(n, tz) });
 
   return (
     <Page>
-      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="min-w-min flex-1 basis-40">
-          <p className="text-muted">{todayWords(session.timezone)}</p>
-          <h1 className="text-display wrap-break-word">Olá, {session.displayName}</h1>
+      <header className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <div className="min-w-min flex-1 basis-40">
+            <p className="text-muted">{todayWords(tz)}</p>
+            <h1 className="text-display wrap-break-word">Olá, {session.displayName}</h1>
+          </div>
+          <RootButtons />
         </div>
-        <RootButtons />
+        <p className="text-muted">
+          {things > 0 ? `${counted(things, "coisa", "coisas")} para hoje` : "Nada para hoje"}
+          {comingDates.length > 0 ? ` e ${counted(comingDates.length, "data", "datas")} nesta semana` : ""}.
+        </p>
       </header>
 
       <Columns
         left={
-        <Block title="Para hoje" action={<Link href="/lembretes" className={button.text}>Ver lembretes</Link>}>
-          {due.length + chores.length + dates.length === 0 ? <Empty>Nada para hoje. Peça um lembrete na conversa, do seu jeito.</Empty> : null}
-          <Rows>
-            {due.map((r) => (
-              <Row key={r.id} lead={<Tick kind="reminder" id={r.id} title={r.title} />} title={r.title} meta={reminderMeta(r)} />
-            ))}
-            {chores.map((c) => (
-              <Row
-                key={c.chore_id}
-                lead={<Tick kind="chore" id={c.chore_id} title={c.title} />}
-                title={c.title}
-                meta={c.status === "late" ? <Late>Casa · {choreState(c.days_until)}</Late> : `Casa · ${choreState(c.days_until)}`}
-              />
-            ))}
-            {dates.map((d) => (
-              <Row
-                key={d.date_id}
-                lead={<Icon name="calendar" size={24} />}
-                title={d.title}
-                meta={`Data · ${dateText(d)}, ${daysLeft(d.days_until)}`}
-                href="/lar?ver=datas"
-              />
-            ))}
-          </Rows>
-        </Block>
+          <>
+            <Block title="Para hoje" action={<Link href="/lembretes" className={button.text}>Ver lembretes</Link>}>
+              {things === 0 ? <Empty>Nada para hoje.</Empty> : null}
+              <Rows>
+                {due.reminders.map((r) => (
+                  <Row key={r.id} lead={<Tick kind="reminder" id={r.id} title={r.title} />} title={r.title} meta={reminderMeta(r)} />
+                ))}
+                {due.chores.map((c) => (
+                  <Row
+                    key={c.chore_id}
+                    lead={<Tick kind="chore" id={c.chore_id} title={c.title} />}
+                    title={c.title}
+                    meta={c.status === "late" ? <Late>Casa · {choreState(c.days_until)}</Late> : `Casa · ${choreState(c.days_until)}`}
+                  />
+                ))}
+                {due.dates.map((d) => (
+                  <Row key={d.date_id} lead={<Icon name="calendar" size={24} />} title={d.title} meta={`Data · ${dateText(d)}, ${daysLeft(d.days_until)}`} href="/lar?ver=datas" />
+                ))}
+              </Rows>
+            </Block>
+
+            <Block title="Próximos dias">
+              {coming.length === 0 ? <Empty>Nada nos próximos {AHEAD} dias.</Empty> : null}
+              <Rows>
+                {coming.slice(0, ROWS).map((c) => (
+                  <Row key={c.key} lead={<DayMonth date={c.on} />} title={c.title} meta={c.meta} href={c.href} />
+                ))}
+              </Rows>
+              {coming.length > ROWS ? <p className="text-meta text-muted">E mais {coming.length - ROWS} nestes {AHEAD} dias.</p> : null}
+            </Block>
+          </>
         }
-        right={<Board open={board.map(shown)} ticked={ticked.notes.map(shown)} tickedCount={ticked.count} max={NOTE_MAX} />}
+        right={
+          <>
+            <Board open={board.map(shown)} ticked={ticked.notes.map(shown)} tickedCount={ticked.count} max={NOTE_MAX} />
+            <TalkRow example={EXAMPLE} />
+          </>
+        }
       />
     </Page>
   );

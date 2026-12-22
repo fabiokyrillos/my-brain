@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions";
+import { Waiting, pendingName } from "./bell";
 import { button } from "./button";
 import { Icon, type IconName, Spinner } from "./icons";
 import { LinkPending } from "./link-pending";
@@ -23,7 +24,7 @@ const MIDDLE = 2;
 /** The app's navigation, on every page but the sign-in: a bar at the foot of a phone, a rail from 1024 px. */
 export function Nav({ member }: { member: React.ReactNode }) {
   const path = usePathname();
-  const { open, close, shown, working, news } = useTalk();
+  const { open, close, shown, working, news, pending } = useTalk();
   if (path === "/login") return null;
   const under = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
 
@@ -94,7 +95,18 @@ export function Nav({ member }: { member: React.ReactNode }) {
             ];
           })}
         </ul>
-        <form action={signOut} className="mt-auto flex flex-col items-start px-3 pt-6 max-lg:hidden">
+        <Link
+          href="/pendencias"
+          aria-label={pendingName(pending)}
+          aria-current={under("/pendencias") ? "page" : undefined}
+          className={`relative mt-auto flex min-h-11 shrink-0 items-center gap-3 rounded-field px-3 py-2 max-lg:hidden ${under("/pendencias") ? "bg-accent font-bold text-ink" : "text-muted"}`}
+        >
+          <Icon name="bell" stroke={under("/pendencias") ? 2.4 : 1.8} />
+          <span className="flex-1">Pendências</span>
+          <Waiting n={pending} className={under("/pendencias") ? "bg-white!" : ""} />
+          <LinkPending />
+        </Link>
+        <form action={signOut} className="flex flex-col items-start px-3 pt-4 max-lg:hidden">
           {member}
           <SubmitButton kind="text" waiting="Saindo…">
             Sair

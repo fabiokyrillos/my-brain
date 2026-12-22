@@ -5,17 +5,20 @@ import { completeReminder, putNoteBack, tickOff } from "@/app/actions";
 import { markBought, markDone, returnToList, undoDone } from "@/app/lar/actions";
 import { reopenReminder, updateReminder } from "@/app/lembretes/actions";
 import { setTipStatus } from "@/app/nos/tip-actions";
+import { button as looks } from "./button";
 import { OFFLINE, useSay } from "./done-line";
 import { Icon } from "./icons";
 import { useLeave } from "./leave";
 
-const form = (fields: Record<string, string>) => {
+/** What an action reads, from plain values. */
+export const formOf = (fields: Record<string, string>) => {
   const data = new FormData();
   for (const [k, v] of Object.entries(fields)) data.set(k, v);
   return data;
 };
 
-type Outcome = { error: string } | { undo: () => Promise<string | null> };
+/** `undo`: how it is taken back, when it can be. */
+export type Outcome = { error: string } | { undo?: () => Promise<string | null> };
 
 /** What each kind of item does when it is ticked, what the page says then, and how it is put back. */
 const KINDS = {
@@ -23,7 +26,7 @@ const KINDS = {
     text: "Nota concluída",
     async run(id: string): Promise<Outcome> {
       await tickOff(id);
-      return { undo: () => putNoteBack(null, form({ id })) };
+      return { undo: () => putNoteBack(null, formOf({ id })) };
     },
   },
   reminder: {
@@ -33,28 +36,28 @@ const KINDS = {
       if ("error" in done) return done;
       // Completing a recurring reminder moves its date: going back is putting the old one in its place.
       const { was } = done;
-      return { undo: () => (was ? updateReminder(null, form({ id, ...was })) : reopenReminder(null, form({ id }))) };
+      return { undo: () => (was ? updateReminder(null, formOf({ id, ...was })) : reopenReminder(null, formOf({ id }))) };
     },
   },
   chore: {
     text: "Tarefa registrada",
     async run(id: string): Promise<Outcome> {
-      const done = await markDone(null, form({ id }));
-      return "error" in done ? done : { undo: () => undoDone(null, form({ id: done.completion })) };
+      const done = await markDone(null, formOf({ id }));
+      return "error" in done ? done : { undo: () => undoDone(null, formOf({ id: done.completion })) };
     },
   },
   tip: {
     text: "Dica feita",
     async run(id: string): Promise<Outcome> {
-      const error = await setTipStatus(null, form({ id, status: "done" }));
-      return error ? { error } : { undo: () => setTipStatus(null, form({ id, status: "want" })) };
+      const error = await setTipStatus(null, formOf({ id, status: "done" }));
+      return error ? { error } : { undo: () => setTipStatus(null, formOf({ id, status: "want" })) };
     },
   },
   item: {
     text: "Item comprado",
     async run(id: string): Promise<Outcome> {
-      const error = await markBought(null, form({ id }));
-      return error ? { error } : { undo: () => returnToList(null, form({ id })) };
+      const error = await markBought(null, formOf({ id }));
+      return error ? { error } : { undo: () => returnToList(null, formOf({ id })) };
     },
   },
 };
@@ -103,6 +106,31 @@ export function Tick({ kind, id, title }: { kind: keyof typeof KINDS; id: string
   return <TickButton ref={button} id={id} title={title} checked={checked} onPress={press} />;
 }
 
+/** What a Tick of this kind does, for a control with words. */
+export const doneWith = (kind: keyof typeof KINDS, id: string) => ({ said: KINDS[kind].text, run: () => KINDS[kind].run(id) });
+
+/** A Tick in words, where a thing has more than one way out of its list. `title`: the thing's, for a screen reader. */
+export function WayOut({ id, title, label, said, run }: { id?: string; title: string; label: string; said: string; run: () => Promise<Outcome> }) {
+  const say = useSay();
+  const [pending, start] = useTransition();
+  const button = useRef<HTMLButtonElement>(null);
+  const remember = useLeave(button);
+  const press = () => {
+    if (pending) return;
+    remember();
+    say(null);
+    start(async () => {
+      const done = await run().catch(() => ({ error: OFFLINE }));
+      say("error" in done ? done : { text: said, undo: done.undo, tick: id });
+    });
+  };
+  return (
+    <button ref={button} type="button" data-tick={id} aria-label={`${label}: ${title}`} aria-disabled={pending} aria-busy={pending} onClick={press} className={`cursor-pointer ${looks.text}`}>
+      {label}
+    </button>
+  );
+}
+
 /** A Tick on a tip that stays in view when it is done: pressing again puts it back. */
 export function TipTick({ id, title, done }: { id: string; title: string; done: boolean }) {
   const say = useSay();
@@ -112,7 +140,7 @@ export function TipTick({ id, title, done }: { id: string; title: string; done: 
     say(null);
     start(async () => {
       check(!checked);
-      const error = await setTipStatus(null, form({ id, status: checked ? "want" : "done" })).catch(() => OFFLINE);
+      const error = await setTipStatus(null, formOf({ id, status: checked ? "want" : "done" })).catch(() => OFFLINE);
       if (error) say({ error });
     });
   };

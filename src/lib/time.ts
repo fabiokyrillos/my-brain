@@ -90,6 +90,11 @@ export function daysBetween(from: string, to: string) {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 }
 
+/** After how many days late a thing is no longer late but standing still ("parado"): it leaves the lists for "Pendências". */
+const STILL_AFTER = 15;
+/** `daysUntil`: negative when its day is past, as the overviews of the house count it. */
+export const isStale = (daysUntil: number) => daysUntil < -STILL_AFTER;
+
 /** How far a local date is from today, in words: "hoje", "ontem", "amanhã", "há 3 dias", "em 21 dias". */
 export function relativeDay(date: string, today: string) {
   const n = daysBetween(today, date);
