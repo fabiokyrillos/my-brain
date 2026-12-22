@@ -186,3 +186,12 @@ One line per decision, newest last.
 - 2026-12-22: "Lembretes" is a clock everywhere: the bell is kept for "Pendências".
 - 2026-12-22: The action of a root page is the control of the first block it belongs to, so that the head has room for the round buttons; "Nova viagem" stands on "Próxima viagem", or on the list after it when there is none, and is never missing.
 - 2026-12-22: On a phone the actions of Finanças stay in the strip; its head has links only on a computer.
+- 2026-12-22: A message is sent to `/api/conversa`, not through a server action: actions run one at a time in the browser, so a slow answer would hold every save of the page.
+- 2026-12-22: The page under the conversation is refreshed after an answer and an undo; a change of page discards a refresh that has not landed, so one is owed until the page after it has shown.
+- 2026-12-22: Whether the panel is open is a cookie, so that the server draws the page already narrowed; the draft and the last answer seen are in session storage, tied to the member.
+- 2026-12-22: From 1280 px the page lays itself out by its own width (a container query), so the open panel turns two columns into one.
+- 2026-12-22: The sheet has its own entry in the browser's history: "back" puts it away and leaves the page.
+- 2026-12-22: On a phone Enter breaks the line and the round button sends; on a computer Enter sends.
+- 2026-12-22: A reload in the middle of an answer asks for it every three seconds, for at most 75 seconds after the question; an idle app never asks.
+- 2026-12-22: A conversation shows its newest hundred messages; it showed its oldest.
+- 2026-12-22: The proposal's buttons are "Confirmar" and "Agora não"; the assistant's prompt still says "Criar" and "Dispensar", as this phase does not change it.
