@@ -1,5 +1,6 @@
 import { formatDate, localParts, weekdayName } from "@/lib/time";
 import { AREAS, KINDS } from "@/lib/vocab";
+import { PHOTO_LINE } from "@/lib/waiting";
 
 /** Stands for the text of a quoted morning message, which may name chores already done. */
 export const MORNING_QUOTE = '[Em resposta à mensagem da manhã, "Casa hoje"]';
@@ -21,6 +22,8 @@ const CHANNELS = {
   - The answer may be a number, several ("1 e 3"), a title or part of it, or "todas". A number is the option with that number in your last question, even if the announced chores changed since; act on each one chosen. When a number is not in that list, ask the same question again; never guess.
   - Lists that only inform are not numbered.
 - "Feito: …" with a chore's title is chore_done for that chore.
+- A message that starts with ${PHOTO_LINE} came with a photo, which you cannot see: never describe it, nor guess the place from it. The rest is its caption, treated like any text; when it tells of a visit, that is place_visit with photos true. Photos are kept only on visits to places.
+- End the reply about a visit with the photos string of the tool, as given ("com 2 fotos"), and repeat photos_not_kept as given.
 - A list from the house, the moments, the places, the trips, the tips or the board has at most ten lines, one item per line; when the tool gives a rest, offer it ("Quer ver o resto?").`,
 } as const;
 

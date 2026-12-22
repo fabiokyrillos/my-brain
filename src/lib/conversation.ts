@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -33,13 +34,30 @@ export async function whatsappConversation(session: { supabase: SupabaseClient; 
     .limit(1)
     .maybeSingle();
   if (last && Date.now() - Date.parse(last.updated_at) <= SIX_HOURS) return last.id as string;
-  return create(db, { owner_id: userId, channel: "whatsapp" });
+  // The photos of an album come at once: the new conversation has the id that the last one gives it, so they all start the same.
+  const id = createHash("sha256").update(`after ${last?.id ?? userId}`).digest("hex").replace(/^(.{8})(.{4})(.{4})(.{4})(.{12}).*$/, "$1-$2-$3-$4-$5");
+  return create(db, { id, owner_id: userId, channel: "whatsapp" });
 }
 
-async function create(db: SupabaseClient, row: { owner_id: string; channel: Channel; title?: string }) {
+async function create(db: SupabaseClient, row: { id?: string; owner_id: string; channel: Channel; title?: string }) {
   const { data, error } = await db.from("conversations").insert(row).select("id").single();
+  if (row.id && error?.code === "23505") return row.id;
   if (error || !data) throw new Error("could not start a conversation");
   return data.id as string;
+}
+
+/** Stores what a person said. False when the door's message id was already handled. */
+export async function storeMessage(db: SupabaseClient, conversationId: string, content: string, door?: { externalId: string; data?: Record<string, unknown> }) {
+  const { error } = await db.from("messages").insert({ conversation_id: conversationId, role: "user", content, external_id: door?.externalId ?? null, data: door?.data ?? {} });
+  if (error?.code === "23505") return false; // messages_external_id_idx: delivered twice
+  if (error) throw new Error("could not store the message");
+  return true;
+}
+
+/** Stores what the assistant answered. */
+export async function storeAnswer(db: SupabaseClient, conversationId: string, content: string, data: MessageData) {
+  await db.from("messages").insert({ conversation_id: conversationId, role: "assistant", content, data });
+  await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId);
 }
 
 /** Starts one of the app, with the message that is about to be stored in it. */

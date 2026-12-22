@@ -276,3 +276,16 @@ One line per decision, newest last.
 - 2026-12-22: "Desfazer" on a paper taken out of the jar puts back the time when it went in.
 - 2026-12-22: On a computer the left column of "Retrospectiva" scrolls by itself when a long moment makes it taller than the window: otherwise its buttons would be out of reach until the end of the year.
 - 2026-12-22: Arrow keys up and down move a long paper in "Rever o ano"; left and right change it. The last screen takes the focus on its words, so that Enter pressed once too often does nothing.
+- 2026-12-22: The photos of a visit are received on WhatsApp (replaces "photos are not received on WhatsApp"): the file and the row are written as the member, and the picture goes to nobody else, the model included.
+- 2026-12-22: `sharp`, already installed with Next.js, is declared as a dependency and used in one file, which only the WhatsApp door imports: the thumbnail of a photo that comes that way has no browser to make it.
+- 2026-12-22: A photo is stored first and its message answered after, so that it is not lost with the answer; the visit takes it from `inbox/<member id>/`.
+- 2026-12-22: A member may not rename a file in Storage (there is no policy for it, and the phase has no SQL), so a photo moves by being read, removed from the inbox and stored on the visit. Of several messages that remove one file, Storage answers only one that it did: that one has the photo.
+- 2026-12-22: A photo's file is named after WhatsApp's id of its message, so that a message can find where its photo went.
+- 2026-12-22: The rows of an album carry the time that each photo came, which keeps them in order although they are stored side by side.
+- 2026-12-22: Messages of one member handled at the same time share one session, and signing in is tried again: each sign-in link cancels the one before it, so four of five photos sent at once were refused.
+- 2026-12-22: A new WhatsApp conversation has an id made from the one before it, so that the photos of an album do not start one each.
+- 2026-12-22: A photo refused for its type or its size stops its caption too: the person sends both again, and a visit is not recorded twice.
+- 2026-12-22: A correction right after a visit undoes it and records it again; the photos that came through WhatsApp are held in memory in between and go on the new visit.
+- 2026-12-22: A photo beyond the ten of a visit is not kept: left waiting, it would go on the next visit told.
+- 2026-12-22: In what the model reads, the photos of an album count as one line and "Mais uma foto…" as none, so that ten photos do not push the visit out of its ten messages.
+- 2026-12-22: WhatsApp's announcement of an album, and the second copy, in high definition, of a photo that already came, get no answer.

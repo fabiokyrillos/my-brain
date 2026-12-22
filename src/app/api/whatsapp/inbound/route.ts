@@ -1,15 +1,19 @@
-import { handleMessage } from "@/lib/ai/agent";
+import { type Door, handleMessage } from "@/lib/ai/agent";
 import { transcribe } from "@/lib/ai/openai";
 import { whatsappConversation } from "@/lib/conversation";
+import { readPhoto, thumbOf } from "@/lib/image";
+import { photoName } from "@/lib/inbox";
+import { parseInbound } from "@/lib/inbound";
+import { handlePhoto } from "@/lib/photo-message";
 import { findMemberByPhone, openMemberSession } from "@/lib/supabase/system";
-import { answer, authorized, parseInbound } from "@/lib/whatsapp";
+import { NOT_A_PHOTO, photoProblem } from "@/lib/waiting";
+import { answer, authorized } from "@/lib/whatsapp";
 
 // The agent may call the model several times for one message, after a transcription.
 export const maxDuration = 60;
 
 const NOT_UNDERSTOOD = "Não consegui entender o áudio. Pode mandar de novo ou escrever?";
-const ONLY_TEXT = "Por enquanto eu entendo só texto e mensagens de voz; a fatura do cartão se importa no app, em Finanças.";
-const PHOTO = "Foto de uma visita se adiciona no app, em Nós, na página do lugar. Por aqui eu entendo só texto e mensagens de voz.";
+const ONLY_TEXT = "Por enquanto eu entendo texto, mensagens de voz e fotos de visitas; a fatura do cartão se importa no app, em Finanças.";
 const TOO_LONG = "Mensagem longa demais (até 4.000 caracteres).";
 const FAILED = "Algo deu errado do meu lado e a mensagem não foi guardada. Tente de novo daqui a pouco.";
 
@@ -50,21 +54,38 @@ export async function POST(request: Request) {
     text = inbound.audio.base64 ? await transcribe(inbound.audio.base64, inbound.audio.mimetype) : null;
     if (!text) return reply(NOT_UNDERSTOOD);
   }
-  if (!text) return reply(inbound.image ? PHOTO : ONLY_TEXT);
-  text = text.trim();
-  if (text.length > 4000) return reply(TOO_LONG);
+  text = text?.trim() ?? null;
+  if (!text && !inbound.photo) return reply(ONLY_TEXT);
+  if (text && text.length > 4000) return reply(TOO_LONG);
+
+  // A photo that cannot be kept stops here, its caption too: the person sends both again.
+  let file: Blob | null = null;
+  if (inbound.photo) {
+    const bytes = Buffer.from(inbound.photo.base64 ?? "", "base64");
+    const problem = photoProblem(bytes, inbound.photo.document);
+    if (problem) return reply(problem);
+    file = await readPhoto(bytes);
+    if (!file) return reply(NOT_A_PHOTO);
+  }
 
   let session: Awaited<ReturnType<typeof openMemberSession>> | null = null;
   try {
     session = await openMemberSession(member);
-    const said = await handleMessage(session, text, await whatsappConversation(session), {
+    const conversation = await whatsappConversation(session);
+    const externalId = `wa:${inbound.id}`;
+    const photo = file ? { name: photoName(externalId), file } : undefined;
+    const door: Door = {
       channel: "whatsapp",
-      externalId: `wa:${inbound.id}`,
+      externalId,
       data: {
         ...(inbound.audio ? { audio: true, seconds: inbound.audio.seconds } : {}),
         ...(inbound.quoted ? { quoted: inbound.quoted } : {}),
+        ...(photo ? { photo: true } : {}),
       },
-    });
+      photo,
+      thumbOf,
+    };
+    const said = text || !photo ? await handleMessage(session, text ?? "", conversation, door) : await handlePhoto(session, conversation, door, photo);
     return said === null ? answer() : reply(said); // null: this message id was already handled
   } catch (error) {
     console.error("whatsapp inbound failed", error instanceof Error ? error.message : error);

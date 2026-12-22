@@ -9,11 +9,16 @@ import type { Turn } from "./turn";
 import { embedEntry } from "@/lib/data";
 import { readCategories } from "@/lib/finance";
 import { type HouseIds, type Removed, isMorningMessage, morningMessageNow, noHouseIds, readChores, readMembers } from "@/lib/house";
+import { type ThumbMaker, dropWaiting, keepWaiting } from "@/lib/inbox";
+import { storeAnswer, storeMessage } from "@/lib/conversation";
+import { PHOTO_LINE, SAY_THE_PLACE } from "@/lib/waiting";
 import { readTipCategories } from "@/lib/tips";
 import { readCities, readTrips } from "@/lib/trips";
 import { type UsDone, readPlaces } from "@/lib/us";
 
 const HISTORY = 10;
+/** What is read to find those: the photos of an album and their short answers do not count. */
+const READ = 50;
 const ANNOUNCED_FOR = 36 * 60 * 60 * 1000;
 const MAX_ROUNDS = 6;
 
@@ -40,12 +45,16 @@ export type MessageData = {
   removed?: Removed[];
   /** Moments, visits, places, trips, tips and notes of the board it changed. */
   us?: UsDone[];
+  /** On a person's message: it came with a photo. On an answer: it only says that one more photo is on a visit. */
+  photo?: boolean;
 } & Partial<HouseIds>;
 
 export type Channel = "app" | "whatsapp";
 
 /** How a message reached the agent, when not typed in the app. */
-export type Door = { channel: "whatsapp"; externalId: string; data?: Record<string, unknown> };
+export type Door = { channel: "whatsapp"; externalId: string; data?: Record<string, unknown>; photo?: { name: string; file: Blob }; thumbOf: ThumbMaker };
+
+export const PHOTO_LOST = "Não consegui guardar a foto agora. Mande de novo daqui a pouco.";
 
 const ANSWER_FORMAT = {
   type: "json_schema",
@@ -71,15 +80,12 @@ export async function handleMessage(session: Session, text: string, conversation
   const db = session.supabase;
   const channel: Channel = door?.channel ?? "app";
 
-  const { error: userError } = await db.from("messages").insert({
-    conversation_id: conversationId,
-    role: "user",
-    content: text,
-    external_id: door?.externalId ?? null,
-    data: door?.data ?? {},
-  });
-  if (userError?.code === "23505") return null; // messages_external_id_idx: delivered twice
-  if (userError) throw new Error("could not store the message");
+  if (!(await storeMessage(db, conversationId, text, door))) return null;
+  // The photo waits first, so that it is not lost whatever happens to the answer.
+  if (door?.photo && !(await keepWaiting(db, session.userId, door.photo.name, door.photo.file))) {
+    await storeAnswer(db, conversationId, PHOTO_LOST, { failed: true });
+    return PHOTO_LOST;
+  }
 
   const turn: Turn = {
     db,
@@ -105,6 +111,7 @@ export async function handleMessage(session: Session, text: string, conversation
     trips: [],
     cities: [],
     tipCategories: [],
+    photos: door ? { own: door.photo?.name ?? null, thumbOf: door.thumbOf, held: [] } : null,
   };
 
   let reply: string;
@@ -137,9 +144,18 @@ export async function handleMessage(session: Session, text: string, conversation
     sources: sources.filter((id) => turn.found.has(id)),
     ...(failed ? { failed: true } : {}),
   };
-  await db.from("messages").insert({ conversation_id: conversationId, role: "assistant", content: reply, data });
-  await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId);
+  // Its caption told of no visit.
+  if (door?.photo && (await dropWaiting(db, session.userId, door.photo.name))) reply = `${reply}\n\n${SAY_THE_PLACE}`;
+  await storeAnswer(db, conversationId, reply, data);
   return reply;
+}
+
+type Said = { role: string; content: string; data: MessageData | null };
+/** The latest messages, oldest first: an album counts as one photo, or it would push out what the conversation is about. */
+function latest(newestFirst: Said[]) {
+  const bare = (m?: Said) => m?.role === "user" && m.content === PHOTO_LINE;
+  const said = newestFirst.filter((m) => !(m.role === "assistant" && m.data?.photo)).reverse();
+  return said.filter((m, i) => !(bare(m) && bare(said[i - 1]))).slice(-HISTORY);
 }
 
 /**
@@ -168,13 +184,14 @@ async function runModel(session: Session, turn: Turn, conversationId: string) {
   const ai = openai();
   if (!ai) throw new Error("OPENAI_API_KEY is not set");
 
-  const { data: recent } = await session.supabase
+  const { data: read } = await session.supabase
     .from("messages")
     .select("role, content, data")
     .eq("conversation_id", conversationId)
     .in("role", ["user", "assistant"])
     .order("created_at", { ascending: false })
-    .limit(HISTORY);
+    .limit(READ);
+  const recent = latest((read ?? []) as Said[]);
   [turn.categories, turn.chores, turn.members, turn.places, turn.trips, turn.cities, turn.tipCategories] = await Promise.all([
     readCategories(session.supabase),
     // Only for the tool descriptions: the handlers read again, so a failure here does not stop the turn.
@@ -186,14 +203,14 @@ async function runModel(session: Session, turn: Turn, conversationId: string) {
     readTipCategories(session.supabase).catch(() => []),
   ]);
   const pending = turn.chores.filter((c) => c.status !== "ahead");
-  const quotes = (recent ?? []).map((m) => (m.data as MessageData | null)?.quoted);
+  const quotes = recent.map((m) => m.data?.quoted).reverse();
   const announced =
     turn.channel === "whatsapp" ? await announcedChores(turn, pending, quotes.find((q) => q && isMorningMessage(q))) : null;
-  const input: OpenAI.Responses.ResponseInputItem[] = (recent ?? [])
-    .reverse()
+  const input: OpenAI.Responses.ResponseInputItem[] = recent
     .map((m) => {
-      const quoted = (m.data as MessageData | null)?.quoted;
-      let content = m.content as string;
+      const quoted = m.data?.quoted;
+      let content = m.content;
+      if (m.role === "user" && m.data?.photo && content !== PHOTO_LINE) content = `${PHOTO_LINE}\n${content}`;
       // The morning message lists chores that may be done by now: the model reads only the ones still to be done.
       if (quoted) content = `${isMorningMessage(quoted) ? MORNING_QUOTE : `[Em resposta a: "${quoted}"]`}\n${content}`;
       else if (m.role === "assistant" && isMorningMessage(content) && turn.chores.length > 0)

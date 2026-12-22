@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { rows } from "@/lib/house";
+import { type Source, rows } from "@/lib/house";
+import { PHOTOS_PER_VISIT } from "@/lib/waiting";
 
 /**
  * Photos of a visit: the file in Storage, and a row of `visit_photos` that says which file. Everything runs as the
@@ -12,10 +13,9 @@ type Db = SupabaseClient;
 type Stored = { bucket: string; path: string };
 export type PhotoRow = Stored & { id: string; caption: string | null; thumb_path: string | null };
 
-const BUCKET = "place-photos";
+export const BUCKET = "place-photos";
 /** A photo copied from the old app, still in that app's bucket and at its original size. */
 export const isOldPhoto = (p: Stored) => p.bucket !== BUCKET;
-export const PHOTOS_PER_VISIT = 10;
 /** Seconds a photo's address works: long enough to scroll the page and open a photo. */
 export const LINK_LIFE = 30 * 60;
 
@@ -55,27 +55,46 @@ export async function isJpeg(file: Blob) {
   return head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
 }
 
-type Copies = { photo: Blob; thumb: Blob };
+export type Copies = { photo: Blob; thumb: Blob };
 const areJpeg = async ({ photo, thumb }: Copies) => (await isJpeg(photo)) && (await isJpeg(thumb));
 
-/** Stores one photo already shrunk to JPEG, with its thumbnail. The row comes after the files; those whose row fails are removed. Null when saved. */
-export async function addPhoto(db: Db, visitId: string, copies: Copies): Promise<string | null> {
-  const failed = "Não consegui guardar a foto. Tente de novo.";
-  if (!(await areJpeg(copies))) return "Esse arquivo não é uma foto que eu consiga guardar.";
-  const { data: visit } = await db.from("place_visits").select("id, visit_photos(id)").eq("id", visitId).maybeSingle();
-  if (!visit) return "Essa visita não existe mais.";
-  if (visit.visit_photos.length >= PHOTOS_PER_VISIT) return `São no máximo ${PHOTOS_PER_VISIT} fotos por visita.`;
+const NOT_SAVED = {
+  unreadable: "Esse arquivo não é uma foto que eu consiga guardar.",
+  gone: "Essa visita não existe mais.",
+  full: `São no máximo ${PHOTOS_PER_VISIT} fotos por visita.`,
+  failed: "Não consegui guardar a foto. Tente de novo.",
+};
 
-  const row = newRow(visit.id, copies.photo);
-  if (!(await uploadCopies(db, row, copies))) return failed;
-  const { error } = await db.from("visit_photos").insert({ visit_id: visit.id, ...row, source: "app" });
-  if (!error) return null;
-  console.error("visit_photos insert failed", error.code);
-  return (await isNamed(db, "visit_photos", row)) ? null : failed;
+/** Stores one photo sent in the app, already shrunk by the browser. Null when saved. */
+export async function addPhoto(db: Db, visitId: string, copies: Copies): Promise<string | null> {
+  const saved = await savePhoto(db, visitId, copies);
+  return saved === "saved" ? null : NOT_SAVED[saved];
 }
 
-const newRow = (visitId: string, photo: Blob) => {
-  const name = `visits/${visitId}/${crypto.randomUUID()}`;
+/**
+ * Stores one photo already shrunk to JPEG, with its thumbnail. The row comes after the files; those whose row fails are
+ * removed. `sent`: for one that came through WhatsApp, the name it had while it waited, when it came, and its caption.
+ */
+export async function savePhoto(db: Db, visitId: string, copies: Copies, sent?: { name: string; at: number; caption?: string | null }): Promise<"saved" | keyof typeof NOT_SAVED> {
+  if (!(await areJpeg(copies))) return "unreadable";
+  const { data: visit, error: unread } = await db.from("place_visits").select("id, visit_photos(id)").eq("id", visitId).maybeSingle();
+  if (unread) return "failed";
+  if (!visit) return "gone";
+  if (visit.visit_photos.length >= PHOTOS_PER_VISIT) return "full";
+
+  const row = newRow(visit.id, copies.photo, sent?.name);
+  if (!(await uploadCopies(db, row, copies))) return "failed";
+  const source: Source = sent ? "whatsapp" : "app";
+  // The photos of an album are stored side by side: the time that each one came keeps them in order.
+  const from = sent ? { created_at: new Date(sent.at).toISOString(), caption: sent.caption ?? null } : {};
+  const { error } = await db.from("visit_photos").insert({ visit_id: visit.id, ...row, ...from, source });
+  if (!error) return "saved";
+  console.error("visit_photos insert failed", error.code);
+  return (await isNamed(db, "visit_photos", row)) ? "saved" : "failed";
+}
+
+const newRow = (visitId: string, photo: Blob, called: string = crypto.randomUUID()) => {
+  const name = `visits/${visitId}/${called}`;
   return { bucket: BUCKET, path: `${name}.jpg`, thumb_path: `${name}-320.jpg`, mime_type: "image/jpeg", size_bytes: photo.size };
 };
 

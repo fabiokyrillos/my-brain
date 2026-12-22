@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type OpenAI from "openai";
 import type { Category } from "@/lib/finance";
+import type { Held, ThumbMaker } from "@/lib/inbox";
 import type { Chore, HouseIds, HouseMember, Removed } from "@/lib/house";
 import type { City, Trip } from "@/lib/trips";
 import type { Place, UsDone } from "@/lib/us";
@@ -38,6 +39,8 @@ export type Turn = {
   trips: Trip[];
   cities: City[];
   tipCategories: string[];
+  /** Only on WhatsApp. `own`: the photo this message came with; `held`: those of a visit undone in this turn. */
+  photos: { own: string | null; thumbOf: ThumbMaker; held: Held[] } | null;
 };
 
 export const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: "null" }] });

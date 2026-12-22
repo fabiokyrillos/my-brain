@@ -17,6 +17,7 @@ import {
 } from "@/lib/vocab";
 import * as finance from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, type HouseKey, type Removed, addItem, undoHouse } from "@/lib/house";
+import { holdPhotos } from "@/lib/inbox";
 import { type UsDone, undoUs } from "@/lib/us";
 import { BOARD_HANDLERS, boardTools } from "./board-tools";
 import { HOUSE_HANDLERS, houseTools } from "./house-tools";
@@ -471,6 +472,7 @@ async function undoLast(turn: Turn) {
   // Newest first, so a place goes after the last of the visits that brought it.
   const us: string[] = [];
   for (const done of [...(last.data?.us ?? [])].reverse()) {
+    if (done.did === "visit") turn.photos?.held.push(...(await holdPhotos(turn.db, done.id)));
     const what = await undoUs(turn.db, done);
     if (what) us.push(what);
   }
