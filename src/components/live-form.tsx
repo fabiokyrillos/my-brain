@@ -87,7 +87,9 @@ export function LiveForm({ path, submit = "Buscar", className, children }: { pat
       const value = params.get(field.name) ?? "";
       if (field.value === value) continue;
       field.value = value;
-      if (field instanceof HTMLSelectElement && field.selectedIndex < 0) field.value = "";
+      if (!(field instanceof HTMLSelectElement) || field.selectedIndex >= 0) continue;
+      // No such choice: the empty one, or else what the page itself chose.
+      field.selectedIndex = Math.max([...field.options].findIndex((o) => !o.value || o.defaultSelected), 0);
     }
   }, [shown]);
   useEffect(() => {

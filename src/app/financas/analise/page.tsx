@@ -1,0 +1,311 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { BackLink } from "@/components/back-link";
+import { Block, Empty, Late, Row, Rows } from "@/components/block";
+import { button } from "@/components/button";
+import { ColumnChart, type ChartView } from "@/components/column-chart";
+import { Fold } from "@/components/disclosure";
+import { Field, Select } from "@/components/fields";
+import { Icon } from "@/components/icons";
+import { LiveForm, LiveSearch, Results } from "@/components/live-form";
+import { Notice } from "@/components/notice";
+import { Columns, Page, PageHead } from "@/components/page";
+import {
+  RECORDS_COMPLETE_UNTIL,
+  type MonthTotals,
+  type Moved,
+  type TotalRow,
+  changeWords,
+  committed,
+  comparedMonths,
+  difference,
+  everyMonth,
+  firstMonths,
+  forecast,
+  formatMoney,
+  isPartial,
+  leftOver,
+  listOf,
+  monthLabel,
+  monthName,
+  monthRange,
+  monthSpan,
+  moreOrLess,
+  percentText,
+  signedMoney,
+  spanWords,
+  sum,
+  totals,
+  whatMoved,
+  yearRange,
+} from "@/lib/finance";
+import { requireSession } from "@/lib/session";
+import { todayLocal } from "@/lib/time";
+import { MonthAmounts } from "../month-amounts";
+
+export const metadata: Metadata = { title: "Análise · My Brain" };
+
+type Search = Promise<Record<string, string | string[] | undefined>>;
+
+const readYear = (value: unknown) => (typeof value === "string" && /^(19|20|21)\d\d$/.test(value) ? Number(value) : null);
+/** An amount in a sentence, never cut after "R$". */
+const uncut = (text: string) => text.replaceAll("R$ ", "R$\u00a0");
+const completeUntil = `Registros completos só até ${monthLabel(RECORDS_COMPLETE_UNTIL.slice(0, 7))}.`;
+
+export default async function AnalysisPage({ searchParams }: { searchParams: Search }) {
+  const { supabase: db, timezone: tz } = await requireSession();
+  const sp = await searchParams;
+  const today = todayLocal(tz);
+  const year = readYear(sp.ano) ?? Number(today.slice(0, 4));
+  const other = readYear(sp.com) ?? year - 1;
+  // A year says nothing beside itself: the address, and the fields that follow it, go to the year before.
+  if (other === year) redirect(`/financas/analise?ano=${year}&com=${year - 1}`);
+
+  const { count, cut } = comparedMonths(year, other, today);
+  const categories = (y: number): Promise<TotalRow[]> =>
+    count === 0
+      ? Promise.resolve([])
+      : totals(db, { from: yearRange(y).from, to: monthRange(`${y}-${String(count).padStart(2, "0")}`).to, kind: "expense", category: null, method: null, query: null }, "category");
+  const [every, before, after, ahead] = await Promise.all([everyMonth(db), categories(other), categories(year), count ? committed(db, today) : []]);
+
+  const years = [...new Set([...every.map((m) => Number(m.month.slice(0, 4))), year, other])].sort();
+  const options = (list: number[]) => Object.fromEntries(list.map((y) => [y, String(y)]));
+
+  return (
+    <Page>
+      <PageHead title="Análise" back={<BackLink href="/financas">Finanças</BackLink>} />
+      <LiveSearch>
+        <LiveForm path="/financas/analise" submit="Comparar" className="max-w-2xl">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Ano">
+              <Select live name="ano" options={options(years)} value={String(year)} />
+            </Field>
+            <Field label="Comparar com">
+              <Select live name="com" options={options(years.filter((y) => y !== year))} value={String(other)} />
+            </Field>
+          </div>
+        </LiveForm>
+        <Results className="flex flex-col gap-6">
+          {cut || (count === 0 && isPartial(yearRange(year).to)) ? (
+            <Notice kind="warning">
+              {completeUntil}
+              {count > 0 ? ` A comparação usa os mesmos meses dos dois anos: ${count === 1 ? "só janeiro" : monthSpan(count).slice(3)}.` : null}
+            </Notice>
+          ) : null}
+          {count === 0 ? (
+            <Empty>
+              Ainda não há um mês completo para comparar {year} com {other}. Escolha outro ano.
+            </Empty>
+          ) : (
+            <Comparison every={every} year={year} other={other} count={count} moved={whatMoved(before, after)} ahead={ahead} today={today} />
+          )}
+        </Results>
+      </LiveSearch>
+    </Page>
+  );
+}
+
+function Comparison({ every, year, other, count, moved, ahead, today }: {
+  every: MonthTotals[];
+  year: number;
+  other: number;
+  count: number;
+  moved: Moved[];
+  ahead: TotalRow[];
+  today: string;
+}) {
+  const [now, then] = [firstMonths(every, year, count), firstMonths(every, other, count)];
+  const of = (months: MonthTotals[]) => ({
+    received: sum(months.map((m) => m.received)),
+    spent: sum(months.map((m) => m.spent)),
+    any: months.some((m) => every.includes(m)),
+  });
+  const [a, b] = [of(now), of(then)];
+  const span = monthSpan(count);
+  // Months without a row are not months in which nothing was spent.
+  const nothing = !a.any ? year : !b.any ? other : null;
+  const empty = ([[other, then], [year, now]] as const).flatMap(([y, months]) => {
+    const names = months.filter((m) => !every.includes(m)).map((m) => monthName(m.month));
+    return names.length > 0 ? [`Sem lançamentos em ${y}: ${listOf(names)}.`] : [];
+  });
+  const missing = nothing ? `Nenhum lançamento em ${nothing}, ${span}: não há o que comparar.` : null;
+
+  return (
+    <Columns
+      wide="right"
+      mixed
+      left={
+        <>
+          <div className="max-lg:order-1">
+            <Answer year={year} other={other} span={span} now={a} then={b} missing={missing} empty={empty} any={a.any} />
+          </div>
+          <div className="max-lg:order-4">
+            <Forecast every={every} today={today} />
+          </div>
+          <div className="max-lg:order-5">
+            <Block
+              title="Já comprometido em parcelas"
+              action={
+                <Link href="/financas?ver=parcelas" className={button.text}>
+                  Parcelamentos
+                </Link>
+              }
+            >
+              {ahead.length === 0 ? <Empty>Nada lançado para os próximos meses.</Empty> : null}
+              <MonthAmounts months={ahead} />
+            </Block>
+          </div>
+        </>
+      }
+      right={
+        <>
+          <div className="max-lg:order-2">
+            <Block title={`Mês a mês, ${span}`}>
+              {a.any || b.any ? <Months every={every} now={now} then={then} year={year} other={other} /> : <Empty>Nenhum lançamento nestes meses.</Empty>}
+            </Block>
+          </div>
+          <div className="max-lg:order-3">
+            <Block title={`Onde mudou, ${span}`}>{missing ? <Empty>{missing}</Empty> : <Changes moved={moved} year={year} />}</Block>
+          </div>
+        </>
+      }
+    />
+  );
+}
+
+type Sums = { received: number; spent: number };
+
+function Answer({ year, other, span, now, then, missing, empty, any }: { year: number; other: number; span: string; now: Sums; then: Sums; missing: string | null; empty: string[]; any: boolean }) {
+  const [left, before] = [leftOver(now.received, now.spent), leftOver(then.received, then.spent)];
+  const inThat = `(${left.missing || before.missing ? `${before.label.toLowerCase()} ` : ""}${before.text})`;
+  const compared = moreOrLess(before.value, left.value);
+  return (
+    <section aria-label="Quanto sobrou" className="flex flex-col gap-2 rounded-block bg-surface p-4">
+      {any ? (
+        <>
+          <h2 className="text-label text-muted">
+            {left.label} em {year}, {span}
+          </h2>
+          <p className={`flex items-center gap-2 font-display text-[min(2.5rem,10vw)] leading-[1.1] font-extrabold lg:text-[2rem] ${left.missing ? "text-danger" : left.value > 0 ? "text-positive" : ""}`}>
+            {left.missing ? <Icon name="warning" size={28} stroke={2.4} /> : null}
+            {left.missing ? left.text : signedMoney(left.value)}
+          </p>
+        </>
+      ) : null}
+      <p>{missing ?? uncut(compared === "igual" ? `O mesmo que em ${other} ${inThat}.` : `${compared} que em ${other} ${inThat}.`)}</p>
+      {missing ? null : empty.map((line) => <p key={line} className="text-meta text-muted">{line}</p>)}
+      {any ? (
+        <Rows>
+          {([["Recebido", then.received, now.received], ["Gasto", then.spent, now.spent]] as const).map(([name, from, to]) => (
+            <Row
+              key={name}
+              title={name}
+              meta={missing ? undefined : uncut([`${other}: ${formatMoney(from)}`, changeWords(from, to)].filter(Boolean).join(" · "))}
+              trail={<span className="font-bold whitespace-nowrap">{formatMoney(to)}</span>}
+            />
+          ))}
+        </Rows>
+      ) : null}
+    </section>
+  );
+}
+
+function Months({ every, now, then, year, other }: { every: MonthTotals[]; now: MonthTotals[]; then: MonthTotals[]; year: number; other: number }) {
+  const without = (i: number) => ([[then[i], other], [now[i], year]] as const).filter(([m]) => !every.includes(m)).map(([, y]) => String(y));
+  const told = (i: number, of: (m: MonthTotals) => number) => (without(i).length > 0 ? `sem lançamentos em ${listOf(without(i))}` : moreOrLess(of(then[i]), of(now[i])));
+  const view = (label: string, of: (m: MonthTotals) => number, signed = false): ChartView => ({
+    label,
+    signed,
+    series: [String(other), String(year)],
+    columns: now.map((m, i) => ({ values: [of(then[i]), of(m)], result: { label: "Diferença", text: told(i, of) } })),
+    totals: [sum(then.map(of)), sum(now.map(of))],
+  });
+  return (
+    <ColumnChart
+      key={`${year} ${other}`}
+      months={now.map(({ month }) => ({ month, name: monthName(month), open: { month, href: `/financas?mes=${month}` } }))}
+      views={[view("Gasto", (m) => m.spent), view("Recebido", (m) => m.received), view("Sobra", (m) => difference(m.received, m.spent), true)]}
+    />
+  );
+}
+
+function Changes({ moved, year }: { moved: Moved[]; year: number }) {
+  if (moved.length === 0) return <Empty>Nenhuma despesa nestes meses, nos dois anos.</Empty>;
+  const few = moved.length > 6 ? 5 : moved.length;
+  const row = (m: Moved) => (
+    <Row
+      key={m.label}
+      title={m.label}
+      meta={uncut(`${formatMoney(m.before ?? 0)} → ${formatMoney(m.after ?? 0)}`)}
+      trail={
+        <span className="flex flex-col items-end">
+          <span className="font-bold whitespace-nowrap">{signedMoney(m.value)}</span>
+          <span className="flex items-center gap-1 text-meta text-muted">
+            {m.value === 0 || (m.percent === null && m.before !== null) ? null : <Icon name="up" size={14} stroke={2.4} className={m.value < 0 ? "rotate-180" : ""} />}
+            {m.before === null ? (
+              "novo"
+            ) : m.after === null ? (
+              `sem gasto em ${year}`
+            ) : m.value === 0 ? (
+              "igual"
+            ) : m.percent !== null ? (
+              <>
+                <span className="sr-only">{m.value > 0 ? "subiu " : "caiu "}</span>
+                {percentText(m.percent)}
+              </>
+            ) : null}
+          </span>
+        </span>
+      }
+    />
+  );
+  return (
+    <>
+      <Rows>{moved.slice(0, few).map(row)}</Rows>
+      {moved.length > few ? (
+        <Fold label={`Ver as ${moved.length} categorias`}>
+          <Rows>{moved.slice(few).map(row)}</Rows>
+        </Fold>
+      ) : null}
+    </>
+  );
+}
+
+const COUNTS = ["", "", "", "três", "quatro", "cinco", "seis"];
+
+/** An estimate from the past, and written as one: never what will happen, nor when. */
+function Forecast({ every, today }: { every: MonthTotals[]; today: string }) {
+  const f = forecast(every, today);
+  const amount = (value: number) => <span className="font-bold whitespace-nowrap">{formatMoney(value)}</span>;
+  const signed = (value: number) =>
+    value < 0 ? (
+      <span className="font-bold whitespace-nowrap">
+        <Late>{formatMoney(value)}</Late>
+      </span>
+    ) : (
+      <span className="font-bold whitespace-nowrap">{signedMoney(value)}</span>
+    );
+  return (
+    <Block title="Previsão">
+      {f ? (
+        <>
+          <p>
+            Se os próximos meses repetirem os {f.months.length} últimos meses completos ({spanWords(f.months)}).
+          </p>
+          <Rows>
+            <Row title="Recebido por mês" trail={amount(f.received)} />
+            <Row title="Gasto por mês" meta={uncut(`Entre ${formatMoney(f.lowest)} e ${formatMoney(f.highest)}`)} trail={amount(f.spent)} />
+            <Row title="Sobra por mês" trail={signed(f.left)} />
+            <Row title="Em 12 meses" meta={f.year < 0 ? "Falta, nesse ritmo" : "Sobra, nesse ritmo"} trail={signed(f.year)} />
+          </Rows>
+          <p className="text-meta text-muted">
+            Valor do meio dos {COUNTS[f.months.length]} meses, não a média: um mês fora da curva pesa menos. Fica mais fiel com os meses seguintes lançados.
+          </p>
+        </>
+      ) : (
+        <Empty>Ainda não há meses completos suficientes para uma estimativa. São precisos três.</Empty>
+      )}
+    </Block>
+  );
+}

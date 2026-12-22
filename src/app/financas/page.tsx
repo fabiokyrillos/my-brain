@@ -26,6 +26,7 @@ import {
   committed,
   details,
   difference,
+  everyMonth,
   formatMoney,
   isPartial,
   leftOver,
@@ -35,7 +36,6 @@ import {
   monthOf,
   monthRange,
   monthsOf,
-  monthsWithRows,
   paidOf,
   periodParams,
   plans,
@@ -54,12 +54,14 @@ import { ClearLink } from "@/components/clear-link";
 import { ColumnChart } from "@/components/column-chart";
 import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
+import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
 import { NoticeForm } from "@/components/notice-form";
 import { PeriodPicker } from "@/components/period-picker";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
+import { MonthAmounts } from "./month-amounts";
 import { deletePlan, deleteTransaction, setRecurringActive, updateTransaction } from "./actions";
 
 export const metadata: Metadata = { title: "Finanças · My Brain" };
@@ -99,11 +101,15 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
       }
     >
       <PageHead title="Finanças">
-        <div className="flex gap-3 max-lg:hidden">
-          <Link href="/financas/importar" className={button.secondary}>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/financas/analise" className={button.secondary}>
+            <Icon name="chart" size={20} />
+            Análise
+          </Link>
+          <Link href="/financas/importar" className={`${button.secondary} max-lg:hidden`}>
             Importar fatura
           </Link>
-          <Link href="/financas/novo" className={button.primary}>
+          <Link href="/financas/novo" className={`${button.primary} max-lg:hidden`}>
             <ButtonIcon name="plus" />
             Lançar
           </Link>
@@ -142,7 +148,7 @@ async function PeriodView({
   const drawn = touched.slice(-CHART_MONTHS);
 
   const [months, columns, categories, spent, received, byCategory, page, filteredTotals] = await Promise.all([
-    monthsWithRows(db),
+    everyMonth(db),
     touched.length > 1 ? byMonth(db, { from: drawn.length < touched.length ? monthRange(drawn[0]).from : period.from, to: period.to }) : null,
     readCategories(db),
     total(db, { ...whole, kind: "expense" }),
@@ -188,7 +194,7 @@ async function PeriodView({
 
   return (
     <>
-      <PeriodPicker path="/financas" period={period} today={today} months={months} keep={picked} />
+      <PeriodPicker path="/financas" period={period} today={today} months={months.map((m) => m.month)} keep={picked} />
       {isPartial(period.to) ? <Notice kind="warning">Registros completos só até {monthLabel(RECORDS_COMPLETE_UNTIL.slice(0, 7))}.</Notice> : null}
 
       <section aria-label="Totais do período" className="flex flex-col gap-3 rounded-block bg-surface p-4">
@@ -453,14 +459,7 @@ async function PlansView({ db, all, period, today }: { db: SupabaseClient; all: 
       left={
         <Block title="Já comprometido nos próximos meses">
           {ahead.length === 0 ? <Empty>Nada lançado para os próximos meses. As parcelas de uma compra parcelada aparecem aqui.</Empty> : null}
-          <Rows>
-            {ahead.map((m) => (
-              <li key={m.label} className="flex min-h-11 items-center justify-between gap-3">
-                <span className="first-letter:uppercase">{monthLabel(m.label)}</span>
-                <span className="font-bold whitespace-nowrap">{formatMoney(m.total)}</span>
-              </li>
-            ))}
-          </Rows>
+          <MonthAmounts months={ahead} />
         </Block>
       }
       right={
