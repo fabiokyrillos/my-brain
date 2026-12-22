@@ -1,5 +1,5 @@
-import { Disclosure } from "./disclosure";
 import { Frame } from "./done-line";
+import { RoundLink } from "./round-link";
 
 /** Width (1040 px of content at most), gutters, gaps between sections, and the room for the bar. */
 export const layout =
@@ -33,25 +33,32 @@ export function Columns({ left, right, wide, mixed }: { left: React.ReactNode; r
   );
 }
 
-/** A control of a head that opens a form right under it. `wide`: on a computer the form is always open. */
+/** A control of a block that opens a form right under it. `wide`: on a computer the form is always open. */
 export type Opens = { label: string; form: React.ReactNode; wide?: boolean };
 
-/** The top of a page: its name, and beside it either what `opens` a form or a small group of links. */
-export function PageHead({ title, back, opens, children }: { title: string; back?: React.ReactNode; opens?: Opens; children?: React.ReactNode }) {
+/**
+ * The top of a page: its name, and beside it the page's own links. `root`: one of the four pages of the bar, which on a
+ * phone has the round buttons of the app at the right.
+ */
+export function PageHead({ title, back, root = false, children }: { title: string; back?: React.ReactNode; root?: boolean; children?: React.ReactNode }) {
   return (
     <header className="flex flex-col">
       {back}
-      {opens ? (
-        <Disclosure key={opens.label} head={<h1>{title}</h1>} label={opens.label}>
-          <div className="rounded-block bg-surface p-4">{opens.form}</div>
-        </Disclosure>
-      ) : (
-        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <h1>{title}</h1>
-          {children}
-        </div>
-      )}
+      <div className={`flex min-h-11 items-center justify-between gap-x-4 gap-y-2 ${root ? "lg:flex-wrap" : "flex-wrap"}`}>
+        <h1 className="min-w-0">{title}</h1>
+        {children}
+        {root ? <RootButtons /> : null}
+      </div>
     </header>
+  );
+}
+
+/** On a phone, at the right of the head of a root page: what is not in the bar. A computer has it in the rail. */
+export function RootButtons() {
+  return (
+    <div className="flex shrink-0 gap-2 lg:hidden">
+      <RoundLink href="/mais" name="Conta e mais" icon="person" />
+    </div>
   );
 }
 

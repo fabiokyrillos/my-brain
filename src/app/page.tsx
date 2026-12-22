@@ -7,7 +7,7 @@ import { choreState, dateText, daysLeft, readChores, readDates, rows } from "@/l
 import { Block, Empty, Late, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { Icon } from "@/components/icons";
-import { Page } from "@/components/page";
+import { Page, RootButtons } from "@/components/page";
 import { Tick } from "@/components/tick";
 import { Board } from "./board";
 import { Composer } from "./composer";
@@ -64,9 +64,12 @@ export default async function TodayPage() {
         </section>
       }
     >
-      <header className="lg:col-span-2">
-        <p className="text-muted">{todayWords(session.timezone)}</p>
-        <h1 className="text-display">Olá, {session.displayName}</h1>
+      <header className="flex items-start justify-between gap-4 lg:col-span-2">
+        <div className="min-w-0">
+          <p className="text-muted">{todayWords(session.timezone)}</p>
+          <h1 className="text-display">Olá, {session.displayName}</h1>
+        </div>
+        <RootButtons />
       </header>
 
       <div className="flex min-w-0 flex-col gap-6">

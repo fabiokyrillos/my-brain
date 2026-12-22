@@ -3,21 +3,22 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions";
+import { ButtonIcon, button } from "./button";
 import { Icon, type IconName } from "./icons";
 import { LinkPending } from "./link-pending";
 import { SubmitButton } from "./submit-button";
 
-/** `only`: shown in the bar at the foot of a phone, or in the rail beside the page on a computer; else in both. */
-const ITEMS: { href: string; label: string; icon: IconName; only?: "bar" | "rail"; also?: string[] }[] = [
+/** `rail`: only beside the page on a computer; the bar at the foot of a phone has the other four, and the conversation in their middle. */
+const ITEMS: { href: string; label: string; icon: IconName; rail?: boolean }[] = [
   { href: "/", label: "Hoje", icon: "today" },
   { href: "/financas", label: "Finanças", icon: "money" },
   { href: "/lar", label: "Casa", icon: "house" },
   { href: "/nos", label: "Nós", icon: "us" },
-  { href: "/registros", label: "Registros", icon: "entries", only: "rail" },
-  { href: "/lembretes", label: "Lembretes", icon: "bell", only: "rail" },
-  { href: "/mais", label: "Mais", icon: "more", only: "bar", also: ["/registros", "/lembretes"] },
+  { href: "/registros", label: "Registros", icon: "entries", rail: true },
+  { href: "/lembretes", label: "Lembretes", icon: "clock", rail: true },
 ];
-const SHOWN = { bar: "lg:hidden", rail: "max-lg:hidden", both: "" };
+const MIDDLE = 2;
+const WRITE = "/?escrever=1";
 
 /** The app's navigation, on every page but the sign-in: a bar at the foot of a phone, a rail from 1024 px. */
 export function Nav({ member }: { member: React.ReactNode }) {
@@ -36,11 +37,15 @@ export function Nav({ member }: { member: React.ReactNode }) {
         className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:inset-y-0 lg:right-auto lg:flex lg:w-(--rail) lg:flex-col lg:overflow-y-auto lg:border-0 lg:bg-surface lg:p-4"
       >
         <p className="px-3 pt-2 pb-6 font-display text-heading max-lg:hidden">My Brain</p>
+        <Link href={WRITE} className={`${button.primary} mb-4 max-lg:hidden`}>
+          <ButtonIcon name="talk" />
+          Conversa
+        </Link>
         <ul className="flex justify-around px-1 lg:flex-col lg:gap-1 lg:px-0">
-          {ITEMS.map((i) => {
-            const active = [i.href, ...(i.also ?? [])].some(under);
-            return (
-              <li key={i.href} className={`min-w-0 flex-1 ${SHOWN[i.only ?? "both"]}`}>
+          {ITEMS.map((i, at) => {
+            const active = under(i.href);
+            const item = (
+              <li key={i.href} className={`min-w-0 flex-1 ${i.rail ? "max-lg:hidden" : ""}`}>
                 <Link
                   href={i.href}
                   aria-current={active ? "page" : undefined}
@@ -55,6 +60,15 @@ export function Nav({ member }: { member: React.ReactNode }) {
                 </Link>
               </li>
             );
+            if (at !== MIDDLE) return item;
+            return [
+              <li key="conversa" className="grid min-w-0 flex-1 place-items-center lg:hidden">
+                <Link href={WRITE} aria-label="Abrir a conversa" className="grid size-12 place-items-center rounded-full bg-ink text-accent">
+                  <Icon name="talk" stroke={2.2} />
+                </Link>
+              </li>,
+              item,
+            ];
           })}
         </ul>
         <form action={signOut} className="mt-auto flex flex-col items-start px-3 pt-6 max-lg:hidden">

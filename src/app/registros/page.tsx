@@ -76,7 +76,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
 
   return (
     <Page>
-      <PageHead title="Registros" back={<BackLink href="/mais" className="lg:hidden">Mais</BackLink>} />
+      <PageHead title="Registros" back={<BackLink href="/mais" className="lg:hidden">Conta e mais</BackLink>} />
 
       <LiveSearch>
         <LiveForm path="/registros" className="flex flex-col gap-1">

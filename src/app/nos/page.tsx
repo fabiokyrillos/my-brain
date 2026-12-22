@@ -13,10 +13,10 @@ import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { deleteMoment, markJar, writeMoment } from "./actions";
-import { CityView, NewCity, TIP_FILTERS, TipView } from "./cities";
+import { CityView, TIP_FILTERS, TipView } from "./cities";
 import { Draw } from "./draw";
-import { LISTS, NewVisit, PlaceView, PlacesView } from "./places";
-import { TRIP_LISTS, TripForm, TripView, TripsView } from "./trips";
+import { LISTS, PlaceView, PlacesView } from "./places";
+import { TRIP_LISTS, TripView, TripsView } from "./trips";
 
 export const metadata: Metadata = { title: "Nós · My Brain" };
 
@@ -42,17 +42,12 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
     return <TripsView db={db} list={oneOf(TRIP_LISTS, param("lista")) ?? "viagens"} />;
   };
 
-  const opens = () => {
-    const db = session.supabase;
-    if (view === "retrospectiva") return { label: "Novo momento", form: <NewMoment session={session} year={year} /> };
-    if (view === "lugares") return param("lugar") ? undefined : { label: "Nova visita", form: <NewVisit db={db} /> };
-    if (param("viagem") || param("dica") || param("cidade")) return undefined;
-    return param("lista") === "cidades" ? { label: "Nova cidade", form: <NewCity db={db} /> } : { label: "Nova viagem", form: <TripForm /> };
-  };
+  /** One place, trip, city or tip has the way back to its list, and not the buttons of a root page. */
+  const inner = ["lugar", "viagem", "cidade", "dica"].some(param);
 
   return (
     <Page>
-      <PageHead title="Nós" opens={opens()} />
+      <PageHead title="Nós" root={!inner} />
       <UsTabs />
 
       {view === "retrospectiva" ? <YearView session={session} year={year} /> : null}
@@ -93,7 +88,7 @@ async function YearView({ session, year }: { session: Session; year: number }) {
       <Columns
         wide="right"
         left={
-          <Block title={`O ano de ${year}`}>
+          <Block title={`O ano de ${year}`} opens={{ label: "Novo momento", form: <NewMoment session={session} year={year} /> }}>
             {counts.length > 0 ? (
               <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))] gap-3">
                 {counts.map((c) => (

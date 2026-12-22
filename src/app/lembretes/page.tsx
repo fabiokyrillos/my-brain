@@ -40,7 +40,7 @@ export default async function RemindersPage() {
 
   return (
     <Page>
-      <PageHead title="Lembretes" back={<BackLink href="/mais" className="lg:hidden">Mais</BackLink>} />
+      <PageHead title="Lembretes" back={<BackLink href="/mais" className="lg:hidden">Conta e mais</BackLink>} />
 
       {open.length === 0 ? (
         <Block>
