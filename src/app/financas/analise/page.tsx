@@ -137,13 +137,13 @@ function Comparison({ every, year, other, count, moved, ahead, today }: {
       mixed
       left={
         <>
-          <div className="max-lg:order-1">
+          <div className="narrow:order-1">
             <Answer year={year} other={other} span={span} now={a} then={b} missing={missing} empty={empty} any={a.any} />
           </div>
-          <div className="max-lg:order-4">
+          <div className="narrow:order-4">
             <Forecast every={every} today={today} />
           </div>
-          <div className="max-lg:order-5">
+          <div className="narrow:order-5">
             <Block
               title="Já comprometido em parcelas"
               action={
@@ -160,12 +160,12 @@ function Comparison({ every, year, other, count, moved, ahead, today }: {
       }
       right={
         <>
-          <div className="max-lg:order-2">
+          <div className="narrow:order-2">
             <Block title={`Mês a mês, ${span}`}>
               {a.any || b.any ? <Months every={every} now={now} then={then} year={year} other={other} /> : <Empty>Nenhum lançamento nestes meses.</Empty>}
             </Block>
           </div>
-          <div className="max-lg:order-3">
+          <div className="narrow:order-3">
             <Block title={`Onde mudou, ${span}`}>{missing ? <Empty>{missing}</Empty> : <Changes moved={moved} year={year} />}</Block>
           </div>
         </>

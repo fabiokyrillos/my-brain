@@ -1,4 +1,5 @@
-import { type MessageData, currentConversation } from "@/lib/ai/agent";
+import type { MessageData } from "@/lib/ai/agent";
+import { currentConversation } from "@/lib/conversation";
 import { type Notice, morningMessage } from "@/lib/house";
 import { systemClient } from "@/lib/supabase/system";
 import { spokenWhen } from "@/lib/time";

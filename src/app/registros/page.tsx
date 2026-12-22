@@ -109,7 +109,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
           <Block>
             {entries.length === 0 ? (
               <Empty>
-                {q || filters > 0 || id ? "Nenhum registro encontrado. Tente outras palavras ou limpe os filtros." : "Nenhum registro ainda. O que você escrever na conversa, em Hoje, fica guardado aqui."}
+                {q || filters > 0 || id ? "Nenhum registro encontrado. Tente outras palavras ou limpe os filtros." : "Nenhum registro ainda. O que você escrever na conversa fica guardado aqui."}
               </Empty>
             ) : null}
             <Rows>

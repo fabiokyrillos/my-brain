@@ -5,7 +5,7 @@ export function MonthAmounts({ months, wide = false }: { months: TotalRow[]; wid
   return (
     <ul
       style={{ "--half": Math.ceil(months.length / 2) } as React.CSSProperties}
-      className={`divide-y divide-line ${wide ? "lg:grid lg:grid-flow-col lg:grid-rows-[repeat(var(--half),auto)] lg:gap-x-10" : ""}`}
+      className={`divide-y divide-line ${wide ? "wide:grid wide:grid-flow-col wide:grid-rows-[repeat(var(--half),auto)] wide:gap-x-10" : ""}`}
     >
       {months.map((m) => (
         <li key={m.label} className="flex min-h-11 flex-wrap items-center justify-between gap-x-3">

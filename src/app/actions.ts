@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
-import { handleMessage } from "@/lib/ai/agent";
 import { deleteNote, saveNote, tickNote } from "@/lib/board";
 import { confirmSuggestion, dismissSuggestion } from "@/lib/data";
 import { HOUSE_KEYS, addItem, undoHouse } from "@/lib/house";
@@ -16,24 +15,6 @@ export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/login");
-}
-
-export type SendState = { error: string | null; sent: number };
-
-export async function sendMessage(prev: SendState, formData: FormData): Promise<SendState> {
-  const text = String(formData.get("text") ?? "").trim();
-  if (!text) return { error: null, sent: prev.sent };
-  if (text.length > 4000) return { error: "Mensagem longa demais (até 4.000 caracteres).", sent: prev.sent };
-
-  const session = await requireSession();
-  try {
-    await handleMessage(session, text);
-  } catch (error) {
-    console.error("sendMessage failed", error);
-    return { error: "Não consegui guardar a mensagem. Verifique a conexão e tente de novo.", sent: prev.sent };
-  }
-  refresh();
-  return { error: null, sent: prev.sent + 1 };
 }
 
 const NOT_UNDONE = "Não consegui desfazer. Tente de novo.";
@@ -106,7 +87,7 @@ export async function restoreItem(_: string | null, formData: FormData): Promise
   return item ? null : NOT_UNDONE;
 }
 
-/** "Criar" on a suggested reminder. */
+/** "Confirmar" on a suggested reminder. */
 export async function confirmProposal(_: string | null, formData: FormData): Promise<string | null> {
   const { supabase, userId } = await requireSession();
   const created = await confirmSuggestion(supabase, userId, idOf(formData));
@@ -114,7 +95,7 @@ export async function confirmProposal(_: string | null, formData: FormData): Pro
   return created ? null : "Não consegui criar o lembrete. Tente de novo.";
 }
 
-/** "Dispensar" on a suggested reminder. */
+/** "Agora não" on a suggested reminder. */
 export async function dismissProposal(_: string | null, formData: FormData): Promise<string | null> {
   const { supabase } = await requireSession();
   const dismissed = await dismissSuggestion(supabase, idOf(formData));

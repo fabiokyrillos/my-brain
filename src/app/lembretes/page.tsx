@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { rows } from "@/lib/house";
 import { requireSession } from "@/lib/session";
@@ -12,6 +11,7 @@ import { Fold } from "@/components/disclosure";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { Page, PageHead } from "@/components/page";
+import { OpenTalk } from "@/components/shell";
 import { SubmitButton } from "@/components/submit-button";
 import { Tick } from "@/components/tick";
 import { deleteReminder, reopenReminder, updateReminder } from "./actions";
@@ -30,6 +30,8 @@ type Reminder = {
 
 const COLUMNS = "id, title, notes, due_at, recurrence, visibility, done_at";
 
+const EXAMPLE = "me lembra de ligar para o dentista amanhã às 9h";
+
 export default async function RemindersPage() {
   const { supabase: db, timezone: tz } = await requireSession();
   const [open, done] = await Promise.all([
@@ -47,12 +49,12 @@ export default async function RemindersPage() {
           <div className="flex flex-col items-start gap-4">
             <p>Nenhum lembrete em aberto.</p>
             <p className="text-muted">
-              Lembretes nascem na conversa. Escreva do seu jeito, por exemplo: “me lembra de ligar para o dentista amanhã às 9h”.
+              Lembretes nascem na conversa. Escreva do seu jeito, por exemplo: “{EXAMPLE}”.
             </p>
-            <Link href="/?escrever=1" className={button.primary}>
+            <OpenTalk to="write" text={EXAMPLE} className={button.primary}>
               <ButtonIcon name="plus" />
               Pedir um lembrete
-            </Link>
+            </OpenTalk>
           </div>
         </Block>
       ) : (

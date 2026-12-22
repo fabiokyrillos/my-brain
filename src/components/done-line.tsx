@@ -4,6 +4,8 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, useTransition } from "react";
 import { Icon, Spinner } from "./icons";
 import { Notice } from "./notice";
+import { useTalk } from "./shell";
+import { firstLine } from "@/lib/talk";
 
 export const OFFLINE = "Não consegui falar com o servidor. Confira a conexão e tente de novo.";
 
@@ -15,16 +17,19 @@ export const useSay = () => useContext(Say);
 
 /**
  * The `<main>` of a page and what stays at its foot: the line about the last action, and the action strip. The line has
- * no timer: it leaves with the next action, or with the view. With `beside`, a computer has two columns under the first
- * child (the page's head): the other children, and that section with the strip at its foot.
+ * no timer: it leaves with the next action, or with the view. An answer of the conversation that was not seen takes the
+ * same line, whichever came last.
  */
-export function Frame({ className, strip, beside, children }: { className: string; strip?: React.ReactNode; beside?: React.ReactNode; children: React.ReactNode }) {
+export function Frame({ className, strip, children }: { className: string; strip?: React.ReactNode; children: React.ReactNode }) {
   const address = `${usePathname()}?${useSearchParams()}`;
-  const [last, setLast] = useState<{ said: Said; address: string }>({ said: null, address });
+  const { news, open } = useTalk();
+  const [last, setLast] = useState<{ said: Said; address: string; over?: string }>({ said: null, address });
   const [undoing, start] = useTransition();
   const back = useRef<string | null>(null);
-  const say = (said: Said) => setLast({ said, address });
-  const said = last.address === address ? last.said : null;
+  const say = (said: Said) => setLast({ said, address, over: news?.id });
+  const mine = last.address === address ? last.said : null;
+  const answer = news && (!mine || news.id !== last.over) ? news : null;
+  const said = answer ? null : mine;
 
   // Once what was undone is in its list again, the keyboard goes to it.
   useEffect(() => {
@@ -44,9 +49,20 @@ export function Frame({ className, strip, beside, children }: { className: strin
   const foot = (
     <div
       data-strip={strip ? "" : undefined}
-      className={`sticky bottom-(--bar) z-10 -mx-(--gutter) ${strip || said ? "mt-auto" : "-mt-6"} ${beside ? "lg:mx-0" : ""}`}
+      className={`sticky bottom-(--bar) z-10 -mx-(--gutter) ${strip || said || answer ? "mt-auto" : "-mt-6"}`}
     >
-      <div role="status" className={`${said ? "px-3 pb-2" : ""} ${beside ? "" : "lg:mx-auto lg:max-w-md"}`}>
+      <div role="status" className={`lg:mx-auto lg:max-w-md ${said || answer ? "px-3 pb-2" : ""}`}>
+        {answer ? (
+          <button
+            type="button"
+            onClick={(e) => open({ to: "read", from: e.currentTarget })}
+            className="flex min-h-13 w-full cursor-pointer items-center gap-2 rounded-card bg-ink py-1 pr-2 pl-4 text-left text-label text-white"
+          >
+            <Icon name="talk" size={20} stroke={2.2} className="text-accent" />
+            <span className="min-w-0 flex-1 truncate">{firstLine(answer.content)}</span>
+            <span className="flex min-h-11 shrink-0 items-center px-2 font-bold text-accent underline underline-offset-4">Abrir</span>
+          </button>
+        ) : null}
         {said && "error" in said ? <Notice kind="danger">{said.error}</Notice> : null}
         {said && "text" in said ? (
           <p className="flex min-h-13 items-center justify-between gap-3 rounded-card bg-ink py-1 pr-2 pl-4 text-label text-white">
@@ -69,24 +85,15 @@ export function Frame({ className, strip, beside, children }: { className: strin
           </p>
         ) : null}
       </div>
-      {strip ? (
-        <div className={`border-t border-line bg-white px-(--gutter) py-2.5 ${beside ? "lg:rounded-b-block lg:px-4 lg:py-4" : "lg:hidden"}`}>{strip}</div>
-      ) : null}
+      {strip ? <div className="border-t border-line bg-white px-(--gutter) py-2.5 lg:hidden">{strip}</div> : null}
     </div>
   );
 
   return (
     <Say.Provider value={say}>
-      <main id="conteudo" tabIndex={-1} onSubmit={() => say(null)} className={`${className} ${beside ? "lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr]" : ""}`}>
+      <main id="conteudo" tabIndex={-1} onSubmit={() => say(null)} className={className}>
         {children}
-        {beside ? (
-          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6 lg:rounded-block lg:border lg:border-line">
-            {beside}
-            {foot}
-          </div>
-        ) : (
-          foot
-        )}
+        {foot}
       </main>
     </Say.Provider>
   );

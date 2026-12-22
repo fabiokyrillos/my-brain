@@ -34,7 +34,7 @@ export function Block({
     name && count ? (
       <div className={`flex flex-wrap items-baseline gap-x-3 ${opens && !opens.wide ? "" : "justify-between"}`}>
         {name}
-        <span className={`text-label text-muted ${opens?.wide ? "max-lg:hidden" : ""}`}>{count}</span>
+        <span className={`text-label text-muted ${opens?.wide ? "narrow:hidden" : ""}`}>{count}</span>
       </div>
     ) : (
       name

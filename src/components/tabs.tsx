@@ -38,14 +38,14 @@ export function Segments({ label, tabs }: { label: string; tabs: Tab[] }) {
     <nav
       ref={useInView(tabs)}
       aria-label={label}
-      className="relative flex max-w-full shrink-0 self-start overflow-x-auto rounded-full bg-surface p-1 [scrollbar-width:none] max-lg:w-full in-[section]:bg-line"
+      className="relative flex max-w-full shrink-0 self-start overflow-x-auto rounded-full bg-surface p-1 [scrollbar-width:none] narrow:w-full in-[section]:bg-line"
     >
       {tabs.map((t) => (
         <Link
           key={t.label}
           href={t.href}
           aria-current={t.active ? "true" : undefined}
-          className={`relative inline-flex min-h-11 grow shrink-0 items-center justify-center rounded-full px-4 text-label whitespace-nowrap outline-offset-[-2px]! lg:min-w-28 ${t.active ? "bg-white font-bold" : "text-muted"}`}
+          className={`relative inline-flex min-h-11 grow shrink-0 items-center justify-center rounded-full px-4 text-label whitespace-nowrap outline-offset-[-2px]! wide:min-w-28 ${t.active ? "bg-white font-bold" : "text-muted"}`}
         >
           {t.label}
           <LinkPending />
