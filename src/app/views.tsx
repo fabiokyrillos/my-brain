@@ -44,7 +44,9 @@ export function HouseTabs() {
 export function UsTabs() {
   const params = useSearchParams();
   const view = params.get("ver");
-  const cities = !params.get("viagem") && (params.get("lista") === "cidades" || params.has("cidade") || params.has("dica"));
+  // Inside a trip, and in a city or a tip opened from one, the trip has its own tabs or the way back to them.
+  if (view === "viagens" && (params.get("viagem") || (params.get("parada") && (params.get("cidade") || params.get("dica"))))) return null;
+  const cities = params.get("lista") === "cidades" || params.has("cidade") || params.has("dica");
   return (
     <Tabs
       label="Nós"
