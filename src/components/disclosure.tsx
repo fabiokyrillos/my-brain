@@ -88,9 +88,10 @@ export function Disclosure({
 
 /**
  * A closed section inside a block or something already open: its name as a link, what it holds under it. `open` opens it;
- * when it stops being true, what the person has in front of them stays.
+ * when it stops being true, what the person has in front of them stays. `list`: it holds rows, not a form, and a save in
+ * one of them leaves it open.
  */
-export function Fold({ label, open, id, children }: { label: string; open?: boolean; id?: string; children: React.ReactNode }) {
+export function Fold({ label, open, list = false, id, children }: { label: string; open?: boolean; list?: boolean; id?: string; children: React.ReactNode }) {
   const box = useRef<HTMLDetailsElement>(null);
   const say = useSay();
   // Inside something open, a save closes that; alone, it closes this.
@@ -118,7 +119,7 @@ export function Fold({ label, open, id, children }: { label: string; open?: bool
     >
       <summary className={`${bare} ${button.text}`}>{label}</summary>
       <div className="pt-1 pb-3 [&_form]:max-w-2xl">
-        <Saved.Provider value={outer ?? own}>{children}</Saved.Provider>
+        <Saved.Provider value={list ? null : (outer ?? own)}>{children}</Saved.Provider>
       </div>
     </details>
   );

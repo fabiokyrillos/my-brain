@@ -8,23 +8,35 @@ import type { Opens } from "./page";
 /** A section of a page: a grey block with its heading at the left and at most one control at the right. */
 export function Block({
   title,
+  count,
   action,
   opens,
   id,
   children,
 }: {
   title?: string;
+  /** How many things it holds, "5 lugares", at the right of the heading; with `opens`, only on a computer. */
+  count?: string;
   action?: React.ReactNode;
   opens?: Opens;
   id?: string;
   children?: React.ReactNode;
 }) {
   // The heading takes the focus when the last item of the block leaves it.
-  const heading = title ? (
+  const name = title ? (
     <h2 tabIndex={-1} className="first-letter:uppercase">
       {title}
     </h2>
   ) : null;
+  const heading =
+    name && count ? (
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        {name}
+        <span className={`text-label text-muted ${opens ? "max-lg:hidden" : ""}`}>{count}</span>
+      </div>
+    ) : (
+      name
+    );
   return (
     <section id={id} className="flex min-w-0 scroll-mt-4 flex-col gap-2 rounded-block bg-surface p-4 [--gutter:1rem]">
       {opens ? (
@@ -32,7 +44,7 @@ export function Block({
           {opens.form}
         </Disclosure>
       ) : heading ? (
-        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3">
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 *:first:grow">
           {heading}
           {action}
         </div>

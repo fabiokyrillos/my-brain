@@ -16,6 +16,8 @@ export type ChartMonth = {
   open: { month: string; href: string };
   /** After the day until when the records are complete. */
   partial?: boolean;
+  /** After the current month: what is already launched for it. */
+  ahead?: boolean;
 };
 
 export type ChartView = {
@@ -24,9 +26,10 @@ export type ChartView = {
   series: [string, string];
   /** What it draws may be below zero: a baseline, and the sign in every figure. */
   signed?: boolean;
-  /** One per month: the two amounts, and what they make (what was left, the difference between the years). */
-  columns: { values: [number, number]; result: { label: string; text: string; missing?: boolean } }[];
-  totals: [number, number];
+  /** One per month: the two amounts, and what they make (what was left, the difference between the years), if anything yet. */
+  columns: { values: [number, number]; result?: { label: string; text: string; missing?: boolean } }[];
+  /** The last rows of the table. */
+  totals: { label: string; values: [number, number] }[];
 };
 
 const FILLS = ["bg-control", "bg-ink"];
@@ -56,6 +59,7 @@ export function ColumnChart({ months, views, start = months.length - 1 }: { mont
 
   const money = view.signed ? signedMoney : formatMoney;
   const partial = months.some((m) => m.partial);
+  const ahead = months.some((m) => m.ahead);
   const long = months.length > 12;
   // Six, twelve or all the months to a row, by the room there is for their names.
   const rows = { "--few": Math.min(months.length, 6), "--some": Math.min(months.length, 12), "--all": months.length } as React.CSSProperties;
@@ -78,6 +82,7 @@ export function ColumnChart({ months, views, start = months.length - 1 }: { mont
         ))}
         {down > 0 ? <Key look="bg-danger">Abaixo de zero</Key> : null}
         {partial ? <Key look="border-[1.5px] border-dashed border-ink">Registros incompletos</Key> : null}
+        {ahead ? <Key look="border-[1.5px] border-ink">Já lançado, por vir</Key> : null}
       </ul>
 
       <div className="relative -mx-2">
@@ -94,7 +99,7 @@ export function ColumnChart({ months, views, start = months.length - 1 }: { mont
         >
           {months.map((m, i) => {
             const { values, result } = view.columns[i];
-            const name = [...view.series.map((s, k) => `${s.toLowerCase()} ${money(values[k])}`), `${result.label.toLowerCase()} ${result.text}`, m.partial ? "registros incompletos" : ""];
+            const name = [...view.series.map((s, k) => `${s.toLowerCase()} ${money(values[k])}`), result ? `${result.label.toLowerCase()} ${result.text}` : "", m.partial ? "registros incompletos" : "", m.ahead ? "já lançado, por vir" : ""];
             return (
               <button
                 key={m.month}
@@ -109,7 +114,7 @@ export function ColumnChart({ months, views, start = months.length - 1 }: { mont
                   <span className="absolute inset-0 flex justify-center gap-0.5 px-0.5">
                     {values.map((v, k) => (
                       <span key={k} className={`relative h-full min-w-0 flex-1 ${long ? "max-w-[9px]" : months.length > 6 ? "max-w-[9px] @min-[27rem]:max-w-[14px]" : "max-w-[14px]"}`}>
-                        <Bar value={v} of={height} zero={zero} index={k} partial={m.partial} />
+                        <Bar value={v} of={height} zero={zero} index={k} outline={m.ahead ? "solid" : m.partial ? "dashed" : null} />
                       </span>
                     ))}
                   </span>
@@ -137,12 +142,15 @@ export function ColumnChart({ months, views, start = months.length - 1 }: { mont
               <dd className="font-bold whitespace-nowrap">{money(column.values[i])}</dd>
             </div>
           ))}
-          <div className="flex flex-wrap items-center justify-between gap-x-3">
-            <dt>{column.result.missing ? <Late>{column.result.label}</Late> : <span className="text-muted">{column.result.label}</span>}</dt>
-            <dd className={`font-bold ${column.result.missing ? "text-danger" : ""}`}>{column.result.text}</dd>
-          </div>
+          {column.result ? (
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <dt>{column.result.missing ? <Late>{column.result.label}</Late> : <span className="text-muted">{column.result.label}</span>}</dt>
+              <dd className={`font-bold ${column.result.missing ? "text-danger" : ""}`}>{column.result.text}</dd>
+            </div>
+          ) : null}
         </dl>
         {month.partial ? <p className="text-meta text-muted">Registros incompletos neste mês.</p> : null}
+        {month.ahead ? <p className="text-meta text-muted">Já lançado, por vir.</p> : null}
         <Link href={month.open.href} className={`${button.text} relative self-start`}>
           Abrir {monthLabel(month.open.month)}
           <LinkPending />
@@ -166,6 +174,7 @@ export function ColumnChart({ months, views, start = months.length - 1 }: { mont
                 <th scope="row" className="py-2 pr-2 text-left font-normal">
                   <span className="block first-letter:uppercase">{m.name}</span>
                   {m.partial ? <span className="block text-muted">incompleto</span> : null}
+                  {m.ahead ? <span className="block text-muted">por vir</span> : null}
                 </th>
                 {view.columns[i].values.map((v, k) => (
                   <td key={k} className={amount}>{view.signed && v > 0 ? "+" : ""}{bareMoney(v)}</td>
@@ -174,12 +183,14 @@ export function ColumnChart({ months, views, start = months.length - 1 }: { mont
             ))}
           </tbody>
           <tfoot>
-            <tr className="border-t-2 border-ink font-bold">
-              <th scope="row" className="py-2 pr-2 text-left">Total</th>
-              {view.totals.map((v, k) => (
-                <td key={k} className={amount}>{view.signed && v > 0 ? "+" : ""}{bareMoney(v)}</td>
-              ))}
-            </tr>
+            {view.totals.map((row, i) => (
+              <tr key={row.label} className={`${i === 0 ? "border-t-2 border-ink" : "border-t border-line"} font-bold`}>
+                <th scope="row" className="py-2 pr-2 text-left">{row.label}</th>
+                {row.values.map((v, k) => (
+                  <td key={k} className={amount}>{view.signed && v > 0 ? "+" : ""}{bareMoney(v)}</td>
+                ))}
+              </tr>
+            ))}
           </tfoot>
         </table>
       </Fold>
@@ -194,11 +205,11 @@ const Key = ({ look, children }: { look: string; children: React.ReactNode }) =>
   </li>
 );
 
-/** One column, from the zero of the scale up, or down in `danger`. An incomplete month is an outline. */
-function Bar({ value, of, zero, index, partial }: { value: number; of: number; zero: number; index: number; partial?: boolean }) {
+/** One column, from the zero of the scale up, or down in `danger`. An incomplete month is a dashed outline, one still to come a whole one. */
+function Bar({ value, of, zero, index, outline }: { value: number; of: number; zero: number; index: number; outline: "solid" | "dashed" | null }) {
   if (value === 0) return null;
   const below = value < 0;
-  const look = partial ? `border-[1.5px] border-dashed ${below ? "border-danger" : OUTLINES[index]}` : below ? "bg-danger" : FILLS[index];
+  const look = outline ? `border-[1.5px] ${outline === "dashed" ? "border-dashed" : ""} ${below ? "border-danger" : OUTLINES[index]}` : below ? "bg-danger" : FILLS[index];
   return (
     <span
       className={`absolute inset-x-0 min-h-0.5 ${below ? "rounded-b-[4px]" : "rounded-t-[4px]"} ${look}`}

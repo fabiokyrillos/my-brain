@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   bareMoney,
+  categoriesOf,
   change,
   changeWords,
   comparedMonths,
@@ -17,6 +18,7 @@ import {
   monthsOf,
   moreOrLess,
   periodParams,
+  periodState,
   periodWords,
   readPeriod,
   roundAbove,
@@ -154,4 +156,21 @@ test("the forecast: its basis, its middle, its range", () => {
   assert.equal(forecast([], "2031-09-05"), null);
   assert.equal(spanWords(f!.months), "fevereiro a julho de 2031");
   assert.equal(spanWords(["2030-12", "2031-01"]), "dezembro de 2030 a janeiro de 2031");
+});
+
+test("a period that is over, under way or still to come", () => {
+  const march = monthRange("2031-03");
+  assert.equal(periodState(march, "2031-02-28"), "ahead");
+  assert.equal(periodState(march, "2031-03-01"), "current");
+  assert.equal(periodState(march, "2031-03-31"), "current");
+  assert.equal(periodState(march, "2031-04-01"), "past");
+  assert.equal(periodState(yearRange(2031), "2031-04-01"), "current");
+});
+
+test("the categories to choose from: of one kind, active or kept, by name", () => {
+  const c = (id: string, kind: "expense" | "income", name: string, is_active = true) => ({ id, kind, name, is_active });
+  const all = [c("1", "expense", "Zelo"), c("2", "expense", "Água"), c("3", "income", "Outros"), c("4", "expense", "Outros"), c("5", "expense", "Barco", false), c("6", "expense", "Antiga", false)];
+  assert.deepEqual(categoriesOf(all, "expense").map((x) => x.id), ["2", "4", "1"]);
+  assert.deepEqual(categoriesOf(all, "expense", (x) => x.id === "5").map((x) => x.id), ["2", "5", "4", "1"]);
+  assert.deepEqual(categoriesOf(all, "income").map((x) => x.id), ["3"]);
 });

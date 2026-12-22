@@ -103,6 +103,9 @@ export function readPeriod(param: (name: string) => string, today: string): Peri
   return monthRange(/^\d{4}-\d{2}$/.test(month) && isDay(`${month}-01`) ? month : today.slice(0, 7));
 }
 
+/** Whether a period is over, holds today, or is all still to come. */
+export const periodState = (p: Period, today: string) => (p.from > today ? "ahead" : p.to < today ? "past" : "current");
+
 const slashed = (date: string) => date.split("-").reverse().join("/");
 
 /** "dezembro de 2026", "2025", "mar a ago de 2026", "01/03/2026 a 15/08/2026". */
@@ -156,6 +159,22 @@ export type Category = { id: string; kind: MoneyKind; name: string; is_active: b
 export async function readCategories(db: SupabaseClient): Promise<Category[]> {
   const { data } = await db.from("categories").select("id, kind, name, is_active").order("name");
   return (data ?? []) as Category[];
+}
+
+/** The categories of a kind to choose from: the active ones and those `kept` for another reason, by name. */
+export const categoriesOf = (categories: Category[], kind: MoneyKind, kept: (c: Category) => boolean = () => false) =>
+  categories.filter((c) => c.kind === kind && (c.is_active || kept(c))).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+
+/** The inactive categories, by id, that a row of the period has, ones still to come too. */
+export async function inactiveIn(db: SupabaseClient, p: Period) {
+  const { data } = await db
+    .from("categories")
+    .select("id, transactions!inner(id)")
+    .eq("is_active", false)
+    .gte("transactions.occurred_on", p.from)
+    .lte("transactions.occurred_on", p.to)
+    .limit(1, { referencedTable: "transactions" });
+  return new Set((data ?? []).map((c) => c.id as string));
 }
 
 /** The category whose name matches what the person said, or null; never a guess. */
@@ -315,11 +334,19 @@ export async function everyMonth(db: SupabaseClient): Promise<MonthTotals[]> {
   return [...new Set([...out.keys(), ...back.keys()])].sort().map((month) => ({ month, spent: out.get(month) ?? 0, received: back.get(month) ?? 0 }));
 }
 
-/** The month totals of both kinds; a month without rows is zero. */
-export async function byMonth(db: SupabaseClient, p: Period): Promise<MonthTotals[]> {
-  const [spent, received] = await Promise.all((["expense", "income"] as const).map((kind) => totals(db, { ...ALL, ...p, kind }, "month")));
-  const of = (rows: TotalRow[], month: string) => rows.find((r) => r.label === month)?.total ?? 0;
-  return monthsOf(p).map((month) => ({ month, spent: of(spent, month), received: of(received, month) }));
+/** The month totals of both kinds; a month without rows is zero. A month after the current one holds what is already launched for it. */
+export async function byMonth(db: SupabaseClient, p: Period, today: string): Promise<MonthTotals[]> {
+  const read = (range: Period, includeFuture: boolean) =>
+    range.from > range.to
+      ? Promise.resolve([[], []] as TotalRow[][])
+      : Promise.all((["expense", "income"] as const).map((kind) => totals(db, { ...ALL, ...range, kind, includeFuture }, "month")));
+  const next = `${shiftMonth(today.slice(0, 7), 1)}-01`;
+  const parts = await Promise.all([
+    read({ from: p.from, to: p.to < today ? p.to : today }, false),
+    read({ from: p.from > next ? p.from : next, to: p.to }, true),
+  ]);
+  const of = (kind: 0 | 1, month: string) => parts.flatMap((part) => part[kind]).find((r) => r.label === month)?.total ?? 0;
+  return monthsOf(p).map((month) => ({ month, spent: of(0, month), received: of(1, month) }));
 }
 
 /** A period's single total for one kind; zero when it has no rows. */
@@ -350,6 +377,16 @@ export async function listRows(db: SupabaseClient, f: Filters, limit: number): P
   const { data, error } = await db.rpc("finance_list", { ...args(f), p_limit: limit });
   if (error) throw new Error(`finance_list failed: ${error.message}`);
   return (data ?? []) as ListRow[];
+}
+
+const MOST = 100;
+/** Every row of the filters, newest first: `finance_list` gives a hundred at most, so what is before the day it stopped on is asked for again. */
+export async function allRows(db: SupabaseClient, f: Filters): Promise<ListRow[]> {
+  const rows = await listRows(db, f, MOST);
+  const oldest = rows.at(-1)?.occurred_on;
+  if (rows.length < MOST || !oldest) return rows;
+  const newer = rows.filter((r) => r.occurred_on > oldest);
+  return newer.length > 0 ? [...newer, ...(await allRows(db, { ...f, to: oldest }))] : rows;
 }
 
 /** The same rows, with each instalment's place in its plan. */

@@ -219,7 +219,7 @@ function Months({ every, now, then, year, other }: { every: MonthTotals[]; now: 
     signed,
     series: [String(other), String(year)],
     columns: now.map((m, i) => ({ values: [of(then[i]), of(m)], result: { label: "Diferença", text: told(i, of) } })),
-    totals: [sum(then.map(of)), sum(now.map(of))],
+    totals: [{ label: "Total", values: [sum(then.map(of)), sum(now.map(of))] }],
   });
   return (
     <ColumnChart
