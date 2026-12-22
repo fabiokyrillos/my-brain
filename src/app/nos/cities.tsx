@@ -39,14 +39,23 @@ const toCities = <BackLink href={CITIES}>Todas as cidades</BackLink>;
 const megabytes = (bytes: number) => new Intl.NumberFormat("pt-BR", { style: "unit", unit: "megabyte", maximumFractionDigits: bytes < 10e6 ? 1 : 0 }).format(bytes / 1e6);
 
 export async function CitiesView({ db }: { db: SupabaseClient }) {
-  const [cities, old] = await Promise.all([readCityRows(db), readOldPhotos(db)]);
+  const [cities, old, all] = await Promise.all([readCityRows(db), readOldPhotos(db), readCountries(db)]);
+  /** The control of the first block. */
+  const opens = {
+    label: "Nova cidade",
+    form: (
+      <NoticeForm action={writeCity} submit={<SubmitButton className="self-end">Guardar</SubmitButton>}>
+        <CityForm countries={all} />
+      </NoticeForm>
+    ),
+  };
   const weight = [old.bytes > 0 && megabytes(old.bytes), old.unknown > 0 && `${old.unknown} sem tamanho conhecido`].filter(Boolean).join(", mais ");
   const ahead = cities.filter((c) => c.next_visit_on).sort((a, b) => a.next_visit_on!.localeCompare(b.next_visit_on!));
   const others = cities.filter((c) => !c.next_visit_on).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   const countries = [...new Set(others.map((c) => c.country))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const year = houseToday().slice(0, 4);
-  const block = (title: string, list: CityRow[], when: (c: CityRow) => string) => (
-    <Block key={title} title={title} count={counted(list.length, "cidade", "cidades")}>
+  const block = (title: string, list: CityRow[], when: (c: CityRow) => string, first = false) => (
+    <Block key={title} title={title} count={counted(list.length, "cidade", "cidades")} opens={first ? opens : undefined}>
       <Rows>
         {list.map((c) => (
           <Row
@@ -66,29 +75,25 @@ export async function CitiesView({ db }: { db: SupabaseClient }) {
       </Rows>
     </Block>
   );
-  const next = ahead.length > 0 ? block("Na próxima viagem", ahead, (c) => `Chegada: ${shortDay(c.next_visit_on!, year)}`) : null;
-  const been = countries.map((country) =>
-    block(country, others.filter((c) => c.country === country), (c) => join(c.country_code === "BR" && c.state_code, c.last_visit_on && `última visita: ${shortMonth(c.last_visit_on)}`)),
+  const next = ahead.length > 0 ? block("Na próxima viagem", ahead, (c) => `Chegada: ${shortDay(c.next_visit_on!, year)}`, true) : null;
+  const been = countries.map((country, i) =>
+    block(
+      country,
+      others.filter((c) => c.country === country),
+      (c) => join(c.country_code === "BR" && c.state_code, c.last_visit_on && `última visita: ${shortMonth(c.last_visit_on)}`),
+      !next && i === 0,
+    ),
   );
   return (
     <>
       <OldPhotos ids={old.ids} weight={weight} />
       {cities.length === 0 ? (
-        <Block title="Cidades">
+        <Block title="Cidades" opens={opens}>
           <Empty>Nenhuma cidade ainda. Elas entram em “Nova cidade” ou com as paradas de uma viagem.</Empty>
         </Block>
       ) : null}
       {next && been.length > 0 ? <Columns left={next} right={been} /> : (next ?? been)}
     </>
-  );
-}
-
-/** "Nova cidade", at the head of the page. */
-export async function NewCity({ db }: { db: SupabaseClient }) {
-  return (
-    <NoticeForm action={writeCity} submit={<SubmitButton className="self-end">Guardar</SubmitButton>}>
-      <CityForm countries={await readCountries(db)} />
-    </NoticeForm>
   );
 }
 

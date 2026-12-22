@@ -59,6 +59,7 @@ export async function TripsView({ db, list }: { db: SupabaseClient; list: TripLi
   const ahead = trips.filter((t) => t.status !== "past");
   const next = ahead.find((t) => t.status === "ongoing") ?? ahead.find((t) => t.status === "upcoming");
   const later = ahead.filter((t) => t !== next);
+  const opens = { label: "Nova viagem", form: <NewRow action={writeTrip} label="Criar" fields={<TripFields />} /> };
 
   return (
     <Columns
@@ -66,12 +67,12 @@ export async function TripsView({ db, list }: { db: SupabaseClient; list: TripLi
         <>
           {next ? <NextTrip t={next} /> : null}
           {ahead.length === 0 ? (
-            <Block title="Próxima viagem">
+            <Block title="Próxima viagem" opens={opens}>
               <Empty>{trips.length === 0 ? "Nenhuma viagem ainda." : "Nenhuma viagem pela frente."} Comece uma em “Nova viagem”.</Empty>
             </Block>
-          ) : null}
-          {later.length > 0 ? (
-            <Block title={next ? "Depois" : "Viagens sem data"} count={tripCount(later.length)}>
+          ) : (
+            <Block title={next ? "Depois" : "Viagens sem data"} count={later.length > 0 ? tripCount(later.length) : undefined} opens={opens}>
+              {later.length === 0 ? <Empty>Nenhuma outra viagem pela frente.</Empty> : null}
               <Rows>
                 {later.map((t) => (
                   <Row
@@ -84,7 +85,7 @@ export async function TripsView({ db, list }: { db: SupabaseClient; list: TripLi
                 ))}
               </Rows>
             </Block>
-          ) : null}
+          )}
         </>
       }
       right={
@@ -311,8 +312,6 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
     </>
   );
 }
-
-export const TripForm = () => <NewRow action={writeTrip} label="Criar" fields={<TripFields />} />;
 
 function NewRow({ action, label = "Adicionar", fields }: { action: NoticeAction; label?: string; fields: React.ReactNode }) {
   return (

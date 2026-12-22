@@ -58,15 +58,10 @@ export default async function HousePage({ searchParams }: { searchParams: Promis
   const view = oneOf(VIEWS, sp.ver) ?? "tarefas";
 
   const { supabase: db } = session;
-  const opens = {
-    tarefas: { label: "Nova tarefa", form: <NewChore /> },
-    compras: { label: "Novo item", form: <NewItem /> },
-    datas: { label: "Nova data", form: <NewDate /> },
-  }[view];
 
   return (
     <Page>
-      <PageHead title="Casa" opens={opens} />
+      <PageHead title="Casa" root />
       <HouseTabs />
 
       {view === "tarefas" ? <ChoresView session={session} all={sp.inativas === "1"} /> : null}
@@ -97,13 +92,16 @@ async function ChoresView({ session, all }: { session: Session; all: boolean }) 
 
   return (
     <>
-      <Block title="Tarefas" action={<Link href={all ? "/lar" : "/lar?inativas=1"} className={button.text}>{all ? "Só as ativas" : "Ver inativas"}</Link>}>
+      <Block title="Tarefas" opens={{ label: "Nova tarefa", form: <NewChore /> }}>
         {chores.length === 0 ? <Empty>Nenhuma tarefa ainda. Crie a primeira em “Nova tarefa”.</Empty> : null}
         <Rows>
           {[...chores.filter((c) => c.is_active), ...inactive].map((c) => (
             <ChoreRow key={c.chore_id} c={c} members={members} userId={userId} />
           ))}
         </Rows>
+        <Link href={all ? "/lar" : "/lar?inativas=1"} className={`self-start ${button.text}`}>
+          {all ? "Só as ativas" : "Ver inativas"}
+        </Link>
       </Block>
 
       {recorded.length > 0 ? (
@@ -216,22 +214,13 @@ function ChoreRow({ c, members, userId }: { c: Chore; members: HouseMember[]; us
   );
 }
 
-/** `at="end"`: the last row of the list, a field and a round "+". */
-function NewItem({ at }: { at?: "end" }) {
-  const name = <input data-focus={at ? undefined : ""} name="name" required maxLength={120} placeholder="Item" aria-label="Item" className={`${inputClass} flex-1 basis-32`} />;
-  const quantity = <input name="quantity" maxLength={60} placeholder="Quantidade" aria-label="Quantidade" className={`${inputClass} max-w-full flex-none basis-30`} />;
-  return at ? (
+/** The last row of the list: a field and a round "+". */
+function NewItem() {
+  return (
     <AddRow action={addToList} label="Adicionar o item">
-      {name}
-      {quantity}
+      <input name="name" required maxLength={120} placeholder="Item" aria-label="Item" className={`${inputClass} flex-1 basis-32`} />
+      <input name="quantity" maxLength={60} placeholder="Quantidade" aria-label="Quantidade" className={`${inputClass} max-w-full flex-none basis-30`} />
     </AddRow>
-  ) : (
-    <NoticeForm action={addToList} submit={<SubmitButton className="self-end">Adicionar</SubmitButton>}>
-      <div className="flex flex-wrap gap-3">
-        {name}
-        {quantity}
-      </div>
-    </NoticeForm>
   );
 }
 
@@ -253,7 +242,7 @@ async function ShoppingView({ db, timezone }: { db: Session["supabase"]; timezon
               <Row key={i.id} lead={<Tick kind="item" id={i.id} title={i.name} />} title={i.name} meta={i.quantity} />
             ))}
             <li className="pt-3">
-              <NewItem at="end" />
+              <NewItem />
             </li>
           </Rows>
         </Block>
@@ -288,7 +277,7 @@ async function ShoppingView({ db, timezone }: { db: Session["supabase"]; timezon
 
 function DatesView({ dates }: { dates: HouseDate[] }) {
   return (
-    <Block title="Datas">
+    <Block title="Datas" opens={{ label: "Nova data", form: <NewDate /> }}>
       {dates.length === 0 ? <Empty>Nenhuma data ainda. Guarde a primeira em “Nova data”.</Empty> : null}
       <Rows>
         {dates.map((d) => (

@@ -2,14 +2,15 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/session";
 import { signOut } from "../actions";
+import { BackLink } from "@/components/back-link";
 import { Icon, type IconName } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { Page, PageHead } from "@/components/page";
 import { SubmitButton } from "@/components/submit-button";
 
-export const metadata: Metadata = { title: "Mais · My Brain" };
+export const metadata: Metadata = { title: "Conta · My Brain" };
 
-/** What the bar of a phone has no room for. On a computer the rail holds it. */
+/** The member's account, and what the bar of a phone has no room for. On a computer the rail holds it. */
 export default async function MorePage() {
   const { supabase: db, displayName } = await requireSession();
   const { count, error } = await db.from("reminders").select("id", { count: "exact", head: true }).is("done_at", null);
@@ -17,11 +18,11 @@ export default async function MorePage() {
 
   return (
     <Page>
-      <PageHead title="Mais" />
+      <PageHead title={displayName} back={<BackLink href="/">Hoje</BackLink>} />
       <section className="rounded-block bg-surface px-4 py-2">
         <ul className="divide-y divide-line">
           <Go href="/registros" icon="entries" title="Registros" />
-          <Go href="/lembretes" icon="bell" title="Lembretes" meta={open} />
+          <Go href="/lembretes" icon="clock" title="Lembretes" meta={open} />
         </ul>
       </section>
       <section className="rounded-block bg-surface p-4 pb-2">
@@ -32,8 +33,7 @@ export default async function MorePage() {
           <Go href="/nos?ver=lugares&lista=mapa" icon="pin" title="Mapa de lugares" />
         </ul>
       </section>
-      <form action={signOut} className="flex flex-col items-start gap-2">
-        <p className="text-muted">{displayName}</p>
+      <form action={signOut}>
         <SubmitButton waiting="Saindo…">Sair</SubmitButton>
       </form>
     </Page>

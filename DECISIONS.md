@@ -182,3 +182,7 @@ One line per decision, newest last.
 - 2026-12-22: Flags left the lists and the page of a city: Windows draws them as two letters. They stay in the fields where a country is chosen.
 - 2026-12-22: The browser draws the focus ring again on what the mouse pressed as soon as any key goes down; what a press focused is marked (`FocusRing`) and has no ring until the focus moves.
 - 2026-12-22: The years of the Retrospectiva are a segmented control, shown only when there is more than one year.
+- 2026-12-22: The middle of the bar is the conversation; "Mais" left the bar and is the person's button at the top of the four root pages, opening `/mais`, headed by the member's name.
+- 2026-12-22: "Lembretes" is a clock everywhere: the bell is kept for "Pendências".
+- 2026-12-22: The action of a root page is the control of the first block it belongs to, so that the head has room for the round buttons; "Nova viagem" stands on "Próxima viagem", or on the list after it when there is none, and is never missing.
+- 2026-12-22: On a phone the actions of Finanças stay in the strip; its head has links only on a computer.

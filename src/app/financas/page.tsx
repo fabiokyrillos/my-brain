@@ -106,16 +106,16 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
         </div>
       }
     >
-      <PageHead title="Finanças">
-        <div className="flex flex-wrap gap-3">
+      <PageHead title="Finanças" root>
+        <div className="flex flex-wrap gap-3 max-lg:hidden">
           <Link href="/financas/analise" className={button.secondary}>
             <Icon name="chart" size={20} />
             Análise
           </Link>
-          <Link href="/financas/importar" className={`${button.secondary} max-lg:hidden`}>
+          <Link href="/financas/importar" className={button.secondary}>
             Importar fatura
           </Link>
-          <Link href="/financas/novo" className={`${button.primary} max-lg:hidden`}>
+          <Link href="/financas/novo" className={button.primary}>
             <ButtonIcon name="plus" />
             Lançar
           </Link>
@@ -252,6 +252,10 @@ async function PeriodView({
                     ))}
                 </div>
               ) : null}
+              <Link href="/financas/analise" className={`self-start lg:hidden ${button.text}`}>
+                <Icon name="chart" size={18} />
+                Análise
+              </Link>
             </section>
 
             {columns ? (

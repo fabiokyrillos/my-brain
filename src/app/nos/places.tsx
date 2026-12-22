@@ -78,6 +78,8 @@ export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: stri
     ),
   };
 
+  const visit = { label: "Nova visita", form: <NewVisit all={all} /> };
+
   return (
     <LiveSearch>
       <Segments label="Listas de lugares" tabs={LISTS.map((l) => ({ href: href({ list: l }), label: LIST_LABELS[l], active: f.list === l }))} />
@@ -125,7 +127,7 @@ export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: stri
           <Block
             title={f.list === "mapa" ? undefined : LIST_LABELS[f.list]}
             count={places.length > 0 ? counted(places.length, "lugar", "lugares") : undefined}
-            opens={f.list === "quero" ? wish : undefined}
+            opens={f.list === "quero" ? wish : visit}
           >
             {places.length === 0 ? <Empty>{EMPTY[f.list]}</Empty> : <PlaceRows places={places} today={today} />}
           </Block>
@@ -151,9 +153,8 @@ const PlaceRows = ({ places, today }: { places: Place[]; today: string }) => (
   </Rows>
 );
 
-/** "Nova visita", at the head of the page. */
-export async function NewVisit({ db }: { db: SupabaseClient }) {
-  const all = await readPlaces(db);
+/** "Nova visita", the control of the list. */
+function NewVisit({ all }: { all: Place[] }) {
   return <VisitForm usualCity={usualCity(all)} places={[...all].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")).map((p) => ({ id: p.place_id, label: placeLabel(p) }))} />;
 }
 
