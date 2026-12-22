@@ -6,7 +6,6 @@ import { CHAT_MODEL } from "./models";
 import { MORNING_QUOTE, systemPrompt } from "./prompt";
 import { afterTurn, runTool, tools } from "./tools";
 import type { Turn } from "./turn";
-import { currentConversation } from "@/lib/conversation";
 import { embedEntry } from "@/lib/data";
 import { readCategories } from "@/lib/finance";
 import { type HouseIds, type Removed, isMorningMessage, morningMessageNow, noHouseIds, readChores, readMembers } from "@/lib/house";
@@ -65,14 +64,12 @@ function looksLikeQuestion(text: string) {
 }
 
 /**
- * One message from the person: store it, run the model with tools until it answers, store the answer.
+ * One message from the person, for the conversation it is given: store it, run the model with tools until it answers, store the answer.
  * Returns the reply, or null when the door's message id was already handled.
  */
-export async function handleMessage(session: Session, text: string, door?: Door): Promise<string | null> {
+export async function handleMessage(session: Session, text: string, conversationId: string, door?: Door): Promise<string | null> {
   const db = session.supabase;
   const channel: Channel = door?.channel ?? "app";
-  const conversationId = await currentConversation(session, true, channel);
-  if (!conversationId) throw new Error("no conversation");
 
   const { error: userError } = await db.from("messages").insert({
     conversation_id: conversationId,

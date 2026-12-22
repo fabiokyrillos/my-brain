@@ -7,9 +7,11 @@ import { addDays, localParts } from "@/lib/time";
 import { RECURRENCES } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
 import { Block, Empty, Row, Rows } from "@/components/block";
+import { button } from "@/components/button";
 import { DeleteForm } from "@/components/delete-form";
 import { EditDialog } from "@/components/edit-dialog";
 import { Page, PageHead } from "@/components/page";
+import { OpenTalk } from "@/components/shell";
 import { updateChore } from "../lar/actions";
 import { ChoreFields } from "../lar/chore-fields";
 import { deleteReminder, updateReminder } from "../lembretes/actions";
@@ -82,7 +84,7 @@ export default async function PendingPage() {
       {proposals.length > 0 ? (
         <Block title="Esperando sua resposta" count={counted(proposals.length, "sugestão", "sugestões")}>
           <Rows>
-            {proposals.map(({ id, payload, created_at }) => (
+            {proposals.map(({ id, payload, created_at, conversations: from }) => (
               <Row
                 key={id}
                 title={`Criar o lembrete “${payload.title}”?`}
@@ -90,6 +92,12 @@ export default async function PendingPage() {
               >
                 <Ways>
                   <ProposalWays id={id} title={payload.title} />
+                  {/* One of WhatsApp is not opened here. */}
+                  {from?.channel === "app" ? (
+                    <OpenTalk to="read" conversation={from.id} className={button.text}>
+                      Ver a conversa
+                    </OpenTalk>
+                  ) : null}
                 </Ways>
               </Row>
             ))}

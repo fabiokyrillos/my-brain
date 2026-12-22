@@ -3,13 +3,13 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
-import { MESSAGE_MAX, type Shown, type Talk, askTalk } from "@/lib/talk";
+import { type Answer, type LastTalk, MESSAGE_MAX, OPEN_COOKIE, OPEN_FOR, type Reading, type Talk, askTalk, openCookie, readOpenCookie, stillOpen } from "@/lib/talk";
 import { OFFLINE } from "./done-line";
 import { TalkPanel } from "./talk-panel";
 
 /**
- * The conversation, mounted once above every page: what was said, what is being typed, the answer under way, and whether
- * it is in view. A page has no part in it, so a change of page takes nothing away.
+ * The conversations, mounted once above every page: the one that is open, what is being typed, the answers under way,
+ * those not seen yet, and whether the panel is in view. A page has no part in it, so a change of page takes nothing away.
  */
 
 type How = {
@@ -19,31 +19,41 @@ type How = {
   text?: string;
   /** What was pressed: the keyboard goes back to it. */
   from?: HTMLElement | null;
+  /** The conversation to open. Without it, see `choose`. */
+  conversation?: string;
 };
+
+/** An answer that arrived and was not seen, and the conversation it is in. */
+type Unseen = Answer & { conversation: string };
+/** What the panel shows. `key`: one for each time a conversation is opened, as a new one has no id until it is stored. */
+export type Place = { key: number; id: string | null };
+/** A message on its way. `after`: the person's message before it. */
+export type Sending = { key: number; conversation: string | null; text: string; after: string | null };
 
 type Shell = {
   open: (how: How) => void;
   close: () => void;
   /** In view: the sheet of a phone or the panel of a computer. */
   shown: boolean;
-  /** An answer is under way. */
+  /** An answer is under way, in any conversation. */
   working: boolean;
-  /** An answer that arrived and was not seen. */
-  news: Shown | null;
-  /** The last answer of the conversation under way. */
-  last: Shown | null;
+  /** The newest answer that arrived and was not seen, and how many there are. */
+  news: Unseen | null;
+  unseen: number;
+  /** The conversation used last. */
+  last: LastTalk | null;
   /** How many things wait behind the bell. */
   pending: number;
 };
 
-const Shared = createContext<Shell>({ open: () => {}, close: () => {}, shown: false, working: false, news: null, last: null, pending: 0 });
+const Shared = createContext<Shell>({ open: () => {}, close: () => {}, shown: false, working: false, news: null, unseen: 0, last: null, pending: 0 });
 export const useTalk = () => useContext(Shared);
 
-const Receive = createContext<(talk: Talk | null) => void>(() => {});
-/** The conversation as the server read it for this rendering: every save of a page brings a newer one. */
-export function TakeTalk({ talk }: { talk: Talk | null }) {
+const Receive = createContext<(reading: Reading | null) => void>(() => {});
+/** The conversations as the server read them for this rendering: every save of a page brings a newer reading. */
+export function TakeTalk({ reading }: { reading: Reading | null }) {
   const receive = useContext(Receive);
-  useEffect(() => receive(talk), [talk, receive]);
+  useEffect(() => receive(reading), [reading, receive]);
   return null;
 }
 
@@ -87,47 +97,124 @@ const keptDraft = (member: string) => {
   }
 };
 
-const lastAnswer = (talk: Talk | null) => talk?.messages.findLast((m) => m.role === "assistant") ?? null;
+/** The answers seen, by id, and those not seen: kept for a reload. */
+type Marks = { seen: string[]; unseen: Unseen[] };
+const keptMarks = (member: string): Marks | null => {
+  try {
+    const { m, seen, unseen } = JSON.parse(kept(SEEN) ?? "{}") as { m?: string } & Partial<Marks>;
+    return m === member && Array.isArray(seen) && Array.isArray(unseen) ? { seen, unseen } : null;
+  } catch {
+    return null;
+  }
+};
+const isKnown = (marks: Marks, id: string) => marks.seen.includes(id) || marks.unseen.some((u) => u.id === id);
+const withAnswer = (marks: Marks, conversation: string, answer: Answer | null | undefined): Marks =>
+  !answer || isKnown(marks, answer.id) ? marks : { ...marks, unseen: [...marks.unseen.filter((u) => u.conversation !== conversation), { conversation, id: answer.id, content: answer.content }] };
+const withSeen = (marks: Marks, conversation: string): Marks => ({
+  seen: [...marks.seen, ...marks.unseen.filter((u) => u.conversation === conversation).map((u) => u.id)].slice(-200),
+  unseen: marks.unseen.filter((u) => u.conversation !== conversation),
+});
+
+const lastSaid = (talk: Talk | null | undefined) => talk?.messages.findLast((m) => m.role === "user") ?? null;
+
+type Held = {
+  /** Null until the server's first reading. */
+  member: string | null;
+  place: Place;
+  /** The open conversation, once it was read. */
+  talk: Talk | null;
+  /** It could not be read. */
+  failed: boolean;
+  last: LastTalk | null;
+  /** When `last` was read: by the server's clock, and by this one. */
+  lastAt: number;
+  lastHere: number;
+  sends: Sending[];
+  marks: Marks;
+};
+const NOTHING: Held = { member: null, place: { key: 0, id: null }, talk: null, failed: false, last: null, lastAt: 0, lastHere: 0, sends: [], marks: { seen: [], unseen: [] } };
+/** The message on its way in what the panel shows. */
+const sendingIn = ({ sends, place }: Held) => sends.find((s) => s.key === place.key || (s.conversation !== null && s.conversation === place.id)) ?? null;
+
+/** Reads a conversation ("ultima": the one used last; null: none) and what is known of the last one. Null when it could not. */
+const ask = async (which: string | null) => {
+  const got = await askTalk<Reading>(`/api/conversa?conversa=${which ?? ""}`).catch(() => null);
+  return got?.ok ? got.body : null;
+};
 
 export function ShellProvider({ docked: first, children }: { docked: boolean; children: React.ReactNode }) {
   const router = useRouter();
   const signedOut = usePathname() === "/login";
   const wide = useSyncExternalStore(watchWidth, () => matchMedia(WIDE).matches, () => true);
 
-  const [talk, setTalk] = useState<Talk | null>(null);
-  const [sending, setSending] = useState<{ text: string; after: string | null } | null>(null);
+  /** What is shown, and the same for the handlers, which may run many at a time and must read what the last one left. */
+  const [state, setState] = useState(NOTHING);
+  const held = useRef(NOTHING);
+  const hold = useCallback((change: Partial<Held>) => {
+    held.current = { ...held.current, ...change };
+    setState(held.current);
+  }, []);
+  const { member, place, talk, last, sends, marks } = state;
+
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [example, setExample] = useState("");
-  const [seen, setSeen] = useState<string | null>(null);
   const [docked, setDocked] = useState(first);
   const [sheet, setSheet] = useState(false);
+  const [list, setList] = useState(false);
   const [pending, setPending] = useState({ count: 0, at: 0 });
 
   const shown = !signedOut && (sheet || (docked && wide));
-  const latest = talk?.messages.at(-1);
-  const news = talk && !shown && latest?.role === "assistant" && latest.id !== seen ? latest : null;
-  const working = sending !== null || Boolean(talk?.waiting);
+  /** The conversation in view: an answer that arrives in it is seen. */
+  const inView = shown && !list ? place.id : null;
+  useEffect(() => {
+    const { marks } = held.current;
+    if (inView !== null && marks.unseen.some((u) => u.conversation === inView)) hold({ marks: withSeen(marks, inView) });
+  }, [inView, marks, hold]);
+  const waitingToBeSeen = useMemo(() => marks.unseen.filter((u) => u.conversation !== inView), [marks, inView]);
+  const news = waitingToBeSeen.at(-1) ?? null;
+  const unseen = waitingToBeSeen.length;
+  const sending = sendingIn(state);
+  const working = sends.length > 0 || Boolean(talk?.waiting || last?.waiting);
 
   /** What the handlers read without being made again. */
-  const now = useRef({ talk, sheet, sending });
+  const now = useRef({ sheet, shown });
   useEffect(() => {
-    now.current = { talk, sheet, sending };
+    now.current = { sheet, shown };
   });
 
-  // What was said ---------------------------------------------------------------------------------------------------
+  // Which conversation is open -------------------------------------------------------------------------------------
 
-  /** Of two readings, the later one. Another member's starts everything again. */
-  const take = useCallback((next: Talk | null) => {
-    const { talk: old } = now.current;
-    if (next && old?.member === next.member && old.at > next.at) return;
-    if (next && old?.member !== next.member) {
-      setSeen(kept(SEEN) ?? lastAnswer(next)?.id ?? null);
-      setDraft((typed) => typed || keptDraft(next.member));
-    }
-    now.current.talk = next;
-    setTalk(next);
+  const keys = useRef(0);
+  /** When the open one was used: chosen, written in, or answered. */
+  const used = useRef(0);
+  const stay = useCallback((id: string | null, at = Date.now()) => {
+    used.current = at;
+    document.cookie = `${OPEN_COOKIE}=${openCookie(id, at)}; path=/; max-age=${Math.max(0, Math.round((at + OPEN_FOR - Date.now()) / 1000))}; samesite=lax`;
   }, []);
+
+  /** Takes a reading in. Of two of the same conversation, the later one stays. Another member's starts everything again. */
+  const take = useCallback(
+    (next: Reading) => {
+      const was = held.current;
+      if (was.member !== next.member) {
+        const kept = readOpenCookie(document.cookie.match(new RegExp(`(?:^|; )${OPEN_COOKIE}=([^;]*)`))?.[1], Date.now());
+        if (next.open && !kept) stay(next.open.id, Date.now() - (next.last?.ago ?? 0));
+        else used.current = kept?.at ?? Date.now();
+        hold({
+          ...NOTHING,
+          member: next.member,
+          place: { key: ++keys.current, id: next.open?.id ?? null },
+          marks: keptMarks(next.member) ?? { seen: next.last?.answer ? [next.last.answer.id] : [], unseen: [] },
+        });
+        setDraft((typed) => typed || keptDraft(next.member));
+      }
+      const { place, talk, lastAt, marks } = held.current;
+      if (next.open && next.open.id === place.id && !(talk?.id === place.id && talk.at > next.open.at)) hold({ talk: next.open, failed: false });
+      if (next.at >= lastAt) hold({ last: next.last, lastAt: next.at, lastHere: Date.now(), marks: next.last ? withAnswer(marks, next.last.id, next.last.answer) : marks });
+    },
+    [hold, stay],
+  );
 
   /**
    * The page under the conversation is read again after an answer. A navigation throws a refresh under way away, so it is
@@ -141,82 +228,140 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     },
     [router],
   );
-  const receive = useCallback(
-    (next: Talk | null) => {
-      if (next && owed.current !== null && next.at > owed.current) owed.current = null;
-      take(next);
+
+  /** Reads the open conversation, unless another was opened meanwhile. */
+  const load = useCallback(
+    async (id: string) => {
+      const read = await ask(id);
+      if (read) take(read);
+      else if (held.current.place.id === id && !held.current.talk) hold({ failed: true });
     },
-    [take],
+    [take, hold],
+  );
+  const receive = useCallback(
+    (next: Reading | null) => {
+      if (!next) return;
+      if (owed.current !== null && next.at > owed.current) owed.current = null;
+      take(next);
+      // The page was asked for before another conversation was opened, or after the device forgot which one is.
+      const { place, talk } = held.current;
+      if (place.id && next.open?.id !== place.id && (!talk || next.at > talk.at)) load(place.id);
+    },
+    [take, load],
   );
 
   const counted = useCallback((count: number | null, at: number) => setPending((had) => (count === null ? { count: 0, at: 0 } : at < had.at ? had : { count, at })), []);
 
-  /** Reads the conversation; true when it could. */
-  const look = useCallback(async () => {
-    const got = await askTalk<{ talk: Talk | null }>("/api/conversa").catch(() => null);
-    if (!got?.ok || !got.body.talk) return false;
-    const before = lastAnswer(now.current.talk)?.id;
-    take(got.body.talk);
-    if (lastAnswer(got.body.talk)?.id !== before) renew(got.body.talk.at);
-    return true;
-  }, [take, renew]);
+  const go = useCallback(
+    (id: string) => {
+      const { place, talk } = held.current;
+      stay(id);
+      if (place.id === id && talk) return;
+      setError(null);
+      hold({ place: place.id === id ? place : { key: ++keys.current, id }, talk: null, failed: false });
+      load(id);
+    },
+    [hold, load, stay],
+  );
+  /** A new one: nothing is stored until something is sent. */
+  const begin = useCallback(() => {
+    stay(null);
+    if (held.current.place.id === null && !sendingIn(held.current)) return;
+    setError(null);
+    hold({ place: { key: ++keys.current, id: null }, talk: null, failed: false });
+  }, [hold, stay]);
+
+  /** What opens when no conversation is named: where an answer is on its way; the one in use, or used last, for half an hour; or a new one. */
+  const choose = useCallback(() => {
+    const { member, last, lastHere, sends } = held.current;
+    if (!member || sendingIn(held.current)) return;
+    const sent = sends.at(-1);
+    if (sent?.conversation) return go(sent.conversation);
+    if (sent) return hold({ place: { key: sent.key, id: null }, talk: null, failed: false });
+    if (last?.waiting) return go(last.id);
+    if (stillOpen(Date.now() - used.current)) return;
+    if (last && stillOpen(last.ago + Date.now() - lastHere)) go(last.id);
+    else begin();
+  }, [go, begin, hold]);
+  /** The panel of a computer stays open for hours: when the person comes back to it, the same rule. */
+  const comeBack = useCallback(() => {
+    if (now.current.shown && !stillOpen(Date.now() - used.current)) choose();
+  }, [choose]);
+  useEffect(() => {
+    const seen = () => document.visibilityState === "visible" && comeBack();
+    document.addEventListener("visibilitychange", seen);
+    return () => document.removeEventListener("visibilitychange", seen);
+  }, [comeBack]);
+
+  // What was said ---------------------------------------------------------------------------------------------------
 
   // An answer that this page did not ask for, or whose connection was lost, is looked for only while it may still come.
-  const lookOut = Boolean(talk?.waiting) && sending === null && !signedOut;
+  const lookOut = !signedOut && Boolean((talk?.waiting && !sending) || (last?.waiting && sends.length === 0));
   useEffect(() => {
     if (!lookOut) return;
-    const timer = setInterval(look, 3000);
+    const timer = setInterval(async () => {
+      const read = await ask(held.current.place.id);
+      if (!read) return;
+      const fresh = read.last?.answer && !isKnown(held.current.marks, read.last.answer.id);
+      take(read);
+      if (fresh) renew(read.at);
+    }, 3000);
     return () => clearInterval(timer);
-  }, [lookOut, look]);
+  }, [lookOut, take, renew]);
 
   const send = useCallback(async () => {
     const text = draft.trim();
-    if (!text || now.current.sending) return;
+    const { member, place, talk, last, sends } = held.current;
+    if (!text || !member || (place.id && !talk) || sendingIn(held.current)) return;
     if (text.length > MESSAGE_MAX) return setError(`Mensagem longa demais (até ${MESSAGE_MAX.toLocaleString("pt-BR")} caracteres).`);
-    const { talk: from } = now.current;
-    const mine = from?.messages.findLast((m) => m.role === "user")?.id ?? null;
-    now.current.sending = { text, after: mine };
-    setSending({ text, after: mine });
+    const mine: Sending = { key: place.key, conversation: place.id, text, after: lastSaid(talk)?.id ?? null };
+    hold({ sends: [...sends, mine] });
+    stay(place.id);
     setError(null);
     setDraft("");
     setExample("");
 
+    /** It is stored: its conversation has an id now, and is still the open one or not. */
+    const stored = (read: Reading) => {
+      const { place, marks } = held.current;
+      if (read.open) {
+        if (place.key === mine.key && place.id === null) hold({ place: { ...place, id: read.open.id } });
+        if (held.current.place.id === read.open.id) stay(read.open.id);
+        const latest = read.open.messages.at(-1);
+        if (latest?.role === "assistant") hold({ marks: withAnswer(marks, read.open.id, latest) });
+      }
+      take(read);
+      renew(read.at);
+    };
     /** Not stored: what was typed goes back to the field, before what was typed since. */
     const giveBack = (why: string) => {
       setError(why);
       setDraft((typed) => (typed ? `${text}\n${typed}` : text));
     };
     try {
-      const got = await askTalk<{ talk: Talk | null }>("/api/conversa", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+      const got = await askTalk<Reading>("/api/conversa", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, conversation: place.id }) });
       if (!got) return;
-      if (!got.ok) giveBack(got.body.error ?? OFFLINE);
-      else if (got.body.talk) {
-        take(got.body.talk);
-        renew(got.body.talk.at);
-      } else await look();
+      if (got.ok) stored(got.body);
+      else giveBack(got.body.error ?? OFFLINE);
     } catch {
       // The connection was lost, not the message, perhaps: the server says whether it has it.
       await new Promise((done) => setTimeout(done, 1500));
-      const read = await look();
-      const last = now.current.talk?.messages.findLast((m) => m.role === "user");
-      const stored = read && last && last.id !== mine && last.content === text;
-      if (!stored) giveBack(read ? OFFLINE : "Perdi a conexão. Antes de enviar de novo, veja se a mensagem aparece aqui.");
+      const read = await ask(place.id ?? "ultima");
+      const said = lastSaid(read?.open);
+      if (read && said?.content === text && said.id !== mine.after && (place.id || read.open?.id !== last?.id)) stored(read);
+      else giveBack(read ? OFFLINE : "Perdi a conexão. Antes de enviar de novo, veja se a mensagem aparece aqui.");
     } finally {
-      now.current.sending = null;
-      setSending(null);
+      hold({ sends: held.current.sends.filter((s) => s !== mine) });
     }
-  }, [draft, take, renew, look]);
+  }, [draft, hold, stay, take, renew]);
 
-  // What is being typed, and the last answer seen, are kept for a reload.
-  const member = talk?.member;
+  // What is being typed, and which answers were seen, are kept for a reload.
   useEffect(() => {
     if (member) keep(DRAFT, draft && draft !== example ? JSON.stringify({ m: member, t: draft }) : null);
   }, [draft, example, member]);
-  const answer = lastAnswer(talk)?.id ?? null;
-  if (shown && answer && answer !== seen) setSeen(answer);
   useEffect(() => {
-    if (seen) keep(SEEN, seen);
-  }, [seen]);
+    if (member) keep(SEEN, JSON.stringify({ m: member, ...marks }));
+  }, [marks, member]);
 
   // In view or not --------------------------------------------------------------------------------------------------
 
@@ -242,10 +387,16 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     document.cookie = `conversa=${open ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
   };
 
-  const open = useCallback(({ to, text, from }: How) => {
+  const open = useCallback(({ to, text, from, conversation }: How) => {
     opener.current = from ?? (document.activeElement as HTMLElement | null);
+    const had = now.current.shown;
+    // An answer that was not seen opens its own conversation; so does one on its way. The panel that is open stays as it is.
+    const asked = conversation ?? (to === "read" || !had ? held.current.marks.unseen.at(-1)?.conversation : undefined);
     // At once, inside the press: a phone only brings its keyboard for a field that takes the focus there.
     flushSync(() => {
+      setList(false);
+      if (asked) go(asked);
+      else if (!had) choose();
       if (text) {
         setDraft((typed) => typed || text);
         setExample(text);
@@ -258,7 +409,27 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
       entry.current = location.href;
     }
     panel.current?.aim(to);
-  }, []);
+  }, [go, choose]);
+
+  /** Inside the panel: another conversation, a new one, or an example in the field. */
+  const turnTo = useCallback(
+    (id: string | null) => {
+      flushSync(() => {
+        setList(false);
+        if (id) go(id);
+        else begin();
+      });
+      panel.current?.aim(id ? "read" : "write");
+    },
+    [go, begin],
+  );
+  const fill = (text: string) => {
+    flushSync(() => {
+      setDraft(text);
+      setExample(text);
+    });
+    panel.current?.aim("write");
+  };
 
   const close = useCallback(() => {
     flushSync(() => {
@@ -328,18 +499,19 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
   const moved = useCallback(
     (path: string, asked: boolean) => {
       if (path === "/login") {
-        now.current.talk = null;
         owed.current = null;
-        setTalk(null);
+        hold(NOTHING);
         setDraft("");
         setError(null);
-        setSeen(null);
+        setList(false);
         setSheet(false);
         keep(DRAFT, null);
         keep(SEEN, null);
+        document.cookie = `${OPEN_COOKIE}=; path=/; max-age=0; samesite=lax`;
         return;
       }
       if (owed.current !== null) startTransition(() => router.refresh());
+      comeBack();
       // The page came while the sheet was already open: "back" must still find the sheet's own entry.
       if (now.current.sheet && entry.current !== null && entry.current !== location.href) {
         history.pushState(null, "");
@@ -355,11 +527,10 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
       });
       return () => clearTimeout(timer);
     },
-    [router, open],
+    [router, open, hold, comeBack],
   );
 
-  const last = lastAnswer(talk);
-  const shell = useMemo(() => ({ open, close, shown, working, news, last, pending: pending.count }), [open, close, shown, working, news, last, pending.count]);
+  const shell = useMemo(() => ({ open, close, shown, working, news, unseen, last, pending: pending.count }), [open, close, shown, working, news, unseen, last, pending.count]);
 
   return (
     <Receive.Provider value={receive}>
@@ -374,12 +545,22 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
             ref={panel}
             first={first}
             mode={sheet ? "sheet" : docked && wide ? "docked" : "away"}
+            ready={member !== null}
+            place={place}
             talk={talk}
+            failed={state.failed}
             sending={sending}
+            last={last}
+            unseen={waitingToBeSeen}
+            list={list}
+            setList={setList}
+            turnTo={turnTo}
+            retry={() => place.id && go(place.id)}
             error={error}
             draft={draft}
             example={example}
             type={setDraft}
+            fill={fill}
             send={send}
             close={close}
             leave={leave}
@@ -400,10 +581,10 @@ function Address({ moved }: { moved: (path: string, asked: boolean) => (() => vo
 }
 
 /** A control that opens the conversation from inside a page. */
-export function OpenTalk({ to, text, className, children }: { to: How["to"]; text?: string; className: string; children: React.ReactNode }) {
+export function OpenTalk({ to, text, conversation, className, children }: { to: How["to"]; text?: string; conversation?: string; className: string; children: React.ReactNode }) {
   const { open } = useTalk();
   return (
-    <button type="button" aria-haspopup="dialog" onClick={(e) => open({ to, text, from: e.currentTarget })} className={`cursor-pointer ${className}`}>
+    <button type="button" aria-haspopup="dialog" onClick={(e) => open({ to, text, conversation, from: e.currentTarget })} className={`cursor-pointer ${className}`}>
       {children}
     </button>
   );

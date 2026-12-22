@@ -3,6 +3,8 @@ const LOOKS = {
   strong: "h-7 bg-white px-2.5 font-bold",
   /** The same on a card, which is white. */
   card: "h-7 bg-surface px-2.5 font-bold",
+  /** The one in use, among several alike. */
+  accent: "h-7 bg-accent px-2.5 font-bold",
   /** The rest, without a ground of its own. */
   quiet: "h-7 px-1.5 text-muted",
   /** A name among several, a little taller. */

@@ -18,7 +18,7 @@ export type Reminder = {
 };
 export const REMINDER = "id, title, notes, due_at, recurrence, visibility, done_at";
 
-export type Proposal = { id: string; payload: { title: string; due_at: string }; created_at: string };
+export type Proposal = { id: string; payload: { title: string; due_at: string }; created_at: string; conversations: { id: string; channel: string } | null };
 
 // Once per request: the layout counts what the page lists.
 
@@ -38,7 +38,7 @@ export const readPending = cache(async ({ supabase: db, timezone }: Session) => 
     activeChores(db),
     openReminders(db),
     rows<Proposal>(
-      db.from("pending_actions").select("id, payload, created_at").eq("status", "proposed").eq("kind", "reminder").order("created_at").limit(100),
+      db.from("pending_actions").select("id, payload, created_at, conversations(id, channel)").eq("status", "proposed").eq("kind", "reminder").order("created_at").limit(100),
       "proposals",
     ),
   ]);

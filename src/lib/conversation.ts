@@ -1,4 +1,5 @@
 import "server-only";
+import { cookies } from "next/headers";
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Channel, MessageData } from "@/lib/ai/agent";
@@ -7,69 +8,137 @@ import { HOUSE_KEYS, type HouseIds, houseLabels, readList } from "@/lib/house";
 import { type Session, readSession } from "@/lib/session";
 import { formatDate, formatDateTime, localParts, relativeDay, todayLocal } from "@/lib/time";
 import { usChips } from "@/lib/us";
-import type { Card, Earlier, Shown, Talk } from "@/lib/talk";
+import { type Card, type LastTalk, OPEN_COOKIE, type Reading, type Shown, type Talk, type TalkPage, readOpenCookie, stillOpen, titleOf } from "@/lib/talk";
+import { isId } from "@/lib/text";
 
 /** The member's conversations of the app, read for the screen: plain data, which the page and the route handler both send. */
 
 const SIX_HOURS = 6 * 60 * 60 * 1000;
 /** The newest messages of a conversation that are shown. */
 const MESSAGES = 100;
-const EARLIER = 8;
+/** How many conversations the list shows at a time. */
+const LISTED = 8;
 /** How long an answer may still be on its way: the time limit of the route that sends, and a little more. */
 const UNDER_WAY = 75_000;
 
-/** The member's current conversation on a channel: the latest one, unless its last message is over six hours old. */
-export async function currentConversation(session: { supabase: SupabaseClient; userId: string }, create: boolean, channel: Channel = "app") {
+/** The member's conversation of WhatsApp: the latest one, or a new one when its last message is over six hours old. In the app the person chooses. */
+export async function whatsappConversation(session: { supabase: SupabaseClient; userId: string }) {
   const { supabase: db, userId } = session;
   const { data: last } = await db
     .from("conversations")
     .select("id, updated_at")
     .eq("owner_id", userId)
-    .eq("channel", channel)
+    .eq("channel", "whatsapp")
     .order("updated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (last && Date.now() - Date.parse(last.updated_at) <= SIX_HOURS) return last.id as string;
-  if (!create) return null;
-  const { data, error } = await db
-    .from("conversations")
-    .insert({ owner_id: userId, channel })
-    .select("id")
-    .single();
+  return create(db, { owner_id: userId, channel: "whatsapp" });
+}
+
+async function create(db: SupabaseClient, row: { owner_id: string; channel: Channel; title?: string }) {
+  const { data, error } = await db.from("conversations").insert(row).select("id").single();
   if (error || !data) throw new Error("could not start a conversation");
   return data.id as string;
 }
 
-/** The current conversation, read once per request: null without a session. */
-export const readTalk = cache(async (): Promise<Talk | null> => {
-  const session = await readSession();
-  if (!session) return null;
+/** Starts one of the app, with the message that is about to be stored in it. */
+export const startTalk = ({ supabase, userId }: Session, text: string) => create(supabase, { owner_id: userId, channel: "app", title: titleOf(text) });
+
+/** Takes back one that was started for a message that could not be stored: an empty conversation is never kept. */
+export async function dropIfEmpty({ supabase: db }: Session, id: string) {
+  const { count } = await db.from("messages").select("id", { count: "exact", head: true }).eq("conversation_id", id);
+  if (count === 0) await db.from("conversations").delete().eq("id", id);
+}
+
+/** Makes a conversation the one used last, as a message is about to be written in it. False: it is not the member's own, or not of the app. */
+export async function touchTalk({ supabase, userId }: Session, id: string) {
+  const { data, error } = await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", id).eq("owner_id", userId).eq("channel", "app").select("id");
+  if (error) throw new Error("could not find the conversation");
+  return data.length > 0;
+}
+
+/** The app's conversations that hold something, newest first; `first` is what the person wrote first, for one without a title. */
+const talks = <Q extends string>({ supabase, userId }: Session, columns: Q) =>
+  supabase
+    .from("conversations")
+    .select(`id, title, updated_at, first:messages!inner(content), ${columns}`)
+    .eq("owner_id", userId)
+    .eq("channel", "app")
+    .eq("first.role", "user")
+    .order("created_at", { referencedTable: "first" })
+    .limit(1, { referencedTable: "first" })
+    .order("updated_at", { ascending: false });
+type Row = { id: string; title: string | null; updated_at: string; first: { content: string }[] };
+const nameOf = (c: Row) => c.title || titleOf(c.first[0]?.content ?? "") || "Conversa";
+
+const isWaiting = (last: { role: string; created_at: string } | null | undefined, at: number) => last?.role === "user" && at - Date.parse(last.created_at) < UNDER_WAY;
+
+/** One conversation of the app, whole; null when the member has no such one. */
+async function readTalk(session: Session, id: string): Promise<Talk | null> {
   // Taken before the reads: of two readings, the later one is the truer.
   const at = Date.now();
-  const id = await currentConversation(session, false);
-  const { messages, more, last } = id ? await readMessages(session, id) : { messages: [], more: false, last: null };
-  return { id, member: session.userId, messages, more, waiting: last?.role === "user" && at - Date.parse(last.created_at) < UNDER_WAY, at };
+  const [{ data, error }, { messages, more, last }] = await Promise.all([talks(session, "channel").eq("id", id).maybeSingle(), readMessages(session, id)]);
+  if (error) throw new Error("could not read the conversation");
+  if (!data) return null;
+  return { id, title: nameOf(data as unknown as Row), messages, more, waiting: isWaiting(last, at), at };
+}
+
+/** The conversation used last, without its messages. */
+async function readLast(session: Session): Promise<LastTalk | null> {
+  const at = Date.now();
+  const { data, error } = await talks(session, "said:messages(id, role, content, created_at)")
+    .in("said.role", ["user", "assistant"])
+    .order("created_at", { referencedTable: "said", ascending: false })
+    .limit(2, { referencedTable: "said" })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error("could not read the last conversation");
+  if (!data) return null;
+  const c = data as unknown as Row & { said: { id: string; role: string; content: string; created_at: string }[] };
+  const answer = c.said.find((m) => m.role === "assistant");
+  return { id: c.id, title: nameOf(c), ago: at - Date.parse(c.said[0].created_at), waiting: isWaiting(c.said[0], at), answer: answer ? { id: answer.id, content: answer.content } : null };
+}
+
+/** The conversation asked for, or none for null, or the one used last; and what is known of the last. `open` is null too when there is no such one. */
+export async function readTalks(session: Session, which: string | null | "ultima"): Promise<Reading> {
+  const at = Date.now();
+  if (which !== "ultima") {
+    const [open, last] = await Promise.all([which ? readTalk(session, which) : null, readLast(session)]);
+    return { member: session.userId, at, open, last };
+  }
+  const last = await readLast(session);
+  return { member: session.userId, at, open: last && (await readTalk(session, last.id)), last };
+}
+
+/** What the panel opens with a page, read once per request: what the device keeps, or else the conversation used last while it is still open. Null without a session. */
+export const readOpenTalk = cache(async (): Promise<Reading | null> => {
+  const session = await readSession();
+  if (!session) return null;
+  const kept = readOpenCookie((await cookies()).get(OPEN_COOKIE)?.value, Date.now());
+  if (kept) return readTalks(session, kept.id && isId(kept.id) ? kept.id : null);
+  const at = Date.now();
+  const last = await readLast(session);
+  return { member: session.userId, at, open: last && stillOpen(last.ago) ? await readTalk(session, last.id) : null, last };
 });
 
-/** The conversations before the current one, newest first, some at a time. `before`: where the last page ended. */
-export async function readEarlier(session: Session, before: string | null): Promise<Earlier> {
-  const current = await currentConversation(session, false);
-  let query = session.supabase.from("conversations").select("id, updated_at").eq("owner_id", session.userId).eq("channel", "app");
-  if (current) query = query.neq("id", current);
+/** The list of the conversations, some at a time, in one read. `before`: where the last page ended. */
+export async function readTalkPage(session: Session, before: string | null): Promise<TalkPage> {
+  let query = talks(session, "said:messages(count)").in("said.role", ["user", "assistant"]);
   if (before) query = query.lt("updated_at", before);
-  const { data, error } = await query.order("updated_at", { ascending: false }).limit(EARLIER + 1);
-  if (error) throw new Error("could not read the earlier conversations");
-  const page = (data ?? []).slice(0, EARLIER);
+  const { data, error } = await query.limit(LISTED + 1);
+  if (error) throw new Error("could not read the conversations");
+  const all = data as unknown as (Row & { said: { count: number }[] })[];
+  const page = all.slice(0, LISTED);
   const today = todayLocal(session.timezone);
-  const read = await Promise.all(
-    page.map(async (c) => {
-      const { messages, more } = await readMessages(session, c.id);
+  return {
+    talks: page.map((c) => {
       const { date, time } = localParts(c.updated_at, session.timezone);
       const near = relativeDay(date, today);
-      return { id: c.id as string, day: near === "hoje" || near === "ontem" ? near : formatDate(c.updated_at, session.timezone), time, messages, more };
+      return { id: c.id, title: nameOf(c), day: near === "hoje" || near === "ontem" ? near : formatDate(c.updated_at, session.timezone), time, count: c.said[0]?.count ?? 0 };
     }),
-  );
-  return { conversations: read.filter((c) => c.messages.length > 0), next: (data ?? []).length > EARLIER ? (page[page.length - 1].updated_at as string) : null };
+    next: all.length > LISTED ? page[page.length - 1].updated_at : null,
+  };
 }
 
 type Message = { id: string; role: "user" | "assistant"; content: string; data: MessageData; created_at: string };
