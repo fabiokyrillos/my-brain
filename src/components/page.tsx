@@ -43,14 +43,15 @@ export type Opens = { label: string; form: React.ReactNode; wide?: boolean; main
 
 /**
  * The top of a page: its name, and beside it the page's own links. `root`: one of the four pages of the bar, which on a
- * phone has the round buttons of the app at the right.
+ * phone has the round buttons of the app at the right. `edit`: the control that edits what the page is named after.
  */
-export function PageHead({ title, back, root = false, children }: { title: string; back?: React.ReactNode; root?: boolean; children?: React.ReactNode }) {
+export function PageHead({ title, back, root = false, edit, children }: { title: string; back?: React.ReactNode; root?: boolean; edit?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <header className="flex flex-col">
       {back}
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h1 className="min-w-0">{title}</h1>
+      <div className={`flex min-h-11 flex-wrap justify-between gap-x-4 gap-y-2 ${edit ? "items-start" : "items-center"}`}>
+        <h1 className={`min-w-0 ${edit ? "flex-1 pt-1 wrap-anywhere" : ""}`}>{title}</h1>
+        {edit}
         {children}
         {root ? <RootButtons /> : null}
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { button } from "./button";
 import { useSay } from "./done-line";
 import { Icon } from "./icons";
@@ -84,6 +84,61 @@ export function Disclosure({
           </Saved.Provider>
         </div>
       </details>
+    </div>
+  );
+}
+
+/**
+ * A head with more than one control: each opens its own form right under them, one at a time. A press on the open one, a
+ * save and Escape close it.
+ */
+export function Controls({ head, items }: { head: React.ReactNode; items: { label: string; form: React.ReactNode }[] }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const controls = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const say = useSay();
+  const form = items.find((i) => i.label === open)?.form;
+
+  useEffect(() => {
+    if (open) panel.current?.querySelector<HTMLElement>("[data-focus]")?.focus();
+  }, [open]);
+  const close = () => {
+    if (panel.current?.contains(document.activeElement)) controls.current?.querySelector<HTMLElement>("[aria-expanded=true]")?.focus();
+    setOpen(null);
+  };
+
+  return (
+    <div
+      className="flex flex-col"
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !open) return;
+        e.stopPropagation();
+        close();
+      }}
+    >
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="min-w-0 grow basis-24">{head}</div>
+        <div ref={controls} className="flex flex-wrap gap-2">
+          {items.map((i) => (
+            <button key={i.label} type="button" aria-expanded={i.label === open} aria-controls={i.label === open ? id : undefined} onClick={() => setOpen(i.label === open ? null : i.label)} className={`cursor-pointer ${button.secondary}`}>
+              {i.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {form ? (
+        <div ref={panel} id={id} className="pt-3 pb-2 [&_form]:max-w-2xl">
+          <Saved.Provider
+            value={(said) => {
+              close();
+              say({ text: said });
+            }}
+          >
+            {form}
+          </Saved.Provider>
+        </div>
+      ) : null}
     </div>
   );
 }

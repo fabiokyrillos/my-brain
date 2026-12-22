@@ -11,7 +11,7 @@ import { BRAZIL_STATES, TIP_COSTS } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
 import { Badge } from "@/components/badge";
 import { Block, Empty, Row, Rows } from "@/components/block";
-import { Columns } from "@/components/page";
+import { Columns, PageHead } from "@/components/page";
 import { button, pill } from "@/components/button";
 import { ClearLink } from "@/components/clear-link";
 import { EditDialog } from "@/components/edit-dialog";
@@ -97,27 +97,40 @@ export async function CitiesView({ db }: { db: SupabaseClient }) {
   );
 }
 
-/** The stop of a trip that a city and its tips were opened from, kept in the address as `parada`. */
-async function stopOf(db: SupabaseClient, id: string, city: string) {
-  const stop = id ? await readStop(db, id) : null;
+/**
+ * Where a city was opened from, kept in the address while the person is in it and in its tips: a stop of a trip
+ * (`parada`), and the tab of that trip when it was not "Roteiro" (`aba`).
+ */
+export type From = { stop: string; tab: string };
+const kept = (from: From): Record<string, string> => (from.stop ? { parada: from.stop, ...(from.tab === "geral" ? { aba: "geral" } : {}) } : {});
+/** The page of a city, opened from a stop. */
+export const cityOfStop = (city: string, stop: string, tab = "") => `${cityPage(city)}&${new URLSearchParams(kept({ stop, tab }))}`;
+
+/** The way back to the trip. */
+async function toTrip(db: SupabaseClient, from: From, city: string) {
+  const stop = from.stop && isId(from.stop) ? await readStop(db, from.stop) : null;
   if (!stop || stop.city_id !== city) return null;
-  return { id, link: <BackLink href={`/nos?ver=viagens&viagem=${stop.trip_id}#parada-${id}`}>{stop.trip}</BackLink> };
+  const trip = `/nos?ver=viagens&viagem=${stop.trip_id}`;
+  return <BackLink href={from.tab === "geral" ? trip : `${trip}&aba=roteiro#parada-${from.stop}`}>{stop.trip}</BackLink>;
 }
+
+/** What opens an inner page of Cidades: the way back, and, inside a trip, the page's own name in the place of "Nós". */
+const Top = ({ from, title, back }: { from: From; title: string; back: React.ReactNode }) => (from.stop ? <PageHead title={title} back={back} /> : back);
 
 export const TIP_FILTERS = ["fazer", "feitas", "todas"] as const;
 const FILTER_LABELS = { fazer: "A fazer", feitas: "Feitas", todas: "Todas" };
 type Filter = { status: (typeof TIP_FILTERS)[number]; category: string; mustSee: boolean; query: string };
 
 /** One city: its tips, a new one, and the city itself. */
-export async function CityView({ db, id, f, stop: from }: { db: SupabaseClient; id: string; f: Filter; stop: string }) {
+export async function CityView({ db, id, f, from }: { db: SupabaseClient; id: string; f: Filter; from: From }) {
   const gone = (
     <>
-      {toCities}
+      <Top from={from} title="Cidade" back={toCities} />
       <Empty>Essa cidade não existe mais.</Empty>
     </>
   );
   if (!isId(id)) return gone;
-  const [rows, tips, used, cities, countries, stop] = await Promise.all([readCityRows(db), readTips(db, id), readTipCategories(db), readCities(db), readCountries(db), stopOf(db, from, id)]);
+  const [rows, tips, used, cities, countries, trip] = await Promise.all([readCityRows(db), readTips(db, id), readTipCategories(db), readCities(db), readCountries(db), toTrip(db, from, id)]);
   const c = rows.find((x) => x.city_id === id);
   if (!c) return gone;
   const city = cities.find((x) => x.id === id);
@@ -129,7 +142,7 @@ export async function CityView({ db, id, f, stop: from }: { db: SupabaseClient; 
   const href = (change: Partial<Filter>) => {
     const to = { ...f, category, ...change };
     return `${cityPage(id)}&${new URLSearchParams({
-      ...(stop ? { parada: stop.id } : {}),
+      ...kept(from),
       ...(to.status === "fazer" ? {} : { mostrar: to.status }),
       ...(to.category ? { cat: to.category } : {}),
       ...(to.mustSee ? { imperdiveis: "1" } : {}),
@@ -141,11 +154,11 @@ export async function CityView({ db, id, f, stop: from }: { db: SupabaseClient; 
 
   return (
     <>
-      {stop?.link ?? toCities}
+      <Top from={from} title={c.name} back={trip ?? toCities} />
       <Columns
         wide="right"
         left={
-          <Block title={c.name}>
+          <Block title={from.stop ? undefined : c.name}>
             <p>{placeOf(c)}</p>
             <p className="text-meta text-muted">{join(visitOf(c), c.tips > 0 && tipFigures(c))}</p>
             {city?.notes ? <p className="whitespace-pre-wrap wrap-anywhere">{city.notes}</p> : null}
@@ -157,7 +170,7 @@ export async function CityView({ db, id, f, stop: from }: { db: SupabaseClient; 
           </Block>
         }
         right={
-          <Block title="Dicas" count={tips.length > 0 ? counted(shown.length, "dica", "dicas") : undefined} opens={{ label: "Nova dica", form: <NewTip city={id} used={used} /> }}>
+          <Block title="Dicas" count={tips.length > 0 ? counted(shown.length, "dica", "dicas") : undefined} opens={{ label: "Nova dica", form: <NewTip city={id} used={used} from={from} /> }}>
             <LiveSearch>
               {tips.length > 0 ? (
                 <div className="flex flex-col gap-3 pb-2">
@@ -165,7 +178,9 @@ export async function CityView({ db, id, f, stop: from }: { db: SupabaseClient; 
                   <LiveForm path="/nos">
                     <input type="hidden" name="ver" value="viagens" />
                     <input type="hidden" name="cidade" value={id} />
-                    {stop ? <input type="hidden" name="parada" value={stop.id} /> : null}
+                    {Object.entries(kept(from)).map(([name, value]) => (
+                      <input key={name} type="hidden" name={name} value={value} />
+                    ))}
                     {f.status === "fazer" ? null : <input type="hidden" name="mostrar" value={f.status} />}
                     {category ? <input type="hidden" name="cat" value={category} /> : null}
                     {f.mustSee ? <input type="hidden" name="imperdiveis" value="1" /> : null}
@@ -204,7 +219,7 @@ export async function CityView({ db, id, f, stop: from }: { db: SupabaseClient; 
                       roomy
                       quiet={t.status === "done"}
                       lead={f.status === "fazer" ? <Tick kind="tip" id={t.tip_id} title={t.title} /> : <TipTick id={t.tip_id} title={t.title} done={t.status === "done"} />}
-                      href={tipPage(t, stop?.id)}
+                      href={tipPage(t, from)}
                       title={t.title}
                       meta={[tipFacts(t), photosText(t)]}
                     />
@@ -219,14 +234,14 @@ export async function CityView({ db, id, f, stop: from }: { db: SupabaseClient; 
   );
 }
 
-const tipPage = (t: Tip, stop?: string) => `/nos?ver=viagens&dica=${t.tip_id}${stop ? `&parada=${stop}` : ""}`;
+const tipPage = (t: Tip, from: From) => `/nos?${new URLSearchParams({ ver: "viagens", dica: t.tip_id, ...kept(from) })}`;
 const tipFacts = (t: Tip) => join(t.must_see && "★ Imperdível", t.categories.join(", "), t.cost && TIP_COSTS[t.cost], t.status === "done" && "feita");
 
 /** One tip: its text, its links and its photos. */
-export async function TipView({ db, id, stop: from }: { db: SupabaseClient; id: string; stop: string }) {
+export async function TipView({ db, id, from }: { db: SupabaseClient; id: string; from: From }) {
   const gone = (
     <>
-      {toCities}
+      <Top from={from} title="Dica" back={toCities} />
       <Empty>Essa dica não existe mais.</Empty>
     </>
   );
@@ -234,7 +249,6 @@ export async function TipView({ db, id, stop: from }: { db: SupabaseClient; id: 
   const [found, photos, cities, used] = await Promise.all([readTip(db, id), readTipPhotos(db, id), readCityRows(db), readTipCategories(db)]);
   if (!found) return gone;
   const { tip: t, city } = found;
-  const stop = await stopOf(db, from, city);
   const cityName = cities.find((c) => c.city_id === city)?.name;
   const link = (value: string | null, label: string) => {
     const href = linkOf(value);
@@ -247,7 +261,7 @@ export async function TipView({ db, id, stop: from }: { db: SupabaseClient; id: 
 
   return (
     <>
-      {stop?.link ?? <BackLink href={cityPage(city)}>{cityName ?? "Voltar"}</BackLink>}
+      <Top from={from} title={t.title} back={<BackLink href={from.stop ? cityOfStop(city, from.stop, from.tab) : cityPage(city)}>{cityName ?? "Voltar"}</BackLink>} />
       <Columns
         left={
           <section className="flex flex-col gap-2 rounded-block bg-surface p-4">
@@ -256,7 +270,7 @@ export async function TipView({ db, id, stop: from }: { db: SupabaseClient; id: 
                 <TipTick id={id} title={t.title} done={t.status === "done"} />
               </div>
               <div className="min-w-0 flex-1 pt-2">
-                <h2>{t.title}</h2>
+                {from.stop ? null : <h2>{t.title}</h2>}
                 <p className="text-meta wrap-anywhere text-muted">{tipFacts(t)}</p>
               </div>
             </div>
@@ -265,11 +279,6 @@ export async function TipView({ db, id, stop: from }: { db: SupabaseClient; id: 
             <div className="flex flex-wrap gap-x-5">
               {link(t.source_url, "De onde veio")}
               {link(t.maps_url, "Ver no mapa")}
-              {stop ? (
-                <Link href={`${cityPage(city)}&parada=${stop.id}`} className={button.text}>
-                  Todas as dicas{cityName ? ` de ${cityName}` : ""}
-                </Link>
-              ) : null}
             </div>
             <div>
               <EditDialog
@@ -277,7 +286,7 @@ export async function TipView({ db, id, stop: from }: { db: SupabaseClient; id: 
                 title="Editar dica"
                 action={writeTip}
                 fields={<TipFields city={city} cities={cities} used={used} t={t} />}
-                remove={{ action: deleteTip.bind(null, city), id, also: "Apaga também as fotos dela." }}
+                remove={{ action: deleteTip.bind(null, { cidade: city, ...kept(from) }), id, also: "Apaga também as fotos dela." }}
               >
                 Editar a dica
               </EditDialog>
@@ -295,10 +304,13 @@ export async function TipView({ db, id, stop: from }: { db: SupabaseClient; id: 
   );
 }
 
-function NewTip({ city, used }: { city: string; used: string[] }) {
+function NewTip({ city, used, from }: { city: string; used: string[]; from: From }) {
   return (
     <NoticeForm action={writeTip} submit={<SubmitButton className="self-end">Guardar</SubmitButton>}>
       <TipFields city={city} used={used} />
+      {Object.entries(kept(from)).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
     </NoticeForm>
   );
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { shortMonth } from "@/lib/time";
 import { button } from "./button";
-import { Disclosure } from "./disclosure";
+import { Controls, Disclosure } from "./disclosure";
 import { type Edit, EditDialog } from "./edit-dialog";
 import { Icon } from "./icons";
 import { LinkPending } from "./link-pending";
@@ -21,7 +21,8 @@ export function Block({
   /** How many things it holds, "5 lugares", at the right of the heading, or right after it when a control stands there. */
   count?: string;
   action?: React.ReactNode;
-  opens?: Opens;
+  /** One control and the form it opens; or two, for a block that holds two kinds of thing. */
+  opens?: Opens | Opens[];
   id?: string;
   /** No ground of its own: it holds cards or other blocks. */
   plain?: boolean;
@@ -33,18 +34,22 @@ export function Block({
       {title}
     </h2>
   ) : null;
+  const many = Array.isArray(opens);
+  const wide = !many && opens?.wide;
   const heading =
     name && count ? (
-      <div className={`flex flex-wrap items-baseline gap-x-3 ${opens && !opens.wide ? "" : "justify-between"}`}>
+      <div className={`flex flex-wrap items-baseline gap-x-3 ${opens && !wide ? "" : "justify-between"}`}>
         {name}
-        <span className={`text-label text-muted ${opens?.wide ? "narrow:hidden" : ""}`}>{count}</span>
+        <span className={`text-label text-muted ${wide ? "narrow:hidden" : ""}`}>{count}</span>
       </div>
     ) : (
       name
     );
   return (
     <section id={id} className={`flex min-w-0 scroll-mt-4 flex-col ${plain ? "gap-3" : "gap-2 rounded-block bg-surface p-4 [--gutter:1rem]"}`}>
-      {opens ? (
+      {many ? (
+        <Controls head={heading} items={opens} />
+      ) : opens ? (
         <Disclosure head={heading} label={opens.label} wide={opens.wide} open={opens.open} look={opens.main ? "main" : "button"}>
           {opens.form}
         </Disclosure>

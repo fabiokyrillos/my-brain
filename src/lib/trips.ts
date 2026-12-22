@@ -56,6 +56,14 @@ export const readCountries = (db: Db) => rows<Country>(db.from("countries").sele
 export const readCities = (db: Db) => rows<City>(db.from("cities").select("id, name, country_code, state_code, notes").order("name"), "cities");
 export const readStops = (db: Db, trip: string) =>
   rows<Stop>(db.from("trip_stops").select("id, city_id, starts_on, ends_on, notes").eq("trip_id", trip).order("starts_on").order("ends_on"), "stops");
+/** The city of the first stop of each trip, by the trip's id: its picture stands for the trip. */
+export async function firstCities(db: Db) {
+  type Row = { trip_id: string; cities: Pick<City, "id" | "country_code" | "state_code"> };
+  const stops = await rows<Row>(db.from("trip_stops").select("trip_id, cities(id, country_code, state_code)").order("starts_on").order("ends_on"), "first stops");
+  const first = new Map<string, Row["cities"]>();
+  for (const s of stops) if (!first.has(s.trip_id)) first.set(s.trip_id, s.cities);
+  return first;
+}
 /** One stop with the title of its trip; null when it does not exist. */
 export async function readStop(db: Db, id: string) {
   const { data } = await db.from("trip_stops").select("trip_id, city_id, trips(title)").eq("id", id).maybeSingle();
@@ -103,6 +111,10 @@ export const tripDates = (t: Trip) => (t.starts_on && t.ends_on ? rangeText(t.st
 export const tripLength = (t: Trip) => (t.days === null ? null : t.days === 1 ? "1 dia" : `${t.days} dias`);
 export const tripState = (t: Trip) =>
   t.status === "ongoing" ? "acontecendo agora" : t.status === "past" ? "já aconteceu" : t.days_until === null ? "sem datas" : daysLeft(t.days_until);
+/** How far it is, for the pages: "faltam 43 dias", "em andamento", or the year of one that is over. */
+export const tripWhen = (t: Trip) => (t.status === "ongoing" ? "em andamento" : t.status === "past" && t.starts_on ? t.starts_on.slice(0, 4) : tripState(t));
+/** Its cities in one line, the first three by name. */
+export const tripCities = (t: Trip) => [t.cities.slice(0, 3).join(", "), t.cities.length > 3 && `e mais ${t.cities.length - 3}`].filter(Boolean).join(" ") || null;
 /** Tells apart two trips of one title. */
 export const tripLabel = (t: Trip) => `${t.title} (${tripDates(t)})`;
 
@@ -110,6 +122,22 @@ export const tripLabel = (t: Trip) => `${t.title} (${tripDates(t)})`;
 export const localTime = (at: string) => `${dayText(at.slice(0, 10))}, ${at.slice(11, 16)}`;
 export const bookingTimes = (b: Pick<Booking, "starts_at" | "ends_at">) =>
   [b.starts_at, b.ends_at].filter((t): t is string => Boolean(t)).map(localTime).join(" → ") || null;
+
+/**
+ * The bookings of each stop, by the day each begins, and those outside every stop (`rest`). On the day of a change of
+ * city a booking belongs to the one that begins: how one gets there, and where one sleeps that night.
+ */
+export function bookingsByStop(stops: Stop[], bookings: Booking[]) {
+  const at = (b: Booking) => b.starts_at ?? b.ends_at ?? "";
+  const of = new Map<string, Booking[]>(stops.map((s) => [s.id, []]));
+  const rest: Booking[] = [];
+  for (const b of bookings.toSorted((x, y) => (at(x) || "9").localeCompare(at(y) || "9"))) {
+    const day = at(b).slice(0, 10);
+    const stop = day ? stops.findLast((s) => s.starts_on <= day && day <= s.ends_on) : undefined;
+    (stop ? of.get(stop.id)! : rest).push(b);
+  }
+  return { of: (s: Stop) => of.get(s.id) ?? [], rest };
+}
 
 export const regionName = (r: Pick<Visited, "kind" | "code" | "name">) => r.name ?? (r.kind === "state" ? BRAZIL_STATES[r.code] : null) ?? r.code;
 
@@ -327,7 +355,7 @@ export async function tripChips(db: Db, done: TripDone[]) {
     regions.length ? readMarks(db) : [],
     regions.length ? readCountries(db) : [],
   ]);
-  const page = (id: string) => `/nos?ver=viagens&viagem=${id}`;
+  const page = (id: string, tab = "") => `/nos?ver=viagens&viagem=${id}${tab && `&aba=${tab}`}`;
   return (d: TripDone): { text: string; href: string } | { undone: string } => {
     if (d.did === "trip") {
       const t = trips.find((x) => x.trip_id === d.id);
@@ -335,11 +363,11 @@ export async function tripChips(db: Db, done: TripDone[]) {
     }
     if (d.did === "stop") {
       const s = stops.get(d.id);
-      return s ? { text: `Parada: ${s.cities.name} · ${rangeText(s.starts_on, s.ends_on)}`, href: page(s.trip_id) } : { undone: "Parada desfeita." };
+      return s ? { text: `Parada: ${s.cities.name} · ${rangeText(s.starts_on, s.ends_on)}`, href: `${page(s.trip_id, "roteiro")}#parada-${s.id}` } : { undone: "Parada desfeita." };
     }
     if (d.did === "booking") {
       const b = bookings.get(d.id);
-      return b ? { text: ["Reserva: " + b.title, bookingTimes(b)].filter(Boolean).join(" · "), href: page(b.trip_id) } : { undone: "Reserva desfeita." };
+      return b ? { text: ["Reserva: " + b.title, bookingTimes(b)].filter(Boolean).join(" · "), href: page(b.trip_id, "roteiro") } : { undone: "Reserva desfeita." };
     }
     if (d.did === "mark" || d.did === "unmark") {
       const m = d.did === "mark" ? marks.find((x) => x.id === d.id) : d.row;
@@ -351,6 +379,6 @@ export async function tripChips(db: Db, done: TripDone[]) {
     const i = items.get(d.id);
     if (!i) return { undone: "Item fora do checklist." };
     if (d.did !== "item" && i.is_done !== (d.did === "tick")) return { undone: d.did === "tick" ? `Desmarcado: ${i.title}` : `Marcado de novo: ${i.title}` };
-    return { text: `${{ item: "No checklist", tick: "Feito", untick: "Desmarcado" }[d.did]}: ${i.title}`, href: `${page(i.trip_id)}#checklist` };
+    return { text: `${{ item: "No checklist", tick: "Feito", untick: "Desmarcado" }[d.did]}: ${i.title}`, href: page(i.trip_id, "checklist") };
   };
 }

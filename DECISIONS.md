@@ -234,3 +234,10 @@ One line per decision, newest last.
 - 2026-12-22: A pin of the map opens a sheet that is not a dialog: at the foot where the page has the room of a phone (a computer with the conversation docked too), at the right of the map where it has more. Several places at one pin are listed first.
 - 2026-12-22: What the sheet shows is read again whenever the page behind it is, so that it never tells an old story.
 - 2026-12-22: "Registrar visita", on the sheet of a place not visited yet, leads to its page with the form open (`registrar=1`).
+- 2026-12-22: Inside a trip, its three tabs ("Visão geral", "Roteiro", "Checklist", in the address as `aba`) take the place of those of Nós. There are no tabs for places and cities, which the owner also suggested: a trip's cities are its stops, and each stop in "Roteiro" leads to its city and its tips.
+- 2026-12-22: A city or a tip opened from a trip has its own name as the title of the page, and goes back one step at a time: the tip to the city, the city to the stop, or to "Visão geral" when it was opened there.
+- 2026-12-22: A booking stands under the stop in whose days it begins; on the day of a change of city, under the one that begins. One with no time, or outside every stop, comes at the end.
+- 2026-12-22: The checklist keeps one group open at a time. A group with everything done goes to the end only when it is closed, so that it never leaves from under the finger. With "Só o que falta" a ticked item leaves the list, with "Desfazer" at the foot.
+- 2026-12-22: The whole count of a checklist comes from `trips_overview` and follows the group's count when the answer comes; code adds nothing to it.
+- 2026-12-22: The trips still to come are cards too, like the past ones: a trip is known by its picture wherever it is listed. A trip with no stop has no city to show, and gets the icon of a flight.
+- 2026-12-22: A stop no longer edits its city: the city's own page, one press away, does.

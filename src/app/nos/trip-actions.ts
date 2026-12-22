@@ -33,12 +33,12 @@ function said(result: object | { error: string }): Notice {
   return null;
 }
 
-/** A new trip opens its own page, where the stops are added. */
+/** A new trip opens on its "Roteiro", where the stops are added. */
 export async function writeTrip(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
   const id = get(form, "id") || undefined;
   const saved = await saveTrip(supabase, { id, title: get(form, "title"), notes: get(form, "notes") });
-  if (!id && "id" in saved) redirect(`/nos?ver=viagens&viagem=${saved.id}`);
+  if (!id && "id" in saved) redirect(`/nos?ver=viagens&viagem=${saved.id}&aba=roteiro`);
   return said(saved);
 }
 

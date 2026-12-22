@@ -7,11 +7,11 @@ const LOOKS = {
   quiet: "h-7 px-1.5 text-muted",
   /** A name among several, a little taller. */
   name: "h-8 max-w-full bg-white px-3",
-  /** The state of what stands out in a page. */
-  ink: "h-8 bg-ink px-3 text-white",
+  /** The state of what stands out in a page: in two lines when the text is large. */
+  ink: "min-h-8 max-w-full bg-ink px-3 py-1 text-white",
 };
 
 /** A small pill that is only read: a count or a rating at the right of a row, a name, a state. Never a zero. */
 export function Badge({ look = "strong", children }: { look?: keyof typeof LOOKS; children: React.ReactNode }) {
-  return <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full text-label whitespace-nowrap ${LOOKS[look]}`}>{look === "name" ? <span className="truncate">{children}</span> : children}</span>;
+  return <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full text-label ${look === "ink" ? "" : "whitespace-nowrap"} ${LOOKS[look]}`}>{look === "name" ? <span className="truncate">{children}</span> : children}</span>;
 }

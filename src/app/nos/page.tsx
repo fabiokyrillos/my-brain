@@ -16,7 +16,7 @@ import { deleteMoment, markJar, writeMoment } from "./actions";
 import { CityView, TIP_FILTERS, TipView } from "./cities";
 import { Draw } from "./draw";
 import { LISTS, PlaceView, PlacesView } from "./places";
-import { TRIP_LISTS, TripView, TripsView } from "./trips";
+import { TRIP_LISTS, TRIP_TABS, TripView, TripsView } from "./trips";
 
 export const metadata: Metadata = { title: "Nós · My Brain" };
 
@@ -33,21 +33,24 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
   const year = /^\d{4}$/.test(param("ano")) ? Number(param("ano")) : Number(houseToday().slice(0, 4));
   const tripsView = () => {
     const db = session.supabase;
-    if (param("viagem")) return <TripView db={db} id={param("viagem")} />;
-    if (param("dica")) return <TipView db={db} id={param("dica")} stop={param("parada")} />;
+    const from = { stop: param("parada"), tab: param("aba") };
+    if (param("viagem")) return <TripView db={db} id={param("viagem")} tab={oneOf(TRIP_TABS, param("aba")) ?? "geral"} />;
+    if (param("dica")) return <TipView db={db} id={param("dica")} from={from} />;
     if (param("cidade")) {
       const filter = { status: oneOf(TIP_FILTERS, param("mostrar")) ?? "fazer", category: param("cat"), mustSee: param("imperdiveis") === "1", query: param("q") };
-      return <CityView db={db} id={param("cidade")} f={filter} stop={param("parada")} />;
+      return <CityView db={db} id={param("cidade")} f={filter} from={from} />;
     }
     return <TripsView db={db} list={oneOf(TRIP_LISTS, param("lista")) ?? "viagens"} />;
   };
 
   /** One place, trip, city or tip has the way back to its list, and not the buttons of a root page. */
   const inner = ["lugar", "viagem", "cidade", "dica"].some(param);
+  /** A trip, and a city or a tip opened from one, have their own head; `UsTabs` leaves too. */
+  const inTrip = view === "viagens" && Boolean(param("viagem") || (param("parada") && (param("cidade") || param("dica"))));
 
   return (
     <Page>
-      <PageHead title="Nós" root={!inner} />
+      {inTrip ? null : <PageHead title="Nós" root={!inner} />}
       <UsTabs />
 
       {view === "retrospectiva" ? <YearView session={session} year={year} /> : null}

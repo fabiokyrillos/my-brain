@@ -13,7 +13,8 @@ type Notice = string | null;
 
 const get = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
-const tipPage = (id: string) => `/nos?ver=viagens&dica=${id}`;
+/** An inner page of Cidades, with the stop it was opened from, when there was one. */
+const inner = (to: Record<string, string>) => `/nos?${new URLSearchParams({ ver: "viagens", ...Object.fromEntries(["cidade", "dica", "parada", "aba"].flatMap((k) => (to[k] ? [[k, String(to[k])]] : []))) })}`;
 
 /** A new tip opens its own page, where the photos are added. */
 export async function writeTip(_: Notice, form: FormData): Promise<Notice> {
@@ -37,7 +38,7 @@ export async function writeTip(_: Notice, form: FormData): Promise<Notice> {
     { id },
   );
   if ("error" in saved) return saved.error;
-  if (!id) redirect(tipPage(saved.id));
+  if (!id) redirect(inner({ dica: saved.id, parada: get(form, "parada"), aba: get(form, "aba") }));
   refresh();
   return null;
 }
@@ -49,10 +50,11 @@ export async function setTipStatus(_: Notice, form: FormData): Promise<Notice> {
   return saved === null ? "Não consegui salvar. Tente de novo." : null;
 }
 
-export async function deleteTip(city: string, _: Notice, form: FormData): Promise<Notice> {
+/** `to`: the city's page, as `inner` takes it. */
+export async function deleteTip(to: Record<string, string>, _: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
   if ((await deleteTipWithFiles(supabase, get(form, "id"))) === null) return "Não consegui excluir a dica. Tente de novo.";
-  redirect(`/nos?ver=viagens&cidade=${encodeURIComponent(city)}`);
+  redirect(inner(to));
 }
 
 /** Deletes a city that no stop and no tip uses: the table refuses the others. */

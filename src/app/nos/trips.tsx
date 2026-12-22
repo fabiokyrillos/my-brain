@@ -7,7 +7,9 @@ import {
   type Stop,
   type Trip,
   bookingTimes,
+  bookingsByStop,
   byGroup,
+  firstCities,
   rangeText,
   readBookings,
   readChecklist,
@@ -15,28 +17,37 @@ import {
   readCountries,
   readStops,
   readTrips,
+  tripCities,
   tripDates,
   tripLabel,
   tripLength,
-  tripState,
+  tripWhen,
 } from "@/lib/trips";
+import { readCovers } from "@/lib/covers";
+import { photoLinks } from "@/lib/photos";
 import { readCityRows, tipsLeft } from "@/lib/tips";
 import { counted, isId } from "@/lib/text";
 import { linkOf } from "@/lib/us";
 import { BOOKING_KINDS, BRAZIL_STATES } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
 import { Badge } from "@/components/badge";
-import { Block, DayMonth, Empty, Feature, MonthYear, Row, Rows } from "@/components/block";
-import { Columns } from "@/components/page";
-import { button, pill } from "@/components/button";
+import { Bar } from "@/components/bar";
+import { Block, Empty, Feature, Row, Rows } from "@/components/block";
+import { Card, Cards } from "@/components/card";
+import { Columns, PageHead } from "@/components/page";
+import { button } from "@/components/button";
 import { Fold } from "@/components/disclosure";
 import { EditDialog } from "@/components/edit-dialog";
 import { Icon } from "@/components/icons";
 import { NoticeForm, type NoticeAction } from "@/components/notice-form";
+import { Picture } from "@/components/picture";
+import { cityStand } from "@/components/stand";
+import { Tabs } from "@/components/tabs";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { Checklist, ChecklistProgress, CopyChecklist } from "./checklist";
-import { CitiesView, EditCity, Notes, join } from "./cities";
+import { CitiesView, Notes, cityOfStop, join } from "./cities";
+import { CoverHero, TRIP_STAND } from "./cover";
 import { deleteRow, deleteTrip, writeBooking, writeStop, writeTrip } from "./trip-actions";
 import { CityChoice } from "./trip-fields";
 import { VisitedView } from "./visited";
@@ -54,76 +65,64 @@ export async function TripsView({ db, list }: { db: SupabaseClient; list: TripLi
       </>
     );
   }
-  const trips = await readTrips(db);
+  const [trips, firsts, covers] = await Promise.all([readTrips(db), firstCities(db), readCovers(db)]);
   const past = trips.filter((t) => t.status === "past");
   const ahead = trips.filter((t) => t.status !== "past");
   const next = ahead.find((t) => t.status === "ongoing") ?? ahead.find((t) => t.status === "upcoming");
   const later = ahead.filter((t) => t !== next);
   const opens = { label: "Nova viagem", form: <NewRow action={writeTrip} label="Criar" fields={<TripFields />} /> };
+  const link = await photoLinks(db, [...firsts.values()].flatMap((c) => covers.get(c.id)?.thumb ?? []));
+  const picture = (t: Trip, on: "white" | "surface", className: string) => {
+    const city = firsts.get(t.trip_id);
+    const cover = city && covers.get(city.id);
+    return <Picture src={cover ? link(cover.thumb) : null} stand={city ? cityStand(city) : TRIP_STAND} on={on} eager={t === next} className={`shrink-0 rounded-field ${className}`} />;
+  };
+  const cards = (list: Trip[]) => (
+    <Cards>
+      {list.map((t) => (
+        <Card
+          key={t.trip_id}
+          href={tripPage(t.trip_id)}
+          picture={picture(t, "white", "size-22")}
+          title={t.title}
+          lines={[tripDates(t), tripCities(t), t.status !== "past" && t.status !== "undated" && tripWhen(t)]}
+        />
+      ))}
+    </Cards>
+  );
 
   return (
-    <Columns
-      left={
-        <>
-          {next ? <NextTrip t={next} /> : null}
-          {ahead.length === 0 ? (
-            <Block title="Próxima viagem" opens={opens}>
-              <Empty>{trips.length === 0 ? "Nenhuma viagem ainda." : "Nenhuma viagem pela frente."} Comece uma em “Nova viagem”.</Empty>
-            </Block>
-          ) : (
-            <Block title={next ? "Depois" : "Viagens sem data"} count={later.length > 0 ? tripCount(later.length) : undefined} opens={opens}>
-              {later.length === 0 ? <Empty>Nenhuma outra viagem pela frente.</Empty> : null}
-              <Rows>
-                {later.map((t) => (
-                  <Row
-                    key={t.trip_id}
-                    roomy
-                    href={tripPage(t)}
-                    title={t.title}
-                    meta={[t.status === "undated" ? null : join(tripDates(t), stateOf(t)), t.cities.join(", ")]}
-                  />
-                ))}
-              </Rows>
-            </Block>
-          )}
-        </>
-      }
-      right={
-        <>
-          {past.length > 0 ? (
-            <Block title="Já aconteceram" count={tripCount(past.length)}>
-              <Rows>
-                {past.map((t) => (
-                  <Row
-                    key={t.trip_id}
-                    roomy
-                    lead={t.starts_on ? <MonthYear date={t.starts_on} /> : null}
-                    href={tripPage(t)}
-                    title={t.title}
-                    meta={[tripDates(t), t.cities.join(", ")]}
-                  />
-                ))}
-              </Rows>
-            </Block>
-          ) : null}
-          <Block>
-            <Rows>
-              <Row roomy lead={<Icon name="pin" />} href="/nos?ver=viagens&lista=paises" title="Países e estados" meta="Onde já estivemos, no mapa" />
-            </Rows>
-          </Block>
-        </>
-      }
-    />
+    <>
+      {next ? <NextTrip t={next} picture={picture(next, "surface", "size-30")} /> : null}
+      {ahead.length === 0 ? (
+        <Block title="Próxima viagem" opens={opens}>
+          <Empty>{trips.length === 0 ? "Nenhuma viagem ainda." : "Nenhuma viagem pela frente."} Comece uma em “Nova viagem”.</Empty>
+        </Block>
+      ) : (
+        <Block plain title={next ? "Depois" : "Viagens sem data"} count={later.length > 0 ? tripCount(later.length) : undefined} opens={opens}>
+          {later.length === 0 ? <Empty>Nenhuma outra viagem pela frente.</Empty> : cards(later)}
+        </Block>
+      )}
+      {past.length > 0 ? (
+        <Block plain title="Já aconteceram" count={tripCount(past.length)}>
+          {cards(past)}
+        </Block>
+      ) : null}
+      <Block>
+        <Rows>
+          <Row roomy lead={<Icon name="pin" />} href="/nos?ver=viagens&lista=paises" title="Países e estados" meta="Onde já estivemos, no mapa" />
+        </Rows>
+      </Block>
+    </>
   );
 }
 
-const tripPage = (t: Trip) => `/nos?ver=viagens&viagem=${t.trip_id}`;
+const tripPage = (id: string, tab?: TripTab) => `/nos?ver=viagens&viagem=${id}${tab && tab !== "geral" ? `&aba=${tab}` : ""}`;
 const tripCount = (n: number) => counted(n, "viagem", "viagens");
-const stateOf = (t: Trip) => (t.status === "ongoing" ? "em viagem" : tripState(t));
 const CITIES_SHOWN = 6;
 
 /** The trip under way, or the first one to come. */
-function NextTrip({ t }: { t: Trip }) {
+function NextTrip({ t, picture }: { t: Trip; picture: React.ReactNode }) {
   const more = t.cities.length - CITIES_SHOWN;
   return (
     <Feature
@@ -131,12 +130,13 @@ function NextTrip({ t }: { t: Trip }) {
       state={
         <Badge look="ink">
           <Icon name="calendar" size={16} className="text-accent" />
-          {stateOf(t)}
+          {tripWhen(t)}
         </Badge>
       }
       title={t.title}
-      href={tripPage(t)}
+      href={tripPage(t.trip_id)}
       go="Abrir a viagem"
+      picture={picture}
     >
       <p className="first-letter:uppercase">{tripDates(t)}</p>
       {t.cities.length > 0 ? (
@@ -158,158 +158,227 @@ function NextTrip({ t }: { t: Trip }) {
   );
 }
 
-/** One trip: its checklist, its stops and its bookings. */
-export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
-  const back = <BackLink href="/nos?ver=viagens">Todas as viagens</BackLink>;
-  const gone = (
-    <>
-      {back}
-      <Empty>Essa viagem não existe mais.</Empty>
-    </>
-  );
-  if (!isId(id)) return gone;
-  const [trips, stops, bookings, items, cities, countries, figures] = await Promise.all([
-    readTrips(db),
-    readStops(db, id),
-    readBookings(db, id),
-    readChecklist(db, id),
-    readCities(db),
-    readCountries(db),
-    readCityRows(db),
-  ]);
+export const TRIP_TABS = ["geral", "roteiro", "checklist"] as const;
+export type TripTab = (typeof TRIP_TABS)[number];
+const TAB_LABELS: Record<TripTab, string> = { geral: "Visão geral", roteiro: "Roteiro", checklist: "Checklist" };
+
+/** One trip, with its own head and tabs in the place of those of Nós. */
+export async function TripView({ db, id, tab }: { db: SupabaseClient; id: string; tab: TripTab }) {
+  const back = <BackLink href="/nos?ver=viagens">Viagens</BackLink>;
+  const trips = isId(id) ? await readTrips(db) : [];
   const t = trips.find((x) => x.trip_id === id);
-  if (!t) return gone;
-  const others = trips.filter((x) => x.trip_id !== id && x.checklist_total > 0);
-  const lists = await Promise.all(others.map((x) => readChecklist(db, x.trip_id)));
-  const sources = others.map((x, i) => ({ id: x.trip_id, label: tripLabel(x), groups: byGroup(lists[i]).map((g) => ({ name: g.name, count: g.items.length })) }));
-  const stopForm = { trip: id, cities, countries };
-
-  const jumps = [
-    ["#checklist", `Checklist ${t.checklist_done}/${t.checklist_total}`],
-    ["#paradas", `Paradas ${t.stops}`],
-    ["#reservas", `Reservas ${t.bookings}`],
-  ];
-
+  if (!t) {
+    return (
+      <>
+        <PageHead title="Viagem" back={back} />
+        <Empty>Essa viagem não existe mais.</Empty>
+      </>
+    );
+  }
   return (
     <>
-      {back}
-      <Columns
-        left={
-          <>
-            <Block title={t.title}>
-              <p>
-                {tripDates(t)}
-                {t.status === "undated" ? null : <span className="font-bold"> · {tripState(t)}</span>}
-              </p>
-              {t.days !== null || t.countries.length > 0 ? <p className="text-meta text-muted">{join(tripLength(t), t.countries.join(", "))}</p> : null}
-              {t.notes ? <p className="whitespace-pre-wrap wrap-anywhere">{t.notes}</p> : null}
-              <nav aria-label="Partes da viagem" className="flex flex-wrap gap-2 pt-1">
-                {jumps.map(([href, label]) => (
-                  <a key={href} href={href} className={pill(false)}>
-                    {label}
-                  </a>
-                ))}
-              </nav>
-              <div>
-                <EditDialog
-                  look="link"
-                  title="Editar viagem"
-                  action={writeTrip}
-                  fields={<TripFields t={t} />}
-                  remove={{ action: deleteTrip, id, also: "Apaga também as paradas, as reservas e o checklist." }}
-                >
-                  Editar a viagem
-                </EditDialog>
-              </div>
-            </Block>
-
-            <Block id="checklist" title="Checklist">
-              <Checklist trip={id} groups={byGroup(items)} />
-              {sources.length > 0 ? (
-                <Fold label="Copiar de outra viagem">
-                  <CopyChecklist trip={id} sources={sources} />
-                </Fold>
-              ) : null}
-            </Block>
-
-          </>
-        }
-        right={
-          <>
-            <Block id="paradas" title="Paradas" count={stops.length > 0 ? counted(stops.length, "parada", "paradas") : undefined} opens={{ label: "Nova parada", form: <NewRow action={writeStop} fields={<StopFields {...stopForm} />} /> }}>
-              {stops.length === 0 ? <Empty>Nenhuma parada ainda. A primeira, em “Nova parada”, dá as datas da viagem.</Empty> : null}
-              <Rows>
-                {stops.map((s) => {
-                  const city = cities.find((c) => c.id === s.city_id);
-                  const country = countries.find((c) => c.code === city?.country_code);
-                  return (
-                    <Row
-                      key={s.id}
-                      id={`parada-${s.id}`}
-                      roomy
-                      lead={<DayMonth date={s.starts_on} />}
-                      title={city?.name}
-                      meta={[country?.name, rangeText(s.starts_on, s.ends_on)]}
-                      edit={{
-                        name: `Editar a parada: ${city?.name ?? ""}`,
-                        title: "Editar parada",
-                        action: writeStop,
-                        fields: <StopFields {...stopForm} s={s} />,
-                        remove: { action: deleteRow.bind(null, "trip_stops"), id: s.id },
-                      }}
-                    >
-                      {s.notes ? <p className="pt-1 whitespace-pre-wrap">{s.notes}</p> : null}
-                      {city?.notes ? <p className="pt-1 text-meta whitespace-pre-wrap text-muted">{city.notes}</p> : null}
-                      <div className="flex flex-wrap gap-x-5">
-                        <Link href={`/nos?ver=viagens&cidade=${s.city_id}&parada=${s.id}`} className={`first-letter:uppercase ${button.text}`}>
-                          {tipsLeft(figures.find((c) => c.city_id === s.city_id)?.tips_want ?? 0)}
-                        </Link>
-                        {city ? <EditCity city={city} countries={countries} /> : null}
-                      </div>
-                    </Row>
-                  );
-                })}
-              </Rows>
-            </Block>
-
-            <Block id="reservas" title="Reservas" count={bookings.length > 0 ? counted(bookings.length, "reserva", "reservas") : undefined} opens={{ label: "Nova reserva", form: <NewRow action={writeBooking} fields={<BookingFields trip={id} />} /> }}>
-              {bookings.length === 0 ? <Empty>Nenhuma reserva ainda. Guarde voos, hotéis e ingressos em “Nova reserva”.</Empty> : null}
-              <Rows>
-                {bookings.map((b) => {
-                  const link = linkOf(b.link);
-                  const day = b.starts_at ?? b.ends_at;
-                  return (
-                    <Row
-                      key={b.id}
-                      roomy
-                      lead={day ? <DayMonth date={day.slice(0, 10)} /> : <Icon name={b.kind} size={24} />}
-                      title={b.title}
-                      meta={[BOOKING_KINDS[b.kind], bookingTimes(b)]}
-                      edit={{
-                        name: `Editar a reserva: ${b.title}`,
-                        title: "Editar reserva",
-                        action: writeBooking,
-                        fields: <BookingFields trip={id} b={b} />,
-                        remove: { action: deleteRow.bind(null, "trip_bookings"), id: b.id },
-                      }}
-                    >
-                      {b.location ? <span className="text-meta text-muted">{b.location}</span> : null}
-                      {b.confirmation_code ? <span className="text-meta">Código: {b.confirmation_code}</span> : null}
-                      {b.notes ? <p className="pt-1 whitespace-pre-wrap">{b.notes}</p> : null}
-                      {link ? (
-                        <a href={link} target="_blank" rel="noopener noreferrer" className={`self-start ${button.text}`}>
-                          Abrir o link
-                        </a>
-                      ) : null}
-                    </Row>
-                  );
-                })}
-              </Rows>
-            </Block>
-          </>
-        }
-      />
+      <div className="flex flex-col gap-1">
+        <PageHead
+          title={t.title}
+          back={back}
+          edit={
+            <EditDialog
+              key={id}
+              look="edit"
+              name="Editar a viagem"
+              title="Editar viagem"
+              action={writeTrip}
+              fields={<TripFields t={t} />}
+              remove={{ action: deleteTrip, id, also: "Apaga também as paradas, as reservas e o checklist." }}
+            />
+          }
+        />
+        <p className="text-muted first-letter:uppercase">{tripDates(t)}</p>
+      </div>
+      <Tabs label="Partes da viagem" tabs={TRIP_TABS.map((x) => ({ href: tripPage(id, x), label: TAB_LABELS[x], active: x === tab }))} />
+      {tab === "geral" ? <Overview db={db} t={t} /> : null}
+      {tab === "roteiro" ? <Itinerary db={db} t={t} /> : null}
+      {tab === "checklist" ? <Items db={db} t={t} others={trips.filter((x) => x.trip_id !== id && x.checklist_total > 0)} /> : null}
     </>
+  );
+}
+
+/** "Visão geral": where the trip goes, how far it is, and the ways to the rest of it. */
+async function Overview({ db, t }: { db: SupabaseClient; t: Trip }) {
+  const [stops, firsts, covers, figures] = await Promise.all([readStops(db, t.trip_id), firstCities(db), readCovers(db), readCityRows(db)]);
+  const city = firsts.get(t.trip_id);
+  const cover = city && covers.get(city.id);
+  const link = await photoLinks(db, cover ? [cover.photo] : []);
+  // A city with two stops is told of once, at the first.
+  const toDo = stops
+    .filter((s, i) => stops.findIndex((x) => x.city_id === s.city_id) === i)
+    .flatMap((s) => figures.filter((c) => c.city_id === s.city_id && c.tips_want > 0).map((c) => ({ stop: s.id, ...c })));
+
+  return (
+    <Columns
+      left={
+        <>
+          <CoverHero src={cover ? link(cover.photo) : null} stand={city ? cityStand(city) : TRIP_STAND} credit={cover?.credit} />
+          <div className="flex flex-col gap-1">
+            <p className="font-display text-title font-extrabold first-letter:uppercase">{tripWhen(t)}</p>
+            <p className="first-letter:uppercase">{t.status === "undated" ? "A primeira parada dá as datas da viagem." : join(tripDates(t), tripLength(t))}</p>
+            {t.countries.length > 0 ? <p className="text-meta text-muted">{t.countries.join(", ")}</p> : null}
+          </div>
+        </>
+      }
+      right={
+        <>
+          <Block>
+            <Rows label="Partes da viagem">
+              <Row
+                roomy
+                lead={<Icon name="pin" />}
+                href={tripPage(t.trip_id, "roteiro")}
+                title="Roteiro"
+                meta={t.stops + t.bookings === 0 ? "Nenhuma parada ainda" : join(t.stops > 0 && counted(t.cities.length, "cidade", "cidades"), t.bookings > 0 && counted(t.bookings, "reserva", "reservas"))}
+              />
+              <Row
+                roomy
+                lead={<Icon name="entries" />}
+                href={tripPage(t.trip_id, "checklist")}
+                title="Checklist"
+                meta={t.checklist_total === 0 ? "Nada na lista ainda" : t.checklist_done === t.checklist_total ? "Tudo feito" : `${t.checklist_done} de ${t.checklist_total}`}
+              >
+                {t.checklist_total > 0 ? (
+                  <span className="pt-1.5">
+                    <Bar thin done={t.checklist_done} total={t.checklist_total} />
+                  </span>
+                ) : null}
+              </Row>
+              {toDo.map((c) => (
+                <Row key={c.city_id} roomy lead={<Icon name="city" />} href={cityOfStop(c.city_id, c.stop, "geral")} title={`${c.name}: ${tipsLeft(c.tips_want)}`} />
+              ))}
+            </Rows>
+          </Block>
+          {t.notes ? (
+            <Block title="Notas">
+              <p className="whitespace-pre-wrap wrap-anywhere">{t.notes}</p>
+            </Block>
+          ) : null}
+        </>
+      }
+    />
+  );
+}
+
+/** "Roteiro": the stops in order, each with its bookings, then the bookings outside all of them. */
+async function Itinerary({ db, t }: { db: SupabaseClient; t: Trip }) {
+  const id = t.trip_id;
+  const [stops, bookings, cities, countries, figures] = await Promise.all([readStops(db, id), readBookings(db, id), readCities(db), readCountries(db), readCityRows(db)]);
+  const form = { trip: id, cities, countries };
+  const { of, rest } = bookingsByStop(stops, bookings);
+
+  return (
+    <Block
+      plain
+      title="Paradas"
+      count={t.stops > 0 ? counted(t.stops, "parada", "paradas") : undefined}
+      opens={[
+        { label: "Nova parada", form: <NewRow action={writeStop} fields={<StopFields {...form} />} /> },
+        { label: "Nova reserva", form: <NewRow action={writeBooking} fields={<BookingFields trip={id} />} /> },
+      ]}
+    >
+      {stops.length === 0 ? <Empty>Nenhuma parada ainda. A primeira, em “Nova parada”, dá as datas da viagem.</Empty> : null}
+      <ol className="grid gap-3 wide:grid-cols-2 wide:items-start">
+        {stops.map((s) => {
+          const city = cities.find((c) => c.id === s.city_id);
+          const name = city?.name ?? "";
+          const left = figures.find((c) => c.city_id === s.city_id)?.tips_want ?? 0;
+          return (
+            <li key={s.id} className="min-w-0">
+              <Block
+                id={`parada-${s.id}`}
+                title={name}
+                action={
+                  <EditDialog
+                    look="edit"
+                    name={`Editar a parada: ${name}`}
+                    title="Editar parada"
+                    action={writeStop}
+                    fields={<StopFields {...form} s={s} />}
+                    remove={{ action: deleteRow.bind(null, "trip_stops"), id: s.id }}
+                  />
+                }
+              >
+                <p className="text-label text-muted">{join(rangeText(s.starts_on, s.ends_on), countries.find((c) => c.code === city?.country_code)?.name)}</p>
+                {s.notes ? <p className="whitespace-pre-wrap wrap-anywhere">{s.notes}</p> : null}
+                {city?.notes ? <p className="text-meta whitespace-pre-wrap wrap-anywhere text-muted">{city.notes}</p> : null}
+                <Bookings trip={id} list={of(s)} />
+                <div className="flex flex-wrap items-center gap-x-3">
+                  <Link href={cityOfStop(s.city_id, s.id)} className={button.text}>
+                    Dicas da cidade
+                  </Link>
+                  {left > 0 ? <span className="text-meta text-muted">{left} a fazer</span> : null}
+                </div>
+              </Block>
+            </li>
+          );
+        })}
+      </ol>
+      {rest.length > 0 ? (
+        <Block title={stops.length > 0 ? "Fora das paradas" : "Reservas"} count={counted(rest.length, "reserva", "reservas")}>
+          <Bookings trip={id} list={rest} />
+        </Block>
+      ) : null}
+    </Block>
+  );
+}
+
+/** Bookings by time, each with the icon of its kind. */
+function Bookings({ trip, list }: { trip: string; list: Booking[] }) {
+  if (list.length === 0) return null;
+  return (
+    <Rows label="Reservas">
+      {list.map((b) => {
+        const link = linkOf(b.link);
+        return (
+          <Row
+            key={b.id}
+            roomy
+            lead={<Icon name={b.kind} size={24} />}
+            title={b.title}
+            meta={[BOOKING_KINDS[b.kind], bookingTimes(b)]}
+            edit={{
+              name: `Editar a reserva: ${b.title}`,
+              title: "Editar reserva",
+              action: writeBooking,
+              fields: <BookingFields trip={trip} b={b} />,
+              remove: { action: deleteRow.bind(null, "trip_bookings"), id: b.id },
+            }}
+          >
+            {b.location ? <span className="text-meta text-muted">{b.location}</span> : null}
+            {b.confirmation_code ? <span className="text-meta">Código: {b.confirmation_code}</span> : null}
+            {b.notes ? <p className="pt-1 whitespace-pre-wrap">{b.notes}</p> : null}
+            {link ? (
+              <a href={link} target="_blank" rel="noopener noreferrer" className={`self-start ${button.text}`}>
+                Abrir o link
+              </a>
+            ) : null}
+          </Row>
+        );
+      })}
+    </Rows>
+  );
+}
+
+/** "Checklist": its groups, and the copy from another trip. */
+async function Items({ db, t, others }: { db: SupabaseClient; t: Trip; others: Trip[] }) {
+  const [items, ...lists] = await Promise.all([t, ...others].map((x) => readChecklist(db, x.trip_id)));
+  const sources = others.map((x, i) => ({ id: x.trip_id, label: tripLabel(x), groups: byGroup(lists[i]).map((g) => ({ name: g.name, count: g.items.length })) }));
+  return (
+    <Block title="Checklist">
+      <Checklist trip={t.trip_id} groups={byGroup(items)} done={t.checklist_done} total={t.checklist_total} />
+      {sources.length > 0 ? (
+        <Fold label="Copiar de outra viagem">
+          <CopyChecklist trip={t.trip_id} sources={sources} />
+        </Fold>
+      ) : null}
+    </Block>
   );
 }
 
