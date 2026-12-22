@@ -1,13 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { fold } from "@/lib/text";
-import { addDays } from "@/lib/time";
-import { PAYMENT_METHODS, type MoneyKind, type PaymentMethod } from "@/lib/vocab";
+import { fold } from "./text.ts";
+import { addDays, isDate } from "./time.ts";
+import { PAYMENT_METHODS, type MoneyKind, type PaymentMethod } from "./vocab.ts";
 
 /**
  * Reads of the household's money, shared by the Finanças page and the agent's tools.
- * Every figure comes from the SQL functions of migration 20261221021939; code only formats and,
- * for a balance, subtracts two of them. No secret here: every read goes through the caller's client, and the
- * import page's preview imports formatMoney in the browser.
+ * Every figure comes from the SQL functions of migration 20261221021939; what code makes of them (a balance, a share)
+ * is made here, in cents, and tested in finance.test.ts. No secret here: every read goes through the caller's client,
+ * and the browser uses the words and the money's format too.
  */
 
 /**
@@ -25,6 +25,12 @@ const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" 
 export function formatMoney(value: number) {
   return BRL.format(value).replace(/\u00a0/g, " ");
 }
+
+/** The same with "+" when there is something: money that came in or was left, never told by colour alone. */
+export const signedMoney = (value: number) => (value > 0 ? `+${formatMoney(value)}` : formatMoney(value));
+
+/** Without "R$", for a table that says once that it is in reais. */
+export const bareMoney = (value: number) => formatMoney(value).replace("R$ ", "");
 
 /** Cents, so amounts are added and subtracted without floating-point drift. */
 export const cents = (value: number) => Math.round(value * 100);
@@ -58,6 +64,83 @@ export function shiftMonth(month: string, n: number) {
   const [y, m] = month.split("-").map(Number);
   const d = new Date(Date.UTC(y, m - 1 + n, 1));
   return d.toISOString().slice(0, 7);
+}
+
+// Periods. A calendar month is written `mes=YYYY-MM` in the address, any other period `inicio` and `fim`, two dates; the
+// list's paging has `ate`.
+
+export type Period = { from: string; to: string };
+
+const NAMES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+/** "2026-03" → "março", and "mar" for where there is little room. */
+export const monthName = (month: string) => NAMES[Number(month.slice(5, 7)) - 1];
+export const monthShort = (month: string) => monthName(month).slice(0, 3);
+
+export const yearRange = (year: number): Period => ({ from: `${year}-01-01`, to: `${year}-12-31` });
+
+/** A day that exists, in a year that someone may have meant. */
+export const isDay = (v: string) => isDate(v) && addDays(v, 0) === v && v >= "1900" && v < "2200";
+
+/** The month (`YYYY-MM`) or the year that a period is exactly, or null. */
+export function monthOf(p: Period) {
+  const month = p.from.slice(0, 7);
+  return p.from === `${month}-01` && p.to === monthRange(month).to ? month : null;
+}
+export function yearOf(p: Period) {
+  const year = Number(p.from.slice(0, 4));
+  return p.from === yearRange(year).from && p.to === yearRange(year).to ? year : null;
+}
+
+export const periodParams = (p: Period): Record<string, string> => {
+  const month = monthOf(p);
+  return month ? { mes: month } : { inicio: p.from, fim: p.to };
+};
+
+/** The period of an address; the current month when it has none, or one that cannot be. */
+export function readPeriod(param: (name: string) => string, today: string): Period {
+  const [from, to, month] = [param("inicio"), param("fim"), param("mes")];
+  if (isDay(from) && isDay(to) && from <= to) return { from, to };
+  return monthRange(/^\d{4}-\d{2}$/.test(month) && isDay(`${month}-01`) ? month : today.slice(0, 7));
+}
+
+const slashed = (date: string) => date.split("-").reverse().join("/");
+
+/** "dezembro de 2026", "2025", "mar a ago de 2026", "01/03/2026 a 15/08/2026". */
+export function periodWords(p: Period) {
+  const month = monthOf(p);
+  if (month) return monthLabel(month);
+  const year = yearOf(p);
+  if (year) return String(year);
+  const [first, last] = [p.from.slice(0, 7), p.to.slice(0, 7)];
+  const whole = p.from === monthRange(first).from && p.to === monthRange(last).to;
+  if (whole && first.slice(0, 4) === last.slice(0, 4)) return `${monthShort(first)} a ${monthShort(last)} de ${first.slice(0, 4)}`;
+  return `${slashed(p.from)} a ${slashed(p.to)}`;
+}
+
+/** The month or the year `n` steps away; null for a period of any other size. */
+export function shiftPeriod(p: Period, n: number): Period | null {
+  const month = monthOf(p);
+  if (month) return monthRange(shiftMonth(month, n));
+  const year = yearOf(p);
+  return year ? yearRange(year + n) : null;
+}
+
+/** The calendar months that a period touches, the oldest first. */
+export function monthsOf(p: Period) {
+  const months: string[] = [];
+  for (let m = p.from.slice(0, 7); m <= p.to.slice(0, 7); m = shiftMonth(m, 1)) months.push(m);
+  return months;
+}
+
+/** The twelve whole months that end with the current one. */
+export const lastTwelve = (today: string): Period => ({ from: `${shiftMonth(today.slice(0, 7), -11)}-01`, to: monthRange(today.slice(0, 7)).to });
+
+/** A part of a total as a whole percentage; null when the total is not above zero. */
+export const share = (part: number, whole: number) => (whole > 0 ? Math.round((cents(part) * 100) / cents(whole)) : null);
+/** "18%"; "menos de 1%" for what is there but rounds to nothing. */
+export function shareText(part: number, whole: number) {
+  const n = share(part, whole);
+  return n === null ? null : n === 0 && part > 0 ? "menos de 1%" : `${n}%`;
 }
 
 export const methodLabel = (method: string | null) =>
@@ -108,6 +191,41 @@ export async function totals(db: SupabaseClient, f: Filters, group: "category" |
   const { data, error } = await db.rpc("finance_totals", { ...args(f), p_kind: f.kind ?? "expense", p_group: group });
   if (error) throw new Error(`finance_totals failed: ${error.message}`);
   return ((data ?? []) as TotalRow[]).map((r) => ({ ...r, total: Number(r.total), items: Number(r.items) }));
+}
+
+/** What was left of the money received, or what was missing, in words and never by the sign alone. */
+export function leftOver(received: number, spent: number) {
+  const value = difference(received, spent);
+  return { label: value < 0 ? "Faltou" : "Sobrou", value, text: formatMoney(Math.abs(value)), missing: value < 0 };
+}
+
+/** The next round value at or above a positive amount: where a chart's reference line goes. */
+export function roundAbove(value: number) {
+  if (value <= 0) return 0;
+  const unit = 10 ** Math.floor(Math.log10(value));
+  const step = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((s) => cents(s * unit) >= cents(value)) ?? 10;
+  return cents(step * unit) / 100;
+}
+
+/** "800", "1,5 mil", "10 mil", "2 mi": the label of that line. */
+export function shortAmount(value: number) {
+  const [n, word] = Math.abs(value) >= 1e6 ? [value / 1e6, "mi"] : Math.abs(value) >= 1000 ? [value / 1000, "mil"] : [value, ""];
+  return `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} ${word}`.trim();
+}
+
+const ALL = { from: null, to: null, category: null, method: null, query: null };
+
+/** The months that have any row, of either kind, the ones launched ahead too. */
+export async function monthsWithRows(db: SupabaseClient) {
+  const kinds = await Promise.all((["expense", "income"] as const).map((kind) => totals(db, { ...ALL, kind, includeFuture: true }, "month")));
+  return [...new Set(kinds.flat().map((m) => m.label))].sort();
+}
+
+/** The month totals of both kinds; a month without rows is zero. */
+export async function byMonth(db: SupabaseClient, p: Period) {
+  const [spent, received] = await Promise.all((["expense", "income"] as const).map((kind) => totals(db, { ...ALL, ...p, kind }, "month")));
+  const of = (rows: TotalRow[], month: string) => rows.find((r) => r.label === month)?.total ?? 0;
+  return monthsOf(p).map((month) => ({ month, spent: of(spent, month), received: of(received, month) }));
 }
 
 /** A period's single total for one kind; zero when it has no rows. */
