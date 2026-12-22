@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { escapeLike, fold } from "@/lib/finance";
 import { type NoteDone, isNoteDone, noteChips, undoNote } from "@/lib/board";
 import { type HouseMember, type Source, dayText, houseToday, rows } from "@/lib/house";
+import { waitAgain } from "@/lib/inbox";
 import { type Pictured, deleteVisits, photoLinks, thumbOf } from "@/lib/photos";
 import { addDays, isDate, relativeDay } from "@/lib/time";
 import { type TipDone, isTipDone, tipChips, undoTip } from "@/lib/tips";
@@ -326,6 +327,8 @@ export type UsDone =
   | { did: "visit"; id: string; created: boolean; wished: boolean }
   | { did: "wish"; id: string; created: boolean }
   | { did: "unwish"; id: string }
+  /** Waiting photos (their names) that a member (`by`) put on the visit `id`, which was there already. */
+  | { did: "photos"; id: string; by: string; names: string[] }
   | TripDone
   | TipDone
   | NoteDone;
@@ -351,6 +354,10 @@ export async function undoUs(db: Db, d: UsDone): Promise<string | null> {
     const back = d.did === "out_of_jar";
     const moment = await setInJar(db, d.id, back, back ? d.at : undefined);
     return moment && `${back ? "De volta ao potinho" : "Fora do potinho"}: ${moment.title}`;
+  }
+  if (d.did === "photos") {
+    const back = await waitAgain(db, d.by, d.id, d.names);
+    return back > 0 ? "Fotos fora da visita; esperam de novo pelo lugar" : null;
   }
   if (d.did === "visit") {
     const { data } = await db.from("place_visits").select("place_id, visited_on, places(name)").eq("id", d.id).maybeSingle();
@@ -380,7 +387,7 @@ export async function usChips(db: Db, done: UsDone[]) {
     pick<{ visited_on: string; rating: number | null; place_id: string; places: { name: string }; visit_items: { name: string }[] }>(
       "place_visits",
       "id, visited_on, rating, place_id, places(name), visit_items(name)",
-      ids("visit"),
+      ids("visit", "photos"),
     ),
     pick<{ name: string; wants_to_go: boolean }>("places", "id, name, wants_to_go", ids("wish", "unwish")),
   ]);
@@ -393,6 +400,10 @@ export async function usChips(db: Db, done: UsDone[]) {
       if (!v) return { undone: "Visita desfeita." };
       const parts = [v.places.name, dayText(v.visited_on), v.rating && formatRating(v.rating), v.visit_items.map((i) => i.name).join(", ")];
       return { text: `Visita: ${parts.filter(Boolean).join(" · ")}`, href: `/nos?ver=lugares&lugar=${v.place_id}` };
+    }
+    if (d.did === "photos") {
+      const v = visits.get(d.id);
+      return v ? { text: `Fotos na visita: ${v.places.name} · ${dayText(v.visited_on)}`, href: `/nos?ver=lugares&lugar=${v.place_id}` } : { undone: "Visita desfeita." };
     }
     if (d.did === "wish" || d.did === "unwish") {
       const p = places.get(d.id);

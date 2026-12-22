@@ -202,7 +202,7 @@ export function Regions({ kind, page, visited: saved, options, today }: { kind: 
               <RegionMap
                 kind={kind}
                 visited={visited.map((v) => v.code)}
-                near={only && near(only.codes)}
+                near={only && !only.always ? near(only.codes) : []}
                 box={only?.box}
                 label={`Mapa: ${words.many} já visitados. Os nomes estão na lista “${words.title}”, onde tudo se faz também.`}
                 onPress={press}

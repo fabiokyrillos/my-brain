@@ -54,10 +54,12 @@ export async function storeMessage(db: SupabaseClient, conversationId: string, c
   return true;
 }
 
-/** Stores what the assistant answered. */
-export async function storeAnswer(db: SupabaseClient, conversationId: string, content: string, data: MessageData) {
-  await db.from("messages").insert({ conversation_id: conversationId, role: "assistant", content, data });
+/** Stores what the assistant answered. `once`: a key for what may be said a single time; false when it was already. */
+export async function storeAnswer(db: SupabaseClient, conversationId: string, content: string, data: MessageData, once: string | null = null) {
+  const { error } = await db.from("messages").insert({ conversation_id: conversationId, role: "assistant", content, data, external_id: once });
+  if (once && error?.code === "23505") return false;
   await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId);
+  return true;
 }
 
 /** Starts one of the app, with the message that is about to be stored in it. */

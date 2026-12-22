@@ -1,7 +1,9 @@
+import { after } from "next/server";
 import type { MessageData } from "@/lib/ai/agent";
 import { whatsappConversation } from "@/lib/conversation";
 import { type Notice, morningMessage } from "@/lib/house";
-import { systemClient } from "@/lib/supabase/system";
+import { dropOld } from "@/lib/inbox";
+import { doorMembers, openMemberSession, systemClient } from "@/lib/supabase/system";
 import { spokenWhen } from "@/lib/time";
 import { answer, authorized, type Send } from "@/lib/whatsapp";
 
@@ -43,6 +45,22 @@ async function store(db: ReturnType<typeof systemClient>, memberId: string, cont
   }
 }
 
+/** Removes the photos that waited a day for their visit. As a member, like everything on photos: any of them may. */
+async function tidyInbox() {
+  try {
+    const [member] = await doorMembers();
+    if (!member) return;
+    const session = await openMemberSession(member);
+    try {
+      await dropOld(session.supabase, Date.now());
+    } finally {
+      await session.close();
+    }
+  } catch (e) {
+    console.error("old waiting photos not removed", e instanceof Error ? e.message : e);
+  }
+}
+
 /**
  * Called by n8n every five minutes: announces each due reminder once, to each of its recipients, and, from the
  * morning on, what fell due in the house, in one message to each member. A claim is not retried.
@@ -50,6 +68,8 @@ async function store(db: ReturnType<typeof systemClient>, memberId: string, cont
 export async function POST(request: Request) {
   if (!authorized(request)) return new Response(null, { status: 401 });
 
+  // Once the answer is out: what was claimed is not sent again, so nothing may hold it.
+  after(tidyInbox);
   const db = systemClient();
   const { data, error } = await db.rpc("claim_due_reminders", { p_limit: 20 });
   if (error) console.error("claim_due_reminders failed", error.message);

@@ -1,7 +1,7 @@
 // What is kept of the photos of WhatsApp, on invented data. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_PHOTO_BYTES, oneMore, photoProblem, photosFor, pictureKind, withPhotos } from "./waiting.ts";
+import { MAX_PHOTO_BYTES, PHOTO_LINE, oneMore, pairPhoto, photoProblem, photosFor, pictureKind, runOf, upTo, withPhotos } from "./waiting.ts";
 
 const JPEG = [0xff, 0xd8, 0xff];
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -29,8 +29,42 @@ test("how many, in words", () => {
   assert.equal(withPhotos(5), "com 5 fotos");
   assert.equal(oneMore("Lugar Teste", 3), "Mais uma foto na visita ao Lugar Teste (3).");
 });
-test("a visit takes the photo of its message and those of the last ten minutes", () => {
-  const now = 1e12;
-  const waiting = [30, 11, 9, 0].map((minutes) => ({ name: `m${minutes}`, at: now - minutes * 60_000 }));
-  assert.deepEqual(photosFor(waiting, "m30", now).map((w) => w.name), ["m30", "m9", "m0"]);
+
+const now = 1e12;
+/** Photos that came so many minutes ago, each named after them. */
+const came = (...minutes: number[]) => minutes.map((m) => ({ name: `m${m}`, at: now - m * 60_000 }));
+const visit = (id: string, minutes: number) => ({ id, at: now - minutes * 60_000 });
+const [photo] = came(0);
+
+test("a visit told in a caption takes that photo and those of the last ten minutes", () => {
+  assert.deepEqual(photosFor(came(30, 11, 9, 0), "m30", now).map((w) => w.name), ["m30", "m9", "m0"]);
+});
+test("a visit told in words takes every photo that is waiting", () => {
+  assert.equal(photosFor(came(1400, 30, 9, 0), null, now).length, 4);
+});
+test("a photo joins the latest visit of the last ten minutes, and one recorded just after it came", () => {
+  const pair = (...visits: { id: string; at: number }[]) => pairPhoto({ photo, visits, waiting: [photo], again: true });
+  assert.deepEqual(pair(visit("a", 9), visit("b", 2), visit("c", 5)), { do: "join", visit: "b" });
+  assert.deepEqual(pair(visit("a", -0.1)), { do: "join", visit: "a" });
+  assert.deepEqual(pair(visit("a", 10)), { do: "wait" });
+});
+test("without a visit it waits while there is another look to come, and then asks", () => {
+  assert.deepEqual(pairPhoto({ photo, visits: [], waiting: [photo], again: true }), { do: "wait" });
+  assert.deepEqual(pairPhoto({ photo, visits: [visit("a", 11)], waiting: [photo], again: false }), { do: "ask", run: "m0" });
+});
+test("the photos of a run ask one question, and a photo sent much later another", () => {
+  const waiting = came(100, 14, 6, 0);
+  for (const p of waiting.slice(1)) assert.equal(runOf(p, waiting), "m14");
+  assert.equal(runOf(waiting[0], waiting), "m100");
+  // At the very same time, all of them still agree.
+  const same = ["b", "c", "a"].map((name) => ({ name, at: now }));
+  assert.deepEqual(same.map((p) => runOf(p, same)), ["a", "a", "a"]);
+});
+test("the message being answered is the last one read, though photos sent alone came after it", () => {
+  const said = (id: string, content: string, role = "user") => ({ role, content, external_id: id });
+  const before = [said("p1", PHOTO_LINE), { role: "assistant", content: "Oi!", external_id: null }];
+  const own = said("own", "Fomos lá");
+  const words = said("t1", "E também aqui");
+  assert.deepEqual(upTo([said("ask", "De qual lugar?", "assistant"), words, said("p2", PHOTO_LINE), own, ...before], "own"), [words, own, ...before]);
+  assert.deepEqual(upTo([said("p2", PHOTO_LINE), ...before], "own").length, 3);
 });

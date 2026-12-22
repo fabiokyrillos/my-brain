@@ -1,6 +1,6 @@
 import "server-only";
 import { fold } from "@/lib/finance";
-import { houseToday, readMembers } from "@/lib/house";
+import { houseToday, readMembers, rows } from "@/lib/house";
 import { joinVisit, readWaiting } from "@/lib/inbox";
 import { savePhoto } from "@/lib/photos";
 import { isDate, todayLocal } from "@/lib/time";
@@ -87,6 +87,15 @@ export function usTools(turn: Turn) {
       },
       ...(turn.photos ? { photos: { type: "boolean", description: "True: the photos the person sent go on this visit. False only when they say that the photos are of something else." } } : {}),
     })),
+    ...(turn.photos
+      ? [
+          tool("visit_photos", `Put the photos that are waiting on a visit that is already recorded ("essas fotos são da visita de sábado no <lugar>"). For a visit not recorded yet, use place_visit. Places: ${names}.`, object({
+            place,
+            neighborhood,
+            date: nullable({ ...date, description: "Local date of the visit (YYYY-MM-DD); null when the person did not say it: the latest visit." }),
+          })),
+        ]
+      : []),
     tool("places", `The places with their visits, last visit and average rating. Cuisines recorded: ${cuisines}.`, object({
       query: text("A name, a neighbourhood or a cuisine, one of them; a cuisine as written in the list above."),
       kind: nullable({ type: "string", enum: PLACE_KIND_KEYS }),
@@ -174,29 +183,51 @@ const placeRow = (p: Place) => ({
  * so a failure here is told and never thrown.
  */
 async function photosOn(turn: Turn, visitId: string, sent: boolean) {
-  if (!turn.photos) return {};
+  if (!turn.photos) return { names: [], said: {} };
   const { own, thumbOf, held } = turn.photos;
-  let [joined, full, failed] = [0, 0, 0];
+  let [full, failed] = [0, 0];
+  const joined: string[] = [];
   try {
     for (const { photo, thumb, ...h } of held.splice(0)) {
       const saved = await savePhoto(turn.db, visitId, { photo, thumb }, h);
-      if (saved === "saved") joined++;
+      if (saved === "saved") joined.push(h.name);
       else failed++;
     }
     if (sent) {
       const waiting = photosFor(await readWaiting(turn.db, turn.userId), own, Date.now());
       const done = await joinVisit(turn.db, turn.userId, visitId, waiting, thumbOf);
-      [joined, full, failed] = [joined + done.joined, full + done.full, failed + done.failed];
+      joined.push(...done.joined);
+      [full, failed] = [full + done.full, failed + done.failed];
     }
   } catch (error) {
     console.error("photos not joined", error instanceof Error ? error.message : error);
     failed++;
   }
-  return {
-    ...(joined > 0 ? { photos: withPhotos(joined) } : {}),
-    ...(full > 0 ? { photos_not_kept: VISIT_IS_FULL } : {}),
-    ...(failed > 0 ? { photos_failed: "Some photo could not be put on the visit now. The visit itself is saved: say both." } : {}),
-  };
+  return { names: joined, said: photosSaid(joined.length, full, failed) };
+}
+
+const photosSaid = (joined: number, full: number, failed: number) => ({
+  ...(joined > 0 ? { photos: withPhotos(joined) } : {}),
+  ...(full > 0 ? { photos_not_kept: VISIT_IS_FULL } : {}),
+  ...(failed > 0 ? { photos_failed: "Some photo could not be put on the visit now. The visit itself is saved: say both." } : {}),
+});
+
+/** Puts the waiting photos on a visit that is there already. */
+async function visitPhotos(turn: Turn, a: Args) {
+  const { name, neighborhood } = placeArgs(a);
+  const named = placesNamed(await readPlaces(turn.db), name, neighborhood);
+  if (named.length > 1) return askWhere(named);
+  if (named.length === 0) return { error: `No place has that name. If the person is telling of a visit, record it with place_visit. ${NOTHING}` };
+  const visits = await rows<{ id: string; visited_on: string }>(
+    turn.db.from("place_visits").select("id, visited_on").eq("place_id", named[0].place_id).order("visited_on", { ascending: false }).order("created_at", { ascending: false }),
+    "visits of a place",
+  );
+  const visit = isDate(a.date) ? visits.find((v) => v.visited_on === a.date) : visits[0];
+  if (!visit) return { error: `There is no visit to that place on that day. Say so, and ask which. ${NOTHING}`, visits: visits.slice(0, 10).map((v) => dayWords(v.visited_on)) };
+  const { names, said } = await photosOn(turn, visit.id, true);
+  if (names.length === 0) return { error: `No photo was put on the visit: ${Object.values(said).join(" ") || "none is waiting."}` };
+  turn.us.push({ did: "photos", id: visit.id, by: turn.userId, names });
+  return { saved: true, place: placeLabel(named[0]), day: dayWords(visit.visited_on), ...said };
 }
 
 const askWhere = (same: Place[]) => ({ error: `More than one place has that name. Ask in which neighbourhood. ${NOTHING}`, places: same.map(placeLabel) });
@@ -238,7 +269,7 @@ async function placeVisit(turn: Turn, a: Args) {
     ...(done.place_created ? { new_place: "This place was not recorded yet and was created: say so." } : {}),
     ...(namesakes.length ? { others_with_this_name: namesakes.map(placeLabel) } : {}),
     ...(done.wished ? { left_quero_ir: true } : {}),
-    ...photos,
+    ...photos.said,
     place: now ? placeRow(now) : done.place,
   };
 }
@@ -285,6 +316,7 @@ export const US_HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unk
   moments,
   moment_pot: momentPot,
   place_visit: placeVisit,
+  visit_photos: visitPhotos,
   places: placesTool,
   place_wish: placeWish,
   dishes,

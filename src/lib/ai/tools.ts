@@ -229,7 +229,7 @@ const TOOLS: OpenAI.Responses.FunctionTool[] = [
   }),
   tool(
     "undo_last",
-    "Remove what your most recent saving message in this conversation did (its entries, reminders, transactions, instalment purchases, chores marked done, chores and dates created, items added, bought or removed, moments, visits, places put on or taken off \"Quero ir\", trips, stops, bookings, checklist items added, ticked or cleared, countries and states marked or unmarked, tips created or marked, notes of the board added, ticked or put back). Only when the person asks to undo (\"desfazer\", \"apaga isso\", \"não era isso\") or corrects what you just saved.",
+    "Remove what your most recent saving message in this conversation did (its entries, reminders, transactions, instalment purchases, chores marked done, chores and dates created, items added, bought or removed, moments, visits, places put on or taken off \"Quero ir\", trips, stops, bookings, checklist items added, ticked or cleared, countries and states marked or unmarked, tips created or marked, notes of the board added, ticked or put back, photos put on a visit). Only when the person asks to undo (\"desfazer\", \"apaga isso\", \"não era isso\") or corrects what you just saved.",
     { type: "object", additionalProperties: false, required: [], properties: {} },
   ),
   tool(
