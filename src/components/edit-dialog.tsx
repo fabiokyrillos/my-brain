@@ -16,12 +16,14 @@ import { SubmitButton } from "./submit-button";
 /** What a dialog edits: the fields of one form, what is only read above them, and how the thing is deleted. */
 export type Edit = {
   /** The dialog's name: "Editar lançamento". */
-  title: string;
+  title: React.ReactNode;
   action: NoticeAction;
   fields: React.ReactNode;
   about?: React.ReactNode;
   /** Under the fields: what the person should know before saving. */
   note?: React.ReactNode;
+  /** What the button that saves says, when it is not "Salvar". */
+  save?: string;
   remove?: Removal;
   /** An address may open it. */
   open?: boolean;
@@ -63,16 +65,28 @@ export function EditDialog({ look, name, children, open: first = false, title, .
         {look === "edit" ? <Icon name="pencil" /> : children}
       </button>
       {open ? (
-        <Sheet title={title} closed={closed}>
-          <EditForm saved={saved} {...edit} />
-        </Sheet>
+        <EditSheet title={title} closed={closed} saved={saved} {...edit} />
       ) : null}
     </>
   );
 }
 
+/** The dialog by itself, for what is opened by something else than a control of its own: a region of a map. `saved`: in the place of closing it and saying so. */
+export function EditSheet({ title, closed, saved, ...edit }: Omit<Edit, "open"> & { closed: () => void; saved?: (said: string) => void }) {
+  const say = useSay();
+  const done = (said: string) => {
+    closed();
+    say({ text: said });
+  };
+  return (
+    <Sheet title={title} closed={closed}>
+      <EditForm saved={saved ?? done} {...edit} />
+    </Sheet>
+  );
+}
+
 /** The form in its sheet: what scrolls, and the foot. */
-function EditForm({ action, fields, about, note, remove, saved }: Omit<Edit, "open" | "title"> & { saved: (said: string) => void }) {
+function EditForm({ action, fields, about, note, save, remove, saved }: Omit<Edit, "open" | "title"> & { saved: (said: string) => void }) {
   const close = useCloseSheet();
   return (
     <Saved.Provider
@@ -81,7 +95,7 @@ function EditForm({ action, fields, about, note, remove, saved }: Omit<Edit, "op
         saved(said);
       }}
     >
-      <NoticeForm action={action} className="flex min-h-0 flex-1 flex-col px-4 *:[[role=alert]]:mb-3 *:[[role=alert]]:shrink-0" submit={<Foot cancel={close} remove={remove} />}>
+      <NoticeForm action={action} className="flex min-h-0 flex-1 flex-col px-4 *:[[role=alert]]:mb-3 *:[[role=alert]]:shrink-0" submit={<Foot cancel={close} save={save} remove={remove} />}>
         <div className="-mx-4 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pt-1 pb-4">
           {about}
           {fields}
@@ -94,7 +108,7 @@ function EditForm({ action, fields, about, note, remove, saved }: Omit<Edit, "op
 
 const nothing: NoticeAction = async () => null;
 
-function Foot({ cancel, remove }: { cancel: () => void; remove?: Removal }) {
+function Foot({ cancel, save = "Salvar", remove }: { cancel: () => void; save?: string; remove?: Removal }) {
   const [armed, setArmed] = useState(false);
   const [gone, run, pending] = useNoticeAction(remove?.action ?? nothing, remove?.said ?? "Excluído.");
   return (
@@ -124,7 +138,7 @@ function Foot({ cancel, remove }: { cancel: () => void; remove?: Removal }) {
           <button type="button" onClick={cancel} className={`${button.text} cursor-pointer`}>
             Cancelar
           </button>
-          <SubmitButton kind="primary">Salvar</SubmitButton>
+          <SubmitButton kind="primary">{save}</SubmitButton>
         </div>
       </div>
     </>

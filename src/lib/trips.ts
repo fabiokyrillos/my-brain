@@ -83,21 +83,24 @@ export const readChecklist = (db: Db, trip: string) =>
     "checklist",
   );
 
+export type TripName = { id: string; title: string };
 /** The trips that put each region on the map, by `country:PT` and `state:PE`. */
-export async function tripsByRegion(db: Db) {
-  type Row = { cities: { country_code: string; state_code: string | null }; trips: { title: string } };
+export async function tripsOfRegions(db: Db) {
+  type Row = { cities: { country_code: string; state_code: string | null }; trips: TripName };
   const stops = await rows<Row>(
-    db.from("trip_stops").select("cities(country_code, state_code), trips(title)").lte("starts_on", houseToday()).order("starts_on"),
+    db.from("trip_stops").select("cities(country_code, state_code), trips(id, title)").lte("starts_on", houseToday()).order("starts_on"),
     "stops",
   );
-  const by = new Map<string, string[]>();
+  const by = new Map<string, TripName[]>();
   for (const { cities: c, trips: t } of stops) {
     for (const key of [`country:${c.country_code}`, c.state_code && `state:${c.state_code}`]) {
-      if (key && !by.get(key)?.includes(t.title)) by.set(key, [...(by.get(key) ?? []), t.title]);
+      if (key && !by.get(key)?.some((x) => x.id === t.id)) by.set(key, [...(by.get(key) ?? []), t]);
     }
   }
   return by;
 }
+/** The same by their titles. */
+export const tripsByRegion = async (db: Db) => new Map([...(await tripsOfRegions(db))].map(([key, trips]) => [key, [...new Set(trips.map((t) => t.title))]]));
 
 // Words. Every number was counted by a SQL function.
 
@@ -289,13 +292,25 @@ export type Mark = { id: string; kind: RegionKind; code: string; visited_on: str
 
 export const readMarks = (db: Db) => rows<Mark>(db.from("visited_marks").select(MARK), "visited_marks");
 
-export async function markVisited(db: Db, m: { kind: RegionKind; code: string; date: string | null; notes?: string | null }): Promise<{ id: string } | Refused> {
-  if (m.date !== null && !(realDate(m.date) && m.date <= houseToday())) return { error: "Escolha uma data que já passou, ou hoje." };
+type NewMark = { kind: RegionKind; code: string; date: string | null; notes?: string | null };
+const markProblem = (m: NewMark) => (m.date !== null && !(realDate(m.date) && m.date <= houseToday()) ? "Escolha uma data que já passou, ou hoje." : null);
+
+export async function markVisited(db: Db, m: NewMark): Promise<{ id: string } | Refused> {
+  const problem = markProblem(m);
+  if (problem) return { error: problem };
   const known = m.kind === "state" ? Object.hasOwn(BRAZIL_STATES, m.code) : (await readCountries(db)).some((c) => c.code === m.code);
   if (!known) return { error: m.kind === "state" ? "Escolha o estado." : "Escolha o país." };
   const { data, error } = await db.from("visited_marks").insert({ kind: m.kind, code: m.code, visited_on: m.date, notes: clean(m.notes, 500) }).select("id").maybeSingle();
   if (error?.code === "23505") return { error: "Já estava marcado à mão." };
   return data ? { id: data.id as string } : { error: "Não consegui marcar." };
+}
+
+/** Changes the date and the note of a mark made by hand. */
+export async function editMark(db: Db, m: NewMark): Promise<{ id: string } | Refused> {
+  const problem = markProblem(m);
+  if (problem) return { error: problem };
+  const { data } = await db.from("visited_marks").update({ visited_on: m.date, notes: clean(m.notes, 500) }).eq("kind", m.kind).eq("code", m.code).select("id").maybeSingle();
+  return data ? { id: data.id as string } : { error: "Não consegui salvar: a marca não existe mais." };
 }
 
 /** Removes a mark made by hand. The row as it was, for the undo. */

@@ -11,7 +11,7 @@ export const useCloseSheet = () => useContext(Close);
  * The one shape of a dialog that a page opens: a sheet at the foot of a phone, a centred box on a computer, with its name
  * and "Fechar" at the top. It opens as it is mounted, with the focus on its first field; `closed` is told when it closes.
  */
-export function Sheet({ title, closed, children }: { title: string; closed: () => void; children: React.ReactNode }) {
+export function Sheet({ title, closed, children }: { title: React.ReactNode; closed: () => void; children: React.ReactNode }) {
   const box = useRef<HTMLDialogElement>(null);
   const id = useId();
   const close = () => box.current?.close();

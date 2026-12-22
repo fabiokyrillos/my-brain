@@ -23,21 +23,6 @@ export function Page({ children, strip }: { children: React.ReactNode; strip?: R
   );
 }
 
-/**
- * Two columns where the page has the room of a computer, else one after the other. `wide`: the one that needs more room.
- * `mixed`: in one column the parts of both stand in the order of their own `narrow:order-*`.
- */
-export function Columns({ left, right, wide, mixed }: { left: React.ReactNode; right: React.ReactNode; wide?: "right"; mixed?: boolean }) {
-  if (!right) return left;
-  const column = `flex min-w-0 flex-col gap-6 ${mixed ? "narrow:contents" : ""}`;
-  return (
-    <div className={`flex flex-col gap-6 wide:grid wide:items-start ${mixed ? "narrow:[reading-flow:flex-visual]" : ""} ${wide ? "wide:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "wide:grid-cols-2"}`}>
-      <div className={column}>{left}</div>
-      <div className={column}>{right}</div>
-    </div>
-  );
-}
-
 /** A control of a block that opens a form right under it. `wide`: on a computer the form is always open. `main`: the main action of the page. `open`: an address opened it. */
 export type Opens = { label: string; form: React.ReactNode; wide?: boolean; main?: boolean; open?: boolean };
 

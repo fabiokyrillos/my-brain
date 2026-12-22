@@ -54,9 +54,10 @@ import {
   totals,
   withInstallments,
 } from "@/lib/finance";
-import { Columns, Page, PageHead } from "@/components/page";
+import { Page, PageHead } from "@/components/page";
 import { ClearLink } from "@/components/clear-link";
 import { ColumnChart } from "@/components/column-chart";
+import { Columns } from "@/components/columns";
 import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
 import { type Edit, EditDialog } from "@/components/edit-dialog";

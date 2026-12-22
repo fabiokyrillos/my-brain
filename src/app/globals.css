@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Windows draws a flag as two letters. This file holds only flags (src/app/fonts/README.md), and is asked for only by a page that shows one. */
+@font-face {
+  font-family: "Flags";
+  src: url("./fonts/TwemojiCountryFlags.woff2") format("woff2");
+  unicode-range: U+1F1E6-1F1FF;
+}
+
 /*
  * The one visual language of the app. The defaults of Tailwind for colours, text sizes and radii are switched off, so a
  * class outside this list has no effect. The sizes are in rem: they follow the person's text setting.
@@ -60,8 +67,8 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
-  --font-display: var(--font-bricolage), var(--font-dm-sans), system-ui, sans-serif;
+  --font-sans: "Flags", var(--font-dm-sans), system-ui, sans-serif;
+  --font-display: "Flags", var(--font-bricolage), var(--font-dm-sans), system-ui, sans-serif;
 }
 
 /* The room that the navigation takes: at the foot of a phone, beside the page from 1024 px. */

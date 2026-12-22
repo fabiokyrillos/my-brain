@@ -6,6 +6,7 @@ import { requireSession } from "@/lib/session";
 import {
   cityIdFor,
   copyChecklist,
+  editMark,
   localStamp,
   markVisited,
   saveBooking,
@@ -125,17 +126,28 @@ export async function copyFrom(from: string, to: string, groups: string[]): Prom
   return n === 0 ? "Nenhum item novo: todos já estavam aqui." : n === 1 ? "Veio 1 item." : `Vieram ${n} itens.`;
 }
 
-const regionOf = (form: FormData) => ({ kind: (oneOf(["country", "state"] as const, form.get("kind")) ?? "country") as RegionKind, code: get(form, "code") });
+/** What the dialog of a country or a state sends. */
+const markOf = (form: FormData) => ({
+  kind: (oneOf(["country", "state"] as const, form.get("kind")) ?? "country") as RegionKind,
+  code: get(form, "code"),
+  date: get(form, "date") || null,
+  notes: get(form, "notes"),
+});
 
 export async function mark(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  return said(await markVisited(supabase, { ...regionOf(form), date: get(form, "date") || null }));
+  return said(await markVisited(supabase, markOf(form)));
 }
 
-export async function removeMark(_: Notice, form: FormData): Promise<Notice> {
+export async function changeMark(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  const { kind, code } = regionOf(form);
-  const gone = await unmark(supabase, kind, code);
+  return said(await editMark(supabase, markOf(form)));
+}
+
+/** "Tirar a marca": the form carries the code as `id`. */
+export async function removeMark(kind: RegionKind, _: Notice, form: FormData): Promise<Notice> {
+  const { supabase } = await requireSession();
+  const gone = await unmark(supabase, kind === "state" ? "state" : "country", get(form, "id"));
   refresh();
   return gone ? null : "Não consegui tirar a marca. Tente de novo.";
 }

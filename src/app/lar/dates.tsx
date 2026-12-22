@@ -1,10 +1,10 @@
 import { Badge } from "@/components/badge";
 import { Block, DateFeature, DayMonth, Empty, Row, Rows } from "@/components/block";
+import { Columns } from "@/components/columns";
 import { Fold } from "@/components/disclosure";
 import type { Edit } from "@/components/edit-dialog";
 import { CheckField, Field, Select, inputClass, pairClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
-import { Columns } from "@/components/page";
 import { SubmitButton } from "@/components/submit-button";
 import { monthLabel, monthName } from "@/lib/finance";
 import { type HouseDate, ageText, dateText, dayText, houseToday, kindLabel } from "@/lib/house";
