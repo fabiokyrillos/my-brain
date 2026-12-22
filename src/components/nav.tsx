@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions";
-import { ButtonIcon, button } from "./button";
-import { Icon, type IconName } from "./icons";
+import { button } from "./button";
+import { Icon, type IconName, Spinner } from "./icons";
 import { LinkPending } from "./link-pending";
+import { useTalk } from "./shell";
 import { SubmitButton } from "./submit-button";
 
 /** `rail`: only beside the page on a computer; the bar at the foot of a phone has the other four, and the conversation in their middle. */
@@ -18,13 +19,18 @@ const ITEMS: { href: string; label: string; icon: IconName; rail?: boolean }[] =
   { href: "/lembretes", label: "Lembretes", icon: "clock", rail: true },
 ];
 const MIDDLE = 2;
-const WRITE = "/?escrever=1";
 
 /** The app's navigation, on every page but the sign-in: a bar at the foot of a phone, a rail from 1024 px. */
 export function Nav({ member }: { member: React.ReactNode }) {
   const path = usePathname();
+  const { open, close, shown, working, news } = useTalk();
   if (path === "/login") return null;
   const under = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
+
+  const name = news ? "Conversa, 1 resposta nova" : null;
+  const press = (e: React.MouseEvent<HTMLButtonElement>) => open({ to: news ? "read" : "write", from: e.currentTarget });
+  /** An answer that was not seen. */
+  const dot = news ? <span aria-hidden className="absolute top-0 right-0 size-3 rounded-full bg-accent ring-2 ring-white" /> : null;
 
   return (
     <>
@@ -37,10 +43,19 @@ export function Nav({ member }: { member: React.ReactNode }) {
         className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:inset-y-0 lg:right-auto lg:flex lg:w-(--rail) lg:flex-col lg:overflow-y-auto lg:border-0 lg:bg-surface lg:p-4"
       >
         <p className="px-3 pt-2 pb-6 font-display text-heading max-lg:hidden">My Brain</p>
-        <Link href={WRITE} className={`${button.primary} mb-4 max-lg:hidden`}>
-          <ButtonIcon name="talk" />
+        <button
+          type="button"
+          aria-pressed={shown}
+          aria-label={name ?? undefined}
+          aria-keyshortcuts="Control+J Meta+J"
+          title="Ctrl + J"
+          onClick={(e) => (shown ? close() : press(e))}
+          className={`relative ${button.primary} mb-4 shrink-0 cursor-pointer max-lg:hidden`}
+        >
+          <span className="text-accent">{working ? <Spinner /> : <Icon name="talk" size={20} stroke={2.6} />}</span>
           Conversa
-        </Link>
+          {dot}
+        </button>
         <ul className="flex justify-around px-1 lg:flex-col lg:gap-1 lg:px-0">
           {ITEMS.map((i, at) => {
             const active = under(i.href);
@@ -63,9 +78,17 @@ export function Nav({ member }: { member: React.ReactNode }) {
             if (at !== MIDDLE) return item;
             return [
               <li key="conversa" className="grid min-w-0 flex-1 place-items-center lg:hidden">
-                <Link href={WRITE} aria-label="Abrir a conversa" className="grid size-12 place-items-center rounded-full bg-ink text-accent">
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label={name ?? "Abrir a conversa"}
+                  onClick={press}
+                  className="relative grid size-12 cursor-pointer place-items-center rounded-full bg-ink text-accent"
+                >
                   <Icon name="talk" stroke={2.2} />
-                </Link>
+                  {working ? <span aria-hidden className="absolute -inset-0.5 animate-spin rounded-full border-2 border-transparent border-t-accent" /> : null}
+                  {dot}
+                </button>
               </li>,
               item,
             ];

@@ -7,26 +7,25 @@ export const layout =
 
 /**
  * The wrapper of every page: width, gutters, the gaps between sections, the room for the bar, and the line that says
- * what was just done. `strip`: what goes in the action strip of a phone. `beside`: a section that a computer shows as a
- * second column with the strip at its foot, and a phone after the rest.
+ * what was just done. `strip`: what goes in the action strip of a phone.
  */
-export function Page({ children, strip, beside }: { children: React.ReactNode; strip?: React.ReactNode; beside?: React.ReactNode }) {
+export function Page({ children, strip }: { children: React.ReactNode; strip?: React.ReactNode }) {
   return (
-    <Frame strip={strip} beside={beside} className={layout}>
+    <Frame strip={strip} className={layout}>
       {children}
     </Frame>
   );
 }
 
 /**
- * Two columns on a computer, one after the other on a phone. `wide`: the one that needs more room. `mixed`: on a phone the
- * parts of both stand in one column, in the order of their own `max-lg:order-*`.
+ * Two columns where the page has the room of a computer, else one after the other. `wide`: the one that needs more room.
+ * `mixed`: in one column the parts of both stand in the order of their own `narrow:order-*`.
  */
 export function Columns({ left, right, wide, mixed }: { left: React.ReactNode; right: React.ReactNode; wide?: "right"; mixed?: boolean }) {
   if (!right) return left;
-  const column = `flex min-w-0 flex-col gap-6 ${mixed ? "max-lg:contents" : ""}`;
+  const column = `flex min-w-0 flex-col gap-6 ${mixed ? "narrow:contents" : ""}`;
   return (
-    <div className={`flex flex-col gap-6 lg:grid lg:items-start ${mixed ? "max-lg:[reading-flow:flex-visual]" : ""} ${wide ? "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "lg:grid-cols-2"}`}>
+    <div className={`flex flex-col gap-6 wide:grid wide:items-start ${mixed ? "narrow:[reading-flow:flex-visual]" : ""} ${wide ? "wide:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "wide:grid-cols-2"}`}>
       <div className={column}>{left}</div>
       <div className={column}>{right}</div>
     </div>

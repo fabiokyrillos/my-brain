@@ -322,12 +322,12 @@ async function PeriodView({
             label: active > 0 ? `Filtrar (${active})` : "Filtrar",
             wide: true,
             form: (
-              <LiveForm path="/financas" submit="Filtrar" className="flex flex-col gap-3 lg:grid lg:max-w-none! lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-center xl:grid-cols-[minmax(0,1fr)_repeat(3,12rem)_auto]">
+              <LiveForm path="/financas" submit="Filtrar" className="flex flex-col gap-3 wide:grid wide:max-w-none! wide:grid-cols-[repeat(3,minmax(0,1fr))_auto] wide:items-center broad:grid-cols-[minmax(0,1fr)_repeat(3,12rem)_auto]">
                 {Object.entries(dates).map(([name, value]) => (
                   <input key={name} type="hidden" name={name} value={value} />
                 ))}
-                <SearchField name="q" value={query ?? ""} label="Buscar na descrição" className="lg:max-xl:col-span-full" />
-                <div className={`${pairClass} lg:contents`}>
+                <SearchField name="q" value={query ?? ""} label="Buscar na descrição" className="wide:col-span-full broad:col-auto" />
+                <div className={`${pairClass} wide:contents`}>
                   <KindAndCategory kind={asked} category={category?.id ?? null} options={{ expense: options("expense"), income: options("income") }} />
                 </div>
                 <Select live name="forma" label="Forma de pagamento" options={PAYMENT_METHODS} value={method} empty="Todas as formas" />
@@ -397,7 +397,7 @@ function Transactions({ rows, year, later = false }: { rows: (Transaction & { ed
   const amount = (t: Transaction) => (t.kind === "income" ? signedMoney(t.amount) : formatMoney(t.amount));
   return (
     <>
-      <div className="lg:hidden">
+      <div className="wide:hidden">
         <Rows>
           {rows.map((t) => (
             <Row
@@ -411,7 +411,7 @@ function Transactions({ rows, year, later = false }: { rows: (Transaction & { ed
           ))}
         </Rows>
       </div>
-      <table className="w-full table-fixed text-left max-lg:hidden">
+      <table className="w-full table-fixed text-left narrow:hidden">
         <thead>
           <tr className="border-b border-line">
             {Object.entries(HEADS).map(([name, look]) => (
@@ -471,7 +471,7 @@ function Tile({ label, value, tone = "" }: { label: string; value: string; tone?
     <div className="min-w-0 rounded-card bg-white p-3">
       <dt className="text-label text-muted">{label}</dt>
       {/* Six figures do not fit half a phone at the size of five; and large text stays inside the tile. */}
-      <dd className={`font-display text-heading whitespace-nowrap ${value.length > 13 ? "max-lg:text-[min(1rem,6.5vw)]" : "max-lg:text-[min(1.25rem,8vw)]"} ${tone}`}>{value}</dd>
+      <dd className={`font-display text-heading whitespace-nowrap ${value.length > 13 ? "narrow:text-[min(1rem,6.5cqw)]" : "narrow:text-[min(1.25rem,8cqw)]"} ${tone}`}>{value}</dd>
     </div>
   );
 }
@@ -575,7 +575,7 @@ async function PlansView({ db, all, period, today }: { db: SupabaseClient; all: 
                   {` · última em ${monthLabel(p.last_on.slice(0, 7))}`}
                 </>
               }
-              trail={<span className="font-bold max-lg:hidden">{formatMoney(p.installment_amount)}/mês</span>}
+              trail={<span className="font-bold narrow:hidden">{formatMoney(p.installment_amount)}/mês</span>}
               opens={{
                 look: "more",
                 label: `Mais opções: ${p.description}`,
@@ -590,7 +590,7 @@ async function PlansView({ db, all, period, today }: { db: SupabaseClient; all: 
                 ),
               }}
             >
-              <span className="font-bold lg:hidden">{formatMoney(p.installment_amount)}/mês</span>
+              <span className="font-bold wide:hidden">{formatMoney(p.installment_amount)}/mês</span>
             </Row>
           ))}
         </Rows>

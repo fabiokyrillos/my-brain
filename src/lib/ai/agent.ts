@@ -1,12 +1,12 @@
 import "server-only";
 import type OpenAI from "openai";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Session } from "@/lib/session";
 import { openai } from "./openai";
 import { CHAT_MODEL } from "./models";
 import { MORNING_QUOTE, systemPrompt } from "./prompt";
 import { afterTurn, runTool, tools } from "./tools";
 import type { Turn } from "./turn";
+import { currentConversation } from "@/lib/conversation";
 import { embedEntry } from "@/lib/data";
 import { readCategories } from "@/lib/finance";
 import { type HouseIds, type Removed, isMorningMessage, morningMessageNow, noHouseIds, readChores, readMembers } from "@/lib/house";
@@ -14,7 +14,6 @@ import { readTipCategories } from "@/lib/tips";
 import { readCities, readTrips } from "@/lib/trips";
 import { type UsDone, readPlaces } from "@/lib/us";
 
-const SIX_HOURS = 6 * 60 * 60 * 1000;
 const HISTORY = 10;
 const ANNOUNCED_FOR = 36 * 60 * 60 * 1000;
 const MAX_ROUNDS = 6;
@@ -60,32 +59,6 @@ const ANSWER_FORMAT = {
     properties: { reply: { type: "string" }, sources: { type: "array", items: { type: "string" } } },
   },
 } as const;
-
-/** The member's current conversation on a channel: the latest one, unless its last message is over six hours old. */
-export async function currentConversation(
-  session: { supabase: SupabaseClient; userId: string },
-  create: boolean,
-  channel: Channel = "app",
-) {
-  const { supabase: db, userId } = session;
-  const { data: last } = await db
-    .from("conversations")
-    .select("id, updated_at")
-    .eq("owner_id", userId)
-    .eq("channel", channel)
-    .order("updated_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (last && Date.now() - Date.parse(last.updated_at) <= SIX_HOURS) return last.id as string;
-  if (!create) return null;
-  const { data, error } = await db
-    .from("conversations")
-    .insert({ owner_id: userId, channel })
-    .select("id")
-    .single();
-  if (error || !data) throw new Error("could not start a conversation");
-  return data.id as string;
-}
 
 function looksLikeQuestion(text: string) {
   return /\?\s*$/.test(text) || /^(o que|oq|quando|quem|onde|como|qual|quais|quanto|quantos|quantas|por ?que|cad[eê]|lista|liste|mostra|mostre)\b/i.test(text.trim());

@@ -98,9 +98,9 @@ export function PeriodPicker({ path, period, today, months, keep }: {
         setOpen(false);
       }}
     >
-      <div className="flex items-center justify-between gap-2 lg:justify-start lg:gap-4">
+      <div className="flex items-center justify-between gap-2 wide:justify-start wide:gap-4">
         {back ? <Step href={href(back)} label={size[0]} icon="left" /> : null}
-        <h2 className={`min-w-0 text-center ${back ? "lg:min-w-52" : "max-lg:flex-1"}`}>
+        <h2 className={`min-w-0 text-center ${back ? "wide:min-w-52" : "narrow:flex-1"}`}>
           <button
             ref={toggle}
             type="button"
@@ -118,7 +118,7 @@ export function PeriodPicker({ path, period, today, months, keep }: {
       </div>
 
       {open ? (
-        <div ref={box} id={id} role="group" aria-label="Escolher o período" className="flex flex-col gap-5 rounded-block bg-surface p-4 lg:grid lg:grid-cols-2 lg:gap-x-8">
+        <div ref={box} id={id} role="group" aria-label="Escolher o período" className="flex flex-col gap-5 rounded-block bg-surface p-4 wide:grid wide:grid-cols-2 wide:gap-x-8">
           <div className="flex flex-col gap-5">
             <div role="group" aria-labelledby={`${id}-year`} className="flex flex-col gap-2">
               <p id={`${id}-year`} className="text-label">Ano</p>

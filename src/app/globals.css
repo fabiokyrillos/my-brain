@@ -77,13 +77,40 @@
     padding-left: var(--rail);
   }
 }
-/* While the person writes to the assistant on a phone, the bar gives its place to the keyboard. */
-@media (width < 64rem) {
-  :root:has([data-composer]:focus-within) {
-    --bar: env(safe-area-inset-bottom, 0px);
+/* From 1280 px the conversation takes its room from the page; under that it lies over it. */
+@media (width >= 80rem) {
+  body:has([data-talk][open]) {
+    padding-right: 25rem;
   }
-  :root:has([data-composer]:focus-within) [data-bar] {
-    display: none;
+}
+
+/*
+ * How a page is laid out follows the room it has, not the window: beside the conversation, a page of a wide window is as
+ * narrow as a phone's. `wide:` has room for two columns, `narrow:` has not, `broad:` has room to spare. The bar, the rail
+ * and the action strip follow the window (`lg:`).
+ */
+@custom-variant narrow {
+  @media (width < 64rem) {
+    @slot;
+  }
+  @media (width >= 64rem) {
+    @container page (width < 48rem) {
+      @slot;
+    }
+  }
+}
+@custom-variant wide {
+  @media (width >= 64rem) {
+    @container page (width >= 48rem) {
+      @slot;
+    }
+  }
+}
+@custom-variant broad {
+  @media (width >= 64rem) {
+    @container page (width >= 64rem) {
+      @slot;
+    }
   }
 }
 
@@ -172,12 +199,97 @@
     text-align: left;
   }
 
+  /* The conversation (`TalkPanel`). On a phone, a sheet that leaves 48 px of the page, above the keyboard. */
+  [data-talk] {
+    position: fixed;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+  }
+  @media (width < 64rem) {
+    [data-talk] {
+      inset: calc(var(--talk-top, 0px) + 3rem) 0 auto;
+      width: 100%;
+      height: calc(var(--talk-height, 100dvh) - 3rem);
+      border-radius: var(--radius-block) var(--radius-block) 0 0;
+      transform: translateY(100%);
+      transition:
+        transform 180ms ease-in,
+        display 180ms allow-discrete,
+        overlay 180ms allow-discrete;
+    }
+    [data-talk]:modal {
+      transform: none;
+      transition-duration: 240ms;
+      transition-timing-function: ease-out;
+    }
+    [data-talk]::backdrop {
+      background-color: rgb(27 27 31 / 0.5);
+      opacity: 0;
+      transition:
+        opacity 180ms,
+        display 180ms allow-discrete,
+        overlay 180ms allow-discrete;
+    }
+    [data-talk]:modal::backdrop {
+      opacity: 1;
+      transition-duration: 240ms;
+    }
+    @starting-style {
+      [data-talk]:modal {
+        transform: translateY(100%);
+      }
+      [data-talk]:modal::backdrop {
+        opacity: 0;
+      }
+    }
+  }
+  /* On a computer, a panel at the right. */
+  @media (width >= 64rem) {
+    [data-talk] {
+      inset: 0 0 0 auto;
+      z-index: 20;
+      width: 25rem;
+      height: 100dvh;
+      border-left-width: 1px;
+    }
+  }
+  @media (64rem <= width < 80rem) {
+    [data-talk] {
+      box-shadow: 0 0 2rem rgb(27 27 31 / 0.2);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
     ::after {
       animation: none !important;
       transition: none !important;
+    }
+    /* The sheet does not move: it only fades. */
+    [data-talk] {
+      transform: none;
+    }
+    @media (width < 64rem) {
+      [data-talk],
+      [data-talk]::backdrop {
+        opacity: 0;
+        transition:
+          opacity 120ms,
+          display 120ms allow-discrete,
+          overlay 120ms allow-discrete !important;
+      }
+      [data-talk]:modal,
+      [data-talk]:modal::backdrop {
+        opacity: 1;
+      }
+      @starting-style {
+        [data-talk]:modal {
+          transform: none;
+          opacity: 0;
+        }
+      }
     }
   }
 }
@@ -189,14 +301,22 @@
 
 /* What is open from the start on a computer (`Disclosure`, `wide`): the content shows, and its control has no use. */
 @media (width >= 64rem) {
-  @supports selector(::details-content) {
-    [data-wide] > details::details-content {
-      content-visibility: visible;
+  @container page (width >= 48rem) {
+    @supports selector(::details-content) {
+      [data-wide] > details::details-content {
+        content-visibility: visible;
+      }
+      [data-wide] > details > summary,
+      [data-wide] > div > [aria-hidden] {
+        display: none;
+      }
     }
-    [data-wide] > details > summary,
-    [data-wide] > div > [aria-hidden] {
-      display: none;
-    }
+  }
+}
+/* The panel of the conversation on a phone: only as the sheet, whatever a computer remembers. */
+@media (width < 64rem) {
+  [data-talk]:not(:modal) {
+    display: none;
   }
 }
 

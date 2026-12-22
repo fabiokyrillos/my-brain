@@ -12,7 +12,7 @@ export type Session = { supabase: SupabaseClient; userId: string; timezone: stri
  * The session and the member's row, read once per request: the navigation and the page both ask for them. React's
  * `cache` lasts for that one rendering, so nothing is kept for the next request.
  */
-const readSession = cache(async (): Promise<(Session & { name: string | null }) | null> => {
+export const readSession = cache(async (): Promise<(Session & { name: string | null }) | null> => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;

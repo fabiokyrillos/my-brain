@@ -1,20 +1,14 @@
 import Link from "next/link";
 import { requireSession } from "@/lib/session";
-import { currentConversation } from "@/lib/ai/agent";
 import { addDays, localParts, relativeDay, startOfDay, todayLocal, todayWords } from "@/lib/time";
 import { DONE_SHOWN, NOTE_MAX, type Note, readBoard, readTicked, signed } from "@/lib/board";
 import { choreState, dateText, daysLeft, readChores, readDates, rows } from "@/lib/house";
 import { Block, Empty, Late, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { Icon } from "@/components/icons";
-import { Page, RootButtons } from "@/components/page";
+import { Columns, Page, RootButtons } from "@/components/page";
 import { Tick } from "@/components/tick";
 import { Board } from "./board";
-import { Composer } from "./composer";
-import { Conversation } from "./conversation";
-
-// The agent may call the model several times for one message.
-export const maxDuration = 60;
 
 export default async function TodayPage() {
   const session = await requireSession();
@@ -22,8 +16,7 @@ export default async function TodayPage() {
   const tomorrow = startOfDay(addDays(today, 1), session.timezone);
   const now = new Date().getTime();
 
-  const [conversationId, due, allChores, allDates, board, ticked] = await Promise.all([
-    currentConversation(session, false),
+  const [due, allChores, allDates, board, ticked] = await Promise.all([
     rows<{ id: string; title: string; due_at: string }>(
       session.supabase
         .from("reminders")
@@ -51,20 +44,8 @@ export default async function TodayPage() {
   const shown = (n: Note) => ({ id: n.id, content: n.content, foot: signed(n, session.timezone) });
 
   return (
-    <Page
-      strip={<Composer />}
-      beside={
-        <section className="flex flex-col gap-3 lg:px-4 lg:pt-4">
-          <h2>Conversa</h2>
-          {conversationId ? (
-            <Conversation session={session} conversationId={conversationId} />
-          ) : (
-            <Empty>Nenhuma conversa em andamento. Registre, pergunte ou peça no campo de baixo.</Empty>
-          )}
-        </section>
-      }
-    >
-      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 lg:col-span-2">
+    <Page>
+      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-min flex-1 basis-40">
           <p className="text-muted">{todayWords(session.timezone)}</p>
           <h1 className="text-display wrap-break-word">Olá, {session.displayName}</h1>
@@ -72,7 +53,8 @@ export default async function TodayPage() {
         <RootButtons />
       </header>
 
-      <div className="flex min-w-0 flex-col gap-6">
+      <Columns
+        left={
         <Block title="Para hoje" action={<Link href="/lembretes" className={button.text}>Ver lembretes</Link>}>
           {due.length + chores.length + dates.length === 0 ? <Empty>Nada para hoje. Peça um lembrete na conversa, do seu jeito.</Empty> : null}
           <Rows>
@@ -98,9 +80,9 @@ export default async function TodayPage() {
             ))}
           </Rows>
         </Block>
-
-        <Board open={board.map(shown)} ticked={ticked.notes.map(shown)} tickedCount={ticked.count} max={NOTE_MAX} />
-      </div>
+        }
+        right={<Board open={board.map(shown)} ticked={ticked.notes.map(shown)} tickedCount={ticked.count} max={NOTE_MAX} />}
+      />
     </Page>
   );
 }
