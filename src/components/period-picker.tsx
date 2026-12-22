@@ -34,7 +34,7 @@ export function PeriodPicker({ path, period, today, months, keep }: {
   path: string;
   period: Period;
   today: string;
-  /** The months that have any row. */
+  /** The months that have any row, ones still to come too. */
   months: string[];
   keep: Record<string, string>;
 }) {
@@ -129,7 +129,7 @@ export function PeriodPicker({ path, period, today, months, keep }: {
                     type="button"
                     aria-pressed={y === year}
                     onClick={() => setYear(y)}
-                    className={`${pill(y === year)} ${cell} cursor-pointer ${y !== year && !months.some((m) => m.startsWith(`${y}`) && m <= today) ? "text-muted" : ""}`}
+                    className={`${pill(y === year)} ${cell} cursor-pointer ${y !== year && !months.some((m) => m.startsWith(`${y}`)) ? "text-muted" : ""}`}
                   >
                     {y}
                   </button>

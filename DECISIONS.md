@@ -168,3 +168,9 @@ One line per decision, newest last.
 - 2026-12-22: The dialog closes with X, "Cancelar", Escape or a save, not with a press outside it: that press would lose what was typed.
 - 2026-12-22: What deletes is quiet red text with a bin everywhere; what else goes with the deletion ("Apaga também as visitas dele.") is said while the second press is awaited.
 - 2026-12-22: A recurrence, a purchase in instalments and a shopping item got no edit dialog: the app has no action that writes their fields, and Phase 7.2 adds none.
+- 2026-12-22: A period that has not come yet is read with the future included and says so ("já lançado para o mês"); it gives the count of rows instead of "Diferença", since what is launched ahead is mostly instalments and a balance of it means nothing.
+- 2026-12-22: In the chart by month, a month still to come has no "Sobrou" or "Faltou", and the table totals it apart ("Já lançado, por vir") from "Total até hoje", so that no total mixes what happened with what is launched.
+- 2026-12-22: "Ver os N lançamentos por vir" follows the filters of the list; "Ainda por vir neste período", under the figures, does not, as the figures do not.
+- 2026-12-22: The category filter of Finanças carries the category's id, not its name: two kinds may have a category of the same name, and choosing one of them alone also limits the kind.
+- 2026-12-22: Transactions are a table from 1024 px and rows under it, both in the page and opening the same dialog; a table turned into rows by CSS would stop being a table for a screen reader.
+- 2026-12-22: "Parcelamentos" had the same empty column as "Período": the list of purchases goes full width under the months already committed. "Recorrências" is a single block and did not.

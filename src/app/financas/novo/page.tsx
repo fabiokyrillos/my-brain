@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/session";
 import { isDate, todayLocal } from "@/lib/time";
-import { readCategories } from "@/lib/finance";
+import { categoriesOf, readCategories } from "@/lib/finance";
 import { BANKS, MONEY_KIND_KEYS, PAYMENT_METHOD_KEYS, oneOf } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
 import { Page, PageHead } from "@/components/page";
@@ -16,7 +16,8 @@ export default async function NewTransactionPage({ searchParams }: { searchParam
   const { supabase: db, timezone } = await requireSession();
   const sp = await searchParams;
   const param = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim() : "");
-  const categories = (await readCategories(db)).filter((c) => c.is_active);
+  const every = await readCategories(db);
+  const categories = MONEY_KIND_KEYS.flatMap((k) => categoriesOf(every, k));
 
   const kind = oneOf(MONEY_KIND_KEYS, param("tipo")) ?? "expense";
   const values: Values = {

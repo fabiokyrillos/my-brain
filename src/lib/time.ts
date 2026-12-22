@@ -118,3 +118,9 @@ export function spokenWhen(value: string | Date, timeZone: string, withTime = tr
 export function todayWords(timeZone: string) {
   return new Intl.DateTimeFormat("pt-BR", { timeZone, weekday: "long", day: "numeric", month: "long" }).format(new Date());
 }
+
+/** "2026-12-20" → "20 dez"; "20 dez 2025" when the year is not `year`. */
+export function shortDay(date: string, year = date.slice(0, 4)) {
+  const month = new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`)).replace(".", "");
+  return `${Number(date.slice(8, 10))} ${month}${date.startsWith(year) ? "" : ` ${date.slice(0, 4)}`}`;
+}
