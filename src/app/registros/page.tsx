@@ -1,9 +1,10 @@
+import { BackLink } from "@/components/back-link";
 import { button } from "@/components/button";
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/session";
 import { addDays, formatDateTime, isDate, localParts, startOfDay } from "@/lib/time";
 import { AREAS, AREA_KEYS, KINDS, KIND_KEYS, VISIBILITIES, oneOf } from "@/lib/vocab";
-import { Nav } from "@/components/nav";
+import { Page, PageHead } from "@/components/page";
 import { ClearLink } from "@/components/clear-link";
 import { ConfirmButton } from "@/components/confirm-button";
 import { SubmitButton } from "@/components/submit-button";
@@ -68,9 +69,8 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
   const memberName = new Map((members ?? []).map((m) => [m.id as string, m.display_name as string]));
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-5 px-4 py-6">
-      <Nav />
-      <h1>Registros</h1>
+    <Page>
+      <PageHead title="Registros" back={<BackLink href="/mais" className="lg:hidden">Mais</BackLink>} />
 
       {/* Mounted again when the address changes, so the fields always show the filters in use. */}
       <form key={JSON.stringify([q, from, to, area, kind])} className={pairClass} action="/registros">
@@ -156,6 +156,6 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
           );
         })}
       </ul>
-    </main>
+    </Page>
   );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPending } from "./link-pending";
 
 export type Tab = { href: string; label: string; active: boolean };
 
@@ -11,9 +12,10 @@ export function Tabs({ label, tabs }: { label: string; tabs: Tab[] }) {
           key={t.label}
           href={t.href}
           aria-current={t.active ? "page" : undefined}
-          className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-label whitespace-nowrap ${t.active ? "border-ink bg-ink text-white" : "border-control bg-white"}`}
+          className={`relative inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-label whitespace-nowrap ${t.active ? "border-ink bg-ink text-white" : "border-control bg-white"}`}
         >
           {t.label}
+          <LinkPending />
         </Link>
       ))}
     </nav>

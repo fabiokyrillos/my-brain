@@ -29,7 +29,7 @@ export function Board({ open, ticked, tickedCount, max }: { open: Shown[]; ticke
     });
 
   return (
-    <section id="mural" className="flex scroll-mt-28 flex-col gap-1 text-meta">
+    <section id="mural" className="flex scroll-mt-4 flex-col gap-1 text-meta">
       <div className="flex items-baseline justify-between gap-3">
         <h2>Mural</h2>
         {tickedCount > 0 ? (

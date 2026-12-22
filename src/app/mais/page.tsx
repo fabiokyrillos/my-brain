@@ -1,0 +1,57 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { requireSession } from "@/lib/session";
+import { signOut } from "../actions";
+import { Icon, type IconName } from "@/components/icons";
+import { LinkPending } from "@/components/link-pending";
+import { Page, PageHead } from "@/components/page";
+import { SubmitButton } from "@/components/submit-button";
+
+export const metadata: Metadata = { title: "Mais · My Brain" };
+
+/** What the bar of a phone has no room for. On a computer the rail holds it. */
+export default async function MorePage() {
+  const { supabase: db, displayName } = await requireSession();
+  const { count, error } = await db.from("reminders").select("id", { count: "exact", head: true }).is("done_at", null);
+  const open = error ? undefined : count === 0 ? "nenhum em aberto" : `${count} em aberto`;
+
+  return (
+    <Page>
+      <PageHead title="Mais" />
+      <section className="rounded-block bg-surface px-4 py-2">
+        <ul className="divide-y divide-line">
+          <Go href="/registros" icon="entries" title="Registros" />
+          <Go href="/lembretes" icon="bell" title="Lembretes" meta={open} />
+        </ul>
+      </section>
+      <section className="rounded-block bg-surface p-4 pb-2">
+        <h2>Atalhos</h2>
+        <ul className="mt-2 divide-y divide-line">
+          <Go href="/financas/importar" icon="file" title="Importar fatura" />
+          <Go href="/nos?ver=viagens&lista=cidades" icon="city" title="Cidades e dicas" />
+          <Go href="/nos?ver=lugares&lista=mapa" icon="pin" title="Mapa de lugares" />
+        </ul>
+      </section>
+      <form action={signOut} className="flex flex-col items-start gap-2">
+        <p className="text-muted">{displayName}</p>
+        <SubmitButton waiting="Saindo…">Sair</SubmitButton>
+      </form>
+    </Page>
+  );
+}
+
+function Go({ href, icon, title, meta }: { href: string; icon: IconName; title: string; meta?: string }) {
+  return (
+    <li>
+      <Link href={href} className="relative flex min-h-13 items-center gap-3 py-1">
+        <Icon name={icon} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          {title}
+          {meta ? <span className="text-meta text-muted">{meta}</span> : null}
+        </span>
+        <Icon name="right" size={18} className="text-muted" />
+        <LinkPending />
+      </Link>
+    </li>
+  );
+}

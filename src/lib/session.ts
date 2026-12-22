@@ -27,3 +27,12 @@ export async function requireSession(): Promise<Session> {
     displayName: (member?.display_name as string | undefined) ?? (data.claims.email as string | undefined) ?? "",
   };
 }
+
+/** The member's name for the navigation, which every page has, the sign-in too: null without a session. */
+export async function memberName(): Promise<string | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims?.sub) return null;
+  const { data: member } = await supabase.from("members").select("display_name").eq("id", data.claims.sub).maybeSingle();
+  return (member?.display_name as string | undefined) ?? null;
+}

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { requireSession } from "@/lib/session";
 import { formatDateTime, localParts } from "@/lib/time";
 import { RECURRENCES, VISIBILITIES } from "@/lib/vocab";
-import { Nav } from "@/components/nav";
+import { Page, PageHead } from "@/components/page";
+import { BackLink } from "@/components/back-link";
 import { ConfirmButton } from "@/components/confirm-button";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
@@ -32,9 +33,8 @@ export default async function RemindersPage() {
   const now = new Date().getTime();
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-5 px-4 py-6">
-      <Nav />
-      <h1>Lembretes</h1>
+    <Page>
+      <PageHead title="Lembretes" back={<BackLink href="/mais" className="lg:hidden">Mais</BackLink>} />
 
       {(open ?? []).length === 0 ? <p className="text-muted">Nenhum lembrete em aberto.</p> : null}
 
@@ -120,6 +120,6 @@ export default async function RemindersPage() {
           </ul>
         </details>
       ) : null}
-    </main>
+    </Page>
   );
 }

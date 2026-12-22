@@ -1,9 +1,9 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/session";
 import { formatDateTime } from "@/lib/time";
 import { readCategories, shortDate } from "@/lib/finance";
-import { Nav } from "@/components/nav";
+import { BackLink } from "@/components/back-link";
+import { Page, PageHead } from "@/components/page";
 import { ConfirmButton } from "@/components/confirm-button";
 import { ImportFlow } from "./import-flow";
 import { undoImport } from "./actions";
@@ -41,14 +41,8 @@ export default async function ImportPage() {
     .map((c) => ({ id: c.id, name: c.is_active ? c.name : `${c.name} (inativa)` }));
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-5 px-4 py-6">
-      <Nav />
-      <div className="flex items-baseline justify-between gap-3">
-        <h1>Importar fatura</h1>
-        <Link href="/financas" className="text-meta underline">
-          Finanças
-        </Link>
-      </div>
+    <Page>
+      <PageHead title="Importar fatura" back={<BackLink href="/financas">Finanças</BackLink>} />
       <p className="text-meta text-muted">
         O arquivo .csv da fatura do cartão. Primeiro vem a prévia; nada é salvo antes de você confirmar.
       </p>
@@ -83,6 +77,6 @@ export default async function ImportPage() {
           ))}
         </ul>
       </section>
-    </main>
+    </Page>
   );
 }

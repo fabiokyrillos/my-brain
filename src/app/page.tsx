@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { requireSession } from "@/lib/session";
 import { currentConversation } from "@/lib/ai/agent";
-import { addDays, formatDateTime, startOfDay, todayLocal } from "@/lib/time";
+import { addDays, formatDateTime, startOfDay, todayLocal, todayWords } from "@/lib/time";
 import { DONE_SHOWN, NOTE_MAX, type Note, readBoard, readTicked, signed } from "@/lib/board";
 import { choreState, dateText, daysLeft, readChores, readDates } from "@/lib/house";
-import { Nav } from "@/components/nav";
+import { Page } from "@/components/page";
 import { SubmitButton } from "@/components/submit-button";
 import { Board } from "./board";
 import { Composer } from "./composer";
@@ -39,12 +39,10 @@ export default async function TodayPage() {
   const shown = (n: Note) => ({ id: n.id, content: n.content, foot: signed(n, session.timezone) });
 
   return (
-    // Bottom padding keeps the latest message clear of the fixed composer.
-    <main className="mx-auto flex max-w-md flex-col gap-6 px-4 pt-6 pb-40">
-      <Nav />
+    <Page strip={<Composer />}>
       <header>
-        <p className="text-meta text-muted">Hoje</p>
-        <h1>Olá, {session.displayName}</h1>
+        <p className="text-muted">{todayWords(session.timezone)}</p>
+        <h1 className="text-display">Olá, {session.displayName}</h1>
       </header>
 
       <Board open={board.map(shown)} ticked={ticked.notes.map(shown)} tickedCount={ticked.count} max={NOTE_MAX} />
@@ -88,9 +86,12 @@ export default async function TodayPage() {
         </section>
       ) : null}
 
-      {conversationId ? <Conversation session={session} conversationId={conversationId} /> : null}
-
-      <Composer />
-    </main>
+      {conversationId ? (
+        <section className="flex flex-col gap-3">
+          <h2>Conversa</h2>
+          <Conversation session={session} conversationId={conversationId} />
+        </section>
+      ) : null}
+    </Page>
   );
 }

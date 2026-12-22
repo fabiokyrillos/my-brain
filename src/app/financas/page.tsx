@@ -1,6 +1,6 @@
 import { Notice } from "@/components/notice";
-import { button } from "@/components/button";
-import { Tabs } from "@/components/tabs";
+import { ButtonIcon, button } from "@/components/button";
+import { MoneyTabs } from "../views";
 import Link from "next/link";
 import type { Metadata } from "next";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -35,7 +35,7 @@ import {
   total,
   totals,
 } from "@/lib/finance";
-import { Nav } from "@/components/nav";
+import { Page, PageHead } from "@/components/page";
 import { ClearLink } from "@/components/clear-link";
 import { ConfirmButton } from "@/components/confirm-button";
 import { SubmitButton } from "@/components/submit-button";
@@ -65,28 +65,26 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(param("mes")) ? param("mes") : today.slice(0, 7);
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-5 px-4 py-6">
-      <Nav />
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h1>Finanças</h1>
-        <div className="flex gap-4 text-meta">
-          <Link href="/financas/novo" className="underline">
-            Novo lançamento
-          </Link>
-          <Link href="/financas/importar" className="underline">
+    <Page
+      strip={
+        <div className="grid grid-cols-2 gap-3">
+          <Link href="/financas/importar" className={button.secondary}>
             Importar fatura
           </Link>
+          <Link href="/financas/novo" className={button.primary}>
+            <ButtonIcon name="plus" />
+            Lançar
+          </Link>
         </div>
-      </div>
-      <Tabs
-        label="Finanças"
-        tabs={Object.entries(VIEWS).map(([k, label]) => ({ href: href({ ver: k === "mes" ? null : k, mes: param("mes") }), label, active: k === view }))}
-      />
+      }
+    >
+      <PageHead title="Finanças" />
+      <MoneyTabs />
 
       {view === "mes" ? <MonthView db={db} month={month} today={today} param={param} /> : null}
       {view === "parcelas" ? <PlansView db={db} all={param("todas") === "1"} month={param("mes")} today={today} /> : null}
       {view === "recorrencias" ? <RecurringView db={db} /> : null}
-    </main>
+    </Page>
   );
 }
 

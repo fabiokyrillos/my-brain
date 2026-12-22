@@ -1,4 +1,4 @@
-import { Tabs } from "@/components/tabs";
+import { UsTabs } from "../views";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { type Session, requireSession } from "@/lib/session";
@@ -6,7 +6,7 @@ import { type HouseMember, dayText, houseToday, readMembers } from "@/lib/house"
 import { DEFAULT_TIMEZONE, localParts } from "@/lib/time";
 import { oneOf } from "@/lib/vocab";
 import { COUPLE, type Moment, dayWords, markedBy, momentCounts, momentYears, readMoments } from "@/lib/us";
-import { Nav } from "@/components/nav";
+import { Page, PageHead } from "@/components/page";
 import { ConfirmButton } from "@/components/confirm-button";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
@@ -43,13 +43,9 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
   };
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-5 px-4 py-6">
-      <Nav />
-      <h1>Nós</h1>
-      <Tabs
-        label="Nós"
-        tabs={Object.entries(VIEWS).map(([k, label]) => ({ href: k === "retrospectiva" ? "/nos" : `/nos?ver=${k}`, label, active: k === view }))}
-      />
+    <Page>
+      <PageHead title="Nós" />
+      <UsTabs />
 
       {view === "retrospectiva" ? <YearView session={session} year={year} /> : null}
       {view === "lugares" && param("lugar") ? <PlaceView db={session.supabase} id={param("lugar")} notice={param("aviso")} editing={param("editar") === "1"} /> : null}
@@ -57,7 +53,7 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
         <PlacesView db={session.supabase} query={param("q")} kind={param("tipo")} list={oneOf(LISTS, param("lista")) ?? "visitados"} dish={param("prato")} focus={param("foco")} />
       ) : null}
       {view === "viagens" ? tripsView() : null}
-    </main>
+    </Page>
   );
 }
 

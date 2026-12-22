@@ -202,7 +202,7 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
         </New>
       </Part>
 
-      <section id="checklist" className="flex scroll-mt-28 flex-col gap-3">
+      <section id="checklist" className="flex scroll-mt-4 flex-col gap-3">
         <h3>Checklist</h3>
         <Checklist trip={id} groups={byGroup(items)} />
         {sources.length > 0 ? (

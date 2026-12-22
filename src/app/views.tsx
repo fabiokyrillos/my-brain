@@ -1,0 +1,56 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { Tabs } from "@/components/tabs";
+
+/**
+ * The tabs of the pages that have more than one view. They read the address by themselves, so that a page and what it
+ * shows while it loads have the same ones.
+ */
+export function MoneyTabs() {
+  const params = useSearchParams();
+  const month = params.get("mes");
+  const href = (view: string | null) => {
+    const query = new URLSearchParams({ ...(view ? { ver: view } : {}), ...(month ? { mes: month } : {}) }).toString();
+    return query ? `/financas?${query}` : "/financas";
+  };
+  const view = params.get("ver");
+  return (
+    <Tabs
+      label="Finanças"
+      tabs={[
+        { href: href(null), label: "Mês", active: view !== "parcelas" && view !== "recorrencias" },
+        { href: href("parcelas"), label: "Parcelamentos", active: view === "parcelas" },
+        { href: href("recorrencias"), label: "Recorrências", active: view === "recorrencias" },
+      ]}
+    />
+  );
+}
+
+export function HouseTabs() {
+  const view = useSearchParams().get("ver");
+  return (
+    <Tabs
+      label="Casa"
+      tabs={[
+        { href: "/lar", label: "Tarefas", active: view !== "compras" && view !== "datas" },
+        { href: "/lar?ver=compras", label: "Compras", active: view === "compras" },
+        { href: "/lar?ver=datas", label: "Datas", active: view === "datas" },
+      ]}
+    />
+  );
+}
+
+export function UsTabs() {
+  const view = useSearchParams().get("ver");
+  return (
+    <Tabs
+      label="Nós"
+      tabs={[
+        { href: "/nos", label: "Retrospectiva", active: view !== "lugares" && view !== "viagens" },
+        { href: "/nos?ver=lugares", label: "Lugares", active: view === "lugares" },
+        { href: "/nos?ver=viagens", label: "Viagens", active: view === "viagens" },
+      ]}
+    />
+  );
+}
