@@ -10,6 +10,8 @@ export type Waiting = { name: string; at: number };
 const MINUTE = 60_000;
 /** For how long a visit is the one that a photo sent on its own belongs to, and a photo the one of a visit just told. */
 export const RECENT = 10 * MINUTE;
+/** For how long a photo waits for its visit; then the reminders' route removes it. */
+export const WAITS_FOR = 24 * 60 * MINUTE;
 
 // What is kept.
 
@@ -39,11 +41,55 @@ export function photoProblem(bytes: Uint8Array, document: boolean) {
 export const PHOTO_LINE = "[Enviou uma foto]";
 export const VISIT_IS_FULL = `Essa visita já tem ${PHOTOS_PER_VISIT} fotos.`;
 export const withPhotos = (count: number) => (count === 1 ? "com 1 foto" : `com ${count} fotos`);
-export const SAY_THE_PLACE = "De qual lugar é essa foto? Mande de novo com o nome do lugar na legenda.";
+const UNTIL = "Ela fica esperando até amanhã.";
+export const WHICH_PLACE = `Guardei a foto. De qual lugar ela é? Diga o lugar, e a nota se quiser, que eu junto na visita. ${UNTIL}`;
+/** After an answer that is a question already, about the visit that the caption tells. */
+export const KEPT_MEANWHILE = `Guardei a foto: ela entra na visita quando eu registrar. ${UNTIL}`;
 /** `count`: how many the visit has now. */
 export const oneMore = (place: string, count: number) => `Mais uma foto na visita ao ${place} (${count}).`;
 
 // Which photos, and which visit.
 
-/** The photos that a visit takes: `own`, the one its message came with, and those of the last ten minutes. */
-export const photosFor = (waiting: Waiting[], own: string | null, now: number) => waiting.filter((w) => w.name === own || now - w.at < RECENT);
+/**
+ * The photos that a visit takes. One told in the caption of a photo (`own`) takes that photo and those of the last ten
+ * minutes; one told in words alone takes every photo that is waiting.
+ */
+export const photosFor = (waiting: Waiting[], own: string | null, now: number) => (own ? waiting.filter((w) => w.name === own || now - w.at < RECENT) : waiting);
+
+/** The first photo of a run: those that came with less than ten minutes between one and the next, up to `photo`. */
+export function runOf(photo: Waiting, waiting: Waiting[]) {
+  const before = waiting.filter((w) => w.at < photo.at || (w.at === photo.at && w.name < photo.name)).sort((a, b) => b.at - a.at || b.name.localeCompare(a.name));
+  let first = photo;
+  for (const w of before) {
+    if (first.at - w.at >= RECENT) break;
+    first = w;
+  }
+  return first.name;
+}
+
+/** The key that makes the question of a run be asked once, whichever of its messages comes first. */
+export const askedOnce = (run: string) => `wa:which-place:${run}`;
+
+type Said = { role: string; content: string; external_id: string | null };
+/**
+ * What was said, newest first, without the photos sent alone after the message `own` and what was asked about them: the
+ * photos of an album come at once, and the message being answered must stay the last one that the model reads.
+ */
+export function upTo<M extends Said>(newestFirst: M[], own: string): M[] {
+  const at = newestFirst.findIndex((m) => m.external_id === own);
+  return newestFirst.filter((m, i) => i >= at || (m.role === "user" ? m.content !== PHOTO_LINE : m.external_id === null));
+}
+
+/** `ask`: of which place the photo is, once for each `run`. */
+export type Step = { do: "join"; visit: string } | { do: "wait" } | { do: "ask"; run: string };
+
+/**
+ * What to do with a photo sent on its own. `visits`: those the member recorded through WhatsApp that have a photo;
+ * `waiting`: what is in the inbox, this photo included; `again`: whether there is another look to come, since the photos of
+ * an album arrive in any order and the visit may still be on its way.
+ */
+export function pairPhoto({ photo, visits, waiting, again }: { photo: Waiting; visits: { id: string; at: number }[]; waiting: Waiting[]; again: boolean }): Step {
+  const near = visits.filter((v) => Math.abs(photo.at - v.at) < RECENT).sort((a, b) => b.at - a.at);
+  if (near[0]) return { do: "join", visit: near[0].id };
+  return again ? { do: "wait" } : { do: "ask", run: runOf(photo, waiting) };
+}

@@ -2,8 +2,8 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { rows } from "@/lib/house";
-import { BUCKET, type Copies, filesOf, removeFiles, savePhoto } from "@/lib/photos";
-import { PHOTOS_PER_VISIT, type Waiting } from "@/lib/waiting";
+import { BUCKET, type Copies, deletePhoto, filesOf, removeFiles, savePhoto } from "@/lib/photos";
+import { PHOTOS_PER_VISIT, WAITS_FOR, type Waiting } from "@/lib/waiting";
 
 /**
  * The photos that came through WhatsApp and are on no visit yet: the files under `inbox/<member id>/` of the bucket
@@ -45,10 +45,17 @@ async function claim(db: Db, memberId: string, name: string) {
   return !error && data.length > 0;
 }
 
-/** Takes a waiting photo away for good. False when it was not there any more. */
-export const dropWaiting = claim;
+/** Removes the photos, of any member, that have waited for more than a day. Nothing outside `inbox/` is ever touched. */
+export async function dropOld(db: Db, now: number) {
+  const { data, error } = await db.storage.from(BUCKET).list("inbox", { limit: 1000 });
+  if (error) throw new Error("could not read the inbox");
+  const folders = data.filter((f) => !f.id).map((f) => f.name);
+  const old = await Promise.all(folders.map(async (memberId) => (await readWaiting(db, memberId)).filter((w) => now - w.at > WAITS_FOR).map((w) => ({ bucket: BUCKET, path: pathOf(memberId, w.name) }))));
+  await removeFiles(db, old.flat());
+}
 
-export type Joined = { joined: number; full: number; failed: number };
+/** `joined`: the names of those that are on the visit now. */
+export type Joined = { joined: string[]; full: number; failed: number };
 
 /**
  * Moves waiting photos to a visit, each with its thumbnail: `joined` are on it now. The ones it has no room for (`full`)
@@ -69,23 +76,38 @@ export async function joinVisit(db: Db, memberId: string, visitId: string, photo
     return "failed";
   };
   const { count, error } = await db.from("visit_photos").select("id", { count: "exact", head: true }).eq("visit_id", visitId);
-  if (error) return { joined: 0, full: 0, failed: photos.length };
+  if (error) return { joined: [], full: 0, failed: photos.length };
   const room = PHOTOS_PER_VISIT - (count ?? 0);
   const done = await Promise.all(photos.map((p, i) => move(p, i < room)));
-  const over = done.includes("saved") ? await trim(db, visitId, photos) : 0;
+  const saved = photos.filter((_, i) => done[i] === "saved").map((p) => p.name);
+  const over = saved.length > 0 ? await trim(db, visitId) : [];
+  const joined = saved.filter((name) => !over.some((path) => path.endsWith(`/${name}.jpg`)));
   const times = (what: string) => done.filter((d) => d === what).length;
-  return { joined: times("saved") - over, full: times("full") + over, failed: times("failed") };
+  return { joined, full: times("full") + saved.length - joined.length, failed: times("failed") };
 }
 
-/** Two messages may each find room for the last photo: what is beyond the limit goes. How many of `photos` went. */
-async function trim(db: Db, visitId: string, photos: Waiting[]) {
+/** Two messages may each find room for the last photo: what is beyond the limit goes. The paths that went. */
+async function trim(db: Db, visitId: string) {
   type Row = { id: string; bucket: string; path: string; thumb_path: string | null; source: string };
   const { data } = await db.from("visit_photos").select("id, bucket, path, thumb_path, source").eq("visit_id", visitId).order("created_at").order("id");
   const over = ((data ?? []) as Row[]).slice(PHOTOS_PER_VISIT).filter((p) => p.source === "whatsapp");
-  if (over.length === 0) return 0;
+  if (over.length === 0) return [];
   await removeFiles(db, over.flatMap(filesOf));
   await db.from("visit_photos").delete().in("id", over.map((p) => p.id));
-  return over.filter((p) => photos.some(({ name }) => p.path.endsWith(`/${name}.jpg`))).length;
+  return over.map((p) => p.path);
+}
+
+/** Puts photos of a visit back to wait, as before they joined it. How many went. */
+export async function waitAgain(db: Db, memberId: string, visitId: string, names: string[]) {
+  const { data } = await db.from("visit_photos").select("id, path").eq("bucket", BUCKET).in("path", names.map((name) => `visits/${visitId}/${name}.jpg`));
+  const back = await Promise.all(
+    (data ?? []).map(async (p) => {
+      const { data: photo } = await db.storage.from(BUCKET).download(p.path);
+      const name = names.find((n) => p.path.endsWith(`/${n}.jpg`));
+      return photo && name ? (await keepWaiting(db, memberId, name, photo)) && deletePhoto(db, p.id) : false;
+    }),
+  );
+  return back.filter(Boolean).length;
 }
 
 /** The visit that a photo is on, by the name it had while it waited: the place, and how many photos the visit has. */

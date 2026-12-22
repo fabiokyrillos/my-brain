@@ -32,6 +32,9 @@ test("every continent has a box of its own, inside the map of the world", () => 
     assert.ok(0 <= left && left < right && right <= 1009.6727 && 0 <= top && top < bottom && bottom <= 665.96301, g.key);
   }
 });
+test("only Oceania keeps its box whatever was visited", () => {
+  assert.deepEqual(GROUPS.country.filter((g) => g.always).map((g) => g.key), ["oceania"]);
+});
 test("a country is found without its accents and in any case", () => {
   const list = ["África do Sul", "Coreia do Sul", "Japão"].map((name) => ({ name }));
   const found = (typed: string) => named(list, typed).map((x) => x.name);

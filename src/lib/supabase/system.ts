@@ -21,15 +21,20 @@ export function systemClient(): SupabaseClient {
 
 export type Member = { id: string; display_name: string; phone: string; timezone: string };
 
-/** The member whose `members.phone` matches this number (area code plus last eight digits), or null. */
-export async function findMemberByPhone(phone: string): Promise<Member | null> {
+/** The members who can use the door. */
+export async function doorMembers(): Promise<Member[]> {
   const { data, error } = await systemClient()
     .from("members")
     .select("id, display_name, phone, timezone")
     .not("phone", "is", null);
   if (error) throw new Error("could not read members");
+  return (data ?? []) as Member[];
+}
+
+/** The member whose `members.phone` matches this number (area code plus last eight digits), or null. */
+export async function findMemberByPhone(phone: string): Promise<Member | null> {
   const key = phoneKey(phone);
-  return ((data ?? []) as Member[]).find((m) => phoneKey(m.phone) === key) ?? null;
+  return (await doorMembers()).find((m) => phoneKey(m.phone) === key) ?? null;
 }
 
 type Opened = Session & { close: () => Promise<void> };

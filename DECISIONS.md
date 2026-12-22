@@ -289,3 +289,12 @@ One line per decision, newest last.
 - 2026-12-22: A photo beyond the ten of a visit is not kept: left waiting, it would go on the next visit told.
 - 2026-12-22: In what the model reads, the photos of an album count as one line and "Mais uma foto…" as none, so that ten photos do not push the visit out of its ten messages.
 - 2026-12-22: WhatsApp's announcement of an album, and the second copy, in high definition, of a photo that already came, get no answer.
+- 2026-12-22: A photo that waits for its visit is a file under `inbox/<member id>/` and nothing else: no table and no flag, and the time it came is the file's own.
+- 2026-12-22: A photo sent alone looks for its visit six times in ten seconds before it asks, as the photos of an album arrive in any order and the one with the caption takes the longest.
+- 2026-12-22: "De qual lugar ela é?" is asked once for each run of photos, by a unique key on the stored message, whichever of them comes first; the others of the run get no answer.
+- 2026-12-22: A visit told in words takes every photo of that member that waits; one told in a caption takes that photo and those of the last ten minutes.
+- 2026-12-22: After an answer that is already a question, the photo is only said to be kept: two questions in one message would hide the first.
+- 2026-12-22: The model answers a message as it stood when it came: photos sent alone after it are left out of what it reads, or the last thing said would be a photo of the same album and the visit would not be recorded.
+- 2026-12-22: "Essas fotos são da visita de sábado" is a tool of WhatsApp only (`visit_photos`), as is the argument `photos` of `place_visit`; undoing it puts the photos back to wait, undoing a visit deletes them.
+- 2026-12-22: Photos that waited for more than 24 hours are removed by the reminders' route, after its answer and as a member: the secret key serves nothing new, and any member may delete a file of the house.
+- 2026-12-22: The chip "Oceania" always moves the map to its fixed box: some of its countries are at the other edge of the map, and what was visited there took the map to the whole world.

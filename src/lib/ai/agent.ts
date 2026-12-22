@@ -9,9 +9,9 @@ import type { Turn } from "./turn";
 import { embedEntry } from "@/lib/data";
 import { readCategories } from "@/lib/finance";
 import { type HouseIds, type Removed, isMorningMessage, morningMessageNow, noHouseIds, readChores, readMembers } from "@/lib/house";
-import { type ThumbMaker, dropWaiting, keepWaiting } from "@/lib/inbox";
+import { type ThumbMaker, keepWaiting, readWaiting } from "@/lib/inbox";
 import { storeAnswer, storeMessage } from "@/lib/conversation";
-import { PHOTO_LINE, SAY_THE_PLACE } from "@/lib/waiting";
+import { KEPT_MEANWHILE, PHOTO_LINE, WHICH_PLACE, askedOnce, runOf, upTo } from "@/lib/waiting";
 import { readTipCategories } from "@/lib/tips";
 import { readCities, readTrips } from "@/lib/trips";
 import { type UsDone, readPlaces } from "@/lib/us";
@@ -118,7 +118,7 @@ export async function handleMessage(session: Session, text: string, conversation
   let sources: string[] = [];
   let failed = false;
   try {
-    ({ reply, sources } = await runModel(session, turn, conversationId));
+    ({ reply, sources } = await runModel(session, turn, conversationId, door?.externalId ?? null));
   } catch (error) {
     console.error("agent failed", error);
     failed = true;
@@ -144,13 +144,24 @@ export async function handleMessage(session: Session, text: string, conversation
     sources: sources.filter((id) => turn.found.has(id)),
     ...(failed ? { failed: true } : {}),
   };
-  // Its caption told of no visit.
-  if (door?.photo && (await dropWaiting(db, session.userId, door.photo.name))) reply = `${reply}\n\n${SAY_THE_PLACE}`;
+  // A photo whose caption told of no visit, or of one not recorded yet, waits; the question is one for the whole album.
+  const run = door?.photo && (await stillWaiting(db, session.userId, door.photo.name));
+  if (run) {
+    const asking = `${reply}\n\n${reply.endsWith("?") ? KEPT_MEANWHILE : WHICH_PLACE}`;
+    if (await storeAnswer(db, conversationId, asking, data, askedOnce(run))) return asking;
+  }
   await storeAnswer(db, conversationId, reply, data);
   return reply;
 }
 
-type Said = { role: string; content: string; data: MessageData | null };
+/** The run of photos that this one belongs to, when it is still waiting. */
+async function stillWaiting(db: Session["supabase"], userId: string, name: string) {
+  const waiting = await readWaiting(db, userId).catch(() => []);
+  const photo = waiting.find((w) => w.name === name);
+  return photo && runOf(photo, waiting);
+}
+
+type Said = { role: string; content: string; data: MessageData | null; external_id: string | null };
 /** The latest messages, oldest first: an album counts as one photo, or it would push out what the conversation is about. */
 function latest(newestFirst: Said[]) {
   const bare = (m?: Said) => m?.role === "user" && m.content === PHOTO_LINE;
@@ -180,18 +191,19 @@ async function announcedChores(turn: Turn, pending: Turn["chores"], quoted?: str
   return pending.filter((c) => ids.includes(c.chore_id)).map((c) => c.title);
 }
 
-async function runModel(session: Session, turn: Turn, conversationId: string) {
+async function runModel(session: Session, turn: Turn, conversationId: string, own: string | null) {
   const ai = openai();
   if (!ai) throw new Error("OPENAI_API_KEY is not set");
 
   const { data: read } = await session.supabase
     .from("messages")
-    .select("role, content, data")
+    .select("role, content, data, external_id")
     .eq("conversation_id", conversationId)
     .in("role", ["user", "assistant"])
     .order("created_at", { ascending: false })
     .limit(READ);
-  const recent = latest((read ?? []) as Said[]);
+  const said = (read ?? []) as Said[];
+  const recent = latest(own ? upTo(said, own) : said);
   [turn.categories, turn.chores, turn.members, turn.places, turn.trips, turn.cities, turn.tipCategories] = await Promise.all([
     readCategories(session.supabase),
     // Only for the tool descriptions: the handlers read again, so a failure here does not stop the turn.
@@ -206,6 +218,7 @@ async function runModel(session: Session, turn: Turn, conversationId: string) {
   const quotes = recent.map((m) => m.data?.quoted).reverse();
   const announced =
     turn.channel === "whatsapp" ? await announcedChores(turn, pending, quotes.find((q) => q && isMorningMessage(q))) : null;
+  const photosWait = turn.photos ? await readWaiting(turn.db, turn.userId).then((w) => w.length > 0, () => null) : null;
   const input: OpenAI.Responses.ResponseInputItem[] = recent
     .map((m) => {
       const quoted = m.data?.quoted;
@@ -221,7 +234,7 @@ async function runModel(session: Session, turn: Turn, conversationId: string) {
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const response = await ai.responses.create({
       model: CHAT_MODEL,
-      instructions: systemPrompt(session.displayName, session.timezone, turn.channel, announced),
+      instructions: systemPrompt(session.displayName, session.timezone, turn.channel, announced, photosWait),
       input,
       tools: tools(turn),
       text: { format: ANSWER_FORMAT },
