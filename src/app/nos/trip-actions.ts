@@ -4,7 +4,6 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/session";
 import {
-  type RegionKind,
   cityIdFor,
   copyChecklist,
   localStamp,
@@ -18,6 +17,7 @@ import {
   stopProblem,
   unmark,
 } from "@/lib/trips";
+import type { RegionKind } from "@/lib/regions";
 import { linkOf } from "@/lib/us";
 import { BOOKING_KIND_KEYS, oneOf } from "@/lib/vocab";
 

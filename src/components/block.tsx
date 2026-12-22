@@ -99,6 +99,24 @@ export function Feature({ label, state, title, href, go, picture, over = false, 
   );
 }
 
+/** A grey block that is a link as a whole: its name, with a chevron, and what it shows of the page it leads to. */
+export function LinkBlock({ title, href, children }: { title: string; href: string; children: React.ReactNode }) {
+  return (
+    <section className="relative flex min-w-0 flex-col gap-3 rounded-block bg-surface p-4">
+      <div className="flex min-h-8 items-center justify-between gap-3">
+        <h2 className="min-w-0">
+          <Link href={href} className="after:absolute after:inset-0 after:rounded-block">
+            {title}
+            <LinkPending />
+          </Link>
+        </h2>
+        <Icon name="right" />
+      </div>
+      {children}
+    </section>
+  );
+}
+
 /**
  * What stands out in a page when it is a day: a tile with the day over the month, then what it is, its name, which opens
  * the dialog that edits it, and how far it is. `today`: the day has come, and the block has the colour of a note.

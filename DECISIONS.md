@@ -249,3 +249,8 @@ One line per decision, newest last.
 - 2026-12-22: Wikimedia now names resized pictures at another host, `thumb.wikimedia.org`; the app keeps to `upload.wikimedia.org`, as decided, where the 1920 px copy of the same file still answers. It asks only for widths that Wikimedia keeps ready.
 - 2026-12-22: The browser's own request for the picture cannot name the app: Wikimedia's CORS answer does not allow the header `Api-User-Agent` there. Every request of the server names it, with the repository's address and no e-mail.
 - 2026-12-22: A file with an unknown or anonymous author is not offered, even in the public domain: there would be nobody to credit.
+- 2026-12-22: Nós opens on Viagens; its tabs are Viagens, Cidades, Lugares and Retrospectiva, which is now at `/nos?ver=retrospectiva`. An old address with only a year (`/nos?ano=…`) opens Viagens.
+- 2026-12-22: The way to the visited countries and states is a card with the map, right after the next trip (beside it on a computer); it was a row at the end of the list, and the owner did not find it.
+- 2026-12-22: Six colours beyond the palette, `map-1` to `map-6`, chosen by the coordinator, only for the two maps of "Onde já estivemos" and their swatches: the owner asked for colour there. Three are lighter than 3:1 on the ground, so each stands beside its name.
+- 2026-12-22: The continent of a country is a constant of the code (`src/lib/regions.ts`), by the United Nations' regions with the Americas split in two; a territory that the list of countries has not stays without a colour.
+- 2026-12-22: Without a next trip, the first block of the list ("Próxima viagem" or "Viagens sem data") stands where it would be, before the card of the map.
