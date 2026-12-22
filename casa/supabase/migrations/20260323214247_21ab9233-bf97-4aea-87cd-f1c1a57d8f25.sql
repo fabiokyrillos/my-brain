@@ -1,1 +1,0 @@
-ALTER TABLE public.household_invites ADD COLUMN display_name text;

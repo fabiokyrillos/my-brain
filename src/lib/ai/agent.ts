@@ -40,7 +40,7 @@ export type MessageData = {
   quoted?: string;
   /** Items taken off the shopping list. */
   removed?: Removed[];
-  /** Moments, visits, places, trips and tips it changed. */
+  /** Moments, visits, places, trips, tips and notes of the board it changed. */
   us?: UsDone[];
 } & Partial<HouseIds>;
 

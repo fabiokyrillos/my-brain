@@ -2,6 +2,9 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "@/lib/supabase/env";
 
+/** The address of the old Casa app, saved on phones: it leads to the house's page. */
+const OLD_CASA = /^\/casa(\/|$)/;
+
 /** Refreshes the Supabase session and sends anyone without one to /login. */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -23,9 +26,10 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims?.sub);
-  const onLogin = request.nextUrl.pathname === "/login";
+  const { pathname } = request.nextUrl;
+  const onLogin = pathname === "/login";
 
-  const destination = !signedIn && !onLogin ? "/login" : signedIn && onLogin ? "/" : null;
+  const destination = !signedIn ? (onLogin ? null : "/login") : onLogin ? "/" : OLD_CASA.test(pathname) ? "/lar" : null;
   if (destination) {
     const target = request.nextUrl.clone();
     target.pathname = destination;
@@ -39,7 +43,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except static assets, Casa (rewritten to Netlify, with its own sign-in flow)
-  // and the WhatsApp door (n8n calls it with a shared secret, not a session).
-  matcher: ["/((?!_next/static|_next/image|favicon\\.ico|casa$|casa/|api/whatsapp/).*)"],
+  // Everything except static assets (among them the file that retires the old Casa's service worker, see
+  // public/casa/sw.js) and the WhatsApp door (n8n calls it with a shared secret, not a session).
+  matcher: ["/((?!_next/static|_next/image|favicon\\.ico|casa/sw\\.js$|api/whatsapp/).*)"],
 };

@@ -32,7 +32,7 @@ export type Turn = {
   /** The active chores and the members, read once per turn (the tool descriptions list them). */
   chores: Chore[];
   members: HouseMember[];
-  /** The moments, places, trips and tips the turn changed (undone like entries), and what the tool descriptions list. */
+  /** The moments, places, trips, tips and notes of the board the turn changed (undone like entries), and what the tool descriptions list. */
   us: UsDone[];
   places: Place[];
   trips: Trip[];

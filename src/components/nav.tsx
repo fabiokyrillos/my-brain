@@ -20,17 +20,11 @@ export function Nav() {
     <nav className="sticky top-0 z-10 -mx-4 flex flex-col gap-2 border-b border-neutral-100 bg-white px-4 py-2 text-sm">
       <div className="flex items-center justify-between">
         <span className="font-semibold">My Brain</span>
-        <div className="flex items-center gap-4 text-neutral-600">
-          {/* The old Casa is another application behind a rewrite: a full page load, not a client navigation. */}
-          <a href="/casa" className="underline">
-            Casa antiga
-          </a>
-          <form action={signOut}>
-            <button type="submit" className="underline">
-              Sair
-            </button>
-          </form>
-        </div>
+        <form action={signOut} className="text-neutral-600">
+          <button type="submit" className="underline">
+            Sair
+          </button>
+        </form>
       </div>
       <div className="flex rounded-lg bg-neutral-100 p-1 sm:gap-1">
         {LINKS.map((l) => {

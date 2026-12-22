@@ -33,12 +33,18 @@ const back = (href: string, label: string) => (
 const megabytes = (bytes: number) => new Intl.NumberFormat("pt-BR", { style: "unit", unit: "megabyte", maximumFractionDigits: bytes < 10e6 ? 1 : 0 }).format(bytes / 1e6);
 
 export async function CitiesView({ db }: { db: SupabaseClient }) {
-  const [cities, old] = await Promise.all([readCityRows(db), readOldPhotos(db)]);
+  const [cities, old, countries] = await Promise.all([readCityRows(db), readOldPhotos(db), readCountries(db)]);
   const weight = [old.bytes > 0 && megabytes(old.bytes), old.unknown > 0 && `${old.unknown} sem tamanho conhecido`].filter(Boolean).join(", mais ");
   return (
     <>
       <OldPhotos ids={old.ids} weight={weight} />
-      {cities.length === 0 ? <p className="text-neutral-500">Nenhuma cidade ainda. Elas entram com as paradas de uma viagem.</p> : null}
+      <details className={card}>
+        <summary className={summary}>Nova cidade</summary>
+        <div className="px-3 pb-3">
+          <CityForm countries={countries} />
+        </div>
+      </details>
+      {cities.length === 0 ? <p className="text-neutral-500">Nenhuma cidade ainda. Elas entram aqui ou com as paradas de uma viagem.</p> : null}
       <ul className="flex flex-col gap-2">
         {cities.map((c) => (
           <li key={c.city_id} className={card}>
@@ -298,13 +304,13 @@ export function Notes({ value }: { value?: string | null }) {
   );
 }
 
-export function CityForm({ city, countries }: { city: City; countries: Country[] }) {
+export function CityForm({ city, countries }: { city?: City; countries: Country[] }) {
   return (
     <NoticeForm key={JSON.stringify(city)} action={writeCity} keep className="flex flex-col gap-2">
-      <input type="hidden" name="id" value={city.id} />
+      <input type="hidden" name="id" value={city?.id ?? ""} />
       <CityFields countries={countries} saved={city} />
-      <Notes value={city.notes} />
-      <SubmitButton className={save}>Salvar a cidade</SubmitButton>
+      <Notes value={city?.notes} />
+      <SubmitButton className={save}>{city ? "Salvar a cidade" : "Guardar"}</SubmitButton>
     </NoticeForm>
   );
 }

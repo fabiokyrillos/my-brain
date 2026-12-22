@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { rows } from "@/lib/house";
-import { LINK_LIFE, isJpeg, removeFiles } from "@/lib/photos";
+import { LINK_LIFE, filesOf, isJpeg, isNamed, removeFiles, replaceFiles, uploadCopies } from "@/lib/photos";
 
 /**
  * Photos of a tip. A row of `tip_photos` is one of three kinds: new (`city-tip-photos`, with a small copy in
@@ -22,7 +22,6 @@ const FAILED = "Não consegui guardar a foto. Tente de novo.";
 export const PHOTOS_PER_TIP = 80;
 
 const isOld = (p: Where) => p.bucket !== BUCKET;
-const filesOf = (p: Where) => (p.bucket ? [p.path, p.thumb_path].filter((x): x is string => Boolean(x)).map((path) => ({ bucket: p.bucket as string, path })) : []);
 
 /** The photos of the open tip, with the links of all the new ones made in one call. */
 export async function readTipPhotos(db: Db, tip: string): Promise<TipPhoto[]> {
@@ -40,32 +39,10 @@ export async function readTipPhotos(db: Db, tip: string): Promise<TipPhoto[]> {
 }
 
 type Copies = { photo: Blob; thumb: Blob };
-type NewFile = { bucket: string; path: string; thumb_path: string; mime_type: string; size_bytes: number };
-
-/** Uploads both files of a photo. Null when either failed: then neither is left. */
-async function upload(db: Db, tip: string, { photo, thumb }: Copies): Promise<NewFile | null> {
+const newRow = (tip: string, photo: Blob) => {
   const name = `tips/${tip}/${crypto.randomUUID()}`;
-  const file = { bucket: BUCKET, path: `${name}.jpg`, thumb_path: `${name}-320.jpg`, mime_type: "image/jpeg", size_bytes: photo.size };
-  for (const [path, blob] of [[file.path, photo], [file.thumb_path, thumb]] as const) {
-    const { error } = await db.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg" });
-    if (!error) continue;
-    console.error("tip photo upload failed", error.name);
-    await removeFiles(db, filesOf({ ...file, legacy_url: null }));
-    return null;
-  }
-  return file;
-}
-
-/**
- * After a write that did not answer well: whether a row names the new file all the same. Only when surely none does are
- * the files removed; in doubt they stay, since a file nobody names does less harm than a row that names nothing.
- */
-async function named(db: Db, file: NewFile) {
-  const { data, error } = await db.from("tip_photos").select("id").eq("bucket", file.bucket).eq("path", file.path).maybeSingle();
-  if (data) return true;
-  if (!error) await removeFiles(db, filesOf({ ...file, legacy_url: null }));
-  return false;
-}
+  return { bucket: BUCKET, path: `${name}.jpg`, thumb_path: `${name}-320.jpg`, mime_type: "image/jpeg", size_bytes: photo.size };
+};
 
 /** Stores one photo already made small by the browser, with its thumbnail. Null when saved. */
 export async function addTipPhoto(db: Db, tipId: string, copies: Copies): Promise<string | null> {
@@ -74,12 +51,12 @@ export async function addTipPhoto(db: Db, tipId: string, copies: Copies): Promis
   if (!tip) return "Essa dica não existe mais.";
   const positions = tip.tip_photos.map((p) => p.position as number);
   if (positions.length >= PHOTOS_PER_TIP) return `São no máximo ${PHOTOS_PER_TIP} fotos por dica.`;
-  const file = await upload(db, tip.id, copies);
-  if (!file) return FAILED;
+  const file = newRow(tip.id, copies.photo);
+  if (!(await uploadCopies(db, file, copies))) return FAILED;
   const { error } = await db.from("tip_photos").insert({ tip_id: tip.id, ...file, position: Math.max(0, ...positions) + 1, source: "app" });
   if (!error) return null;
   console.error("tip_photos insert failed", error.code);
-  return (await named(db, file)) ? null : FAILED;
+  return (await isNamed(db, "tip_photos", file)) ? null : FAILED;
 }
 
 const WHERE = "id, tip_id, bucket, path, thumb_path, legacy_url";
@@ -158,23 +135,11 @@ export async function fetchElsewhere(db: Db, id: string): Promise<Uint8Array<Arr
   }
 }
 
-/**
- * Puts the small files in the place of an old photo: uploads them, points the row at them, then removes the old file.
- * A failure in the middle leaves at most a file that no row names.
- */
+/** The small files take the place of an old photo (`replaceFiles`). */
 export async function replaceOldPhoto(db: Db, id: string, copies: Copies): Promise<boolean> {
   if (!(await isJpeg(copies.photo)) || !(await isJpeg(copies.thumb))) return false;
   const old = await readOld(db, id);
-  if (!old) return true;
-  const file = await upload(db, old.tip_id, copies);
-  if (!file) return false;
-  // Only a row still as it was read: another run may have replaced this photo in the meantime.
-  const update = db.from("tip_photos").update({ ...file, legacy_url: null }).eq("id", id);
-  const { data, error } = await (old.path ? update.eq("bucket", old.bucket as string).eq("path", old.path) : update.not("legacy_url", "is", null)).select("id");
-  if (error) console.error("tip_photos update failed", error.code);
-  if ((error || data.length === 0) && !(await named(db, file))) return false;
-  await removeFiles(db, filesOf(old));
-  return true;
+  return !old || (await replaceFiles(db, "tip_photos", old, newRow(old.tip_id, copies.photo), copies)) !== "failed";
 }
 
 /** Removes the rows of old photos whose address did not open. How many went. */

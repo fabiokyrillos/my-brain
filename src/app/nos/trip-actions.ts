@@ -7,10 +7,10 @@ import {
   type RegionKind,
   cityIdFor,
   copyChecklist,
-  editCity,
   localStamp,
   markVisited,
   saveBooking,
+  saveCity,
   saveItem,
   saveStop,
   saveTrip,
@@ -61,9 +61,13 @@ export async function writeStop(_: Notice, form: FormData): Promise<Notice> {
   return said(await saveStop(supabase, get(form, "trip_id"), { id: get(form, "id") || undefined, city_id: city.id, ...days, notes: get(form, "notes") }));
 }
 
+/** A new city opens its own page, where the tips are added. */
 export async function writeCity(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  return said(await editCity(supabase, get(form, "id"), { ...cityOfForm(form), notes: get(form, "notes") }));
+  const id = get(form, "id") || undefined;
+  const saved = await saveCity(supabase, { id, ...cityOfForm(form), notes: get(form, "notes") });
+  if (!id && "id" in saved) redirect(`/nos?ver=viagens&cidade=${saved.id}`);
+  return said(saved);
 }
 
 export async function writeBooking(_: Notice, form: FormData): Promise<Notice> {

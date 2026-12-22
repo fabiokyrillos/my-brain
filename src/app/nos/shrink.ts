@@ -19,6 +19,12 @@ function draw(source: CanvasImageSource, width: number, height: number, side: nu
 }
 const jpeg = (canvas: HTMLCanvasElement, quality: number) => new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", quality));
 
+/** The original of an old photo, from its link; null when it does not come. */
+export async function download(url: string): Promise<Blob | null> {
+  const res = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", signal: AbortSignal.timeout(120_000) }).catch(() => null);
+  return res?.ok ? res.blob().catch(() => null) : null;
+}
+
 export type Copies = { photo: Blob; thumb: Blob };
 
 /** The photo at 1600 px on its longest side and a thumbnail at 320 px, upright, as JPEG; null when this browser cannot read the file. */

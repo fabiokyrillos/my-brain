@@ -1,4 +1,4 @@
--- Local stack only: the countries, from casa/src/data/countries.ts. The hosted project has its own list.
+-- Local stack only: the countries, taken from the old Casa app's list. The hosted project has its own list.
 insert into public.countries (code, name, flag) values
   ('AF', 'Afeganistão', '🇦🇫'),
   ('ZA', 'África do Sul', '🇿🇦'),

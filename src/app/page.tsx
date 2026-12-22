@@ -2,9 +2,11 @@ import Link from "next/link";
 import { requireSession } from "@/lib/session";
 import { currentConversation } from "@/lib/ai/agent";
 import { addDays, formatDateTime, startOfDay, todayLocal } from "@/lib/time";
+import { DONE_SHOWN, NOTE_MAX, type Note, readBoard, readTicked, signed } from "@/lib/board";
 import { choreState, dateText, daysLeft, readChores, readDates } from "@/lib/house";
 import { Nav } from "@/components/nav";
 import { SubmitButton } from "@/components/submit-button";
+import { Board } from "./board";
 import { Composer } from "./composer";
 import { Conversation } from "./conversation";
 import { completeReminder } from "./actions";
@@ -17,7 +19,7 @@ export default async function TodayPage() {
   const tomorrow = startOfDay(addDays(todayLocal(session.timezone), 1), session.timezone);
   const now = new Date().getTime();
 
-  const [conversationId, { data: due }, allChores, allDates] = await Promise.all([
+  const [conversationId, { data: due }, allChores, allDates, board, ticked] = await Promise.all([
     currentConversation(session, false),
     session.supabase
       .from("reminders")
@@ -28,9 +30,13 @@ export default async function TodayPage() {
       .limit(20),
     readChores(session.supabase),
     readDates(session.supabase),
+    readBoard(session.supabase),
+    readTicked(session.supabase, DONE_SHOWN),
   ]);
   const chores = allChores.filter((c) => c.status !== "ahead");
   const dates = allDates.filter((d) => d.days_until >= 0 && d.days_until <= 7);
+
+  const shown = (n: Note) => ({ id: n.id, content: n.content, foot: signed(n, session.timezone) });
 
   return (
     // Bottom padding keeps the latest message clear of the fixed composer.
@@ -40,6 +46,8 @@ export default async function TodayPage() {
         <p className="text-sm text-neutral-500">Hoje</p>
         <h1 className="text-2xl font-semibold">Olá, {session.displayName}</h1>
       </header>
+
+      <Board open={board.map(shown)} ticked={ticked.notes.map(shown)} tickedCount={ticked.count} max={NOTE_MAX} />
 
       {due && due.length > 0 ? (
         <section className="flex flex-col gap-2">
