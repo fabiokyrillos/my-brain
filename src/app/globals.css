@@ -145,6 +145,10 @@
   .bg-ink :focus-visible {
     outline-color: var(--color-accent);
   }
+  /* Pressed with the mouse or a finger (`FocusRing`). */
+  [data-pressed]:focus-visible {
+    outline: none;
+  }
 
   input[type="checkbox"],
   input[type="radio"],

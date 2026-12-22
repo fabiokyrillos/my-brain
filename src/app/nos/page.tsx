@@ -1,13 +1,14 @@
 import { UsTabs } from "../views";
 import type { Metadata } from "next";
 import { type Session, requireSession } from "@/lib/session";
-import { type HouseMember, dayText, houseToday, readMembers } from "@/lib/house";
-import { DEFAULT_TIMEZONE, localParts } from "@/lib/time";
+import { type HouseMember, houseToday, readMembers } from "@/lib/house";
+import { counted } from "@/lib/text";
+import { DEFAULT_TIMEZONE, lastTime, localParts } from "@/lib/time";
 import { oneOf } from "@/lib/vocab";
 import { COUPLE, type Moment, markedBy, momentCounts, momentYears, readMoments } from "@/lib/us";
 import { Columns, Page, PageHead } from "@/components/page";
 import { Block, DayMonth, Empty, Row, Rows } from "@/components/block";
-import { Tabs } from "@/components/tabs";
+import { Segments } from "@/components/tabs";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
@@ -57,7 +58,7 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
       {view === "retrospectiva" ? <YearView session={session} year={year} /> : null}
       {view === "lugares" && param("lugar") ? <PlaceView db={session.supabase} id={param("lugar")} notice={param("aviso")} editing={param("editar") === "1"} /> : null}
       {view === "lugares" && !param("lugar") ? (
-        <PlacesView db={session.supabase} query={param("q")} kind={param("tipo")} list={oneOf(LISTS, param("lista")) ?? "visitados"} dish={[...param("prato")].length > 1 ? param("prato") : ""} focus={param("foco")} />
+        <PlacesView db={session.supabase} query={param("q")} kind={param("tipo")} list={oneOf(LISTS, param("lista")) ?? "visitados"} focus={param("foco")} />
       ) : null}
       {view === "viagens" ? tripsView() : null}
     </Page>
@@ -87,7 +88,7 @@ async function YearView({ session, year }: { session: Session; year: number }) {
 
   return (
     <>
-      <Tabs label="Ano" tabs={years.map((y) => ({ href: `/nos?ano=${y}`, label: String(y), active: y === year }))} />
+      {years.length > 1 ? <Segments label="Ano" tabs={years.map((y) => ({ href: `/nos?ano=${y}`, label: String(y), active: y === year }))} /> : null}
 
       <Columns
         wide="right"
@@ -99,7 +100,7 @@ async function YearView({ session, year }: { session: Session; year: number }) {
                   <div key={c.label} className="flex min-w-0 flex-col rounded-card bg-white p-3">
                     <dt className="text-label wrap-anywhere text-muted">{c.label}</dt>
                     <dd className="font-display text-heading font-bold">{c.total}</dd>
-                    <dd className="text-meta text-muted">{c.in_pot} no potinho</dd>
+                    {c.in_pot > 0 ? <dd className="text-meta text-muted">{c.in_pot} no potinho</dd> : null}
                   </div>
                 ))}
               </dl>
@@ -113,9 +114,9 @@ async function YearView({ session, year }: { session: Session; year: number }) {
         right={
           moments.length > 0 ? (
             <>
-              {toWrite.length > 0 ? <Block title="Momentos">{list(toWrite)}</Block> : null}
+              {toWrite.length > 0 ? <Block title="Momentos" count={counted(toWrite.length, "momento", "momentos")}>{list(toWrite)}</Block> : null}
               {toWrite.length === 0 && inJar.length > 0 ? <p className="text-muted">Todos já estão no potinho.</p> : null}
-              {inJar.length > 0 ? <Block title="No potinho">{list(inJar)}</Block> : null}
+              {inJar.length > 0 ? <Block title="No potinho" count={counted(inJar.length, "momento", "momentos")}>{list(inJar)}</Block> : null}
             </>
           ) : null
         }
@@ -127,10 +128,11 @@ async function YearView({ session, year }: { session: Session; year: number }) {
 function MomentRow({ m, members, year }: { m: Moment; members: HouseMember[]; year: number }) {
   return (
     <Row
+      roomy
       quiet={Boolean(m.in_pot_at)}
       lead={<DayMonth date={m.happened_on} />}
-      title={<span className="font-bold">{m.title}</span>}
-      meta={[markedBy(members, m.marked_by), m.in_pot_at && `no potinho desde ${dayText(localParts(m.in_pot_at, DEFAULT_TIMEZONE).date)}`].filter(Boolean).join(" · ")}
+      title={m.title}
+      meta={[markedBy(members, m.marked_by), m.in_pot_at && `no potinho desde ${lastTime(localParts(m.in_pot_at, DEFAULT_TIMEZONE).date, houseToday())}`]}
       edit={{
         name: `Editar: ${m.title}`,
         title: "Editar momento",

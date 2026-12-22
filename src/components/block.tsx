@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { shortMonth } from "@/lib/time";
+import { button } from "./button";
 import { Disclosure } from "./disclosure";
 import { type Edit, EditDialog } from "./edit-dialog";
 import { Icon } from "./icons";
@@ -15,7 +17,7 @@ export function Block({
   children,
 }: {
   title?: string;
-  /** How many things it holds, "5 lugares", at the right of the heading; with `opens`, only on a computer. */
+  /** How many things it holds, "5 lugares", at the right of the heading, or right after it when a control stands there. */
   count?: string;
   action?: React.ReactNode;
   opens?: Opens;
@@ -30,9 +32,9 @@ export function Block({
   ) : null;
   const heading =
     name && count ? (
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
+      <div className={`flex flex-wrap items-baseline gap-x-3 ${opens && !opens.wide ? "" : "justify-between"}`}>
         {name}
-        <span className={`text-label text-muted ${opens ? "max-lg:hidden" : ""}`}>{count}</span>
+        <span className={`text-label text-muted ${opens?.wide ? "max-lg:hidden" : ""}`}>{count}</span>
       </div>
     ) : (
       name
@@ -54,6 +56,32 @@ export function Block({
   );
 }
 
+/**
+ * What stands out in a page, one thing at most: a grey block that is a link as a whole. `label`: what it is; `state`: a
+ * `Badge` at the right; `go`: where it leads, in words, at the foot.
+ */
+export function Feature({ label, state, title, href, go, children }: { label: string; state?: React.ReactNode; title: string; href: string; go: string; children?: React.ReactNode }) {
+  return (
+    <section className="relative flex min-w-0 flex-col gap-3 rounded-block bg-surface p-4">
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <p className="text-label text-muted">{label}</p>
+        {state}
+      </div>
+      <h2 className="text-title font-extrabold">
+        <Link href={href} className="after:absolute after:inset-0 after:rounded-block">
+          {title}
+          <LinkPending />
+        </Link>
+      </h2>
+      {children}
+      <span aria-hidden className={`self-end ${button.text}`}>
+        {go}
+        <Icon name="right" size={18} />
+      </span>
+    </section>
+  );
+}
+
 export function Rows({ label, children }: { label?: string; children: React.ReactNode }) {
   return (
     <ul aria-label={label} className="divide-y divide-line">
@@ -65,7 +93,9 @@ export function Rows({ label, children }: { label?: string; children: React.Reac
 /**
  * One line of a block. `lead`: a slot 44 px wide (a Tick, a DayMonth, an icon); then the title and its second line;
  * then an amount or a control. `href` makes the whole line a link. `edit`: the dialog that edits it, opened by a pencil at
- * its end, or by the whole line. `opens`: what opens under the line, by a "⋯" or, for one field, a pencil.
+ * its end, or by the whole line. `opens`: what opens under the line, by a "⋯" or, for one field, a pencil. `roomy`: the
+ * row of the lists of Nós, with more air, each line of `meta` cut at the edge (not on a very narrow screen or with large
+ * text), and a chevron when it leads somewhere.
  */
 export function Row({
   lead,
@@ -76,6 +106,7 @@ export function Row({
   edit,
   opens,
   quiet = false,
+  roomy = false,
   id,
   children,
 }: {
@@ -89,15 +120,17 @@ export function Row({
   opens?: { form: React.ReactNode; look: "more" | "edit"; label: string };
   /** No longer current: an inactive cost, a trip that is over. */
   quiet?: boolean;
+  roomy?: boolean;
   /** Where an address may lead: "#parada-…". */
   id?: string;
   /** What else the line shows, under its words. */
   children?: React.ReactNode;
 }) {
+  const lines = roomy ? [meta].flat().filter(Boolean) : [];
   const line = (
-    <div className="flex min-h-11 flex-wrap items-center gap-1">
-      {lead ? <span className="-ml-2 grid min-h-11 w-11 shrink-0 place-items-center self-start">{lead}</span> : null}
-      <div className={`flex min-w-0 flex-1 basis-16 flex-col wrap-anywhere ${quiet ? "text-muted" : ""}`}>
+    <div className={`flex flex-wrap items-center gap-1 ${roomy ? "min-h-10" : "min-h-11"}`}>
+      {lead ? <span className={`grid w-11 shrink-0 place-items-center self-start ${roomy ? "-ml-0.5 min-h-10" : "-ml-2 min-h-11"}`}>{lead}</span> : null}
+      <div className={`flex min-w-0 flex-1 flex-col wrap-anywhere ${roomy ? "basis-32 *:first:font-semibold" : "basis-16"} ${quiet ? "text-muted" : ""}`}>
         {href ? (
           <Link href={href} className="after:absolute after:inset-0">
             {title}
@@ -110,10 +143,23 @@ export function Row({
         ) : (
           <span>{title}</span>
         )}
-        {meta ? <span className="text-meta text-muted">{meta}</span> : null}
+        {roomy ? (
+          lines.map((text, i) => (
+            <span key={i} className="text-meta text-muted min-[22.5rem]:truncate">
+              {text}
+            </span>
+          ))
+        ) : meta ? (
+          <span className="text-meta text-muted">{meta}</span>
+        ) : null}
         {children}
       </div>
-      {trail ? <div className="ml-auto shrink-0 pl-2 text-right">{trail}</div> : null}
+      {trail || (roomy && href) ? (
+        <div className={`ml-auto shrink-0 text-right ${roomy ? "flex items-center gap-1" : "pl-2"}`}>
+          {trail}
+          {roomy && href ? <Icon name="right" size={18} className="text-muted" /> : null}
+        </div>
+      ) : null}
       {edit && edit.look !== "line" ? (
         <div className="shrink-0 self-start">
           <EditDialog {...edit} look="edit" />
@@ -122,7 +168,7 @@ export function Row({
     </div>
   );
   return (
-    <li id={id} className="relative min-h-13 scroll-mt-4 py-1">
+    <li id={id} className={`relative scroll-mt-4 ${roomy ? "min-h-16 py-3" : "min-h-13 py-1"}`}>
       {opens ? (
         <Disclosure head={line} label={opens.label} look={opens.look}>
           {opens.form}
@@ -141,6 +187,17 @@ export function DayMonth({ date }: { date: string }) {
     <span className="flex flex-col items-center leading-none">
       <span className="font-bold">{Number(date.slice(8, 10))}</span>
       <span className="text-nav text-muted">{month}</span>
+    </span>
+  );
+}
+
+/** The same for what is remembered by its month: the month over the year. */
+export function MonthYear({ date }: { date: string }) {
+  const [month, year] = shortMonth(date).split(" ");
+  return (
+    <span className="flex flex-col items-center leading-none">
+      <span className="font-bold">{month}</span>
+      <span className="text-nav text-muted">{year}</span>
     </span>
   );
 }

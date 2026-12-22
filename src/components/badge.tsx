@@ -1,0 +1,15 @@
+const LOOKS = {
+  /** What matters: a rating, what is left to do. */
+  strong: "h-7 bg-white px-2.5 font-bold",
+  /** The rest, without a ground of its own. */
+  quiet: "h-7 px-1.5 text-muted",
+  /** A name among several, a little taller. */
+  name: "h-8 max-w-full bg-white px-3",
+  /** The state of what stands out in a page. */
+  ink: "h-8 bg-ink px-3 text-white",
+};
+
+/** A small pill that is only read: a count or a rating at the right of a row, a name, a state. Never a zero. */
+export function Badge({ look = "strong", children }: { look?: keyof typeof LOOKS; children: React.ReactNode }) {
+  return <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full text-label whitespace-nowrap ${LOOKS[look]}`}>{look === "name" ? <span className="truncate">{children}</span> : children}</span>;
+}

@@ -119,8 +119,13 @@ export function todayWords(timeZone: string) {
   return new Intl.DateTimeFormat("pt-BR", { timeZone, weekday: "long", day: "numeric", month: "long" }).format(new Date());
 }
 
+const monthOnly = (date: string) => new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`)).replace(".", "");
+
 /** "2026-12-20" → "20 dez"; "20 dez 2025" when the year is not `year`. */
-export function shortDay(date: string, year = date.slice(0, 4)) {
-  const month = new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`)).replace(".", "");
-  return `${Number(date.slice(8, 10))} ${month}${date.startsWith(year) ? "" : ` ${date.slice(0, 4)}`}`;
-}
+export const shortDay = (date: string, year = date.slice(0, 4)) => `${Number(date.slice(8, 10))} ${monthOnly(date)}${date.startsWith(year) ? "" : ` ${date.slice(0, 4)}`}`;
+
+/** "2025-11-20" → "nov 2025". */
+export const shortMonth = (date: string) => `${monthOnly(date)} ${date.slice(0, 4)}`;
+
+/** The last time of something: "20 dez" in the year of `today`, "nov 2025" in any other. */
+export const lastTime = (date: string, today: string) => (date.slice(0, 4) === today.slice(0, 4) ? shortDay(date) : shortMonth(date));

@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { rows } from "@/lib/house";
 import { deleteTipWithFiles } from "@/lib/tip-photos";
-import { fold } from "@/lib/text";
+import { counted, fold } from "@/lib/text";
 import { deleteCities } from "@/lib/trips";
 import { BRAZIL_STATES, type TipCost } from "@/lib/vocab";
 
@@ -75,17 +75,16 @@ export const inCategory = (t: Pick<Tip, "categories">, category: string) => t.ca
 
 // Words. Every number was counted by a SQL function.
 
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 /** Tells apart two cities of one name: "Cidade (Pernambuco)", "Cidade (Portugal)". */
 export const cityLabel = (c: CityRow) => `${c.name} (${(c.state_code && BRAZIL_STATES[c.state_code]) || c.country})`;
-export const tipsLeft = (n: number) => (n === 0 ? "nenhuma dica a fazer" : count(n, "dica a fazer", "dicas a fazer"));
-export const tipFigures = (c: CityRow) => (c.tips === 0 ? "nenhuma dica" : `${tipsLeft(c.tips_want)}, ${count(c.tips_done, "feita", "feitas")}`);
+export const tipsLeft = (n: number) => (n === 0 ? "nenhuma dica a fazer" : counted(n, "dica a fazer", "dicas a fazer"));
+export const tipFigures = (c: CityRow) => (c.tips === 0 ? "nenhuma dica" : `${tipsLeft(c.tips_want)}, ${counted(c.tips_done, "feita", "feitas")}`);
 /** "12 fotos, 3 compradas"; null when there is none. */
 export const photosText = (t: Pick<Tip, "photos" | "photos_bought">) =>
-  t.photos === 0 ? null : [count(t.photos, "foto", "fotos"), t.photos_bought > 0 && count(t.photos_bought, "comprada", "compradas")].filter(Boolean).join(", ");
+  t.photos === 0 ? null : [counted(t.photos, "foto", "fotos"), t.photos_bought > 0 && counted(t.photos_bought, "comprada", "compradas")].filter(Boolean).join(", ");
 /** The photos not bought yet, the one subtraction, of two counts of the same row. */
 export const notBoughtText = (t: Pick<Tip, "photos" | "photos_bought">) =>
-  t.photos === 0 ? null : t.photos === t.photos_bought ? "todas as fotos já compradas" : count(t.photos - t.photos_bought, "foto ainda não comprada", "fotos ainda não compradas");
+  t.photos === 0 ? null : t.photos === t.photos_bought ? "todas as fotos já compradas" : counted(t.photos - t.photos_bought, "foto ainda não comprada", "fotos ainda não compradas");
 
 // Writes.
 
