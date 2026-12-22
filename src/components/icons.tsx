@@ -1,0 +1,47 @@
+/** The app's icons: strokes drawn at `currentColor`, always beside a name in words or inside a named button. */
+const PATHS = {
+  today: "M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
+  money: "M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3M4 7.5V17a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 1 4 7.5ZM16 13.5h.01",
+  house: "M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5",
+  us: "M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
+  entries: "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM9 8h6M9 12h6M9 16h3",
+  bell: "M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16ZM10 21h4",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  plus: "M12 5v14M5 12h14",
+  up: "M12 19V5M6 11l6-6 6 6",
+  left: "M15 5l-7 7 7 7",
+  right: "M9 5l7 7-7 7",
+  down: "M5 9l7 7 7-7",
+  pencil: "M4 20l1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3",
+  calendar: "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4",
+  warning: "M12 4 2.8 20h18.4L12 4ZM12 10v4M12 17h.01",
+  search: "M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0ZM20 20l-4.7-4.7",
+  filter: "M4 7h16M7 12h10M10 17h4",
+  file: "M12 15V4M8 8l4-4 4 4M5 14v5h14v-5",
+  pin: "M12 21s-6-5.7-6-11a6 6 0 1 1 12 0c0 5.3-6 11-6 11ZM14 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0",
+  city: "M4 20V9l6-3v14M10 20V4l10 4v12M3 20h18M14 11h2M14 15h2",
+  flight: "M21 4 3 11l6 3 3 6 9-16ZM9 14 21 4",
+  lodging: "M4 6v13M4 16h16v3M20 16v-3a3 3 0 0 0-3-3h-6v6M8 12h.01",
+  car: "M4 16v-3l2-6h12l2 6v3M4 13h16M4 16h16v3h-3v-3M7 16v3H4v-3",
+  ticket: "M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4V7ZM14 7v10",
+  other: "M12 4v5M12 15v5M4 12h5M15 12h5",
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = 22, stroke = 2, className = "" }: { name: IconName; size?: number; stroke?: number; className?: string }) {
+  return (
+    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`}>
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
+
+export function Spinner({ size = 18 }: { size?: number }) {
+  return (
+    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" className="shrink-0 animate-spin">
+      <path d="M12 3a9 9 0 1 0 9 9" />
+    </svg>
+  );
+}

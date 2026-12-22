@@ -1,3 +1,4 @@
+import { button } from "@/components/button";
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/session";
 import { addDays, formatDateTime, isDate, localParts, startOfDay } from "@/lib/time";
@@ -69,7 +70,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
   return (
     <main className="mx-auto flex max-w-md flex-col gap-5 px-4 py-6">
       <Nav />
-      <h1 className="text-2xl font-semibold">Registros</h1>
+      <h1>Registros</h1>
 
       {/* Mounted again when the address changes, so the fields always show the filters in use. */}
       <form key={JSON.stringify([q, from, to, area, kind])} className={pairClass} action="/registros">
@@ -84,23 +85,23 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
         <Select name="kind" options={KINDS} value={kind} empty="Todos os tipos" />
         <div className="flex items-center justify-between sm:col-span-2">
           <ClearLink href="/registros" />
-          <button type="submit" className="rounded-md bg-neutral-900 px-4 py-1.5 text-white">
+          <button type="submit" className={button.secondary}>
             Filtrar
           </button>
         </div>
       </form>
 
-      {entries.length === 0 ? <p className="text-neutral-500">Nenhum registro encontrado.</p> : null}
+      {entries.length === 0 ? <p className="text-muted">Nenhum registro encontrado.</p> : null}
 
       <ul className="flex flex-col gap-2">
         {entries.map((e) => {
           const local = localParts(e.occurred_at, tz);
           const mine = e.owner_id === session.userId;
           return (
-            <li key={e.id} className="rounded-lg border border-neutral-200">
+            <li key={e.id} className="rounded-card bg-surface">
               <details open={Boolean(id)}>
                 <summary className="flex cursor-pointer flex-col gap-0.5 px-3 py-2">
-                  <span className="text-xs text-neutral-500">
+                  <span className="text-meta text-muted">
                     {formatDateTime(e.occurred_at, tz)} · {KINDS[e.kind as keyof typeof KINDS] ?? e.kind}
                     {e.area ? ` · ${AREAS[e.area as keyof typeof AREAS] ?? e.area}` : ""}
                     {e.visibility === "household" ? " · Nosso" : ""}
@@ -109,10 +110,10 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
                   <span>{e.summary ?? e.raw_text.slice(0, 140)}</span>
                 </summary>
 
-                <div className="flex flex-col gap-3 border-t border-neutral-200 px-3 py-3">
+                <div className="flex flex-col gap-3 border-t border-line px-3 py-3">
                   <div>
-                    <p className="text-xs text-neutral-500">Original</p>
-                    <p className="whitespace-pre-wrap text-sm">{e.raw_text}</p>
+                    <p className="text-meta text-muted">Original</p>
+                    <p className="whitespace-pre-wrap text-meta">{e.raw_text}</p>
                   </div>
 
                   <form action={updateEntry} className="flex flex-col gap-2">
@@ -142,7 +143,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
                     <Field label="Pessoas (separadas por vírgula)">
                       <input name="people" defaultValue={(peopleOf.get(e.id) ?? []).join(", ")} className={inputClass} />
                     </Field>
-                    <SubmitButton className="self-end rounded-md bg-neutral-900 px-4 py-1.5 text-white">Salvar</SubmitButton>
+                    <SubmitButton className="self-end">Salvar</SubmitButton>
                   </form>
 
                   <form action={deleteEntry} className="self-start">

@@ -1,5 +1,6 @@
 "use client";
 
+import { button } from "@/components/button";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -83,14 +84,14 @@ export function OldPhotos({ ids, weight }: { ids: string[]; weight: string }) {
   const failed = (run?.results.length ?? 0) - small;
 
   return (
-    <section className={`${card} flex flex-col gap-2 border-amber-300 bg-amber-50 px-3 py-2 text-sm`}>
+    <section className={`${card} flex flex-col gap-2 border-warning bg-warning-tint px-3 py-2 text-meta`}>
       {going ? (
         <>
           <p role="status">
             Reduzindo: {run.results.length} de {run.total}
           </p>
           <progress max={run.total} value={run.results.length} aria-label="Fotos já tratadas" className="w-full" />
-          <p className="text-neutral-600">Deixe esta página aberta.</p>
+          <p className="text-muted">Deixe esta página aberta.</p>
           <button
             type="button"
             disabled={run.state === "stopping"}
@@ -138,7 +139,7 @@ export function OldPhotos({ ids, weight }: { ids: string[]; weight: string }) {
                 <>
                   <p>É melhor fazer isso no Wi-Fi, e pode levar vários minutos. Dá para parar e continuar depois. Começar agora?</p>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => void start()} className="rounded-md bg-neutral-900 px-3 py-1 text-white">
+                    <button type="button" onClick={() => void start()} className={button.primary}>
                       Começar
                     </button>
                     <button type="button" onClick={() => setAsking(false)} className={quiet}>

@@ -1,12 +1,118 @@
 @import "tailwindcss";
 
-/* iOS gives date fields an intrinsic width wider than a phone column: let them shrink to it. */
+/*
+ * The one visual language of the app. The defaults of Tailwind for colours, text sizes and radii are switched off, so a
+ * class outside this list has no effect. The sizes are in rem: they follow the person's text setting.
+ */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-ground: #ffffff; /* the page */
+  --color-surface: #f1f2f4; /* section blocks, the rail */
+  --color-ink: #1b1b1f; /* text, primary buttons, rings, bars */
+  --color-muted: #55596a; /* secondary text */
+  --color-line: #d9dce3; /* dividers, bar tracks, skeletons */
+  --color-control: #767b8a; /* borders of inputs and of unselected tabs */
+  --color-accent: #ffd23f; /* where the person is or should look; never text on white */
+  --color-note: #fff1b8; /* the cards of the board, and nothing else */
+  --color-positive: #0b5c40; /* money in */
+  --color-positive-tint: #d7f5e6;
+  --color-warning: #9a3412; /* a notice to read */
+  --color-warning-tint: #ffe3d6;
+  --color-danger: #a8261c; /* late, failed, delete */
+  --color-danger-tint: #fde4e1;
+
+  --text-*: initial;
+  --text-display: 2.5rem;
+  --text-display--line-height: 2.75rem;
+  --text-display--font-weight: 800;
+  --text-title: 1.75rem;
+  --text-title--line-height: 2rem;
+  --text-title--font-weight: 800;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.5rem;
+  --text-heading--font-weight: 700;
+  --text-body: 1rem;
+  --text-body--line-height: 1.375rem;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.25rem;
+  --text-label--font-weight: 600;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.125rem;
+  --text-meta--font-weight: 500;
+  --text-nav: 0.75rem;
+  --text-nav--line-height: 0.875rem;
+  --text-nav--font-weight: 600;
+
+  --radius-*: initial;
+  --radius-field: 12px;
+  --radius-card: 16px;
+  --radius-block: 24px;
+
+  --default-transition-duration: 150ms;
+}
+
+@theme inline {
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-dm-sans), system-ui, sans-serif;
+}
+
 @layer base {
-  input[type="date"],
-  input[type="datetime-local"] {
+  body {
+    background-color: var(--color-ground);
+    color: var(--color-ink);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    font-weight: var(--text-title--font-weight);
+    overflow-wrap: anywhere;
+  }
+  h2 {
+    font-size: var(--text-heading);
+    line-height: var(--text-heading--line-height);
+    font-weight: var(--text-heading--font-weight);
+  }
+  h3,
+  h4 {
+    color: var(--color-muted);
+    font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  /* One focus style for everything; on an ink surface, the accent. A hidden radio or file field lends it to its label. */
+  :focus-visible,
+  label:has(> .sr-only:focus-visible) {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  .bg-ink :focus-visible {
+    outline-color: var(--color-accent);
+  }
+
+  input[type="checkbox"],
+  input[type="radio"],
+  progress {
+    accent-color: var(--color-ink);
+  }
+  ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+
+  /* iOS gives date fields an intrinsic width wider than a phone column: let them shrink to it. */
+  input:is([type="date"], [type="datetime-local"], [type="time"]) {
     min-width: 0;
     max-width: 100%;
-    min-height: 2.5rem;
     -webkit-appearance: none;
     appearance: none;
     background-color: white;
@@ -14,4 +120,26 @@
   ::-webkit-date-and-time-value {
     text-align: left;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+@layer components {
+  /* A field that the browser refused, once the person has touched it. */
+  :is(input, select, textarea):user-invalid {
+    border-color: var(--color-danger);
+  }
+}
+
+/* Leaflet brings a font and sizes of its own. */
+.leaflet-container {
+  font-family: var(--font-dm-sans), system-ui, sans-serif !important;
+  font-size: var(--text-meta) !important;
 }

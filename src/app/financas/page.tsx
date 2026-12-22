@@ -1,3 +1,6 @@
+import { Notice } from "@/components/notice";
+import { button } from "@/components/button";
+import { Tabs } from "@/components/tabs";
 import Link from "next/link";
 import type { Metadata } from "next";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -65,8 +68,8 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
     <main className="mx-auto flex max-w-md flex-col gap-5 px-4 py-6">
       <Nav />
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h1 className="text-2xl font-semibold">Finanças</h1>
-        <div className="flex gap-4 text-sm">
+        <h1>Finanças</h1>
+        <div className="flex gap-4 text-meta">
           <Link href="/financas/novo" className="underline">
             Novo lançamento
           </Link>
@@ -75,18 +78,10 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
           </Link>
         </div>
       </div>
-      <div className="flex gap-4 border-b border-neutral-200 text-sm">
-        {Object.entries(VIEWS).map(([k, label]) => (
-          <Link
-            key={k}
-            href={href({ ver: k === "mes" ? null : k, mes: param("mes") })}
-            aria-current={k === view ? "page" : undefined}
-            className={`-mb-px border-b-2 pb-1.5 ${k === view ? "border-neutral-900 font-medium" : "border-transparent text-neutral-600"}`}
-          >
-            {label}
-          </Link>
-        ))}
-      </div>
+      <Tabs
+        label="Finanças"
+        tabs={Object.entries(VIEWS).map(([k, label]) => ({ href: href({ ver: k === "mes" ? null : k, mes: param("mes") }), label, active: k === view }))}
+      />
 
       {view === "mes" ? <MonthView db={db} month={month} today={today} param={param} /> : null}
       {view === "parcelas" ? <PlansView db={db} all={param("todas") === "1"} month={param("mes")} today={today} /> : null}
@@ -135,39 +130,39 @@ async function MonthView({
     <>
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <Link href={href({ mes: shiftMonth(month, -1) })} aria-label="Mês anterior" className="rounded-md px-3 py-1 text-lg">
+          <Link href={href({ mes: shiftMonth(month, -1) })} aria-label="Mês anterior" className="rounded-field px-3 py-1 text-heading font-display">
             ‹
           </Link>
-          <h2 className="font-medium first-letter:uppercase">{monthLabel(month)}</h2>
-          <Link href={href({ mes: shiftMonth(month, 1) })} aria-label="Próximo mês" className="rounded-md px-3 py-1 text-lg">
+          <h2 className="first-letter:uppercase">{monthLabel(month)}</h2>
+          <Link href={href({ mes: shiftMonth(month, 1) })} aria-label="Próximo mês" className="rounded-field px-3 py-1 text-heading font-display">
             ›
           </Link>
         </div>
         {isPartial(range.to) ? (
-          <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <Notice kind="warning">
             Os registros deste mês estão incompletos: estão completos só até junho de 2026.
-          </p>
+          </Notice>
         ) : null}
-        {range.to > today ? <p className="text-xs text-neutral-500">Os totais contam só até hoje.</p> : null}
-        <dl className="flex flex-col divide-y divide-neutral-200 rounded-lg border border-neutral-200 px-3">
+        {range.to > today ? <p className="text-meta text-muted">Os totais contam só até hoje.</p> : null}
+        <dl className="flex flex-col divide-y divide-line rounded-card bg-surface px-3">
           <Figure label="Gasto" value={formatMoney(spent.total)} />
           <Figure label="Recebido" value={formatMoney(received.total)} />
-          <Figure label="Diferença" value={formatMoney(balance)} tone={balance < 0 ? "text-red-700" : "text-green-800"} />
+          <Figure label="Diferença" value={formatMoney(balance)} tone={balance < 0 ? "text-danger" : "text-positive"} />
         </dl>
 
         {byCategory.length > 0 ? (
           <ul className="flex flex-col gap-2">
             {byCategory.map((c) => (
-              <li key={c.label} className="flex flex-col gap-1 text-sm">
+              <li key={c.label} className="flex flex-col gap-1 text-meta">
                 <div className="flex justify-between gap-3">
                   <Link href={href({ mes: month, tipo: "expense", categoria: c.label })} className="min-w-0 truncate">
                     {c.label}
                   </Link>
                   <span className="shrink-0 tabular-nums">{formatMoney(c.total)}</span>
                 </div>
-                <div className="h-1.5 rounded-full bg-neutral-100">
+                <div className="h-1.5 rounded-full bg-surface">
                   <div
-                    className="h-1.5 rounded-full bg-neutral-700"
+                    className="h-1.5 rounded-full bg-ink"
                     style={{ width: `${largest > 0 ? Math.max((c.total / largest) * 100, 0) : 0}%` }}
                   />
                 </div>
@@ -175,12 +170,12 @@ async function MonthView({
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-neutral-500">Nenhuma despesa neste mês.</p>
+          <p className="text-meta text-muted">Nenhuma despesa neste mês.</p>
         )}
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Lançamentos</h2>
+        <h2>Lançamentos</h2>
         {/* Mounted again when the address changes, so the fields always show the filters in use. */}
         <form key={href(keep)} className={pairClass} action="/financas">
           <input type="hidden" name="mes" value={month} />
@@ -197,34 +192,34 @@ async function MonthView({
           </select>
           <div className="flex items-center justify-between sm:col-span-2">
             <ClearLink href={href({ mes: month })} />
-            <button type="submit" className="rounded-md bg-neutral-900 px-4 py-1.5 text-white">
+            <button type="submit" className={button.secondary}>
               Filtrar
             </button>
           </div>
         </form>
 
         {filteredTotals.map((t) => (
-          <p key={t.kind} className="text-sm">
+          <p key={t.kind} className="text-meta">
             {t.kind === "expense" ? "Despesas" : "Receitas"} com estes filtros:{" "}
-            <span className="font-medium tabular-nums">{formatMoney(t.total)}</span>{" "}
-            <span className="text-neutral-500">({t.items} {t.items === 1 ? "lançamento" : "lançamentos"})</span>
+            <span className="font-bold tabular-nums">{formatMoney(t.total)}</span>{" "}
+            <span className="text-muted">({t.items} {t.items === 1 ? "lançamento" : "lançamentos"})</span>
           </p>
         ))}
 
-        {page.rows.length === 0 ? <p className="text-sm text-neutral-500">Nenhum lançamento encontrado.</p> : null}
+        {page.rows.length === 0 ? <p className="text-meta text-muted">Nenhum lançamento encontrado.</p> : null}
         <ul className="flex flex-col gap-2">
           {page.rows.map((t) => (
-            <li key={t.id} className="rounded-lg border border-neutral-200">
+            <li key={t.id} className="rounded-card bg-surface">
               <details>
                 <summary className="flex cursor-pointer items-start justify-between gap-3 px-3 py-2">
                   <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-xs text-neutral-500">
+                    <span className="text-meta text-muted">
                       {shortDate(t.occurred_on)} · {t.category} · {methodLabel(t.payment_method)}
                       {t.installment ? ` · ${t.installment}` : ""}
                     </span>
                     <span className="break-words">{t.description}</span>
                   </span>
-                  <span className={`shrink-0 whitespace-nowrap tabular-nums ${t.kind === "income" ? "text-green-800" : ""}`}>
+                  <span className={`shrink-0 whitespace-nowrap tabular-nums ${t.kind === "income" ? "text-positive" : ""}`}>
                     {formatMoney(t.amount)}
                   </span>
                 </summary>
@@ -233,7 +228,7 @@ async function MonthView({
             </li>
           ))}
         </ul>
-        <div className="flex justify-between text-sm">
+        <div className="flex justify-between text-meta">
           {cursor ? (
             <Link href={href(keep)} className="underline">
               Mais recentes
@@ -270,8 +265,8 @@ async function monthPage(db: SupabaseClient, f: Filters, cursor: string | null) 
 function Figure({ label, value, tone = "" }: { label: string; value: string; tone?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-2">
-      <dt className="text-sm text-neutral-600">{label}</dt>
-      <dd className={`font-medium whitespace-nowrap tabular-nums ${tone}`}>{value}</dd>
+      <dt className="text-meta text-muted">{label}</dt>
+      <dd className={`font-bold whitespace-nowrap tabular-nums ${tone}`}>{value}</dd>
     </div>
   );
 }
@@ -293,10 +288,10 @@ function EditTransaction({
   const banks = Object.fromEntries([...BANKS, ...(bank && !(BANKS as readonly string[]).includes(bank) ? [bank] : [])].map((b) => [b, b]));
   const imported = extra?.statement_imports;
   return (
-    <div className="flex flex-col gap-3 border-t border-neutral-200 px-3 py-3">
-      {t.counterparty ? <p className="text-sm text-neutral-600">De: {t.counterparty}</p> : null}
+    <div className="flex flex-col gap-3 border-t border-line px-3 py-3">
+      {t.counterparty ? <p className="text-meta text-muted">De: {t.counterparty}</p> : null}
       {extra?.statement_text || imported ? (
-        <div className="flex flex-col gap-0.5 text-xs text-neutral-600">
+        <div className="flex flex-col gap-0.5 text-meta text-muted">
           {extra?.statement_text ? <p className="break-words">Na fatura: {extra.statement_text}</p> : null}
           {imported ? (
             <p>
@@ -342,8 +337,8 @@ function EditTransaction({
             </Field>
           ) : null}
         </div>
-        {t.installment ? <p className="text-xs text-neutral-500">Muda só esta parcela.</p> : null}
-        <SubmitButton className="self-end rounded-md bg-neutral-900 px-4 py-1.5 text-white">Salvar</SubmitButton>
+        {t.installment ? <p className="text-meta text-muted">Muda só esta parcela.</p> : null}
+        <SubmitButton className="self-end">Salvar</SubmitButton>
       </form>
       <form action={deleteTransaction} className="self-start">
         <input type="hidden" name="id" value={t.id} />
@@ -359,9 +354,9 @@ async function PlansView({ db, all, month, today }: { db: SupabaseClient; all: b
   const shown = all ? [...rows].reverse() : rows;
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1 rounded-lg border border-neutral-200 px-3 py-2 text-sm">
-        <h2 className="font-medium">Já comprometido nos próximos meses</h2>
-        {ahead.length === 0 ? <p className="text-neutral-500">Nada lançado para os próximos meses.</p> : null}
+      <div className="flex flex-col gap-1 rounded-card bg-surface px-3 py-2 text-meta">
+        <h2>Já comprometido nos próximos meses</h2>
+        {ahead.length === 0 ? <p className="text-muted">Nada lançado para os próximos meses.</p> : null}
         <ul className="flex flex-col">
           {ahead.map((m) => (
             <li key={m.label} className="flex justify-between gap-3">
@@ -371,18 +366,18 @@ async function PlansView({ db, all, month, today }: { db: SupabaseClient; all: b
           ))}
         </ul>
       </div>
-      <Link href={href({ ver: "parcelas", mes: month, todas: all ? null : "1" })} className="self-end text-sm underline">
+      <Link href={href({ ver: "parcelas", mes: month, todas: all ? null : "1" })} className="self-end text-meta underline">
         {all ? "Só os em aberto" : "Mostrar também os encerrados"}
       </Link>
-      {shown.length === 0 ? <p className="text-sm text-neutral-500">Nenhum parcelamento em aberto.</p> : null}
+      {shown.length === 0 ? <p className="text-meta text-muted">Nenhum parcelamento em aberto.</p> : null}
       <ul className="flex flex-col gap-2">
         {shown.map((p) => (
-          <li key={p.plan_id} className="flex flex-col gap-0.5 rounded-lg border border-neutral-200 px-3 py-2 text-sm">
+          <li key={p.plan_id} className="flex flex-col gap-0.5 rounded-card bg-surface px-3 py-2 text-meta">
             <div className="flex justify-between gap-3">
-              <span className="min-w-0 break-words font-medium">{p.description}</span>
+              <span className="min-w-0 break-words font-bold">{p.description}</span>
               <span className="shrink-0 tabular-nums">{formatMoney(p.installment_amount)}/mês</span>
             </div>
-            <span className="text-neutral-600">
+            <span className="text-muted">
               {paidOf(p)}
               {p.remaining > 0 ? (
                 <>
@@ -393,7 +388,7 @@ async function PlansView({ db, all, month, today }: { db: SupabaseClient; all: b
                 " · encerrado"
               )}
             </span>
-            <span className="text-xs text-neutral-500">
+            <span className="text-meta text-muted">
               {p.remaining > 0 ? "Última parcela" : "Última"} em {monthLabel(p.last_on.slice(0, 7))}
             </span>
             <form action={deletePlan} className="mt-1 self-start">
@@ -431,18 +426,18 @@ async function RecurringView({ db }: { db: SupabaseClient }) {
   const rows = (data ?? []) as unknown as Recurring[];
   return (
     <section className="flex flex-col gap-2">
-      {rows.length === 0 ? <p className="text-sm text-neutral-500">Nenhuma recorrência cadastrada.</p> : null}
+      {rows.length === 0 ? <p className="text-meta text-muted">Nenhuma recorrência cadastrada.</p> : null}
       <ul className="flex flex-col gap-2">
         {rows.map((r) => (
           <li
             key={r.id}
-            className={`flex flex-col gap-0.5 rounded-lg border border-neutral-200 px-3 py-2 text-sm ${r.is_active ? "" : "text-neutral-500"}`}
+            className={`flex flex-col gap-0.5 rounded-card bg-surface px-3 py-2 text-meta ${r.is_active ? "" : "text-muted"}`}
           >
             <div className="flex justify-between gap-3">
-              <span className="min-w-0 break-words font-medium">{r.name}</span>
+              <span className="min-w-0 break-words font-bold">{r.name}</span>
               <span className="shrink-0">{r.due_day ? `dia ${r.due_day}` : "no cartão"}</span>
             </div>
-            <span className="text-xs text-neutral-500">
+            <span className="text-meta text-muted">
               {r.categories?.name ?? "—"} · {r.amount_kind === "fixed" ? "Valor fixo" : "Valor variável"} ·{" "}
               {methodLabel(r.payment_method)}
             </span>
@@ -450,8 +445,8 @@ async function RecurringView({ db }: { db: SupabaseClient }) {
               <form action={setRecurringActive}>
                 <input type="hidden" name="id" value={r.id} />
                 <input type="hidden" name="active" value={r.is_active ? "0" : "1"} />
-                <button type="submit" role="switch" aria-checked={r.is_active} className="flex items-center gap-2 text-xs text-neutral-700">
-                  <span className={`relative inline-block h-5 w-9 rounded-full ${r.is_active ? "bg-neutral-900" : "bg-neutral-300"}`}>
+                <button type="submit" role="switch" aria-checked={r.is_active} className="flex items-center gap-2 text-meta text-muted">
+                  <span className={`relative inline-block h-5 w-9 rounded-full ${r.is_active ? "bg-ink" : "bg-line"}`}>
                     <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white ${r.is_active ? "left-4" : "left-0.5"}`} />
                   </span>
                   {r.is_active ? "Ativa" : "Inativa"}
@@ -460,7 +455,7 @@ async function RecurringView({ db }: { db: SupabaseClient }) {
               {r.is_active ? (
                 <Link
                   href={`/financas/novo?${new URLSearchParams({ descricao: r.name, categoria: r.category_id, forma: r.payment_method })}`}
-                  className="rounded-md border border-neutral-300 px-3 py-1 text-neutral-900"
+                  className="rounded-field border border-control px-3 py-1 text-ink"
                 >
                   Lançar
                 </Link>

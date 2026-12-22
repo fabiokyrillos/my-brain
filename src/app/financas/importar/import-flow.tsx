@@ -1,5 +1,7 @@
 "use client";
 
+import { Notice } from "@/components/notice";
+import { button } from "@/components/button";
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
 import { formatMoney, monthLabel, shiftMonth, shortDate } from "@/lib/finance";
@@ -28,19 +30,19 @@ export function ImportFlow({ categories }: { categories: Option[] }) {
           accept=".csv,text/csv"
           required
           aria-label="Arquivo da fatura (.csv)"
-          className="w-full min-w-0 text-sm file:mr-3 file:rounded-md file:border file:border-neutral-300 file:bg-white file:px-3 file:py-1.5"
+          className="w-full min-w-0 text-meta file:mr-3 file:rounded-field file:border file:border-control file:bg-white file:px-3 file:py-1.5"
         />
         <button
           type="submit"
           disabled={pending}
-          className="self-start rounded-md bg-neutral-900 px-4 py-1.5 text-white disabled:opacity-60"
+          className={`${button.primary} self-start`}
         >
           {pending ? "Lendo…" : "Ver prévia"}
         </button>
         {state.error ? (
-          <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+          <Notice kind="danger" role="alert">
             {state.error}
-          </p>
+          </Notice>
         ) : null}
       </form>
       {/* A new preview starts from its own defaults. */}
@@ -93,7 +95,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
 
   if (result && "count" in result) {
     return (
-      <div className="flex flex-col gap-2 rounded-lg border border-green-300 bg-green-50 px-3 py-3 text-sm">
+      <div className="flex flex-col gap-2 rounded-card border border-positive bg-positive-tint px-3 py-3 text-meta">
         <p>
           Importação feita: {result.count} {result.count === 1 ? "lançamento gravado" : "lançamentos gravados"}.
         </p>
@@ -109,7 +111,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
       value={category.get(r.line) ?? ""}
       onChange={(e) => setCategory((m) => new Map(m).set(r.line, e.target.value))}
       aria-label="Categoria"
-      className={`${inputClass} text-sm ${category.get(r.line) ? "" : "border-amber-500"}`}
+      className={`${inputClass} text-meta ${category.get(r.line) ? "" : "border-accent"}`}
     >
       <option value="">{r.category ? `Sem categoria (“${r.category}” não existe)` : "Escolha a categoria"}</option>
       {categories.map((c) => (
@@ -122,15 +124,15 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="flex flex-col gap-1 text-sm">
+      <section className="flex flex-col gap-1 text-meta">
         <p>
           <strong>{preview.bank}</strong> · vence em {shortDate(preview.invoiceDueOn)} de {preview.invoiceDueOn.slice(0, 4)} ·{" "}
           {preview.rowCount} {preview.rowCount === 1 ? "linha" : "linhas"} no arquivo
         </p>
         {preview.importedBefore ? (
-          <p className="rounded-md bg-amber-50 px-3 py-2 text-amber-900">
+          <Notice kind="warning">
             Esta fatura já foi importada antes, em {preview.importedBefore}.
-          </p>
+          </Notice>
         ) : null}
       </section>
 
@@ -138,7 +140,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
         {(r) => (
           <Tickable r={r} on={ticked.has(r.line)} toggle={toggle} select={select(r)}>
             {r.installments ? (
-              <span className="text-xs text-neutral-600">
+              <span className="text-meta text-muted">
                 em {r.installments} vezes, até {lastMonth(r)}
               </span>
             ) : null}
@@ -150,7 +152,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
         {(r) => (
           <Tickable r={r} on={ticked.has(r.line)} toggle={toggle} select={select(r)}>
             {r.match ? (
-              <span className="text-xs text-neutral-600">
+              <span className="text-meta text-muted">
                 Já existe: {shortDate(r.match.on)} · {r.match.description} ·{" "}
                 <span className="whitespace-nowrap">{formatMoney(r.match.amount)}</span>
               </span>
@@ -161,14 +163,14 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
 
       {preview.earlierFound.length + preview.earlierMissing.length > 0 ? (
         <section className="flex flex-col gap-2">
-          <h2 className="font-medium">Parcelas de compras anteriores</h2>
+          <h2>Parcelas de compras anteriores</h2>
           <ul className="flex flex-col gap-2">
             {preview.earlierMissing.map((r) => (
-              <li key={r.line} className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm">
+              <li key={r.line} className="flex flex-col gap-2 rounded-card border border-warning bg-warning-tint px-3 py-2 text-meta">
                 <Line r={r} />
-                <p className="text-amber-900">
+                <Notice kind="warning">
                   Parcela {r.installmentNumber} de {r.installments}: esta compra não está nos registros.
-                </p>
+                </Notice>
                 <label className="flex items-start gap-2">
                   <input type="checkbox" checked={ticked.has(r.line)} onChange={() => toggle(r.line)} className="mt-1" />
                   <span>
@@ -179,7 +181,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
               </li>
             ))}
             {preview.earlierFound.map((r) => (
-              <li key={r.line} className="flex justify-between gap-3 px-1 text-xs text-neutral-500">
+              <li key={r.line} className="flex justify-between gap-3 px-1 text-meta text-muted">
                 <span className="min-w-0 break-words">
                   {shortDate(r.occurredOn)} · {r.description} · parcela {r.installmentNumber} de {r.installments}, já lançada
                 </span>
@@ -191,14 +193,14 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
       ) : null}
 
       {preview.ignored.length > 0 ? (
-        <details className="rounded-lg border border-neutral-200 text-sm">
-          <summary className="cursor-pointer px-3 py-2 font-medium">Ignorados ({preview.ignored.length})</summary>
+        <details className="rounded-card bg-surface text-meta">
+          <summary className="cursor-pointer px-3 py-2 font-bold">Ignorados ({preview.ignored.length})</summary>
           <ul className="flex flex-col gap-1 px-3 pb-3">
             {preview.ignored.map((r) => (
-              <li key={r.line} className="flex justify-between gap-3 text-neutral-600">
+              <li key={r.line} className="flex justify-between gap-3 text-muted">
                 <span className="min-w-0 break-words">
                   {shortDate(r.occurredOn)} · {r.description || r.statementText || "—"}
-                  <span className="text-xs text-neutral-500">
+                  <span className="text-meta text-muted">
                     {" "}
                     · {r.credit ? "crédito, não importado" : r.reason || "ignorado"}
                   </span>
@@ -210,26 +212,26 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
         </details>
       ) : null}
 
-      <div className="sticky bottom-0 flex flex-col gap-2 border-t border-neutral-200 bg-white py-3 text-sm">
+      <div className="sticky bottom-0 flex flex-col gap-2 border-t border-line bg-white py-3 text-meta">
         <p>
           {chosen.length} {chosen.length === 1 ? "linha marcada" : "linhas marcadas"} ·{" "}
-          <span className="font-medium tabular-nums">{formatMoney(sum)}</span>
+          <span className="font-bold tabular-nums">{formatMoney(sum)}</span>
         </p>
         {uncategorised > 0 ? (
-          <p className="text-amber-900">
+          <Notice kind="warning">
             Escolha a categoria de {uncategorised} {uncategorised === 1 ? "linha marcada" : "linhas marcadas"}.
-          </p>
+          </Notice>
         ) : null}
         {result && "error" in result ? (
-          <p role="alert" className="text-red-800">
+          <Notice kind="danger" role="alert">
             {result.error}
-          </p>
+          </Notice>
         ) : null}
         <button
           type="button"
           onClick={confirm}
           disabled={saving || chosen.length === 0 || uncategorised > 0}
-          className="self-start rounded-md bg-neutral-900 px-4 py-1.5 text-white disabled:opacity-60"
+          className={`${button.primary} self-start`}
         >
           {saving ? "Importando…" : "Importar"}
         </button>
@@ -252,10 +254,10 @@ function Group({
   if (rows.length === 0 && !empty) return null;
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="font-medium">
+      <h2>
         {title} ({rows.length})
       </h2>
-      {rows.length === 0 ? <p className="text-sm text-neutral-500">{empty}</p> : null}
+      {rows.length === 0 ? <p className="text-meta text-muted">{empty}</p> : null}
       <ul className="flex flex-col gap-2">{rows.map(children)}</ul>
     </section>
   );
@@ -265,7 +267,7 @@ function Line({ r }: { r: PreviewRow }) {
   return (
     <div className="flex justify-between gap-3">
       <span className="flex min-w-0 flex-col">
-        <span className="text-xs text-neutral-500">
+        <span className="text-meta text-muted">
           {shortDate(r.occurredOn)}
           {r.cardLast4 ? ` · final ${r.cardLast4}` : ""}
         </span>
@@ -290,7 +292,7 @@ function Tickable({
   children?: React.ReactNode;
 }) {
   return (
-    <li className={`flex flex-col gap-2 rounded-lg border px-3 py-2 text-sm ${on ? "border-neutral-300" : "border-neutral-200 text-neutral-500"}`}>
+    <li className={`flex flex-col gap-2 rounded-card border px-3 py-2 text-meta ${on ? "border-control" : "border-line text-muted"}`}>
       <label className="flex items-start gap-2">
         <input type="checkbox" checked={on} onChange={() => toggle(r.line)} className="mt-1" aria-label={`Lançar ${r.description}`} />
         <span className="min-w-0 flex-1">

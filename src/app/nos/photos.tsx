@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/notice";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -9,7 +10,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { editCaption, reducePhoto, removePhoto, sendPhoto } from "./actions";
 import { AddPhotos } from "./add-photos";
 import { download, shrink } from "./shrink";
-import { quiet, save } from "./styles";
+import { quiet } from "./styles";
 
 /** `old`: a photo of the old app, still at its original size. */
 type Photo = { id: string; caption: string | null; url: string | null; old: boolean };
@@ -47,7 +48,7 @@ export function Photos({ visitId, photos }: { visitId: string; photos: Photo[] }
         <ul className="grid grid-cols-4 gap-1">
           {photos.map((p, i) => (
             <li key={p.id}>
-              <button type="button" onClick={() => setOpen(p.id)} aria-label={`Abrir a foto ${i + 1}${p.caption ? `: ${p.caption}` : ""}`} className="block aspect-square w-full overflow-hidden rounded-md bg-neutral-100 text-xs text-neutral-500">
+              <button type="button" onClick={() => setOpen(p.id)} aria-label={`Abrir a foto ${i + 1}${p.caption ? `: ${p.caption}` : ""}`} className="block aspect-square w-full overflow-hidden rounded-field bg-surface text-meta text-muted">
                 {/* Not next/image: its optimizer would keep a public copy of a private photo. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {p.url ? <img src={p.url} alt="" loading="lazy" className="size-full object-cover" /> : "indisponível"}
@@ -63,7 +64,7 @@ export function Photos({ visitId, photos }: { visitId: string; photos: Photo[] }
                     setReducing(null);
                     router.refresh();
                   }}
-                  className="w-full py-1 text-xs underline disabled:opacity-60"
+                  className="w-full py-1 text-meta underline disabled:opacity-60"
                 >
                   Reduzir
                 </button>
@@ -73,9 +74,9 @@ export function Photos({ visitId, photos }: { visitId: string; photos: Photo[] }
         </ul>
       ) : null}
       {notice ? (
-        <p role="status" className="text-sm text-amber-800">
+        <Notice kind="warning" role="status">
           {notice}
-        </p>
+        </Notice>
       ) : null}
       <AddPhotos
         count={photos.length}
@@ -97,7 +98,7 @@ function LargePhoto({ photo, close }: { photo: Photo; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
   return (
-    <dialog ref={dialog} onClose={close} aria-label="Foto da visita" className="m-auto max-h-dvh w-full max-w-md rounded-lg bg-white p-3 backdrop:bg-black/70">
+    <dialog ref={dialog} onClose={close} aria-label="Foto da visita" className="m-auto max-h-dvh w-full max-w-md rounded-card bg-white p-3 backdrop:bg-ink/80">
       <div className="flex flex-col gap-3">
         <button type="button" onClick={() => dialog.current?.close()} className={`${quiet} self-end`}>
           Fechar
@@ -110,7 +111,7 @@ function LargePhoto({ photo, close }: { photo: Photo; close: () => void }) {
           <Field label="Legenda">
             <input key={photo.caption} name="caption" defaultValue={photo.caption ?? ""} maxLength={300} className={inputClass} />
           </Field>
-          <SubmitButton className={save}>Salvar</SubmitButton>
+          <SubmitButton className="self-end">Salvar</SubmitButton>
         </NoticeForm>
         <form action={removePhoto}>
           <input type="hidden" name="id" value={photo.id} />

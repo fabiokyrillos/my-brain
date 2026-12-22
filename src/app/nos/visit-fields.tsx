@@ -31,9 +31,9 @@ export function DishFields({ saved = [] }: { saved?: Dish[] }) {
   const [rows, setRows] = useState(() => saved.map((dish) => ({ key: dish.id, dish: dish as Dish | null })));
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="pb-1 text-sm text-neutral-600">Pratos</legend>
+      <legend className="pb-1 text-meta text-muted">Pratos</legend>
       {rows.map(({ key, dish }) => (
-        <div key={key} className="flex flex-wrap items-center gap-2 rounded-md bg-neutral-50 p-2">
+        <div key={key} className="flex flex-wrap items-center gap-2 rounded-field bg-surface p-2">
           <input type="hidden" name="item_id" value={dish?.id ?? ""} />
           <input name="item_name" defaultValue={dish?.name} maxLength={120} placeholder="Prato" aria-label="Prato" className={`${inputClass} flex-1 basis-32`} />
           <input
@@ -53,7 +53,7 @@ export function DishFields({ saved = [] }: { saved?: Dish[] }) {
             aria-label="Observação do prato"
             className={`${inputClass} flex-1 basis-40`}
           />
-          <button type="button" onClick={() => setRows(rows.filter((r) => r.key !== key))} className="text-sm text-neutral-600 underline">
+          <button type="button" onClick={() => setRows(rows.filter((r) => r.key !== key))} className="text-meta text-muted underline">
             Tirar
           </button>
         </div>
@@ -61,7 +61,7 @@ export function DishFields({ saved = [] }: { saved?: Dish[] }) {
       <button
         type="button"
         onClick={() => setRows([...rows, { key: crypto.randomUUID(), dish: null }])}
-        className="self-start rounded-md border border-neutral-300 px-3 py-1 text-sm"
+        className="self-start rounded-field border border-control px-3 py-1 text-meta"
       >
         Adicionar prato
       </button>

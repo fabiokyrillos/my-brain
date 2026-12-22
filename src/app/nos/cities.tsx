@@ -1,3 +1,5 @@
+import { button } from "@/components/button";
+import { Tabs } from "@/components/tabs";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PHOTOS_PER_TIP, readOldPhotos, readTipPhotos } from "@/lib/tip-photos";
@@ -11,7 +13,7 @@ import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { OldPhotos } from "./old-photos";
-import { card, quiet, save, summary, tab } from "./styles";
+import { card, summary } from "./styles";
 import { deleteCity, deleteTip, setTipStatus, writeTip } from "./tip-actions";
 import { TipPhotos } from "./tip-photos";
 import { writeCity } from "./trip-actions";
@@ -26,7 +28,7 @@ const visitOf = (c: CityRow) =>
 const CITIES = "/nos?ver=viagens&lista=cidades";
 const cityPage = (id: string) => `/nos?ver=viagens&cidade=${id}`;
 const back = (href: string, label: string) => (
-  <Link href={href} className="self-start text-sm underline wrap-anywhere">
+  <Link href={href} className="self-start text-meta underline wrap-anywhere">
     ‹ {label}
   </Link>
 );
@@ -44,14 +46,14 @@ export async function CitiesView({ db }: { db: SupabaseClient }) {
           <CityForm countries={countries} />
         </div>
       </details>
-      {cities.length === 0 ? <p className="text-neutral-500">Nenhuma cidade ainda. Elas entram aqui ou com as paradas de uma viagem.</p> : null}
+      {cities.length === 0 ? <p className="text-muted">Nenhuma cidade ainda. Elas entram aqui ou com as paradas de uma viagem.</p> : null}
       <ul className="flex flex-col gap-2">
         {cities.map((c) => (
           <li key={c.city_id} className={card}>
-            <Link href={cityPage(c.city_id)} className="flex flex-col px-3 py-2 text-sm">
-              <strong className="text-base font-medium wrap-anywhere">{c.name}</strong>
-              <span className="text-neutral-600">{placeOf(c)}</span>
-              <span className="text-neutral-600">{visitOf(c)}</span>
+            <Link href={cityPage(c.city_id)} className="flex flex-col px-3 py-2 text-meta">
+              <strong className="text-body font-bold wrap-anywhere">{c.name}</strong>
+              <span className="text-muted">{placeOf(c)}</span>
+              <span className="text-muted">{visitOf(c)}</span>
               <span>{tipFigures(c)}</span>
             </Link>
           </li>
@@ -65,7 +67,7 @@ export const TIP_FILTERS = ["fazer", "feitas", "todas"] as const;
 const FILTER_LABELS = { fazer: "A fazer", feitas: "Feitas", todas: "Todas" };
 type Filter = { status: (typeof TIP_FILTERS)[number]; category: string; mustSee: boolean; query: string };
 
-const chip = (on: boolean) => `rounded-full border px-3 py-1 text-sm wrap-anywhere ${on ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300"}`;
+const chip = (on: boolean) => `rounded-full border px-3 py-1 text-meta wrap-anywhere ${on ? "border-ink bg-ink text-white" : "border-control"}`;
 
 /** One city: its tips, a new one, and the city itself. */
 export async function CityView({ db, id, f }: { db: SupabaseClient; id: string; f: Filter }) {
@@ -75,7 +77,7 @@ export async function CityView({ db, id, f }: { db: SupabaseClient; id: string; 
     return (
       <>
         {back(CITIES, "Todas as cidades")}
-        <p className="text-neutral-500">Essa cidade não existe mais.</p>
+        <p className="text-muted">Essa cidade não existe mais.</p>
       </>
     );
   }
@@ -99,10 +101,10 @@ export async function CityView({ db, id, f }: { db: SupabaseClient; id: string; 
   return (
     <>
       {back(CITIES, "Todas as cidades")}
-      <section className="flex flex-col text-sm">
-        <h2 className="text-lg font-medium wrap-anywhere">{c.name}</h2>
-        <p className="text-neutral-600">{placeOf(c)}</p>
-        <p className="text-neutral-600">{visitOf(c)}</p>
+      <section className="flex flex-col text-meta">
+        <h2>{c.name}</h2>
+        <p className="text-muted">{placeOf(c)}</p>
+        <p className="text-muted">{visitOf(c)}</p>
         <p>{tipFigures(c)}</p>
         {city?.notes ? <p className="pt-1 whitespace-pre-wrap wrap-anywhere">{city.notes}</p> : null}
       </section>
@@ -116,13 +118,7 @@ export async function CityView({ db, id, f }: { db: SupabaseClient; id: string; 
 
       {tips.length > 0 ? (
         <>
-          <div className="flex gap-4 text-sm">
-            {TIP_FILTERS.map((s) => (
-              <Link key={s} href={href({ status: s })} aria-current={s === f.status ? "page" : undefined} className={tab(s === f.status)}>
-                {FILTER_LABELS[s]}
-              </Link>
-            ))}
-          </div>
+          <Tabs label="Dicas" tabs={TIP_FILTERS.map((s) => ({ href: href({ status: s }), label: FILTER_LABELS[s], active: s === f.status }))} />
           <div className="flex flex-wrap gap-2">
             <Link href={href({ mustSee: !f.mustSee })} aria-current={f.mustSee ? "true" : undefined} className={chip(f.mustSee)}>
               Só imperdíveis
@@ -140,21 +136,21 @@ export async function CityView({ db, id, f }: { db: SupabaseClient; id: string; 
             {category ? <input type="hidden" name="cat" value={category} /> : null}
             {f.mustSee ? <input type="hidden" name="imperdiveis" value="1" /> : null}
             <input name="q" defaultValue={f.query} placeholder="Título, texto ou categoria" aria-label="Buscar dica" className={`${inputClass} flex-1 basis-44`} />
-            <button type="submit" className="rounded-md bg-neutral-900 px-4 py-2 text-sm text-white">
+            <button type="submit" className={button.secondary}>
               Buscar
             </button>
             {f.query ? <ClearLink href={href({ query: "" })} /> : null}
           </form>
         </>
       ) : null}
-      {shown.length === 0 ? <p className="text-neutral-500">{tips.length === 0 ? "Nenhuma dica ainda." : "Nenhuma dica com esses filtros."}</p> : null}
+      {shown.length === 0 ? <p className="text-muted">{tips.length === 0 ? "Nenhuma dica ainda." : "Nenhuma dica com esses filtros."}</p> : null}
       <ul className="flex flex-col gap-2">
         {shown.map((t) => (
           <li key={t.tip_id} className={card}>
-            <Link href={tipPage(t)} className={`flex flex-col px-3 py-2 text-sm ${t.status === "done" ? "text-neutral-500" : ""}`}>
-              <span className="text-base wrap-anywhere">{t.title}</span>
-              <span className="text-xs wrap-anywhere text-neutral-600">{tipFacts(t)}</span>
-              {photosText(t) ? <span className="text-xs text-neutral-600">{photosText(t)}</span> : null}
+            <Link href={tipPage(t)} className={`flex flex-col px-3 py-2 text-meta ${t.status === "done" ? "text-muted" : ""}`}>
+              <span className="text-body wrap-anywhere">{t.title}</span>
+              <span className="text-meta wrap-anywhere text-muted">{tipFacts(t)}</span>
+              {photosText(t) ? <span className="text-meta text-muted">{photosText(t)}</span> : null}
             </Link>
           </li>
         ))}
@@ -171,7 +167,7 @@ export async function CityView({ db, id, f }: { db: SupabaseClient; id: string; 
                 <ConfirmButton label="Excluir a cidade" />
               </form>
             ) : (
-              <p className="text-sm text-neutral-500">Só dá para excluir uma cidade sem paradas e sem dicas.</p>
+              <p className="text-meta text-muted">Só dá para excluir uma cidade sem paradas e sem dicas.</p>
             )}
           </div>
         </details>
@@ -190,7 +186,7 @@ export async function TipView({ db, id }: { db: SupabaseClient; id: string }) {
     return (
       <>
         {back(CITIES, "Todas as cidades")}
-        <p className="text-neutral-500">Essa dica não existe mais.</p>
+        <p className="text-muted">Essa dica não existe mais.</p>
       </>
     );
   }
@@ -199,7 +195,7 @@ export async function TipView({ db, id }: { db: SupabaseClient; id: string }) {
   const link = (value: string | null, label: string) => {
     const href = linkOf(value);
     return href ? (
-      <a href={href} target="_blank" rel="noopener noreferrer" className="self-start text-blue-700 underline">
+      <a href={href} target="_blank" rel="noopener noreferrer" className="self-start text-ink underline">
         {label}
       </a>
     ) : null;
@@ -208,23 +204,23 @@ export async function TipView({ db, id }: { db: SupabaseClient; id: string }) {
   return (
     <>
       {back(cityPage(city), cities.find((c) => c.city_id === city)?.name ?? "Voltar")}
-      <section className="flex flex-col gap-1 text-sm">
-        <h2 className="text-lg font-medium wrap-anywhere">{t.title}</h2>
-        <p className="wrap-anywhere text-neutral-600">{tipFacts(t)}</p>
-        {t.body ? <p className="text-base whitespace-pre-wrap wrap-anywhere">{t.body}</p> : null}
-        {t.notes ? <p className="whitespace-pre-wrap wrap-anywhere text-neutral-600">Notas: {t.notes}</p> : null}
+      <section className="flex flex-col gap-1 text-meta">
+        <h2>{t.title}</h2>
+        <p className="wrap-anywhere text-muted">{tipFacts(t)}</p>
+        {t.body ? <p className="text-body whitespace-pre-wrap wrap-anywhere">{t.body}</p> : null}
+        {t.notes ? <p className="whitespace-pre-wrap wrap-anywhere text-muted">Notas: {t.notes}</p> : null}
         {link(t.source_url, "De onde veio")}
         {link(t.maps_url, "Ver no mapa")}
         <form action={setTipStatus} className="pt-1">
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="status" value={t.status === "done" ? "want" : "done"} />
-          <SubmitButton className={quiet}>{t.status === "done" ? "Voltar para a fazer" : "Marcar como feita"}</SubmitButton>
+          <SubmitButton>{t.status === "done" ? "Voltar para a fazer" : "Marcar como feita"}</SubmitButton>
         </form>
       </section>
 
       <section className="flex flex-col gap-2">
-        <h3 className="font-medium">Fotos</h3>
-        {photosText(t) ? <p className="text-sm text-neutral-600">{photosText(t)}</p> : null}
+        <h3>Fotos</h3>
+        {photosText(t) ? <p className="text-meta text-muted">{photosText(t)}</p> : null}
         <TipPhotos tipId={id} photos={photos} max={PHOTOS_PER_TIP} />
       </section>
 
@@ -266,11 +262,11 @@ function TipForm({ city, cities, used, t }: { city: string; cities?: CityRow[]; 
         <textarea name="body" defaultValue={t?.body ?? ""} rows={3} maxLength={4000} className={inputClass} />
       </Field>
       <fieldset className="flex min-w-0 flex-col gap-2">
-        <legend className="pb-1 text-sm text-neutral-600">Categorias</legend>
+        <legend className="pb-1 text-meta text-muted">Categorias</legend>
         {used.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {used.map((c) => (
-              <label key={c} className={`${chip(false)} cursor-pointer focus-within:outline-2 has-checked:border-neutral-900 has-checked:bg-neutral-900 has-checked:text-white`}>
+              <label key={c} className={`${chip(false)} cursor-pointer focus-within:outline-2 has-checked:border-ink has-checked:bg-ink has-checked:text-white`}>
                 <input type="checkbox" name="categories" value={c} defaultChecked={t ? inCategory(t, c) : false} className="sr-only" />
                 {c}
               </label>
@@ -279,7 +275,7 @@ function TipForm({ city, cities, used, t }: { city: string; cities?: CityRow[]; 
         ) : null}
         <input name="new_categories" placeholder="Outras, separadas por vírgula" aria-label="Outras categorias" maxLength={300} className={inputClass} />
       </fieldset>
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex items-center gap-2 text-meta">
         <input type="checkbox" name="must_see" value="1" defaultChecked={t?.must_see} className="size-4" />
         Imperdível
       </label>
@@ -291,7 +287,7 @@ function TipForm({ city, cities, used, t }: { city: string; cities?: CityRow[]; 
         {text("maps_url", "Link do mapa (opcional)")}
       </div>
       <Notes value={t?.notes} />
-      <SubmitButton className={save}>{t ? "Salvar" : "Guardar"}</SubmitButton>
+      <SubmitButton className="self-end">{t ? "Salvar" : "Guardar"}</SubmitButton>
     </NoticeForm>
   );
 }
@@ -310,7 +306,7 @@ export function CityForm({ city, countries }: { city?: City; countries: Country[
       <input type="hidden" name="id" value={city?.id ?? ""} />
       <CityFields countries={countries} saved={city} />
       <Notes value={city?.notes} />
-      <SubmitButton className={save}>{city ? "Salvar a cidade" : "Guardar"}</SubmitButton>
+      <SubmitButton className="self-end">{city ? "Salvar a cidade" : "Guardar"}</SubmitButton>
     </NoticeForm>
   );
 }

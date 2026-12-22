@@ -1,5 +1,7 @@
 "use client";
 
+import { Notice } from "@/components/notice";
+import { button } from "@/components/button";
 import { useActionState, useEffect, useRef } from "react";
 import { sendMessage, type SendState } from "./actions";
 
@@ -14,12 +16,12 @@ export function Composer() {
   }, [state.sent]);
 
   return (
-    <div className="fixed inset-x-0 bottom-0 border-t border-neutral-200 bg-white">
+    <div className="fixed inset-x-0 bottom-0 border-t border-line bg-white">
       <form ref={form} action={action} className="mx-auto flex max-w-md flex-col gap-1 px-4 py-2">
         {state.error ? (
-          <p role="alert" className="text-sm text-red-700">
+          <Notice kind="danger" role="alert">
             {state.error}
-          </p>
+          </Notice>
         ) : null}
         <div className="flex items-end gap-2">
           <textarea
@@ -32,12 +34,12 @@ export function Composer() {
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) form.current?.requestSubmit();
             }}
-            className="min-w-0 flex-1 resize-none rounded-lg border border-neutral-300 px-3 py-2 text-base disabled:bg-neutral-50"
+            className="min-w-0 flex-1 resize-none rounded-card border border-control px-3 py-2 text-body disabled:bg-surface"
           />
           <button
             type="submit"
             disabled={pending}
-            className="shrink-0 rounded-lg bg-neutral-900 px-4 py-2 text-white disabled:opacity-60"
+            className={`${button.primary} shrink-0`}
           >
             {pending ? "Pensando…" : "Enviar"}
           </button>

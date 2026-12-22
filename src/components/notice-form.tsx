@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "./notice";
 import { Fragment, useActionState, useLayoutEffect, useRef } from "react";
 
 /**
@@ -45,9 +46,9 @@ export function NoticeForm({
     <form ref={form} action={run} className={className}>
       <Fragment key={keep ? state.saves : 0}>{children}</Fragment>
       {state.notice ? (
-        <p role="status" className="w-full text-sm text-amber-800">
+        <Notice kind="danger" role="status">
           {state.notice}
-        </p>
+        </Notice>
       ) : null}
     </form>
   );
