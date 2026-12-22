@@ -258,3 +258,10 @@ One line per decision, newest last.
 - 2026-12-22: "Tirar a marca" stands only in the dialog of a country or a state, where "Excluir" stands in every other. The dialog shows the date of the mark itself; the list shows the earliest, which may be a trip's.
 - 2026-12-22: The line of a country on the map by a trip names the trip and not the mark by hand, which its dialog tells.
 - 2026-12-22: Flags are drawn by a font file kept in the repository ("Twemoji Country Flags", 78 kB, loaded only by a page that shows a flag) on every system, not only on Windows, which has none: CSS cannot tell the systems apart, and one look is simpler. The licence is in `src/app/fonts/README.md`.
+- 2026-12-22: One conversation per subject. The message says which conversation it is for; the server checks that it is the member's own and of the app. WhatsApp keeps its rule of six hours, in a function of its own.
+- 2026-12-22: Which conversation is open is kept in a cookie and not beside the draft in the browser's storage: the server reads the open conversation with every page, and can only see a cookie. It holds an id and a time, and the browser drops it after 30 minutes.
+- 2026-12-22: On a computer, where the conversation stays open beside the page, the 30 minutes count too: the next page opened, or the return to the window, finds a new one.
+- 2026-12-22: A conversation read again is not used again: only writing in it, or an answer, puts it first in the list. The list reads titles, times and counts in one query, with PostgREST's embedded counts, and no SQL was added.
+- 2026-12-22: The draft is one for the whole panel, and goes with the person from one conversation to another.
+- 2026-12-22: A suggestion made on WhatsApp has no "Ver a conversa" in Pendências: the app does not open WhatsApp's conversations.
+- 2026-12-22: The browser may also take a cover from `thumb.wikimedia.org` (the owner's answer to Phase 8C): the app now uses the addresses of Wikimedia's own answer, for the preview and for the file, and builds none.

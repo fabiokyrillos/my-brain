@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { CoverChoice } from "@/lib/covers";
-import type { Candidate } from "@/lib/wikimedia";
+import { type Candidate, photoAt } from "@/lib/wikimedia";
 import { button } from "@/components/button";
 import { DeleteForm } from "@/components/delete-form";
 import { Saved, useSaved } from "@/components/disclosure";
@@ -120,7 +120,8 @@ function Ways({ city, has, stand, saved }: { city: string; has: boolean; stand: 
     });
   const confirm = (from: Candidate) =>
     run("use", "wiki", async () => {
-      const file = from.url.startsWith("https://upload.wikimedia.org/") ? await download(from.url) : null;
+      const at = photoAt(from.url);
+      const file = at ? await download(at) : null;
       return file ? send(city, file, from) : "Não consegui baixar a foto. Tente de novo.";
     });
 

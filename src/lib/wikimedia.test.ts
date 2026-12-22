@@ -1,7 +1,7 @@
 // The two answers of "Buscar na Wikipédia" and the licences, on invented answers. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { candidateOf, licenceOf, pageOf, plainText, sourceOf } from "./wikimedia.ts";
+import { candidateOf, licenceOf, pageOf, photoAt, plainText, sourceOf } from "./wikimedia.ts";
 
 const found = (...pages: object[]) => ({ query: { pages } });
 
@@ -37,6 +37,8 @@ const file = (over: object = {}, about: object = {}) =>
         mime: "image/jpeg",
         width: 4000,
         url: "https://upload.wikimedia.org/wikipedia/commons/4/41/Pra%C3%A7a_%281%29.jpg?utm_source=x",
+        thumburl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Pra%C3%A7a_%281%29.jpg/960px-Pra%C3%A7a_%281%29.jpg?utm_source=x",
+        responsiveUrls: { "1.5": "https://thumb.wikimedia.org/x", "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Pra%C3%A7a_%281%29.jpg/1920px-Pra%C3%A7a_%281%29.jpg" },
         descriptionurl: "https://commons.wikimedia.org/wiki/File:Pra%C3%A7a_(1).jpg",
         extmetadata: { Artist: { value: "<a href='x'>Ana Exemplo</a>" }, LicenseShortName: { value: "CC BY-SA 4.0" }, ...about },
         ...over,
@@ -44,8 +46,8 @@ const file = (over: object = {}, about: object = {}) =>
     ],
   });
 
-test("a photo that may be used, in the sizes Wikimedia keeps ready", () => {
-  const base = "https://upload.wikimedia.org/wikipedia/commons";
+test("a photo that may be used, where Wikimedia's answer says its sizes are", () => {
+  const base = "https://thumb.wikimedia.org/wikipedia/commons";
   assert.deepEqual(candidateOf(file(), "Exemplópolis"), {
     page: "Exemplópolis",
     url: `${base}/thumb/4/41/Pra%C3%A7a_%281%29.jpg/1920px-Pra%C3%A7a_%281%29.jpg`,
@@ -53,7 +55,18 @@ test("a photo that may be used, in the sizes Wikimedia keeps ready", () => {
     credit: "Ana Exemplo, CC BY-SA 4.0",
     source: "https://commons.wikimedia.org/wiki/File:Pra%C3%A7a_(1).jpg",
   });
-  assert.equal(candidateOf(file({ width: 1200 }), "x")?.url, `${base}/4/41/Pra%C3%A7a_%281%29.jpg`);
+  const own = "https://upload.wikimedia.org/wikipedia/commons/4/41/Pra%C3%A7a_%281%29.jpg";
+  assert.equal(candidateOf(file({ width: 1200 }), "x")?.url, own);
+  const small = candidateOf(file({ width: 800, thumburl: undefined, responsiveUrls: undefined }), "x");
+  assert.deepEqual([small?.url, small?.preview], [own, own]);
+  // Without the larger one, the smaller; a size from elsewhere is as if it were not there.
+  assert.match(candidateOf(file({ responsiveUrls: { "2": "https://example.com/wikipedia/commons/x.jpg" } }), "x")?.url ?? "", /\/960px-/);
+  assert.equal(candidateOf(file({ thumburl: "https://example.com/wikipedia/commons/x.jpg", responsiveUrls: undefined }), "x"), null);
+});
+
+test("the browser takes a photo from the two hosts of Wikimedia's files and nowhere else", () => {
+  for (const host of ["upload", "thumb"]) assert.equal(photoAt(`https://${host}.wikimedia.org/wikipedia/commons/4/41/X.jpg?a=b`), `https://${host}.wikimedia.org/wikipedia/commons/4/41/X.jpg`);
+  for (const no of ["http://thumb.wikimedia.org/wikipedia/commons/4/41/X.jpg", "https://thumb.wikimedia.org.example.com/wikipedia/commons/4/41/X.jpg", "https://user@thumb.wikimedia.org/wikipedia/commons/4/41/X.jpg", "https://thumb.wikimedia.org/wikipedia/pt/4/41/X.jpg", "https://thumb.wikimedia.org/wikipedia/commons/4/41/X.svg", "", null]) assert.equal(photoAt(no), null);
 });
 
 test("anything missing, or from elsewhere, is not offered", () => {
