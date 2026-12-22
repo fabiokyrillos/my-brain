@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { AddRow } from "@/components/add-row";
 import { Block, Empty, Row, Rows } from "@/components/block";
+import { Columns } from "@/components/columns";
 import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
 import { Field, inputClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
-import { Columns, Page, PageHead } from "@/components/page";
+import { Page, PageHead } from "@/components/page";
 import { SubmitButton } from "@/components/submit-button";
 import { Tick } from "@/components/tick";
 import { HouseTabs } from "../views";

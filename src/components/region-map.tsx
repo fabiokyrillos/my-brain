@@ -14,7 +14,7 @@ const FILLS: Record<Group["colour"], string> = { 1: "fill-map-1", 2: "fill-map-2
 const GROUNDS: Record<Group["colour"], string> = { 1: "bg-map-1", 2: "bg-map-2", 3: "bg-map-3", 4: "bg-map-4", 5: "bg-map-5", 6: "bg-map-6" };
 
 /** The colour of a continent or of a region of Brazil, always beside its name. */
-export const Swatch = ({ of }: { of: Group }) => <span aria-hidden className={`inline-block size-3 shrink-0 rounded-[4px] ${GROUNDS[of.colour]}`} />;
+export const Swatch = ({ of, onInk = false }: { of: Group; onInk?: boolean }) => <span aria-hidden className={`inline-block size-3 shrink-0 rounded-[4px] ${onInk ? "ring-1 ring-white" : ""} ${GROUNDS[of.colour]}`} />;
 
 type Shape = { code: string; d: string };
 /** Each file is read once for as long as the app is open. */

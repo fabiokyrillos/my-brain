@@ -8,7 +8,7 @@ import { LinkPending } from "./link-pending";
 export type Tab = { href: string; label: string; active: boolean };
 
 /** The one in use is in view, even when it is the last of a line that does not fit. */
-function useInView(tabs: Tab[]) {
+function useInView(tabs: Pick<Tab, "label" | "active">[]) {
   const line = useRef<HTMLElement>(null);
   const active = tabs.find((t) => t.active)?.label;
   useEffect(() => {
@@ -53,6 +53,36 @@ export function Segments({ label, tabs, stay = false }: { label: string; tabs: T
         >
           {t.label}
           <LinkPending />
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/**
+ * The groups of what a page shows, as a legend and a filter at once: pills with the colour of each (`mark`), its name and
+ * how many it holds. A press changes only the address, which the page reads by itself: nothing is asked of the server,
+ * and "Voltar" undoes it. In one line that scrolls sideways, or in as many as it takes on a computer.
+ */
+export function Chips({ label, chips }: { label: string; chips: (Tab & { count: number; mark?: React.ReactNode })[] }) {
+  return (
+    <nav ref={useInView(chips)} aria-label={label} className="relative -mx-(--gutter) flex shrink-0 gap-2 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none] wide:mx-0 wide:flex-wrap wide:px-0">
+      {chips.map((c) => (
+        <Link
+          key={c.label}
+          href={c.href}
+          prefetch={false}
+          aria-current={c.active ? "true" : undefined}
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            if (!c.active) window.history.pushState(null, "", c.href);
+          }}
+          className={`${pill(c.active)} gap-2 whitespace-nowrap`}
+        >
+          {c.mark}
+          {c.label}
+          <span className={c.active ? "" : "text-muted"}>{c.count}</span>
         </Link>
       ))}
     </nav>

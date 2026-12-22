@@ -5,12 +5,13 @@ import { BackLink } from "@/components/back-link";
 import { Block, Empty, Late, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { ColumnChart, type ChartView } from "@/components/column-chart";
+import { Columns } from "@/components/columns";
 import { Fold } from "@/components/disclosure";
 import { Field, Select } from "@/components/fields";
 import { Icon } from "@/components/icons";
 import { LiveForm, LiveSearch, Results } from "@/components/live-form";
 import { Notice } from "@/components/notice";
-import { Columns, Page, PageHead } from "@/components/page";
+import { Page, PageHead } from "@/components/page";
 import {
   RECORDS_COMPLETE_UNTIL,
   type MonthTotals,

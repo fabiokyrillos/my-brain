@@ -29,6 +29,7 @@ import {
 import { readCovers } from "@/lib/covers";
 import { photoLinks } from "@/lib/photos";
 import { readCityRows, tipsLeft } from "@/lib/tips";
+import type { RegionKind } from "@/lib/regions";
 import { counted, isId } from "@/lib/text";
 import { linkOf } from "@/lib/us";
 import { BOOKING_KINDS, BRAZIL_STATES } from "@/lib/vocab";
@@ -37,8 +38,9 @@ import { Badge } from "@/components/badge";
 import { Bar } from "@/components/bar";
 import { Block, Empty, Feature, LinkBlock, Row, Rows } from "@/components/block";
 import { Card, Cards } from "@/components/card";
-import { Columns, PageHead } from "@/components/page";
+import { PageHead } from "@/components/page";
 import { button } from "@/components/button";
+import { Columns } from "@/components/columns";
 import { Fold } from "@/components/disclosure";
 import { EditDialog } from "@/components/edit-dialog";
 import { Icon } from "@/components/icons";
@@ -59,16 +61,9 @@ import { VisitedView } from "./visited";
 export const TRIP_LISTS = ["viagens", "cidades", "paises"] as const;
 export type TripList = (typeof TRIP_LISTS)[number];
 
-export async function TripsView({ db, list, query }: { db: SupabaseClient; list: TripList; query: string }) {
+export async function TripsView({ db, list, query, map }: { db: SupabaseClient; list: TripList; query: string; map: RegionKind }) {
   if (list === "cidades") return <CitiesView db={db} query={query} />;
-  if (list === "paises") {
-    return (
-      <>
-        <BackLink href="/nos?ver=viagens">Todas as viagens</BackLink>
-        <VisitedView db={db} />
-      </>
-    );
-  }
+  if (list === "paises") return <VisitedView db={db} kind={map} />;
   const [trips, firsts, covers, visited] = await Promise.all([readTrips(db), firstCities(db), readCovers(db), readVisited(db)]);
   const past = trips.filter((t) => t.status === "past");
   const ahead = trips.filter((t) => t.status !== "past");

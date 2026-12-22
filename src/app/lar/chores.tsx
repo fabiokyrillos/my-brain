@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Block, DayMonth, Empty, Late, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
+import { Columns } from "@/components/columns";
 import { Fold } from "@/components/disclosure";
 import { EditDialog } from "@/components/edit-dialog";
 import { CheckField, Field, Select, inputClass, pairClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
-import { Columns } from "@/components/page";
 import { SubmitButton } from "@/components/submit-button";
 import { Segments } from "@/components/tabs";
 import { Tick, Ticked } from "@/components/tick";
