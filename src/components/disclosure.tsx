@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
-import { button } from "./button";
+import { type ButtonKind, button } from "./button";
 import { useSay } from "./done-line";
 import { Icon } from "./icons";
 
@@ -146,9 +146,9 @@ export function Controls({ head, items }: { head: React.ReactNode; items: { labe
 /**
  * A closed section inside a block or something already open: its name as a link, what it holds under it. `open` opens it;
  * when it stops being true, what the person has in front of them stays. `list`: it holds rows, not a form, and a save in
- * one of them leaves it open.
+ * one of them leaves it open. `look`: that of a button, for a form that creates something and has no head beside it.
  */
-export function Fold({ label, open, list = false, id, children }: { label: string; open?: boolean; list?: boolean; id?: string; children: React.ReactNode }) {
+export function Fold({ label, open, list = false, look = "text", id, children }: { label: string; open?: boolean; list?: boolean; look?: ButtonKind; id?: string; children: React.ReactNode }) {
   const box = useRef<HTMLDetailsElement>(null);
   const say = useSay();
   // Inside something open, a save closes that; alone, it closes this.
@@ -158,7 +158,10 @@ export function Fold({ label, open, list = false, id, children }: { label: strin
     if (open && box.current) box.current.open = true;
   }, [open]);
   const own = (said: string) => {
-    if (box.current) box.current.open = false;
+    if (box.current) {
+      if (box.current.contains(document.activeElement)) box.current.querySelector("summary")?.focus({ preventScroll: true });
+      box.current.open = false;
+    }
     say({ text: said });
   };
   return (
@@ -166,7 +169,8 @@ export function Fold({ label, open, list = false, id, children }: { label: strin
       ref={box}
       id={id}
       open={first}
-      className="scroll-mt-4"
+      className="max-w-full scroll-mt-4 open:w-full"
+      onToggle={(e) => look !== "text" && e.currentTarget.open && e.currentTarget.querySelector<HTMLElement>("[data-focus]")?.focus()}
       onKeyDown={(e) => {
         if (e.key !== "Escape" || !e.currentTarget.open) return;
         e.stopPropagation();
@@ -174,8 +178,8 @@ export function Fold({ label, open, list = false, id, children }: { label: strin
         e.currentTarget.querySelector("summary")?.focus();
       }}
     >
-      <summary className={`${bare} ${button.text}`}>{label}</summary>
-      <div className="pt-1 pb-3 [&_form]:max-w-2xl">
+      <summary className={`${bare} ${button[look]}`}>{label}</summary>
+      <div className={`${look === "text" ? "pt-1" : "pt-3"} pb-3 [&_form]:max-w-2xl`}>
         <Saved.Provider value={list ? null : (outer ?? own)}>{children}</Saved.Provider>
       </div>
     </details>

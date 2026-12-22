@@ -21,7 +21,7 @@
   --color-line: #d9dce3; /* dividers, bar tracks, skeletons */
   --color-control: #767b8a; /* borders of inputs and of unselected tabs */
   --color-accent: #ffd23f; /* where the person is or should look; never text on white */
-  --color-note: #fff1b8; /* the cards of the board, and the date that is today; nothing else */
+  --color-note: #fff1b8; /* the cards of the board, the papers of the moments, and the date that is today; nothing else */
   --color-positive: #0b5c40; /* money in */
   --color-positive-tint: #d7f5e6;
   --color-warning: #9a3412; /* a notice to read */
@@ -57,13 +57,40 @@
   --text-nav: 0.75rem;
   --text-nav--line-height: 0.875rem;
   --text-nav--font-weight: 600;
+  /* The year of "Retrospectiva", and the papers of its moments (`Paper`). */
+  --text-year: min(4rem, 30vw); /* its four digits stay in one line with large text */
+  --text-year--line-height: 0.9375;
+  --text-year--font-weight: 800;
+  --text-paper: 1rem;
+  --text-paper--line-height: 1.4375rem;
+  --text-paper-large: 1.0625rem;
+  --text-paper-large--line-height: 1.625rem;
+  --text-paper-full: 1.1875rem;
+  --text-paper-full--line-height: 1.8125rem;
+  --text-paper-title: 1.625rem;
+  --text-paper-title--line-height: 1.875rem;
+  --text-paper-title--font-weight: 800;
+  --text-paper-title-full: 2.125rem;
+  --text-paper-title-full--line-height: 2.375rem;
+  --text-paper-title-full--font-weight: 800;
 
   --radius-*: initial;
   --radius-field: 12px;
   --radius-card: 16px;
   --radius-block: 24px;
 
+  --shadow-paper: 0 1px 2px rgb(27 27 31 / 0.1), 0 6px 18px rgb(27 27 31 / 0.12);
+
   --default-transition-duration: 150ms;
+
+  /* One paper gives way to the next, from the side it comes from. */
+  --animate-paper: paper 200ms ease-out;
+  @keyframes paper {
+    from {
+      opacity: 0;
+      translate: var(--from) 0;
+    }
+  }
 }
 
 @theme inline {
@@ -142,6 +169,10 @@
   :root:has(dialog:modal) {
     overflow: hidden;
     scrollbar-gutter: stable;
+  }
+  /* One that covers the whole app covers the place of the scrollbar too. */
+  :root:has([data-whole]:modal) {
+    scrollbar-gutter: auto;
   }
 
   body {
