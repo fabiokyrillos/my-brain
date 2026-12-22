@@ -13,7 +13,7 @@ export function useLeave(control: RefObject<HTMLElement | null>) {
     [],
   );
   return function remember() {
-    const line = control.current?.closest("li");
+    const line = control.current?.closest("li, tr");
     const heading = control.current?.closest("section")?.querySelector<HTMLElement>("h2") ?? document.getElementById("conteudo");
     const around = [line?.nextElementSibling, line?.previousElementSibling];
     next.current = () => around.map((l) => (l?.isConnected ? l.querySelector<HTMLElement>("[data-tick], a, summary, button") : null)).find(Boolean) ?? heading;

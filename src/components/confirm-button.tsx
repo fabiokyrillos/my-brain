@@ -2,42 +2,72 @@
 
 import { useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
+import { button } from "./button";
+import { Icon, Spinner } from "./icons";
 
 /**
- * A submit button that needs a second tap, shown in the page itself (no browser dialogs). Its two labels share one
- * place, so that its width stays the same.
+ * What deletes, everywhere: quiet text with a bin, which needs a second press within four seconds (no browser dialogs).
+ * In a form of its own it sends the form; with `onConfirm` it stands in any other place, and `pending` says that it works.
  */
-export function ConfirmButton({ label = "Excluir", confirmLabel = "Toque de novo para excluir" }) {
+export function ConfirmButton({
+  label = "Excluir",
+  confirmLabel = "Confirmar exclusão",
+  onConfirm,
+  pending = false,
+  onArm,
+  className = "",
+}: {
+  label?: string;
+  confirmLabel?: string;
+  onConfirm?: () => void;
+  pending?: boolean;
+  /** Told when the first press waits for the second, and when it no longer does. */
+  onArm?: (armed: boolean) => void;
+  className?: string;
+}) {
   const [armed, setArmed] = useState(false);
-  const { pending } = useFormStatus();
+  const { pending: sending } = useFormStatus();
+  const busy = onConfirm ? pending : sending;
+  const arm = (on: boolean) => {
+    setArmed(on);
+    onArm?.(on);
+  };
 
   useEffect(() => {
     if (!armed) return;
-    const t = setTimeout(() => setArmed(false), 4000);
+    const t = setTimeout(() => {
+      setArmed(false);
+      onArm?.(false);
+    }, 4000);
     return () => clearTimeout(t);
-  }, [armed]);
+  }, [armed, onArm]);
 
-  const face = (text: string, shown: boolean) => <span className={`col-start-1 row-start-1 ${shown ? "" : "invisible"}`}>{text}</span>;
   return (
     <button
-      type="submit"
-      aria-disabled={pending}
-      aria-busy={pending}
+      type={onConfirm ? "button" : "submit"}
+      aria-disabled={busy}
+      aria-busy={busy}
       onClick={(e) => {
-        if (armed && !pending) return;
-        e.preventDefault();
-        setArmed(true);
+        if (busy || !armed) {
+          e.preventDefault();
+          if (!busy) arm(true);
+          return;
+        }
+        if (!onConfirm) return;
+        arm(false);
+        onConfirm();
       }}
       onKeyDown={(e) => {
         if (e.key !== "Escape" || !armed) return;
+        // Only the second press is given up, not what the button is in.
+        e.preventDefault();
         e.stopPropagation();
-        setArmed(false);
+        arm(false);
       }}
-      className={`inline-grid min-h-11 place-items-center rounded-block border-2 border-danger px-5 py-2 text-center text-label transition-colors ${armed ? "bg-danger text-white" : "bg-white text-danger"}`}
+      className={`${button.text} cursor-pointer text-left text-danger ${className}`}
     >
-      {face(label, !armed && !pending)}
-      {face(confirmLabel, armed && !pending)}
-      {face("Excluindo…", pending)}
+      {busy ? <Spinner size={16} /> : <Icon name="bin" size={18} />}
+      <span className="min-w-0">{busy ? "Excluindo…" : armed ? confirmLabel : label}</span>
     </button>
   );
 }

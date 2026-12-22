@@ -92,8 +92,15 @@
   main :is(a, button, summary, input, select, textarea) {
     scroll-margin-bottom: calc(var(--bar) + 8rem);
   }
-  [data-strip] :is(a, button, summary, input, select, textarea) {
+  [data-strip] :is(a, button, summary, input, select, textarea),
+  main dialog :is(a, button, summary, input, select, textarea) {
     scroll-margin-bottom: 0;
+  }
+
+  /* Under an open dialog the page stays where it is, and keeps its width when its scrollbar goes. */
+  :root:has(dialog:modal) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
   }
 
   body {

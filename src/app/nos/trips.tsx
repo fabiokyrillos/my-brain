@@ -28,14 +28,14 @@ import { BackLink } from "@/components/back-link";
 import { Block, DayMonth, Empty, Row, Rows } from "@/components/block";
 import { Columns } from "@/components/page";
 import { button, pill } from "@/components/button";
-import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
+import { EditDialog } from "@/components/edit-dialog";
 import { Icon } from "@/components/icons";
-import { NoticeForm } from "@/components/notice-form";
+import { NoticeForm, type NoticeAction } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { Checklist, CopyChecklist } from "./checklist";
-import { CitiesView, CityForm, Notes, join } from "./cities";
+import { CitiesView, EditCity, Notes, join } from "./cities";
 import { deleteRow, deleteTrip, writeBooking, writeStop, writeTrip } from "./trip-actions";
 import { CityChoice } from "./trip-fields";
 import { VisitedView } from "./visited";
@@ -152,12 +152,17 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
                   </a>
                 ))}
               </nav>
-              <Fold label="Editar a viagem">
-                <div className="flex flex-col gap-4">
-                  <TripForm key={JSON.stringify([t.title, t.notes])} t={t} />
-                  <DeleteForm action={deleteTrip} id={id} label="Excluir a viagem" confirmLabel="Toque de novo: apaga também as paradas, as reservas e o checklist" />
-                </div>
-              </Fold>
+              <div>
+                <EditDialog
+                  look="link"
+                  title="Editar viagem"
+                  action={writeTrip}
+                  fields={<TripFields t={t} />}
+                  remove={{ action: deleteTrip, id, also: "Apaga também as paradas, as reservas e o checklist." }}
+                >
+                  Editar a viagem
+                </EditDialog>
+              </div>
             </Block>
 
             <Block id="checklist" title="Checklist">
@@ -173,7 +178,7 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
         }
         right={
           <>
-            <Block id="paradas" title="Paradas" opens={{ label: "Nova parada", form: <StopForm {...stopForm} /> }}>
+            <Block id="paradas" title="Paradas" opens={{ label: "Nova parada", form: <NewRow action={writeStop} fields={<StopFields {...stopForm} />} /> }}>
               {stops.length === 0 ? <Empty>Nenhuma parada ainda. A primeira, em “Nova parada”, dá as datas da viagem.</Empty> : null}
               <Rows>
                 {stops.map((s) => {
@@ -186,34 +191,29 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
                       lead={<DayMonth date={s.starts_on} />}
                       title={city?.name}
                       meta={join([country?.flag, country?.name].filter(Boolean).join(" "), rangeText(s.starts_on, s.ends_on))}
-                      opens={{
-                        look: "edit",
-                        label: `Editar a parada: ${city?.name ?? ""}`,
-                        form: (
-                          <div className="flex flex-col gap-4">
-                            <StopForm key={JSON.stringify(s)} {...stopForm} s={s} />
-                            <DeleteForm action={deleteRow.bind(null, "trip_stops")} id={s.id} label="Excluir a parada" />
-                            {city ? (
-                              <Fold label="Editar a cidade">
-                                <CityForm city={city} countries={countries} />
-                              </Fold>
-                            ) : null}
-                          </div>
-                        ),
+                      edit={{
+                        name: `Editar a parada: ${city?.name ?? ""}`,
+                        title: "Editar parada",
+                        action: writeStop,
+                        fields: <StopFields {...stopForm} s={s} />,
+                        remove: { action: deleteRow.bind(null, "trip_stops"), id: s.id },
                       }}
                     >
                       {s.notes ? <p className="pt-1 whitespace-pre-wrap">{s.notes}</p> : null}
                       {city?.notes ? <p className="pt-1 text-meta whitespace-pre-wrap text-muted">{city.notes}</p> : null}
-                      <Link href={`/nos?ver=viagens&cidade=${s.city_id}&parada=${s.id}`} className={`self-start first-letter:uppercase ${button.text}`}>
-                        {tipsLeft(figures.find((c) => c.city_id === s.city_id)?.tips_want ?? 0)}
-                      </Link>
+                      <div className="flex flex-wrap gap-x-5">
+                        <Link href={`/nos?ver=viagens&cidade=${s.city_id}&parada=${s.id}`} className={`first-letter:uppercase ${button.text}`}>
+                          {tipsLeft(figures.find((c) => c.city_id === s.city_id)?.tips_want ?? 0)}
+                        </Link>
+                        {city ? <EditCity city={city} countries={countries} /> : null}
+                      </div>
                     </Row>
                   );
                 })}
               </Rows>
             </Block>
 
-            <Block id="reservas" title="Reservas" opens={{ label: "Nova reserva", form: <BookingForm trip={id} /> }}>
+            <Block id="reservas" title="Reservas" opens={{ label: "Nova reserva", form: <NewRow action={writeBooking} fields={<BookingFields trip={id} />} /> }}>
               {bookings.length === 0 ? <Empty>Nenhuma reserva ainda. Guarde voos, hotéis e ingressos em “Nova reserva”.</Empty> : null}
               <Rows>
                 {bookings.map((b) => {
@@ -225,15 +225,12 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
                       lead={day ? <DayMonth date={day.slice(0, 10)} /> : <Icon name={b.kind} size={24} />}
                       title={b.title}
                       meta={join(BOOKING_KINDS[b.kind], bookingTimes(b))}
-                      opens={{
-                        look: "edit",
-                        label: `Editar a reserva: ${b.title}`,
-                        form: (
-                          <div className="flex flex-col gap-4">
-                            <BookingForm key={JSON.stringify(b)} trip={id} b={b} />
-                            <DeleteForm action={deleteRow.bind(null, "trip_bookings")} id={b.id} label="Excluir a reserva" />
-                          </div>
-                        ),
+                      edit={{
+                        name: `Editar a reserva: ${b.title}`,
+                        title: "Editar reserva",
+                        action: writeBooking,
+                        fields: <BookingFields trip={id} b={b} />,
+                        remove: { action: deleteRow.bind(null, "trip_bookings"), id: b.id },
                       }}
                     >
                       {b.location ? <span className="text-meta text-muted">{b.location}</span> : null}
@@ -256,22 +253,32 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
   );
 }
 
-export function TripForm({ t }: { t?: Trip }) {
+export const TripForm = () => <NewRow action={writeTrip} label="Criar" fields={<TripFields />} />;
+
+function NewRow({ action, label = "Adicionar", fields }: { action: NoticeAction; label?: string; fields: React.ReactNode }) {
   return (
-    <NoticeForm action={writeTrip} submit={<SubmitButton className="self-end">{t ? "Salvar" : "Criar"}</SubmitButton>}>
+    <NoticeForm action={action} submit={<SubmitButton className="self-end">{label}</SubmitButton>}>
+      {fields}
+    </NoticeForm>
+  );
+}
+
+function TripFields({ t }: { t?: Trip }) {
+  return (
+    <>
       <input type="hidden" name="id" value={t?.trip_id ?? ""} />
       <Field label="Título">
         <input data-focus={t ? undefined : ""} name="title" defaultValue={t?.title} required maxLength={120} className={inputClass} />
       </Field>
       <Notes value={t?.notes} />
-    </NoticeForm>
+    </>
   );
 }
 
-function StopForm({ trip, cities, countries, s }: { trip: string; cities: City[]; countries: Country[]; s?: Stop }) {
+function StopFields({ trip, cities, countries, s }: { trip: string; cities: City[]; countries: Country[]; s?: Stop }) {
   const label = (c: City) => join(c.name, c.state_code && BRAZIL_STATES[c.state_code], countries.find((x) => x.code === c.country_code)?.name);
   return (
-    <NoticeForm action={writeStop} submit={<SubmitButton className="self-end">{s ? "Salvar" : "Adicionar"}</SubmitButton>}>
+    <>
       <input type="hidden" name="trip_id" value={trip} />
       <input type="hidden" name="id" value={s?.id ?? ""} />
       <CityChoice cities={cities.map((c) => ({ id: c.id, label: label(c) }))} countries={countries} saved={s?.city_id} />
@@ -284,18 +291,18 @@ function StopForm({ trip, cities, countries, s }: { trip: string; cities: City[]
         </Field>
       </div>
       <Notes value={s?.notes} />
-    </NoticeForm>
+    </>
   );
 }
 
-function BookingForm({ trip, b }: { trip: string; b?: Booking }) {
+function BookingFields({ trip, b }: { trip: string; b?: Booking }) {
   const text = (name: "location" | "confirmation_code" | "link", label: string, maxLength: number) => (
     <Field label={label}>
       <input name={name} defaultValue={b?.[name] ?? ""} maxLength={maxLength} autoCapitalize={name === "location" ? undefined : "none"} className={inputClass} />
     </Field>
   );
   return (
-    <NoticeForm action={writeBooking} submit={<SubmitButton className="self-end">{b ? "Salvar" : "Adicionar"}</SubmitButton>}>
+    <>
       <input type="hidden" name="trip_id" value={trip} />
       <input type="hidden" name="id" value={b?.id ?? ""} />
       <div className={pairClass}>
@@ -316,6 +323,6 @@ function BookingForm({ trip, b }: { trip: string; b?: Booking }) {
         {text("link", "Link (opcional)", 1000)}
       </div>
       <Notes value={b?.notes} />
-    </NoticeForm>
+    </>
   );
 }

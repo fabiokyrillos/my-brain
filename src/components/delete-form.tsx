@@ -1,39 +1,55 @@
 "use client";
 
-import { useRef } from "react";
+import { startTransition, useRef, useState } from "react";
 import { ConfirmButton } from "./confirm-button";
 import { useLeave } from "./leave";
-import { NoticeForm } from "./notice-form";
+import { Notice } from "./notice";
+import { type NoticeAction, useNoticeAction } from "./notice-form";
 
-/** Deletes one thing by its id, after a second tap; says why when it could not. */
-export function DeleteForm({
-  action,
-  id,
-  label,
-  confirmLabel,
-  said = "Excluído.",
-}: {
-  action: (previous: string | null, formData: FormData) => Promise<string | null>;
+export type Removal = {
+  action: NoticeAction;
   id: string;
   label?: string;
   confirmLabel?: string;
+  /** What else goes with it, said while the second press is awaited. */
+  also?: string;
   said?: string;
-}) {
+};
+
+/** Deletes one thing by its id, after a second press; says why when it could not. */
+export function DeleteForm({ action, id, label, confirmLabel, also, said = "Excluído." }: Removal) {
   const box = useRef<HTMLDivElement>(null);
   const remember = useLeave(box);
+  const [armed, setArmed] = useState(false);
+  const [state, run, pending] = useNoticeAction(action, said);
   return (
-    <div ref={box}>
-      <NoticeForm
-        action={(previous, form) => {
+    <div ref={box} className="flex flex-col items-start gap-1">
+      <ConfirmButton
+        label={label}
+        confirmLabel={confirmLabel}
+        pending={pending}
+        onArm={setArmed}
+        onConfirm={() => {
           remember();
-          return action(previous, form);
+          startTransition(() => run(idForm(id)));
         }}
-        said={said}
-        className="flex flex-col items-start gap-3"
-        submit={<ConfirmButton label={label} confirmLabel={confirmLabel} />}
-      >
-        <input type="hidden" name="id" value={id} />
-      </NoticeForm>
+      />
+      {also ? (
+        <p role="status" className="text-meta text-muted empty:hidden">
+          {armed ? also : null}
+        </p>
+      ) : null}
+      {state.notice ? (
+        <Notice kind="danger" role="alert">
+          {state.notice}
+        </Notice>
+      ) : null}
     </div>
   );
+}
+
+export function idForm(id: string) {
+  const form = new FormData();
+  form.set("id", id);
+  return form;
 }

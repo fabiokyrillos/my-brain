@@ -9,27 +9,15 @@ import { Notice } from "./notice";
 /** What a server action answers: nothing, a line for the person, or an object that may carry one as `error`. */
 type Answer = string | null | object;
 
+export type NoticeAction = (previous: string | null, formData: FormData) => Promise<Answer>;
+
 /**
- * A form whose server action may answer with one line for the person ("já está na lista"), shown above `submit`, the
- * form's button. A line means that nothing was saved: what was typed stays (React empties a form after its action).
- * After a save the fields are mounted again with the saved values, and what the form was opened in closes.
+ * Runs such an action. A line means that nothing was saved: it is kept in `notice`, with what was sent in `typed`. After a
+ * save, what the control was opened in closes and the page says `said`.
  */
-export function NoticeForm({
-  action,
-  className = "flex flex-col gap-3",
-  submit,
-  said = "Salvo.",
-  children,
-}: {
-  action: (previous: string | null, formData: FormData) => Promise<Answer>;
-  className?: string;
-  submit?: React.ReactNode;
-  /** What the page says after a save, when the form was opened in something. */
-  said?: string;
-  children: React.ReactNode;
-}) {
+export function useNoticeAction(action: NoticeAction, said: string) {
   const saved = useSaved();
-  const [state, run] = useActionState(
+  return useActionState(
     async (previous: { notice: string | null; typed: FormData | null; saves: number }, typed: FormData) => {
       const answer = await action(previous.notice, typed).catch((error: unknown) => {
         try {
@@ -46,6 +34,28 @@ export function NoticeForm({
     },
     { notice: null, typed: null, saves: 0 },
   );
+}
+
+/**
+ * A form whose server action may answer with one line for the person ("já está na lista"), shown above `submit`, the
+ * form's button. A line means that nothing was saved: what was typed stays (React empties a form after its action).
+ * After a save the fields are mounted again with the saved values, and what the form was opened in closes.
+ */
+export function NoticeForm({
+  action,
+  className = "flex flex-col gap-3",
+  submit,
+  said = "Salvo.",
+  children,
+}: {
+  action: NoticeAction;
+  className?: string;
+  submit?: React.ReactNode;
+  /** What the page says after a save, when the form was opened in something. */
+  said?: string;
+  children: React.ReactNode;
+}) {
+  const [state, run] = useNoticeAction(action, said);
   const form = useRef<HTMLFormElement>(null);
 
   useLayoutEffect(() => {

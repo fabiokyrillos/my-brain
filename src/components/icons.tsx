@@ -14,6 +14,8 @@ const PATHS = {
   right: "M9 5l7 7-7 7",
   down: "M5 9l7 7 7-7",
   pencil: "M4 20l1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3",
+  bin: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5.5M13.5 11v5.5",
+  close: "M6 6l12 12M18 6 6 18",
   calendar: "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4",
   warning: "M12 4 2.8 20h18.4L12 4ZM12 10v4M12 17h.01",
   search: "M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0ZM20 20l-4.7-4.7",

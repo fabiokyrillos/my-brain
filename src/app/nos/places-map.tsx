@@ -37,7 +37,7 @@ export async function PlacesMap({ db, places, focus }: { db: SupabaseClient; pla
           <p className="text-meta text-muted">Abra o lugar, toque em &quot;Buscar dados&quot;, confira e salve.</p>
           <Rows>
             {missing.map((p) => (
-              <Row key={p.place_id} href={`/nos?ver=lugares&lugar=${p.place_id}&editar=1#editar`} title={placeLabel(p)} />
+              <Row key={p.place_id} href={`/nos?ver=lugares&lugar=${p.place_id}&editar=1`} title={placeLabel(p)} />
             ))}
           </Rows>
         </Block>
