@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { dayText, everyText, houseToday } from "@/lib/house";
+import { dayText, everyText, houseToday, readMembers, readOwners } from "@/lib/house";
 import { readPending } from "@/lib/pending";
 import { requireSession } from "@/lib/session";
 import { counted } from "@/lib/text";
@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Pendências · My Brain" };
 export default async function PendingPage() {
   const session = await requireSession();
   const { timezone: tz } = session;
-  const { chores, reminders, proposals, count } = await readPending(session);
+  const [{ chores, reminders, proposals, count }, members, owners] = await Promise.all([readPending(session), readMembers(session.supabase), readOwners(session.supabase)]);
   const today = houseToday();
   const now = new Date().toISOString();
   const day = (at: string) => dayText(localParts(at, tz).date);
@@ -47,7 +47,7 @@ export default async function PendingPage() {
               <Row key={c.chore_id} title={c.title} meta={`Parada desde ${dayText(c.next_due_on)} · ${everyText(c.every_days)}`}>
                 <Ways>
                   <ChoreWays c={{ id: c.chore_id, title: c.title, every_days: c.every_days, next_due_on: c.next_due_on }} restart={addDays(today, c.every_days)} />
-                  <EditDialog look="link" name={`Editar: ${c.title}`} title="Editar tarefa" action={updateChore} fields={<ChoreFields c={c} focus="every_days" />}>
+                  <EditDialog look="link" name={`Editar: ${c.title}`} title="Editar tarefa" action={updateChore} fields={<ChoreFields c={c} members={members} owner={owners.get(c.chore_id)} focus="every_days" />}>
                     Editar
                   </EditDialog>
                 </Ways>

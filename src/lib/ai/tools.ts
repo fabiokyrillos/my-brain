@@ -364,7 +364,7 @@ async function suggestReminder(turn: Turn, a: Args) {
     .single();
   if (error || !data) return { error: "Could not propose the reminder." };
   turn.proposals.push(data.id);
-  const shownAs = turn.channel === "app" ? "a card with Criar / Dispensar" : "nothing: ask in your reply, with the date";
+  const shownAs = turn.channel === "app" ? "a card with Confirmar / Agora não" : "nothing: ask in your reply, with the date";
   return { proposed: true, id: data.id, due: due(r.row.due_at, turn.timezone), shown_as: shownAs };
 }
 

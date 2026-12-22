@@ -1,53 +1,20 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { AddRow } from "@/components/add-row";
-import { Block, DayMonth, Empty, Late, Row, Rows } from "@/components/block";
-import { button } from "@/components/button";
+import { Block, DayMonth, Empty, Row, Rows } from "@/components/block";
 import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
-import { EditDialog } from "@/components/edit-dialog";
-import { CheckField, Field, Select, inputClass, pairClass } from "@/components/fields";
+import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { Columns, Page, PageHead } from "@/components/page";
 import { SubmitButton } from "@/components/submit-button";
-import { Tick, Ticked } from "@/components/tick";
+import { Tick } from "@/components/tick";
 import { HouseTabs } from "../views";
 import { type Session, requireSession } from "@/lib/session";
-import { activeChores } from "@/lib/pending";
-import { counted } from "@/lib/text";
-import { DEFAULT_TIMEZONE, isStale, localParts, startOfDay } from "@/lib/time";
+import { localParts } from "@/lib/time";
 import { DATE_KINDS, oneOf } from "@/lib/vocab";
-import {
-  type Chore,
-  type HouseDate,
-  type HouseMember,
-  choreState,
-  dateText,
-  dayText,
-  daysLeft,
-  everyText,
-  houseToday,
-  kindLabel,
-  lastTime,
-  readChores,
-  readDates,
-  readList,
-  readMembers,
-  rows,
-} from "@/lib/house";
-import {
-  addToList,
-  createChore,
-  deleteChore,
-  deleteDate,
-  deleteItem,
-  markDone,
-  returnToList,
-  undoDone,
-  updateChore,
-  writeDate,
-} from "./actions";
-import { ChoreFields } from "./chore-fields";
+import { type HouseDate, dateText, dayText, daysLeft, kindLabel, readDates, readList, rows } from "@/lib/house";
+import { addToList, deleteDate, deleteItem, returnToList, writeDate } from "./actions";
+import { ChoresView } from "./chores";
 
 export const metadata: Metadata = { title: "Casa · My Brain" };
 
@@ -66,146 +33,10 @@ export default async function HousePage({ searchParams }: { searchParams: Promis
       <PageHead title="Casa" root />
       <HouseTabs />
 
-      {view === "tarefas" ? <ChoresView session={session} all={sp.inativas === "1"} /> : null}
+      {view === "tarefas" ? <ChoresView session={session} all={sp.inativas === "1"} year={sp.periodo === "12-meses"} /> : null}
       {view === "compras" ? <ShoppingView db={db} timezone={session.timezone} /> : null}
       {view === "datas" ? <DatesView dates={await readDates(db)} /> : null}
     </Page>
-  );
-}
-
-type Recorded = { id: string; chore_id: string; done_on: string; chores: { title: string }; members: { display_name: string } | null };
-
-async function ChoresView({ session, all }: { session: Session; all: boolean }) {
-  const { supabase: db, userId } = session;
-  const [everything, members, { data }] = await Promise.all([
-    all ? readChores(db, true) : activeChores(db),
-    readMembers(db),
-    // Recorded today, on either channel: each chore's latest record can still be undone here.
-    db
-      .from("chore_completions")
-      .select("id, chore_id, done_on, chores(title), members(display_name)")
-      .neq("source", "casa")
-      .gte("created_at", startOfDay(houseToday(), DEFAULT_TIMEZONE).toISOString())
-      .order("created_at", { ascending: false })
-      .limit(50),
-  ]);
-  const recorded = ((data ?? []) as unknown as Recorded[]).filter((r, i, list) => list.findIndex((x) => x.chore_id === r.chore_id) === i);
-  // What stands still for too long is behind the bell.
-  const still = everything.filter((c) => c.is_active && isStale(c.days_until)).length;
-  const chores = everything.filter((c) => !c.is_active || !isStale(c.days_until));
-  const inactive = chores.filter((c) => !c.is_active);
-
-  return (
-    <>
-      <Block title="Tarefas" opens={{ label: "Nova tarefa", form: <NewChore /> }}>
-        {everything.length === 0 ? <Empty>Nenhuma tarefa ainda. Crie a primeira em “Nova tarefa”.</Empty> : null}
-        <Rows>
-          {[...chores.filter((c) => c.is_active), ...inactive].map((c) => (
-            <ChoreRow key={c.chore_id} c={c} members={members} userId={userId} />
-          ))}
-        </Rows>
-        {still > 0 ? (
-          <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 border-t border-line text-muted">
-            <span>{counted(still, "tarefa parada", "tarefas paradas")} há mais de 15 dias</span>
-            <Link href="/pendencias" className={button.text}>
-              Rever
-            </Link>
-          </div>
-        ) : null}
-        <Link href={all ? "/lar" : "/lar?inativas=1"} className={`self-start ${button.text}`}>
-          {all ? "Só as ativas" : "Ver inativas"}
-        </Link>
-      </Block>
-
-      {recorded.length > 0 ? (
-        <Block title="Registradas hoje">
-          <Rows>
-            {recorded.map((r) => (
-              <Row
-                key={r.id}
-                quiet
-                lead={<Ticked />}
-                title={<span className="line-through decoration-1">{r.chores.title}</span>}
-                meta={[r.members?.display_name, r.done_on === houseToday() ? "hoje" : dayText(r.done_on)].filter(Boolean).join(" · ")}
-                trail={
-                  <NoticeForm action={undoDone} submit={<SubmitButton kind="text">Desfazer</SubmitButton>}>
-                    <input type="hidden" name="id" value={r.id} />
-                  </NoticeForm>
-                }
-              />
-            ))}
-          </Rows>
-        </Block>
-      ) : null}
-    </>
-  );
-}
-
-function NewChore() {
-  return (
-    <NoticeForm action={createChore} submit={<SubmitButton className="self-end">Criar</SubmitButton>}>
-      <Field label="Tarefa">
-        <input data-focus name="title" required maxLength={120} className={inputClass} />
-      </Field>
-      <Field label="A cada quantos dias">
-        <input type="number" name="every_days" required min={1} max={730} defaultValue={7} className={inputClass} />
-      </Field>
-      <CheckField name="due_today" value="1">
-        Vence hoje
-      </CheckField>
-    </NoticeForm>
-  );
-}
-
-function ChoreRow({ c, members, userId }: { c: Chore; members: HouseMember[]; userId: string }) {
-  const last = lastTime(c);
-  const state = c.is_active ? choreState(c.days_until) : "inativa";
-  return (
-    <Row
-      quiet={!c.is_active}
-      lead={c.is_active ? <Tick kind="chore" id={c.chore_id} title={c.title} /> : null}
-      title={c.title}
-      meta={
-        <>
-          {c.is_active && c.status === "late" ? <Late>{state}</Late> : <span className={c.status === "today" ? "font-bold text-ink" : ""}>{state}</span>} ·{" "}
-          {everyText(c.every_days)} · {last ? `última vez: ${last}` : "nenhum registro ainda"}
-        </>
-      }
-      opens={{
-        look: "more",
-        label: `Mais opções: ${c.title}`,
-        form: (
-          <div className="flex flex-col">
-            {c.is_active ? (
-              <Fold label="Outra pessoa ou outro dia">
-                <NoticeForm action={markDone} said="Tarefa registrada." submit={<SubmitButton className="self-end">Registrar</SubmitButton>}>
-                  <input type="hidden" name="id" value={c.chore_id} />
-                  <div className={pairClass}>
-                    <Field label="Quem fez">
-                      <Select name="by" options={Object.fromEntries(members.map((m) => [m.id, m.display_name]))} value={userId} />
-                    </Field>
-                    <Field label="Dia">
-                      <input type="date" name="on" required max={houseToday()} defaultValue={houseToday()} className={inputClass} />
-                    </Field>
-                  </div>
-                </NoticeForm>
-              </Fold>
-            ) : null}
-            <div>
-              <EditDialog
-                look="link"
-                title="Editar tarefa"
-                action={updateChore}
-                remove={{ action: deleteChore, id: c.chore_id, also: "Apaga também o histórico dela." }}
-                fields={<ChoreFields c={c} />}
-              >
-                Editar
-              </EditDialog>
-            </div>
-          </div>
-        ),
-      }}
-    />
   );
 }
 

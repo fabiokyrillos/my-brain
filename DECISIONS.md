@@ -203,3 +203,14 @@ One line per decision, newest last.
 - 2026-12-22: The count includes what the other person also sees (chores, "Nosso" reminders): whoever settles it takes it from both.
 - 2026-12-22: "Próximos dias" shows five rows and says how many more there are in the seven days.
 - 2026-12-22: "nesta semana", in the sentence of Hoje, counts the dates of the next seven days, not today's, which is already among the things for today.
+- 2026-12-22: A chore has a fixed owner (`chores.assigned_to`) or the two take turns; whose turn it is comes only from `chores_turns`, and a chore without a row says nothing.
+- 2026-12-22: Casa shows the chores by what is for now, how the house is divided, the next seven days and, folded, all the others; it was one list of rows that looked the same.
+- 2026-12-22: A row under "Próximos 7 dias" has its date where the others have the Tick, so it is marked as done from its menu ("Registrar como feita").
+- 2026-12-22: "Todas as tarefas" also says whose turn it is, so that a chore just given to someone says so wherever it stands.
+- 2026-12-22: "Feitas recentemente" also shows what was recorded today for a day more than fourteen days ago: it is where that can be undone.
+- 2026-12-22: The bar of the division is laid out by the browser from the shares (`barParts`), which is what keeps a small part at 8 px at any width.
+- 2026-12-22: The period of the division is `periodo=12-meses` in the address; choosing it does not take the page back to its top (`Segments` with `stay`).
+- 2026-12-22: A save that does not carry "Quem faz" ("Recomeçar de hoje", "Pausar") leaves the chore's owner as it is.
+- 2026-12-22: The assistant says the counts of the division as they come, and not who did more: that would be a comparison.
+- 2026-12-22: `src/lib/house.ts` is no longer `server-only`: it holds no secret, and its words are tested by `node --test`, as those of `finance.ts` are.
+- 2026-12-22: The assistant's prompt and the result of its tool name a proposal's buttons as the app does, "Confirmar" and "Agora não" (the coordinator's answer to Phase 8A).

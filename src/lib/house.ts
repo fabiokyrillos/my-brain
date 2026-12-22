@@ -1,13 +1,13 @@
-import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { fold } from "@/lib/finance";
-import { DEFAULT_TIMEZONE, addDays, isDate, todayLocal } from "@/lib/time";
-import { DATE_KINDS, isCardInstalment, type DateKind } from "@/lib/vocab";
+import { counted, fold } from "./text.ts";
+import { DEFAULT_TIMEZONE, addDays, isDate, todayLocal } from "./time.ts";
+import { DATE_KINDS, isCardInstalment, type DateKind } from "./vocab.ts";
 
 /**
  * The house: chores, the shopping list and the dates that matter, shared by /lar, Hoje, the agent's tools and the
- * morning message. Days late and days left come from the SQL functions of migration 20261221153034; code only
- * puts them in words.
+ * morning message. Days late, days left, turns and counts come from the SQL functions of migrations 20261221153034 and
+ * 20261222170947; code only puts them in words, tested in house.test.ts. No secret here: every read goes through the
+ * caller's client.
  */
 
 type Db = SupabaseClient;
@@ -25,6 +25,13 @@ export type Chore = {
   times_done: number;
   is_active: boolean;
 };
+
+/** Whose turn a chore is, and why: set on the chore, always the same member lately, or the one who did not do the last. */
+export type ChoreTurn = { chore_id: string; member_id: string; display_name: string; basis: "assigned" | "usual" | "turn" };
+
+/** How many chores a member did in a period; no member: the completions without an author. */
+export type Share = { member_id: string | null; display_name: string | null; done: number };
+export type ChoreShare = Share & { chore_id: string; title: string };
 
 export type HouseDate = {
   date_id: string;
@@ -50,6 +57,14 @@ export async function rows<T>(query: PromiseLike<{ data: unknown; error: { messa
 
 export const readChores = (db: Db, includeInactive = false) =>
   rows<Chore>(db.rpc("chores_overview", { p_include_inactive: includeInactive }), "chores_overview");
+/** Whose turn each active chore is, by the chore's id; a chore with too little history has none. */
+export const readTurns = async (db: Db) => new Map((await rows<ChoreTurn>(db.rpc("chores_turns"), "chores_turns")).map((t) => [t.chore_id, t]));
+export const readDivision = (db: Db, days: number) => rows<Share>(db.rpc("chores_division", { p_days: days }), "chores_division");
+export const readDivisionByChore = (db: Db, days: number) =>
+  rows<ChoreShare>(db.rpc("chores_division_by_chore", { p_days: days }), "chores_division_by_chore");
+/** The member who always does each chore, by the chore's id, for the forms: null when the two take turns. */
+export const readOwners = async (db: Db) =>
+  new Map((await rows<{ id: string; assigned_to: string | null }>(db.from("chores").select("id, assigned_to"), "chore owners")).map((c) => [c.id, c.assigned_to]));
 export const readDates = (db: Db) => rows<HouseDate>(db.rpc("dates_overview"), "dates_overview");
 export const readMembers = (db: Db) =>
   rows<HouseMember>(db.from("members").select("id, display_name").order("display_name"), "members");
@@ -80,6 +95,27 @@ export function choreState(n: number) {
   return n < 0 ? `atrasada há ${days(-n)}` : n === 0 ? "vence hoje" : `em ${days(n)}`;
 }
 
+/** Whose turn it is, in words; nothing when the database has no answer. */
+export function turnText(t: Pick<ChoreTurn, "basis" | "display_name"> | undefined) {
+  if (!t) return null;
+  return `${{ assigned: "com", usual: "costuma ser", turn: "vez de" }[t.basis]} ${t.display_name}`;
+}
+
+/** "18 tarefas", "1 tarefa", "nenhuma". */
+export const doneText = (n: number) => (n === 0 ? "nenhuma" : counted(n, "tarefa", "tarefas"));
+
+/** The narrowest part of the bar, in pixels: one chore among hundreds is still seen. */
+const LEAST = 8;
+
+/**
+ * The parts of the bar that divides the chores, one for each count, in the same order: `share`, in hundredths of the bar,
+ * is the room it grows into, and `least` the pixels it never goes under. A count of zero has no part.
+ */
+export function barParts(counts: number[]) {
+  const all = counts.reduce((a, b) => a + b, 0);
+  return counts.map((n) => (n > 0 ? { share: (100 * n) / all, least: LEAST } : null));
+}
+
 /** "2 de dez., Ana"; null when it was never done. */
 export const lastTime = (c: Chore) =>
   c.last_done_on ? [dayText(c.last_done_on), c.last_done_by].filter(Boolean).join(", ") : null;
@@ -97,10 +133,10 @@ type Refused = { error: string };
 
 const realDate = (v: unknown): v is string => isDate(v) && addDays(v, 0) === v;
 
-/** Creates a chore, or edits the one with `id`. Titles are unique: the conversation finds a chore by its title. */
+/** Creates a chore, or edits the one with `id`. `assignedTo`: who always does it, null when the two take turns; left out, it stays as it is. Titles are unique: the conversation finds a chore by its title. */
 export async function saveChore(
   db: Db,
-  c: { id?: string; title: string; everyDays: number; nextDueOn: string; isActive: boolean },
+  c: { id?: string; title: string; everyDays: number; nextDueOn: string; isActive: boolean; assignedTo?: string | null },
 ): Promise<{ id: string } | Refused> {
   const title = c.title.trim().slice(0, 120);
   if (!title) return { error: "Escreva o nome da tarefa." };
@@ -110,7 +146,7 @@ export async function saveChore(
   const same = (await readChores(db, true)).find((x) => fold(x.title) === fold(title) && x.chore_id !== c.id);
   if (same) return { error: `Já existe a tarefa "${same.title}"${same.is_active ? "" : " (inativa)"}.` };
 
-  const row = { title, every_days: c.everyDays, next_due_on: c.nextDueOn, is_active: c.isActive };
+  const row = { title, every_days: c.everyDays, next_due_on: c.nextDueOn, is_active: c.isActive, ...(c.assignedTo === undefined ? {} : { assigned_to: c.assignedTo }) };
   const query = c.id ? db.from("chores").update(row).eq("id", c.id) : db.from("chores").insert(row);
   const { data, error } = await query.select("id").maybeSingle();
   return error || !data ? { error: "Não consegui salvar a tarefa." } : { id: data.id as string };
