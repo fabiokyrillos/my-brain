@@ -8,7 +8,6 @@ import { usChips } from "@/lib/us";
 import { confirmProposal, dismissProposal, restoreItem, undoEntry, undoHouseChip, undoPlan, undoReminder, undoTransaction, undoUsChip } from "./actions";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
-import { ScrollToLatest } from "./scroll-to-latest";
 
 type Message = { id: string; role: string; content: string; data: MessageData };
 
@@ -96,7 +95,7 @@ export async function Conversation({ session, conversationId }: { session: Sessi
     <ol className="flex flex-col gap-3 wrap-anywhere">
       {messages.map((m) =>
         m.role === "user" ? (
-          <li key={m.id} className="ml-8 self-end whitespace-pre-wrap rounded-card bg-ink px-3 py-2 text-white">
+          <li key={m.id} data-sent className="ml-8 scroll-mt-4 self-end whitespace-pre-wrap rounded-card bg-ink px-3 py-2 text-white">
             {m.content}
           </li>
         ) : (
@@ -258,8 +257,6 @@ export async function Conversation({ session, conversationId }: { session: Sessi
           </li>
         ),
       )}
-      {/* Renders nothing; scrolls the page to the latest message. */}
-      <ScrollToLatest count={messages.length} />
     </ol>
   );
 }

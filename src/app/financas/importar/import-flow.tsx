@@ -1,6 +1,8 @@
 "use client";
 
 import { Notice } from "@/components/notice";
+import { ActionStrip } from "@/components/page";
+import { WorkButton } from "@/components/submit-button";
 import { button } from "@/components/button";
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
@@ -212,7 +214,8 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
         </details>
       ) : null}
 
-      <div className="sticky bottom-0 flex flex-col gap-2 border-t border-line bg-white py-3 text-meta">
+      <ActionStrip>
+        <div className="flex flex-col gap-2 text-meta">
         <p>
           {chosen.length} {chosen.length === 1 ? "linha marcada" : "linhas marcadas"} ·{" "}
           <span className="font-bold tabular-nums">{formatMoney(sum)}</span>
@@ -227,15 +230,11 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
             {result.error}
           </Notice>
         ) : null}
-        <button
-          type="button"
-          onClick={confirm}
-          disabled={saving || chosen.length === 0 || uncategorised > 0}
-          className={`${button.primary} self-start`}
-        >
-          {saving ? "Importando…" : "Importar"}
-        </button>
-      </div>
+        <WorkButton kind="primary" onClick={confirm} pending={saving} waiting="Importando…" disabled={chosen.length === 0 || uncategorised > 0} className="min-h-12">
+            Importar
+          </WorkButton>
+        </div>
+      </ActionStrip>
     </div>
   );
 }

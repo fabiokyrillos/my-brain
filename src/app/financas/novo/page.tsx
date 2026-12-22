@@ -1,10 +1,10 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/session";
 import { isDate, todayLocal } from "@/lib/time";
 import { readCategories } from "@/lib/finance";
 import { BANKS, MONEY_KIND_KEYS, PAYMENT_METHOD_KEYS, oneOf } from "@/lib/vocab";
-import { Nav } from "@/components/nav";
+import { BackLink } from "@/components/back-link";
+import { Page, PageHead } from "@/components/page";
 import { NewTransactionForm, type Values } from "./new-form";
 
 export const metadata: Metadata = { title: "Novo lançamento · My Brain" };
@@ -33,15 +33,9 @@ export default async function NewTransactionPage({ searchParams }: { searchParam
   };
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-5 px-4 py-6">
-      <Nav />
-      <div className="flex items-baseline justify-between gap-3">
-        <h1>Novo lançamento</h1>
-        <Link href="/financas" className="text-meta underline">
-          Finanças
-        </Link>
-      </div>
+    <Page>
+      <PageHead title="Novo lançamento" back={<BackLink href="/financas">Finanças</BackLink>} />
       <NewTransactionForm values={values} categories={categories.map((c) => ({ id: c.id, kind: c.kind, name: c.name }))} />
-    </main>
+    </Page>
   );
 }

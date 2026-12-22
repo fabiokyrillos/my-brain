@@ -1,5 +1,5 @@
 import { card, summary } from "@/app/nos/styles";
-import { Tabs } from "@/components/tabs";
+import { HouseTabs } from "../views";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { type Session, requireSession } from "@/lib/session";
@@ -22,7 +22,7 @@ import {
   readList,
   readMembers,
 } from "@/lib/house";
-import { Nav } from "@/components/nav";
+import { Page, PageHead } from "@/components/page";
 import { ConfirmButton } from "@/components/confirm-button";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
@@ -54,18 +54,14 @@ export default async function HousePage({ searchParams }: { searchParams: Promis
   const view = oneOf(Object.keys(VIEWS) as (keyof typeof VIEWS)[], sp.ver) ?? "tarefas";
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-5 px-4 py-6">
-      <Nav />
-      <h1>Casa</h1>
-      <Tabs
-        label="Casa"
-        tabs={Object.entries(VIEWS).map(([k, label]) => ({ href: k === "tarefas" ? "/lar" : `/lar?ver=${k}`, label, active: k === view }))}
-      />
+    <Page>
+      <PageHead title="Casa" />
+      <HouseTabs />
 
       {view === "tarefas" ? <ChoresView session={session} all={sp.inativas === "1"} /> : null}
       {view === "compras" ? <ShoppingView session={session} /> : null}
       {view === "datas" ? <DatesView session={session} /> : null}
-    </main>
+    </Page>
   );
 }
 

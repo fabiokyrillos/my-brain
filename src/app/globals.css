@@ -57,6 +57,29 @@
   --font-display: var(--font-bricolage), var(--font-dm-sans), system-ui, sans-serif;
 }
 
+/* The room that the navigation takes: at the foot of a phone, beside the page from 1024 px. */
+:root {
+  --bar: calc(3.5rem + 1px + env(safe-area-inset-bottom, 0px));
+  --rail: 14.5rem;
+}
+@media (width >= 64rem) {
+  :root {
+    --bar: 0px;
+  }
+  body:has([data-bar]) {
+    padding-left: var(--rail);
+  }
+}
+/* While the person writes to the assistant on a phone, the bar gives its place to the keyboard. */
+@media (width < 64rem) {
+  :root:has([data-composer]:focus-within) {
+    --bar: env(safe-area-inset-bottom, 0px);
+  }
+  :root:has([data-composer]:focus-within) [data-bar] {
+    display: none;
+  }
+}
+
 @layer base {
   body {
     background-color: var(--color-ground);

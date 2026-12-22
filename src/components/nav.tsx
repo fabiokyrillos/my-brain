@@ -3,44 +3,67 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions";
+import { Icon, type IconName } from "./icons";
+import { LinkPending } from "./link-pending";
+import { SubmitButton } from "./submit-button";
 
-const LINKS = [
-  { href: "/", label: "Hoje" },
-  { href: "/registros", label: "Registros" },
-  { href: "/lembretes", label: "Lembretes" },
-  { href: "/financas", label: "Finanças" },
-  { href: "/lar", label: "Casa" },
-  { href: "/nos", label: "Nós" },
+/** `only`: shown in the bar at the foot of a phone, or in the rail beside the page on a computer; else in both. */
+const ITEMS: { href: string; label: string; icon: IconName; only?: "bar" | "rail"; also?: string[] }[] = [
+  { href: "/", label: "Hoje", icon: "today" },
+  { href: "/financas", label: "Finanças", icon: "money" },
+  { href: "/lar", label: "Casa", icon: "house" },
+  { href: "/nos", label: "Nós", icon: "us" },
+  { href: "/registros", label: "Registros", icon: "entries", only: "rail" },
+  { href: "/lembretes", label: "Lembretes", icon: "bell", only: "rail" },
+  { href: "/mais", label: "Mais", icon: "more", only: "bar", also: ["/registros", "/lembretes"] },
 ];
+const SHOWN = { bar: "lg:hidden", rail: "max-lg:hidden", both: "" };
 
-export function Nav() {
+/** The app's navigation, on every page but the sign-in: a bar at the foot of a phone, a rail from 1024 px. */
+export function Nav({ member }: { member: React.ReactNode }) {
   const path = usePathname();
+  if (path === "/login") return null;
+  const under = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
+
   return (
-    // Stays at the top of the screen while the page scrolls; the white band keeps content from showing through.
-    <nav className="sticky top-0 z-10 -mx-4 flex flex-col gap-2 border-b border-line bg-white px-4 py-2 text-meta">
-      <div className="flex items-center justify-between">
-        <span className="font-bold">My Brain</span>
-        <form action={signOut} className="text-muted">
-          <button type="submit" className="underline">
+    <>
+      <a href="#conteudo" className="sr-only z-30 rounded-full bg-ink px-5 py-3 text-label text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
+        Pular para o conteúdo
+      </a>
+      <nav
+        aria-label="Páginas"
+        data-bar
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:inset-y-0 lg:right-auto lg:flex lg:w-(--rail) lg:flex-col lg:overflow-y-auto lg:border-0 lg:bg-surface lg:p-4"
+      >
+        <p className="px-3 pt-2 pb-6 font-display text-heading max-lg:hidden">My Brain</p>
+        <ul className="flex justify-around px-1 lg:flex-col lg:gap-1 lg:px-0">
+          {ITEMS.map((i) => {
+            const active = [i.href, ...(i.also ?? [])].some(under);
+            return (
+              <li key={i.href} className={`min-w-0 flex-1 ${SHOWN[i.only ?? "both"]}`}>
+                <Link
+                  href={i.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`relative flex min-h-13 flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 text-nav lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-field lg:px-3 lg:py-2 lg:text-body ${active ? "font-bold text-ink lg:bg-accent" : "text-muted"}`}
+                >
+                  <span className={`grid h-7.5 w-14 place-items-center rounded-full lg:size-auto lg:bg-transparent ${active ? "bg-accent" : ""}`}>
+                    <Icon name={i.icon} stroke={active ? 2.4 : 1.8} />
+                  </span>
+                  {/* The bar's names follow the person's text size as far as five fit side by side. */}
+                  <span className="max-lg:text-[min(0.75rem,3.9vw)]">{i.label}</span>
+                  <LinkPending />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <form action={signOut} className="mt-auto flex flex-col items-start px-3 pt-6 max-lg:hidden">
+          {member}
+          <SubmitButton kind="text" waiting="Saindo…">
             Sair
-          </button>
+          </SubmitButton>
         </form>
-      </div>
-      <div className="flex rounded-card bg-surface p-1 sm:gap-1">
-        {LINKS.map((l) => {
-          const active = l.href === "/" ? path === "/" : path.startsWith(l.href);
-          return (
-            <Link
-              key={l.href}
-              href={l.href}
-              aria-current={active ? "page" : undefined}
-              className={`flex-auto rounded-field px-0.5 py-1.5 text-center text-[11px] whitespace-nowrap min-[360px]:text-meta min-[390px]:text-meta sm:px-3 ${active ? "bg-white font-bold shadow-sm" : "text-muted"}`}
-            >
-              {l.label}
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
+      </nav>
+    </>
   );
 }

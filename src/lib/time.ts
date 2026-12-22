@@ -113,3 +113,8 @@ export function spokenWhen(value: string | Date, timeZone: string, withTime = tr
   if (withTime || local.time !== "12:00") shown.time = local.time;
   return shown;
 }
+
+/** Today in words: "terça-feira, 22 de dezembro". */
+export function todayWords(timeZone: string) {
+  return new Intl.DateTimeFormat("pt-BR", { timeZone, weekday: "long", day: "numeric", month: "long" }).format(new Date());
+}

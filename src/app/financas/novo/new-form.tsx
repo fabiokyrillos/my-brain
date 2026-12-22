@@ -1,7 +1,8 @@
 "use client";
 
 import { Notice } from "@/components/notice";
-import { button } from "@/components/button";
+import { ActionStrip } from "@/components/page";
+import { SubmitButton } from "@/components/submit-button";
 import { useActionState, useState } from "react";
 import { Field, inputClass, pairClass } from "@/components/fields";
 import { BANKS, MONEY_KINDS, PAYMENT_METHODS, type MoneyKind } from "@/lib/vocab";
@@ -23,20 +24,18 @@ export type Values = {
 type Option = { id: string; kind: MoneyKind; name: string };
 
 export function NewTransactionForm({ values, categories }: { values: Values; categories: Option[] }) {
-  const [state, action, pending] = useActionState(createTransaction, { error: null, values, tries: 0 } as NewState);
+  const [state, action] = useActionState(createTransaction, { error: null, values, tries: 0 } as NewState);
   // After a refused send the form comes back with what was typed (React resets a form after its action).
-  return <Form key={state.tries} state={state} action={action} pending={pending} categories={categories} />;
+  return <Form key={state.tries} state={state} action={action} categories={categories} />;
 }
 
 function Form({
   state,
   action,
-  pending,
   categories,
 }: {
   state: NewState;
   action: (formData: FormData) => void;
-  pending: boolean;
   categories: Option[];
 }) {
   const v = state.values;
@@ -46,7 +45,7 @@ function Form({
   const card = kind === "expense" && method === "credit_card";
 
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form action={action} className="flex grow flex-col gap-3">
       <div className="flex gap-1 rounded-card bg-surface p-1 text-meta">
         {(Object.keys(MONEY_KINDS) as MoneyKind[]).map((k) => (
           <label key={k} className={`flex-1 cursor-pointer rounded-field py-1.5 text-center ${kind === k ? "bg-white font-bold shadow-sm" : "text-muted"}`}>
@@ -130,14 +129,18 @@ function Form({
         </div>
       ) : null}
 
-      {state.error ? (
-        <Notice kind="danger" role="alert">
-          {state.error}
-        </Notice>
-      ) : null}
-      <button type="submit" disabled={pending} className={`${button.primary} self-end`}>
-        {pending ? "…" : "Lançar"}
-      </button>
+      <ActionStrip>
+        <div className="flex flex-col gap-2.5">
+          {state.error ? (
+            <Notice kind="danger" role="alert">
+              {state.error}
+            </Notice>
+          ) : null}
+          <SubmitButton kind="primary" waiting="Lançando…" className="min-h-12">
+            Lançar
+          </SubmitButton>
+        </div>
+      </ActionStrip>
     </form>
   );
 }

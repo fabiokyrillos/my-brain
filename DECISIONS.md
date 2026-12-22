@@ -123,3 +123,8 @@ One line per decision, newest last.
 - 2026-12-22: headings are styled by their element (`h1`, `h2`, `h3`), not by classes on each page.
 - 2026-12-22: at most one primary button per page; the button of a form that opens inside a page is secondary.
 - 2026-12-22: a button that waits is `aria-disabled`, not `disabled`: it keeps its name and the keyboard's focus, and a second press does nothing.
+- 2026-12-22: the navigation is one component with one list: a bar of five at the foot of a phone, a rail from 1024 px; the names in the bar stop growing with the text size at 3.9% of the width, where five of them still fit.
+- 2026-12-22: the action strip is `sticky`, not `fixed`: the page ends above it without knowing its height, which changes as the composer grows.
+- 2026-12-22: the tabs read the address in the browser (`src/app/views.tsx`), so that a page and its `loading.tsx` show the same ones.
+- 2026-12-22: Hoje opens at its top; after a send it goes to what the person wrote, with the answer under it, and a refused message stays in the field.
+- 2026-12-22: `/login` keeps the root layout, where the navigation draws nothing.

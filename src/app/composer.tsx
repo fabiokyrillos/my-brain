@@ -1,50 +1,82 @@
 "use client";
 
+import { useActionState, useEffect, useLayoutEffect, useRef } from "react";
+import { Icon, Spinner } from "@/components/icons";
 import { Notice } from "@/components/notice";
-import { button } from "@/components/button";
-import { useActionState, useEffect, useRef } from "react";
 import { sendMessage, type SendState } from "./actions";
 
-const initial: SendState = { error: null, sent: 0 };
+const initial: SendState & { typed: string } = { error: null, sent: 0, typed: "" };
 
+/** The field that writes to the assistant. It grows with the text, up to five lines. */
 export function Composer() {
-  const [state, action, pending] = useActionState(sendMessage, initial);
+  const [state, action, pending] = useActionState(
+    async (previous: typeof initial, form: FormData) => ({ ...(await sendMessage(previous, form)), typed: String(form.get("text") ?? "") }),
+    initial,
+  );
   const form = useRef<HTMLFormElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
 
+  const fit = () => {
+    if (!field.current) return;
+    field.current.style.height = "auto";
+    field.current.style.height = `${field.current.scrollHeight + 2}px`;
+  };
+
+  // React empties a form after its action: what was not saved goes back to the field.
+  useLayoutEffect(() => {
+    if (!state.error || !field.current) return;
+    field.current.value = state.typed;
+    fit();
+  }, [state]);
+
+  // After a send, and only then, the page goes to the answer: what the person wrote at the top, the answer under it.
   useEffect(() => {
-    if (state.sent > 0) form.current?.reset();
+    if (state.sent === 0) return;
+    form.current?.reset();
+    fit();
+    [...document.querySelectorAll("[data-sent]")].at(-1)?.scrollIntoView();
+    // On a phone the keyboard stays closed, so that the answer is in view.
+    if (matchMedia("(pointer: fine)").matches) field.current?.focus({ preventScroll: true });
   }, [state.sent]);
 
   return (
-    <div className="fixed inset-x-0 bottom-0 border-t border-line bg-white">
-      <form ref={form} action={action} className="mx-auto flex max-w-md flex-col gap-1 px-4 py-2">
-        {state.error ? (
-          <Notice kind="danger" role="alert">
-            {state.error}
-          </Notice>
-        ) : null}
-        <div className="flex items-end gap-2">
-          <textarea
-            name="text"
-            rows={2}
-            required
-            placeholder="Conte algo ou pergunte"
-            aria-label="Conte algo ou pergunte"
-            disabled={pending}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) form.current?.requestSubmit();
-            }}
-            className="min-w-0 flex-1 resize-none rounded-card border border-control px-3 py-2 text-body disabled:bg-surface"
-          />
-          <button
-            type="submit"
-            disabled={pending}
-            className={`${button.primary} shrink-0`}
-          >
-            {pending ? "Pensando…" : "Enviar"}
-          </button>
-        </div>
-      </form>
-    </div>
+    <form ref={form} action={action} data-composer className="flex flex-col gap-2">
+      {state.error ? (
+        <Notice kind="danger" role="alert">
+          {state.error}
+        </Notice>
+      ) : null}
+      <p role="status" className={pending ? "text-label text-muted" : "sr-only"}>
+        {pending ? "Pensando…" : null}
+      </p>
+      <div className="flex items-end gap-2">
+        <textarea
+          ref={field}
+          name="text"
+          rows={1}
+          required
+          placeholder="Registre, pergunte ou peça…"
+          aria-label="Mensagem para o assistente"
+          disabled={pending}
+          onInput={fit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) form.current?.requestSubmit();
+          }}
+          className="max-h-34 min-h-12 min-w-0 flex-1 resize-none rounded-block border border-control bg-white px-4 py-3 disabled:bg-surface disabled:text-muted"
+        />
+        <button
+          type="submit"
+          aria-label="Enviar"
+          aria-disabled={pending}
+          aria-busy={pending}
+          // The field keeps the focus while the button is pressed: the bar would come back under the finger.
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={(e) => pending && e.preventDefault()}
+          className="grid size-12 shrink-0 place-items-center rounded-full bg-ink text-accent aria-disabled:opacity-60"
+        >
+          {pending ? <Spinner /> : <Icon name="up" stroke={2.6} />}
+        </button>
+      </div>
+    </form>
   );
 }

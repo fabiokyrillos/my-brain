@@ -1,5 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
+import { Suspense } from "react";
+import { Nav } from "@/components/nav";
+import { memberName } from "@/lib/session";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], weight: ["700", "800"], variable: "--font-bricolage" });
@@ -10,10 +13,27 @@ export const metadata: Metadata = {
   description: "O segundo cérebro da casa.",
 };
 
+// `cover`: the bar paints the safe area under it. `resizes-content`: the composer stays above the keyboard.
+export const viewport: Viewport = { viewportFit: "cover", interactiveWidget: "resizes-content" };
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR" className={`${display.variable} ${text.variable}`}>
-      <body className="min-h-dvh antialiased">{children}</body>
+      <body className="min-h-dvh antialiased">
+        <Nav
+          member={
+            <Suspense>
+              <Member />
+            </Suspense>
+          }
+        />
+        {children}
+      </body>
     </html>
   );
+}
+
+async function Member() {
+  const name = await memberName();
+  return name ? <p className="text-meta text-muted">{name}</p> : null;
 }
