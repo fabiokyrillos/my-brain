@@ -58,7 +58,7 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
       {view === "retrospectiva" ? <YearView session={session} year={year} /> : null}
       {view === "lugares" && param("lugar") ? <PlaceView db={session.supabase} id={param("lugar")} notice={param("aviso")} editing={param("editar") === "1"} /> : null}
       {view === "lugares" && !param("lugar") ? (
-        <PlacesView db={session.supabase} query={param("q")} kind={param("tipo")} list={oneOf(LISTS, param("lista")) ?? "visitados"} dish={param("prato")} focus={param("foco")} />
+        <PlacesView db={session.supabase} query={param("q")} kind={param("tipo")} list={oneOf(LISTS, param("lista")) ?? "visitados"} dish={[...param("prato")].length > 1 ? param("prato") : ""} focus={param("foco")} />
       ) : null}
       {view === "viagens" ? tripsView() : null}
     </Page>

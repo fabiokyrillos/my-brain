@@ -1,0 +1,155 @@
+"use client";
+
+import { useRouter, useSearchParams } from "next/navigation";
+import { createContext, useContext, useEffect, useId, useRef, useState, useTransition } from "react";
+import { button } from "./button";
+import { inputClass } from "./fields";
+import { Spinner } from "./icons";
+
+const PAUSE = 300;
+
+type Search = { busy: string | null; go: (form: string, address: string) => void };
+const Live = createContext<Search>({ busy: null, go: () => {} });
+/** The form that a field belongs to. */
+const Form = createContext("");
+
+/** What holds a search and its answer: one or more `LiveForm`, and the `Results` they change. */
+export function LiveSearch({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [from, setFrom] = useState("");
+  // The router drops an answer that a newer question has overtaken.
+  const go = (form: string, address: string) => {
+    setFrom(form);
+    start(() => router.replace(address, { scroll: false }));
+  };
+  return <Live.Provider value={{ busy: pending ? from : null, go }}>{children}</Live.Provider>;
+}
+
+/** The answer of a search, `aria-busy` while a newer one is on its way. */
+export function Results({ className = "flex flex-col gap-2", children }: { className?: string; children: React.ReactNode }) {
+  return (
+    <div aria-busy={useContext(Live).busy !== null} className={className}>
+      {children}
+    </div>
+  );
+}
+
+const PARTS = ["input[name]:not([type=hidden])", "select[name]"].join(",");
+/** The values of a form or of an address in one spelling, so that they can be compared. */
+const written = (entries: Iterable<[string, FormDataEntryValue]>) => {
+  const params = new URLSearchParams([...entries].flatMap(([k, v]) => (typeof v === "string" && v.trim() ? [[k, v.trim()]] : [])));
+  params.sort();
+  return params.toString();
+};
+/** A date still being typed goes through years such as 0002 and 0020. */
+const halfTyped = (field: Element) => field instanceof HTMLInputElement && field.type === "date" && /^0/.test(field.value);
+
+/**
+ * A search that answers by itself: a moment after the last key, or after a choice, the address is replaced with the
+ * form's values, so that "Voltar" leaves the page instead of undoing letters. What the form does not hold (the page of a
+ * list) is dropped. The fields are never mounted again, so the focus and the caret stay; when the address changes by
+ * another way ("Limpar", "Voltar") they take its values. Without JavaScript it is a plain form, with a button.
+ */
+export function LiveForm({ path, submit = "Buscar", className, children }: { path: string; submit?: string; className?: string; children: React.ReactNode }) {
+  const { busy, go } = useContext(Live);
+  const id = useId();
+  const form = useRef<HTMLFormElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** The addresses asked for and not shown yet. */
+  const asked = useRef<string[]>([]);
+  const shown = written(useSearchParams());
+
+  const apply = () => {
+    clearTimeout(timer.current);
+    if (!form.current || [...form.current.elements].some(halfTyped)) return;
+    const values = new FormData(form.current);
+    for (const field of form.current.querySelectorAll<HTMLInputElement>("[data-from]")) {
+      if ([...field.value.trim()].length < Number(field.dataset.from)) values.delete(field.name);
+    }
+    const next = written(values);
+    if (next === (asked.current.at(-1) ?? shown)) return;
+    asked.current.push(next);
+    go(id, next ? `${path}?${next}` : path);
+  };
+  const wait = (pause: number) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(apply, pause);
+  };
+
+  useEffect(() => {
+    const mine = asked.current.lastIndexOf(shown);
+    asked.current = mine < 0 ? [] : asked.current.slice(mine + 1);
+    if (mine >= 0) return;
+    clearTimeout(timer.current);
+    const params = new URLSearchParams(shown);
+    for (const field of form.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement>(PARTS) ?? []) {
+      const value = params.get(field.name) ?? "";
+      if (field.value === value) continue;
+      field.value = value;
+      if (field instanceof HTMLSelectElement && field.selectedIndex < 0) field.value = "";
+    }
+  }, [shown]);
+  useEffect(() => {
+    if (busy === null) asked.current = [];
+  }, [busy]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  return (
+    <form
+      ref={form}
+      action={path}
+      className={className}
+      onSubmit={(e) => {
+        e.preventDefault();
+        apply();
+      }}
+      onReset={() => clearTimeout(timer.current)}
+      onKeyDown={(e) => {
+        // Without a button, a form with more than one field is not sent by Enter.
+        if (e.key !== "Enter" || e.nativeEvent.isComposing || !(e.target instanceof HTMLInputElement)) return;
+        e.preventDefault();
+        apply();
+      }}
+      onInput={(e) => {
+        const field = e.target as HTMLInputElement;
+        // An accent waits for its letter. On Android the whole word is "being composed", so there it does not wait.
+        if ((e.nativeEvent as InputEvent).isComposing && !/Android/.test(navigator.userAgent)) return clearTimeout(timer.current);
+        wait(field.type === "search" && !field.value ? 0 : PAUSE);
+      }}
+      onCompositionEnd={() => wait(PAUSE)}
+    >
+      <Form.Provider value={id}>{children}</Form.Provider>
+      <noscript>
+        <button type="submit" className={button.secondary}>
+          {submit}
+        </button>
+      </noscript>
+    </form>
+  );
+}
+
+/** The text of a `LiveForm`, with a spinner while the answer is on its way. `from`: how many letters it takes to search. */
+export function SearchField({ name, value, label, placeholder = label, from = 1, className = "" }: { name: string; value: string; label: string; placeholder?: string; from?: number; className?: string }) {
+  const { busy } = useContext(Live);
+  const mine = useContext(Form) === busy;
+  return (
+    <div className={`relative min-w-0 ${className}`}>
+      <input
+        type="search"
+        name={name}
+        defaultValue={value}
+        data-from={from}
+        placeholder={placeholder}
+        aria-label={label}
+        autoComplete="off"
+        className={`${inputClass} pr-10`}
+      />
+      {mine ? (
+        <span className="absolute inset-y-0 right-3 grid place-items-center text-muted">
+          <Spinner />
+        </span>
+      ) : null}
+    </div>
+  );
+}

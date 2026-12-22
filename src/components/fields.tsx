@@ -34,6 +34,7 @@ export function Select({
   value,
   empty,
   label,
+  live = false,
 }: {
   name: string;
   options: Record<string, string>;
@@ -41,9 +42,11 @@ export function Select({
   empty?: string;
   /** Its name, when it stands outside a Field. */
   label?: string;
+  /** In a `LiveForm`, which writes the value by itself: mounted again, it would lose the focus. */
+  live?: boolean;
 }) {
   return (
-    <select key={value ?? ""} name={name} aria-label={label} defaultValue={value ?? ""} className={inputClass}>
+    <select key={live ? name : (value ?? "")} name={name} aria-label={label} defaultValue={value ?? ""} className={inputClass}>
       {empty !== undefined ? <option value="">{empty}</option> : null}
       {Object.entries(options).map(([k, v]) => (
         <option key={k} value={k}>

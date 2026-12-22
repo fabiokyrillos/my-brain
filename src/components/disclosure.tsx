@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useRef } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { button } from "./button";
 import { useSay } from "./done-line";
 import { Icon } from "./icons";
@@ -95,12 +95,19 @@ export function Disclosure({
   );
 }
 
-/** A closed section inside a block or something already open: its name as a link, what it holds under it. */
+/**
+ * A closed section inside a block or something already open: its name as a link, what it holds under it. `open` opens it;
+ * when it stops being true, what the person has in front of them stays.
+ */
 export function Fold({ label, open, id, children }: { label: string; open?: boolean; id?: string; children: React.ReactNode }) {
   const box = useRef<HTMLDetailsElement>(null);
   const say = useSay();
   // Inside something open, a save closes that; alone, it closes this.
   const outer = useSaved();
+  const [first] = useState(open);
+  useEffect(() => {
+    if (open && box.current) box.current.open = true;
+  }, [open]);
   const own = (said: string) => {
     if (box.current) box.current.open = false;
     say({ text: said });
@@ -109,7 +116,7 @@ export function Fold({ label, open, id, children }: { label: string; open?: bool
     <details
       ref={box}
       id={id}
-      open={open}
+      open={first}
       className="scroll-mt-4"
       onKeyDown={(e) => {
         if (e.key !== "Escape" || !e.currentTarget.open) return;

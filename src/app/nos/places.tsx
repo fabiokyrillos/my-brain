@@ -13,6 +13,7 @@ import { ClearLink } from "@/components/clear-link";
 import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
 import { Icon } from "@/components/icons";
+import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
 import { Notice } from "@/components/notice";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
@@ -56,82 +57,78 @@ export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: stri
 
   return (
     <>
-      <Tabs label="Listas de lugares" tabs={LISTS.map((l) => ({ href: href(l), label: LIST_LABELS[l], active: f.list === l && !f.dish }))} />
-      <div className="flex flex-col gap-1">
-        <form key={`${f.query}|${kind}|${f.list}`} className="flex flex-col gap-1">
-          <input type="hidden" name="ver" value="lugares" />
-          {f.list === "visitados" ? null : <input type="hidden" name="lista" value={f.list} />}
-          <div className="flex gap-2">
-            <input type="search" name="q" defaultValue={f.query} placeholder="Nome, bairro ou cozinha" aria-label="Buscar lugar" className={`${inputClass} flex-1`} />
-            <button type="submit" className={button.secondary}>
-              Buscar
-            </button>
-          </div>
-          <Fold label={kind ? "Filtrar (1)" : "Filtrar"}>
-            <Select name="tipo" label="Tipo" options={PLACE_KINDS} value={kind ?? null} empty="Todos os tipos" />
-          </Fold>
-          {f.query || kind ? <ClearLink href={home} /> : null}
-        </form>
-        <Fold label="Buscar prato" open={Boolean(f.dish)}>
-          <form key={f.dish} className={search}>
+      <LiveSearch>
+        <Tabs label="Listas de lugares" tabs={LISTS.map((l) => ({ href: href(l), label: LIST_LABELS[l], active: f.list === l && !f.dish }))} />
+        <div className="flex flex-col gap-1">
+          <LiveForm path="/nos" className="flex flex-col gap-1">
             <input type="hidden" name="ver" value="lugares" />
-            <input type="search" name="prato" defaultValue={f.dish} required placeholder="Prato" aria-label="Buscar prato" className={`${inputClass} flex-1 basis-40`} />
-            <button type="submit" className={button.secondary}>
-              Buscar
-            </button>
-            {f.dish ? <ClearLink href="/nos?ver=lugares" /> : null}
-          </form>
-        </Fold>
-      </div>
+            {f.list === "visitados" ? null : <input type="hidden" name="lista" value={f.list} />}
+            <SearchField name="q" value={f.query} label="Buscar lugar" placeholder="Nome, bairro ou cozinha" />
+            <Fold label={kind ? "Filtrar (1)" : "Filtrar"}>
+              <Select live name="tipo" label="Tipo" options={PLACE_KINDS} value={kind ?? null} empty="Todos os tipos" />
+            </Fold>
+            {f.query || kind ? <ClearLink href={home} /> : null}
+          </LiveForm>
+          <Fold label="Buscar prato" open={Boolean(f.dish)}>
+            <LiveForm path="/nos" className={search}>
+              <input type="hidden" name="ver" value="lugares" />
+              <SearchField name="prato" value={f.dish} label="Buscar prato" placeholder="Prato" from={2} className="flex-1 basis-40" />
+              {f.dish ? <ClearLink href="/nos?ver=lugares" /> : null}
+            </LiveForm>
+          </Fold>
+        </div>
 
-      {f.dish ? (
-        <Block title="Pratos encontrados">
-          {dishes.length === 0 ? <Empty>Nenhum prato encontrado. Tente só uma parte do nome.</Empty> : null}
-          <Rows>
-            {dishes.map((d) => (
-              <Row
-                key={d.item_id}
-                href={`/nos?ver=lugares&lugar=${d.place_id}`}
-                title={join(d.item, d.item_rating !== null && formatRating(d.item_rating))}
-                meta={join(d.place, dayWords(d.visited_on))}
-              />
-            ))}
-          </Rows>
-        </Block>
-      ) : (
-        <>
-          {f.list === "mapa" ? <PlacesMap db={db} places={places} focus={f.focus} /> : null}
-          {f.list === "mapa" && places.length > 0 ? null : (
-            <Block
-              title={f.list === "mapa" ? undefined : LIST_LABELS[f.list]}
-              opens={
-                f.list === "quero"
-                  ? {
-                      label: "Adicionar lugar",
-                      form: (
-                        <NoticeForm action={addWish} submit={<SubmitButton className="self-end">Adicionar</SubmitButton>}>
-                          <PlaceFields usualCity={city} />
-                          <Field label="Notas (opcional)">
-                            <textarea name="notes" rows={2} maxLength={2000} className={inputClass} />
-                          </Field>
-                        </NoticeForm>
-                      ),
-                    }
-                  : undefined
-              }
-            >
-              {places.length === 0 ? <Empty>{f.query || kind ? "Nada encontrado. Tente outro nome ou limpe a busca." : EMPTY[f.list]}</Empty> : null}
+        <Results className="flex flex-col gap-6">
+          {f.dish ? (
+            <Block title="Pratos encontrados">
+              {dishes.length === 0 ? <Empty>Nenhum prato encontrado. Tente só uma parte do nome.</Empty> : null}
               <Rows>
-                {places.map((p) => (
-                  <Row key={p.place_id} href={`/nos?ver=lugares&lugar=${p.place_id}`} title={p.name} meta={facts(p)}>
-                    <span className="text-meta text-muted">{figures(p)}</span>
-                  </Row>
+                {dishes.map((d) => (
+                  <Row
+                    key={d.item_id}
+                    href={`/nos?ver=lugares&lugar=${d.place_id}`}
+                    title={join(d.item, d.item_rating !== null && formatRating(d.item_rating))}
+                    meta={join(d.place, dayWords(d.visited_on))}
+                  />
                 ))}
               </Rows>
             </Block>
+          ) : (
+            <>
+              {f.list === "mapa" ? <PlacesMap db={db} places={places} focus={f.focus} /> : null}
+              {f.list === "mapa" && places.length > 0 ? null : (
+                <Block
+                  title={f.list === "mapa" ? undefined : LIST_LABELS[f.list]}
+                  opens={
+                    f.list === "quero"
+                      ? {
+                          label: "Adicionar lugar",
+                          form: (
+                            <NoticeForm action={addWish} submit={<SubmitButton className="self-end">Adicionar</SubmitButton>}>
+                              <PlaceFields usualCity={city} />
+                              <Field label="Notas (opcional)">
+                                <textarea name="notes" rows={2} maxLength={2000} className={inputClass} />
+                              </Field>
+                            </NoticeForm>
+                          ),
+                        }
+                      : undefined
+                  }
+                >
+                  {places.length === 0 ? <Empty>{f.query || kind ? "Nada encontrado. Tente outro nome ou limpe a busca." : EMPTY[f.list]}</Empty> : null}
+                  <Rows>
+                    {places.map((p) => (
+                      <Row key={p.place_id} href={`/nos?ver=lugares&lugar=${p.place_id}`} title={p.name} meta={facts(p)}>
+                        <span className="text-meta text-muted">{figures(p)}</span>
+                      </Row>
+                    ))}
+                  </Rows>
+                </Block>
+              )}
+            </>
           )}
-        </>
-      )}
+        </Results>
+      </LiveSearch>
     </>
   );
 }
