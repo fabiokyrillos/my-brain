@@ -14,6 +14,16 @@ export function Field({ label, children }: { label: string; children: React.Reac
   );
 }
 
+/** A box to check, with its words beside it; the whole line answers to the finger. */
+export function CheckField({ name, value = "1", defaultChecked, children }: { name: string; value?: string; defaultChecked?: boolean; children: React.ReactNode }) {
+  return (
+    <label className="flex min-h-11 items-center gap-3">
+      <input type="checkbox" name={name} value={value} defaultChecked={defaultChecked} className="size-5 shrink-0" />
+      <span className="min-w-0">{children}</span>
+    </label>
+  );
+}
+
 /**
  * A mounted select ignores a new `defaultValue`, and a form's reset takes it back to the option it was mounted
  * with. The key mounts it again when the saved value changes, so the next save does not send the old one back.
@@ -23,14 +33,17 @@ export function Select({
   options,
   value,
   empty,
+  label,
 }: {
   name: string;
   options: Record<string, string>;
   value: string | null;
   empty?: string;
+  /** Its name, when it stands outside a Field. */
+  label?: string;
 }) {
   return (
-    <select key={value ?? ""} name={name} defaultValue={value ?? ""} className={inputClass}>
+    <select key={value ?? ""} name={name} aria-label={label} defaultValue={value ?? ""} className={inputClass}>
       {empty !== undefined ? <option value="">{empty}</option> : null}
       {Object.entries(options).map(([k, v]) => (
         <option key={k} value={k}>

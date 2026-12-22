@@ -69,28 +69,30 @@ export async function createTransaction(prev: NewState, formData: FormData): Pro
 }
 
 /** Recorrências: the switch between active and inactive. */
-export async function setRecurringActive(formData: FormData) {
+export async function setRecurringActive(_: string | null, formData: FormData): Promise<string | null> {
   const { supabase } = await requireSession();
-  await supabase
+  const { error } = await supabase
     .from("recurring_costs")
     .update({ is_active: formData.get("active") === "1" })
     .eq("id", String(formData.get("id") ?? ""));
   refresh();
+  return error ? "Não consegui mudar a recorrência. Tente de novo." : null;
 }
 
 /** Parcelamentos: "Apagar parcelamento" deletes every instalment, past and future, and the plan. */
-export async function deletePlan(formData: FormData) {
+export async function deletePlan(_: string | null, formData: FormData): Promise<string | null> {
   const { supabase } = await requireSession();
-  await supabase.rpc("delete_installment_plan", { p_plan_id: String(formData.get("id") ?? "") });
+  const { error } = await supabase.rpc("delete_installment_plan", { p_plan_id: String(formData.get("id") ?? "") });
   refresh();
+  return error ? "Não consegui apagar o parcelamento. Tente de novo." : null;
 }
 
 /** Edits one transaction; for an instalment, that row only. */
-export async function updateTransaction(formData: FormData) {
+export async function updateTransaction(_: string | null, formData: FormData): Promise<string | null> {
   const { supabase } = await requireSession();
   const id = String(formData.get("id") ?? "");
   const { data: row } = await supabase.from("transactions").select("id, kind").eq("id", id).maybeSingle();
-  if (!row) return refresh();
+  if (!row) return "Esse lançamento não existe mais.";
 
   const occurredOn = String(formData.get("occurred_on") ?? "");
   const description = String(formData.get("description") ?? "").trim().slice(0, 300);
@@ -106,19 +108,23 @@ export async function updateTransaction(formData: FormData) {
     .eq("kind", row.kind)
     .maybeSingle();
   // An expense always has a payment method; an income may have none.
-  if (!isDate(occurredOn) || !description || amount === null || !category || (row.kind === "expense" && !method)) {
-    return refresh();
-  }
+  if (!description) return "Escreva a descrição.";
+  if (!isDate(occurredOn)) return "Escolha a data.";
+  if (amount === null) return "O valor precisa ser um número, como 50 ou 1.234,56.";
+  if (!category) return "Escolha a categoria.";
+  if (row.kind === "expense" && !method) return "Escolha a forma de pagamento.";
 
-  await supabase
+  const { error } = await supabase
     .from("transactions")
     .update({ occurred_on: occurredOn, description, amount, category_id: category.id, payment_method: method, bank })
     .eq("id", id);
   refresh();
+  return error ? "Não consegui salvar o lançamento. Tente de novo." : null;
 }
 
-export async function deleteTransaction(formData: FormData) {
+export async function deleteTransaction(_: string | null, formData: FormData): Promise<string | null> {
   const { supabase } = await requireSession();
-  await supabase.from("transactions").delete().eq("id", String(formData.get("id") ?? ""));
+  const { error } = await supabase.from("transactions").delete().eq("id", String(formData.get("id") ?? ""));
   refresh();
+  return error ? "Não consegui excluir o lançamento. Tente de novo." : null;
 }

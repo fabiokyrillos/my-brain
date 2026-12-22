@@ -1,4 +1,5 @@
 import { Notice } from "@/components/notice";
+import { Block, DayMonth, Empty, Row, Rows } from "@/components/block";
 import { ButtonIcon, button } from "@/components/button";
 import { MoneyTabs } from "../views";
 import Link from "next/link";
@@ -15,6 +16,7 @@ import {
   oneOf,
 } from "@/lib/vocab";
 import {
+  RECORDS_COMPLETE_UNTIL,
   type Category,
   type Details,
   type Filters,
@@ -37,7 +39,10 @@ import {
 } from "@/lib/finance";
 import { Page, PageHead } from "@/components/page";
 import { ClearLink } from "@/components/clear-link";
-import { ConfirmButton } from "@/components/confirm-button";
+import { DeleteForm } from "@/components/delete-form";
+import { Icon } from "@/components/icons";
+import { LinkPending } from "@/components/link-pending";
+import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { deletePlan, deleteTransaction, setRecurringActive, updateTransaction } from "./actions";
@@ -124,124 +129,138 @@ async function MonthView({
   const largest = Math.max(...byCategory.map((c) => c.total), 0);
   const keep = { mes: month, tipo: kind, forma: method, categoria: category, q: query };
 
+  const active = [kind, method, category, query].filter(Boolean).length;
+
   return (
     <>
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <Link href={href({ mes: shiftMonth(month, -1) })} aria-label="Mês anterior" className="rounded-field px-3 py-1 text-heading font-display">
-            ‹
-          </Link>
-          <h2 className="first-letter:uppercase">{monthLabel(month)}</h2>
-          <Link href={href({ mes: shiftMonth(month, 1) })} aria-label="Próximo mês" className="rounded-field px-3 py-1 text-heading font-display">
-            ›
-          </Link>
-        </div>
-        {isPartial(range.to) ? (
-          <Notice kind="warning">
-            Os registros deste mês estão incompletos: estão completos só até junho de 2026.
-          </Notice>
-        ) : null}
-        {range.to > today ? <p className="text-meta text-muted">Os totais contam só até hoje.</p> : null}
-        <dl className="flex flex-col divide-y divide-line rounded-card bg-surface px-3">
-          <Figure label="Gasto" value={formatMoney(spent.total)} />
-          <Figure label="Recebido" value={formatMoney(received.total)} />
-          <Figure label="Diferença" value={formatMoney(balance)} tone={balance < 0 ? "text-danger" : "text-positive"} />
-        </dl>
+      <div className="flex items-center justify-between gap-2">
+        <Step href={href({ mes: shiftMonth(month, -1) })} label="Mês anterior" icon="left" />
+        <h2 className="text-center first-letter:uppercase">{monthLabel(month)}</h2>
+        <Step href={href({ mes: shiftMonth(month, 1) })} label="Próximo mês" icon="right" />
+      </div>
+      {isPartial(range.to) ? <Notice kind="warning">Registros completos só até {monthLabel(RECORDS_COMPLETE_UNTIL.slice(0, 7))}.</Notice> : null}
 
-        {byCategory.length > 0 ? (
-          <ul className="flex flex-col gap-2">
-            {byCategory.map((c) => (
-              <li key={c.label} className="flex flex-col gap-1 text-meta">
-                <div className="flex justify-between gap-3">
-                  <Link href={href({ mes: month, tipo: "expense", categoria: c.label })} className="min-w-0 truncate">
-                    {c.label}
-                  </Link>
-                  <span className="shrink-0 tabular-nums">{formatMoney(c.total)}</span>
-                </div>
-                <div className="h-1.5 rounded-full bg-surface">
-                  <div
-                    className="h-1.5 rounded-full bg-ink"
-                    style={{ width: `${largest > 0 ? Math.max((c.total / largest) * 100, 0) : 0}%` }}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-meta text-muted">Nenhuma despesa neste mês.</p>
-        )}
+      <section aria-label="Totais do mês" className="flex flex-col gap-3 rounded-block bg-surface p-4">
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3">
+          <div className="col-span-full">
+            <dt className="text-label text-muted">Gasto no mês</dt>
+            <dd className="font-display text-[min(2.5rem,11vw)] leading-[1.1] font-extrabold">{formatMoney(spent.total)}</dd>
+          </div>
+          <Tile label="Recebido" value={plus(received.total)} tone="text-positive" />
+          <Tile label="Diferença" value={formatMoney(balance)} />
+        </dl>
+        {range.to > today ? <p className="text-meta text-muted">Os totais contam só até hoje.</p> : null}
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h2>Lançamentos</h2>
-        {/* Mounted again when the address changes, so the fields always show the filters in use. */}
-        <form key={href(keep)} className={pairClass} action="/financas">
-          <input type="hidden" name="mes" value={month} />
-          <input name="q" defaultValue={query ?? ""} placeholder="Buscar na descrição" aria-label="Buscar" className={`${inputClass} sm:col-span-2`} />
-          <Select name="tipo" options={MONEY_KINDS} value={kind} empty="Despesas e receitas" />
-          <Select name="forma" options={PAYMENT_METHODS} value={method} empty="Todas as formas" />
-          <select name="categoria" defaultValue={category ?? ""} aria-label="Categoria" className={`${inputClass} sm:col-span-2`}>
-            <option value="">Todas as categorias</option>
-            {[...new Set(categories.map((c) => c.name))].map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-          <div className="flex items-center justify-between sm:col-span-2">
-            <ClearLink href={href({ mes: month })} />
-            <button type="submit" className={button.secondary}>
-              Filtrar
-            </button>
-          </div>
-        </form>
-
-        {filteredTotals.map((t) => (
-          <p key={t.kind} className="text-meta">
-            {t.kind === "expense" ? "Despesas" : "Receitas"} com estes filtros:{" "}
-            <span className="font-bold tabular-nums">{formatMoney(t.total)}</span>{" "}
-            <span className="text-muted">({t.items} {t.items === 1 ? "lançamento" : "lançamentos"})</span>
-          </p>
-        ))}
-
-        {page.rows.length === 0 ? <p className="text-meta text-muted">Nenhum lançamento encontrado.</p> : null}
-        <ul className="flex flex-col gap-2">
-          {page.rows.map((t) => (
-            <li key={t.id} className="rounded-card bg-surface">
-              <details>
-                <summary className="flex cursor-pointer items-start justify-between gap-3 px-3 py-2">
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-meta text-muted">
-                      {shortDate(t.occurred_on)} · {t.category} · {methodLabel(t.payment_method)}
-                      {t.installment ? ` · ${t.installment}` : ""}
-                    </span>
-                    <span className="break-words">{t.description}</span>
-                  </span>
-                  <span className={`shrink-0 whitespace-nowrap tabular-nums ${t.kind === "income" ? "text-positive" : ""}`}>
-                    {formatMoney(t.amount)}
-                  </span>
-                </summary>
-                <EditTransaction t={t} categories={categories} extra={extra.get(t.id)} />
-              </details>
+      <Block title="Por categoria">
+        {byCategory.length === 0 ? <Empty>Nenhuma despesa neste mês. O que você lançar aparece aqui, somado por categoria.</Empty> : null}
+        <ul className="flex flex-col">
+          {byCategory.map((c) => (
+            <li key={c.label} className="relative py-1.5">
+              <div className="flex min-h-8 items-center justify-between gap-3">
+                <Link href={href({ mes: month, tipo: "expense", categoria: c.label })} className="min-w-0 wrap-anywhere after:absolute after:inset-0">
+                  {c.label}
+                  <LinkPending />
+                </Link>
+                <span className="shrink-0 font-bold">{formatMoney(c.total)}</span>
+              </div>
+              <div aria-hidden className="h-1.5 rounded-full bg-line">
+                <div className="h-1.5 rounded-full bg-ink" style={{ width: `${largest > 0 ? Math.max((c.total / largest) * 100, 0) : 0}%` }} />
+              </div>
             </li>
           ))}
         </ul>
-        <div className="flex justify-between text-meta">
-          {cursor ? (
-            <Link href={href(keep)} className="underline">
-              Mais recentes
-            </Link>
-          ) : (
-            <span />
-          )}
-          {page.next ? (
-            <Link href={href({ ...keep, ate: page.next })} className="underline">
-              Mais antigos
-            </Link>
-          ) : null}
-        </div>
-      </section>
+      </Block>
+
+      {/* Mounted again when the address changes, so the fields always show the filters in use. */}
+      <Block
+        key={href(keep)}
+        title="Lançamentos"
+        opens={{
+          label: active > 0 ? `Filtrar (${active})` : "Filtrar",
+          form: (
+            <form className="flex flex-col gap-3" action="/financas">
+              <input type="hidden" name="mes" value={month} />
+              <input type="search" name="q" defaultValue={query ?? ""} placeholder="Buscar na descrição" aria-label="Buscar na descrição" className={inputClass} />
+              <div className={pairClass}>
+                <Select name="tipo" label="Tipo" options={MONEY_KINDS} value={kind} empty="Despesas e receitas" />
+                <Select name="forma" label="Forma de pagamento" options={PAYMENT_METHODS} value={method} empty="Todas as formas" />
+              </div>
+              <select name="categoria" defaultValue={category ?? ""} aria-label="Categoria" className={inputClass}>
+                <option value="">Todas as categorias</option>
+                {[...new Set(categories.map((c) => c.name))].map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+              <div className="flex items-center justify-between">
+                <ClearLink href={href({ mes: month })} />
+                <button type="submit" className={button.secondary}>
+                  Filtrar
+                </button>
+              </div>
+            </form>
+          ),
+        }}
+      >
+        {filteredTotals.map((t) => (
+          <p key={t.kind} className="text-meta">
+            {t.kind === "expense" ? "Despesas" : "Receitas"} com estes filtros: <span className="font-bold">{formatMoney(t.total)}</span>{" "}
+            <span className="text-muted">
+              ({t.items} {t.items === 1 ? "lançamento" : "lançamentos"})
+            </span>
+          </p>
+        ))}
+        {page.rows.length === 0 ? (
+          <Empty>{filtered ? "Nenhum lançamento com estes filtros. Mude ou limpe os filtros." : "Nenhum lançamento neste mês. Comece em “Lançar”."}</Empty>
+        ) : null}
+        <Rows>
+          {page.rows.map((t) => (
+            <Row
+              key={t.id}
+              lead={<DayMonth date={t.occurred_on} />}
+              title={t.description}
+              meta={[t.category, methodLabel(t.payment_method), t.installment].filter(Boolean).join(" · ")}
+              trail={
+                <span className={`font-bold whitespace-nowrap ${t.kind === "income" ? "text-positive" : ""}`}>
+                  {t.kind === "income" ? plus(t.amount) : formatMoney(t.amount)}
+                </span>
+              }
+              opens={{ look: "line", form: <EditTransaction t={t} categories={categories} extra={extra.get(t.id)} /> }}
+            />
+          ))}
+        </Rows>
+        {cursor || page.next ? (
+          <div className="flex justify-between">
+            {cursor ? (
+              <Link href={href(keep)} className={button.text}>
+                Mais recentes
+              </Link>
+            ) : (
+              <span />
+            )}
+            {page.next ? (
+              <Link href={href({ ...keep, ate: page.next })} className={button.text}>
+                Mais antigos
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
+      </Block>
     </>
+  );
+}
+
+/** Money in, with its sign: never by colour alone. */
+const plus = (amount: number) => (amount > 0 ? `+${formatMoney(amount)}` : formatMoney(amount));
+
+function Step({ href, label, icon }: { href: string; label: string; icon: "left" | "right" }) {
+  return (
+    <Link href={href} aria-label={label} className="relative grid size-11 shrink-0 place-items-center rounded-full border-2 border-ink">
+      <Icon name={icon} />
+      <LinkPending />
+    </Link>
   );
 }
 
@@ -260,11 +279,11 @@ async function monthPage(db: SupabaseClient, f: Filters, cursor: string | null) 
   return { rows: await list(db, { ...f, from: oldest, to: oldest }, 100), next: f.from && before >= f.from ? before : null };
 }
 
-function Figure({ label, value, tone = "" }: { label: string; value: string; tone?: string }) {
+function Tile({ label, value, tone = "" }: { label: string; value: string; tone?: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-2">
-      <dt className="text-meta text-muted">{label}</dt>
-      <dd className={`font-bold whitespace-nowrap tabular-nums ${tone}`}>{value}</dd>
+    <div className="min-w-0 rounded-card bg-white p-3">
+      <dt className="text-label text-muted">{label}</dt>
+      <dd className={`font-display text-heading whitespace-nowrap ${tone}`}>{value}</dd>
     </div>
   );
 }
@@ -286,7 +305,7 @@ function EditTransaction({
   const banks = Object.fromEntries([...BANKS, ...(bank && !(BANKS as readonly string[]).includes(bank) ? [bank] : [])].map((b) => [b, b]));
   const imported = extra?.statement_imports;
   return (
-    <div className="flex flex-col gap-3 border-t border-line px-3 py-3">
+    <div className="flex flex-col gap-4">
       {t.counterparty ? <p className="text-meta text-muted">De: {t.counterparty}</p> : null}
       {extra?.statement_text || imported ? (
         <div className="flex flex-col gap-0.5 text-meta text-muted">
@@ -300,7 +319,7 @@ function EditTransaction({
           ) : null}
         </div>
       ) : null}
-      <form action={updateTransaction} className="flex flex-col gap-2">
+      <NoticeForm action={updateTransaction} submit={<SubmitButton className="self-end">Salvar</SubmitButton>}>
         <input type="hidden" name="id" value={t.id} />
         <Field label="Descrição">
           <input name="description" defaultValue={t.description} required className={inputClass} />
@@ -336,12 +355,8 @@ function EditTransaction({
           ) : null}
         </div>
         {t.installment ? <p className="text-meta text-muted">Muda só esta parcela.</p> : null}
-        <SubmitButton className="self-end">Salvar</SubmitButton>
-      </form>
-      <form action={deleteTransaction} className="self-start">
-        <input type="hidden" name="id" value={t.id} />
-        <ConfirmButton />
-      </form>
+      </NoticeForm>
+      <DeleteForm action={deleteTransaction} id={t.id} />
     </div>
   );
 }
@@ -351,55 +366,67 @@ async function PlansView({ db, all, month, today }: { db: SupabaseClient; all: b
   // Open plans end soonest first; with the finished ones, the latest to end come first.
   const shown = all ? [...rows].reverse() : rows;
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1 rounded-card bg-surface px-3 py-2 text-meta">
-        <h2>Já comprometido nos próximos meses</h2>
-        {ahead.length === 0 ? <p className="text-muted">Nada lançado para os próximos meses.</p> : null}
-        <ul className="flex flex-col">
+    <>
+      <Block title="Já comprometido nos próximos meses">
+        {ahead.length === 0 ? <Empty>Nada lançado para os próximos meses. As parcelas de uma compra parcelada aparecem aqui.</Empty> : null}
+        <Rows>
           {ahead.map((m) => (
-            <li key={m.label} className="flex justify-between gap-3">
+            <li key={m.label} className="flex min-h-11 items-center justify-between gap-3">
               <span className="first-letter:uppercase">{monthLabel(m.label)}</span>
-              <span className="whitespace-nowrap tabular-nums">{formatMoney(m.total)}</span>
+              <span className="font-bold whitespace-nowrap">{formatMoney(m.total)}</span>
             </li>
           ))}
-        </ul>
-      </div>
-      <Link href={href({ ver: "parcelas", mes: month, todas: all ? null : "1" })} className="self-end text-meta underline">
-        {all ? "Só os em aberto" : "Mostrar também os encerrados"}
-      </Link>
-      {shown.length === 0 ? <p className="text-meta text-muted">Nenhum parcelamento em aberto.</p> : null}
-      <ul className="flex flex-col gap-2">
-        {shown.map((p) => (
-          <li key={p.plan_id} className="flex flex-col gap-0.5 rounded-card bg-surface px-3 py-2 text-meta">
-            <div className="flex justify-between gap-3">
-              <span className="min-w-0 break-words font-bold">{p.description}</span>
-              <span className="shrink-0 tabular-nums">{formatMoney(p.installment_amount)}/mês</span>
-            </div>
-            <span className="text-muted">
-              {paidOf(p)}
-              {p.remaining > 0 ? (
+        </Rows>
+      </Block>
+      <Block
+        title="Compras parceladas"
+        action={
+          <Link href={href({ ver: "parcelas", mes: month, todas: all ? null : "1" })} className={button.text}>
+            {all ? "Só em aberto" : "Ver encerradas"}
+          </Link>
+        }
+      >
+        {shown.length === 0 ? <Empty>Nenhum parcelamento em aberto. Para criar um, lance uma compra no cartão e marque “Parcelado”.</Empty> : null}
+        <Rows>
+          {shown.map((p) => (
+            <Row
+              key={p.plan_id}
+              quiet={p.remaining === 0}
+              title={p.description}
+              meta={
                 <>
-                  {` · faltam ${p.remaining} `}
-                  <span className="whitespace-nowrap">({formatMoney(p.remaining_amount)})</span>
+                  {paidOf(p)}
+                  {p.remaining > 0 ? (
+                    <>
+                      {` · faltam ${p.remaining} `}
+                      <span className="whitespace-nowrap">({formatMoney(p.remaining_amount)})</span>
+                    </>
+                  ) : (
+                    " · encerrado"
+                  )}
+                  {` · última em ${monthLabel(p.last_on.slice(0, 7))}`}
                 </>
-              ) : (
-                " · encerrado"
-              )}
-            </span>
-            <span className="text-meta text-muted">
-              {p.remaining > 0 ? "Última parcela" : "Última"} em {monthLabel(p.last_on.slice(0, 7))}
-            </span>
-            <form action={deletePlan} className="mt-1 self-start">
-              <input type="hidden" name="id" value={p.plan_id} />
-              <ConfirmButton
-                label="Apagar parcelamento"
-                confirmLabel={`Toque de novo: apaga ${p.paid + p.remaining} ${p.paid + p.remaining === 1 ? "parcela" : "parcelas"}`}
-              />
-            </form>
-          </li>
-        ))}
-      </ul>
-    </section>
+              }
+              opens={{
+                look: "more",
+                label: `Mais opções: ${p.description}`,
+                form: (
+                  <DeleteForm
+                    action={deletePlan}
+                    id={p.plan_id}
+                    label="Apagar parcelamento"
+                    confirmLabel={`Toque de novo: apaga ${p.paid + p.remaining} ${p.paid + p.remaining === 1 ? "parcela" : "parcelas"}`}
+                    said="Parcelamento apagado."
+                  />
+                ),
+              }}
+            >
+              <span className="font-bold">{formatMoney(p.installment_amount)}/mês</span>
+            </Row>
+          ))}
+        </Rows>
+      </Block>
+    </>
   );
 }
 
@@ -423,45 +450,44 @@ async function RecurringView({ db }: { db: SupabaseClient }) {
     .order("name");
   const rows = (data ?? []) as unknown as Recurring[];
   return (
-    <section className="flex flex-col gap-2">
-      {rows.length === 0 ? <p className="text-meta text-muted">Nenhuma recorrência cadastrada.</p> : null}
-      <ul className="flex flex-col gap-2">
+    <Block title="Todo mês">
+      {rows.length === 0 ? <Empty>Nenhuma recorrência cadastrada. Os custos que se repetem todo mês aparecem aqui.</Empty> : null}
+      <Rows>
         {rows.map((r) => (
-          <li
-            key={r.id}
-            className={`flex flex-col gap-0.5 rounded-card bg-surface px-3 py-2 text-meta ${r.is_active ? "" : "text-muted"}`}
-          >
-            <div className="flex justify-between gap-3">
-              <span className="min-w-0 break-words font-bold">{r.name}</span>
-              <span className="shrink-0">{r.due_day ? `dia ${r.due_day}` : "no cartão"}</span>
+          <li key={r.id} className="flex flex-col gap-1 py-2">
+            <div className={`flex justify-between gap-3 ${r.is_active ? "" : "text-muted"}`}>
+              <span className="min-w-0 wrap-anywhere">
+                {r.name}
+                <span className="block text-meta text-muted">
+                  {r.categories?.name ?? "—"} · {r.amount_kind === "fixed" ? "Valor fixo" : "Valor variável"} · {methodLabel(r.payment_method)}
+                </span>
+              </span>
+              <span className="shrink-0 font-bold">{r.due_day ? `dia ${r.due_day}` : "no cartão"}</span>
             </div>
-            <span className="text-meta text-muted">
-              {r.categories?.name ?? "—"} · {r.amount_kind === "fixed" ? "Valor fixo" : "Valor variável"} ·{" "}
-              {methodLabel(r.payment_method)}
-            </span>
-            <div className="mt-1 flex items-center justify-between gap-3">
-              <form action={setRecurringActive}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <NoticeForm
+                action={setRecurringActive}
+                submit={
+                  <button type="submit" role="switch" aria-checked={r.is_active} aria-label={`${r.name}: ativa`} className="flex min-h-11 items-center gap-2 text-label text-muted">
+                    <span className={`relative inline-block h-6 w-11 rounded-full border-2 transition-colors ${r.is_active ? "border-ink bg-ink" : "border-control bg-white"}`}>
+                      <span className={`absolute top-0.5 size-4 rounded-full ${r.is_active ? "right-0.5 bg-accent" : "left-0.5 bg-control"}`} />
+                    </span>
+                    {r.is_active ? "Ativa" : "Inativa"}
+                  </button>
+                }
+              >
                 <input type="hidden" name="id" value={r.id} />
                 <input type="hidden" name="active" value={r.is_active ? "0" : "1"} />
-                <button type="submit" role="switch" aria-checked={r.is_active} className="flex items-center gap-2 text-meta text-muted">
-                  <span className={`relative inline-block h-5 w-9 rounded-full ${r.is_active ? "bg-ink" : "bg-line"}`}>
-                    <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white ${r.is_active ? "left-4" : "left-0.5"}`} />
-                  </span>
-                  {r.is_active ? "Ativa" : "Inativa"}
-                </button>
-              </form>
+              </NoticeForm>
               {r.is_active ? (
-                <Link
-                  href={`/financas/novo?${new URLSearchParams({ descricao: r.name, categoria: r.category_id, forma: r.payment_method })}`}
-                  className="rounded-field border border-control px-3 py-1 text-ink"
-                >
-                  Lançar
+                <Link href={`/financas/novo?${new URLSearchParams({ descricao: r.name, categoria: r.category_id, forma: r.payment_method })}`} className={button.text}>
+                  Lançar agora
                 </Link>
               ) : null}
             </div>
           </li>
         ))}
-      </ul>
-    </section>
+      </Rows>
+    </Block>
   );
 }

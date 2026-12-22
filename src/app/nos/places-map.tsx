@@ -1,14 +1,14 @@
-import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { rows } from "@/lib/house";
 import { type Place, formatRating, placeKind, placeLabel } from "@/lib/us";
+import { Block, Empty, Row, Rows } from "@/components/block";
+import { button } from "@/components/button";
 import { PinMap } from "./pin-map";
-import { card } from "./styles";
 
 /** The credit OpenStreetMap asks for wherever its data is shown. */
 export function Credit() {
   return (
-    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="text-meta text-muted underline">
+    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className={button.text}>
       © colaboradores do OpenStreetMap
     </a>
   );
@@ -31,21 +31,16 @@ export async function PlacesMap({ db, places, focus }: { db: SupabaseClient; pla
   return (
     <>
       {pins.length > 0 ? <PinMap pins={pins} focus={focus} /> : null}
-      {pins.length === 0 && places.length > 0 ? <p className="text-muted">Nenhum destes lugares tem pino ainda.</p> : null}
+      {pins.length === 0 && places.length > 0 ? <Empty>Nenhum destes lugares tem pino ainda.</Empty> : null}
       {missing.length > 0 ? (
-        <section className="flex flex-col gap-2">
-          <h2>Ainda sem pino</h2>
+        <Block title="Ainda sem pino">
           <p className="text-meta text-muted">Abra o lugar, toque em &quot;Buscar dados&quot;, confira e salve.</p>
-          <ul className="flex flex-col gap-2">
+          <Rows>
             {missing.map((p) => (
-              <li key={p.place_id} className={card}>
-                <Link href={`/nos?ver=lugares&lugar=${p.place_id}&editar=1#editar`} className="block px-3 py-2 break-words">
-                  {placeLabel(p)}
-                </Link>
-              </li>
+              <Row key={p.place_id} href={`/nos?ver=lugares&lugar=${p.place_id}&editar=1#editar`} title={placeLabel(p)} />
             ))}
-          </ul>
-        </section>
+          </Rows>
+        </Block>
       ) : null}
     </>
   );

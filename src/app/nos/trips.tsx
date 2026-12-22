@@ -1,4 +1,3 @@
-import { Tabs } from "@/components/tabs";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -24,92 +23,91 @@ import {
 import { readCityRows, tipsLeft } from "@/lib/tips";
 import { linkOf } from "@/lib/us";
 import { BOOKING_KINDS, BRAZIL_STATES } from "@/lib/vocab";
-import { ConfirmButton } from "@/components/confirm-button";
+import { BackLink } from "@/components/back-link";
+import { Block, DayMonth, Empty, Row, Rows } from "@/components/block";
+import { button, pill } from "@/components/button";
+import { DeleteForm } from "@/components/delete-form";
+import { Fold } from "@/components/disclosure";
+import { Icon } from "@/components/icons";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { Checklist, CopyChecklist } from "./checklist";
 import { CitiesView, CityForm, Notes, join } from "./cities";
-import { card, summary } from "./styles";
 import { deleteRow, deleteTrip, writeBooking, writeStop, writeTrip } from "./trip-actions";
 import { CityChoice } from "./trip-fields";
 import { VisitedView } from "./visited";
 
 export const TRIP_LISTS = ["viagens", "cidades", "paises"] as const;
 export type TripList = (typeof TRIP_LISTS)[number];
-const LIST_LABELS: Record<TripList, string> = { viagens: "Viagens", cidades: "Cidades", paises: "Países e estados" };
 
 export async function TripsView({ db, list }: { db: SupabaseClient; list: TripList }) {
-  return (
-    <>
-      <Tabs
-        label="Listas de viagens"
-        tabs={TRIP_LISTS.map((l) => ({ href: l === "viagens" ? "/nos?ver=viagens" : `/nos?ver=viagens&lista=${l}`, label: LIST_LABELS[l], active: l === list }))}
-      />
-      {list === "paises" ? <VisitedView db={db} /> : list === "cidades" ? <CitiesView db={db} /> : <TripList db={db} />}
-    </>
-  );
-}
-
-async function TripList({ db }: { db: SupabaseClient }) {
+  if (list === "cidades") return <CitiesView db={db} />;
+  if (list === "paises") {
+    return (
+      <>
+        <BackLink href="/nos?ver=viagens">Todas as viagens</BackLink>
+        <VisitedView db={db} />
+      </>
+    );
+  }
   const trips = await readTrips(db);
   const past = trips.filter((t) => t.status === "past");
   const ahead = trips.filter((t) => t.status !== "past");
+  const page = (t: Trip) => `/nos?ver=viagens&viagem=${t.trip_id}`;
 
   return (
     <>
-      <details className={card}>
-        <summary className={summary}>Nova viagem</summary>
-        <div className="px-3 pb-3">
-          <TripForm />
-        </div>
-      </details>
-      {trips.length === 0 ? <p className="text-muted">Nenhuma viagem ainda.</p> : null}
-      <ul className="flex flex-col gap-2">
-        {ahead.map((t) => (
-          <li key={t.trip_id} className={card}>
-            <Link href={`/nos?ver=viagens&viagem=${t.trip_id}`} className="flex flex-col gap-0.5 px-3 py-2">
-              <strong className="font-bold wrap-anywhere">{t.title}</strong>
-              <span className="text-meta">{tripDates(t)}</span>
-              {t.status === "undated" ? null : <span className="text-meta font-bold">{tripState(t)}</span>}
-              {t.cities.length > 0 ? <span className="text-meta text-muted wrap-anywhere">{t.cities.join(", ")}</span> : null}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <Block
+        title="Viagens"
+        action={
+          <Link href="/nos?ver=viagens&lista=paises" className={button.text}>
+            Países e estados
+          </Link>
+        }
+      >
+        {ahead.length === 0 ? <Empty>{trips.length === 0 ? "Nenhuma viagem ainda." : "Nenhuma viagem pela frente."} Comece uma em “Nova viagem”.</Empty> : null}
+        <Rows>
+          {ahead.map((t) => (
+            <Row
+              key={t.trip_id}
+              href={page(t)}
+              title={<span className="font-bold">{t.title}</span>}
+              meta={
+                <>
+                  {tripDates(t)}
+                  {t.status === "undated" ? null : <span className="font-bold text-ink"> · {tripState(t)}</span>}
+                </>
+              }
+            >
+              {t.cities.length > 0 ? <span className="text-meta text-muted">{t.cities.join(", ")}</span> : null}
+            </Row>
+          ))}
+        </Rows>
+      </Block>
       {past.length > 0 ? (
-        <section className="flex flex-col gap-2 text-muted">
-          <h2>Já aconteceram</h2>
-          <ul className="flex flex-col gap-2">
+        <Block title="Já aconteceram">
+          <Rows>
             {past.map((t) => (
-              <li key={t.trip_id} className={card}>
-                <Link href={`/nos?ver=viagens&viagem=${t.trip_id}`} className="flex flex-col px-3 py-2">
-                  <span className="wrap-anywhere">{t.title}</span>
-                  <span className="text-meta wrap-anywhere">{join(tripDates(t), t.cities.join(", "))}</span>
-                </Link>
-              </li>
+              <Row key={t.trip_id} quiet href={page(t)} title={t.title} meta={join(tripDates(t), t.cities.join(", "))} />
             ))}
-          </ul>
-        </section>
+          </Rows>
+        </Block>
       ) : null}
     </>
   );
 }
 
-/** One trip: its stops, its bookings and its checklist. */
+/** One trip: its checklist, its stops and its bookings. */
 export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
-  const back = (
-    <Link href="/nos?ver=viagens" className="self-start text-meta underline">
-      ‹ Todas as viagens
-    </Link>
-  );
+  const back = <BackLink href="/nos?ver=viagens">Todas as viagens</BackLink>;
   const trips = await readTrips(db);
   const t = trips.find((x) => x.trip_id === id);
   if (!t) {
     return (
       <>
         {back}
-        <p className="text-muted">Essa viagem não existe mais.</p>
+        <Empty>Essa viagem não existe mais.</Empty>
       </>
     );
   }
@@ -126,157 +124,134 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
   const sources = others.map((x, i) => ({ id: x.trip_id, label: tripLabel(x), groups: byGroup(lists[i]).map((g) => ({ name: g.name, count: g.items.length })) }));
   const stopForm = { trip: id, cities, countries };
 
+  const jumps = [
+    ["#checklist", `Checklist ${t.checklist_done}/${t.checklist_total}`],
+    ["#paradas", `Paradas ${t.stops}`],
+    ["#reservas", `Reservas ${t.bookings}`],
+  ];
+
   return (
     <>
       {back}
-      <section className="flex flex-col gap-1">
-        <h2>{t.title}</h2>
-        <p className="text-meta">{join(tripDates(t), tripLength(t))}</p>
-        {t.status === "undated" ? null : <p className="text-meta font-bold">{tripState(t)}</p>}
-        {t.countries.length > 0 ? <p className="text-meta text-muted">{t.countries.join(", ")}</p> : null}
-        {t.notes ? <p className="text-meta whitespace-pre-wrap wrap-anywhere">{t.notes}</p> : null}
-      </section>
+      <Block title={t.title}>
+        <p>
+          {tripDates(t)}
+          {t.status === "undated" ? null : <span className="font-bold"> · {tripState(t)}</span>}
+        </p>
+        {t.days !== null || t.countries.length > 0 ? <p className="text-meta text-muted">{join(tripLength(t), t.countries.join(", "))}</p> : null}
+        {t.notes ? <p className="whitespace-pre-wrap wrap-anywhere">{t.notes}</p> : null}
+        <nav aria-label="Partes da viagem" className="flex flex-wrap gap-2 pt-1">
+          {jumps.map(([href, label]) => (
+            <a key={href} href={href} className={pill(false)}>
+              {label}
+            </a>
+          ))}
+        </nav>
+        <Fold label="Editar a viagem">
+          <div className="flex flex-col gap-4">
+            <TripForm key={JSON.stringify([t.title, t.notes])} t={t} />
+            <DeleteForm action={deleteTrip} id={id} label="Excluir a viagem" confirmLabel="Toque de novo: apaga também as paradas, as reservas e o checklist" />
+          </div>
+        </Fold>
+      </Block>
 
-      <Part title="Paradas">
-        {stops.map((s) => {
-          const city = cities.find((c) => c.id === s.city_id);
-          const country = countries.find((c) => c.code === city?.country_code);
-          return (
-            <li key={s.id} className={card}>
-              <div className="flex flex-col px-3 py-2 text-meta">
-                <span className="text-body wrap-anywhere">{city?.name}</span>
-                <span className="text-muted">{join([country?.flag, country?.name].filter(Boolean).join(" "), rangeText(s.starts_on, s.ends_on))}</span>
-                {s.notes ? <p className="whitespace-pre-wrap wrap-anywhere">{s.notes}</p> : null}
-                <Link href={`/nos?ver=viagens&cidade=${s.city_id}`} className="self-start underline">
+      <Block id="checklist" title="Checklist">
+        <Checklist trip={id} groups={byGroup(items)} />
+        {sources.length > 0 ? (
+          <Fold label="Copiar de outra viagem">
+            <CopyChecklist trip={id} sources={sources} />
+          </Fold>
+        ) : null}
+      </Block>
+
+      <Block id="paradas" title="Paradas" opens={{ label: "Nova parada", form: <StopForm {...stopForm} /> }}>
+        {stops.length === 0 ? <Empty>Nenhuma parada ainda. A primeira, em “Nova parada”, dá as datas da viagem.</Empty> : null}
+        <Rows>
+          {stops.map((s) => {
+            const city = cities.find((c) => c.id === s.city_id);
+            const country = countries.find((c) => c.code === city?.country_code);
+            return (
+              <Row
+                key={s.id}
+                id={`parada-${s.id}`}
+                lead={<DayMonth date={s.starts_on} />}
+                title={city?.name}
+                meta={join([country?.flag, country?.name].filter(Boolean).join(" "), rangeText(s.starts_on, s.ends_on))}
+                opens={{
+                  look: "edit",
+                  label: `Editar a parada: ${city?.name ?? ""}`,
+                  form: (
+                    <div className="flex flex-col gap-4">
+                      <StopForm key={JSON.stringify(s)} {...stopForm} s={s} />
+                      <DeleteForm action={deleteRow.bind(null, "trip_stops")} id={s.id} label="Excluir a parada" />
+                      {city ? (
+                        <Fold label="Editar a cidade">
+                          <CityForm city={city} countries={countries} />
+                        </Fold>
+                      ) : null}
+                    </div>
+                  ),
+                }}
+              >
+                {s.notes ? <p className="pt-1 whitespace-pre-wrap">{s.notes}</p> : null}
+                {city?.notes ? <p className="pt-1 text-meta whitespace-pre-wrap text-muted">{city.notes}</p> : null}
+                <Link href={`/nos?ver=viagens&cidade=${s.city_id}&parada=${s.id}`} className={`self-start first-letter:uppercase ${button.text}`}>
                   {tipsLeft(figures.find((c) => c.city_id === s.city_id)?.tips_want ?? 0)}
                 </Link>
-                {city?.notes ? <p className="whitespace-pre-wrap wrap-anywhere text-muted">{city.notes}</p> : null}
-              </div>
-              <Edit>
-                <StopForm key={JSON.stringify(s)} {...stopForm} s={s} />
-                <Remove table="trip_stops" id={s.id} label="Excluir a parada" />
-                {city ? (
-                  <details>
-                    <summary className="cursor-pointer text-meta text-muted">Editar a cidade</summary>
-                    <div className="pt-2">
-                      <CityForm city={city} countries={countries} />
-                    </div>
-                  </details>
-                ) : null}
-              </Edit>
-            </li>
-          );
-        })}
-        <New label="Nova parada">
-          <StopForm {...stopForm} />
-        </New>
-      </Part>
+              </Row>
+            );
+          })}
+        </Rows>
+      </Block>
 
-      <Part title="Reservas">
-        {bookings.map((b) => {
-          const link = linkOf(b.link);
-          return (
-            <li key={b.id} className={card}>
-              <div className="flex flex-col px-3 py-2 text-meta">
-                <span className="text-meta text-muted">{BOOKING_KINDS[b.kind]}</span>
-                <span className="text-body wrap-anywhere">{b.title}</span>
-                {bookingTimes(b) ? <span>{bookingTimes(b)}</span> : null}
-                {b.location ? <span className="wrap-anywhere text-muted">{b.location}</span> : null}
-                {b.confirmation_code ? <span className="wrap-anywhere text-muted">Código: {b.confirmation_code}</span> : null}
-                {b.notes ? <p className="whitespace-pre-wrap wrap-anywhere">{b.notes}</p> : null}
+      <Block id="reservas" title="Reservas" opens={{ label: "Nova reserva", form: <BookingForm trip={id} /> }}>
+        {bookings.length === 0 ? <Empty>Nenhuma reserva ainda. Guarde voos, hotéis e ingressos em “Nova reserva”.</Empty> : null}
+        <Rows>
+          {bookings.map((b) => {
+            const link = linkOf(b.link);
+            const day = b.starts_at ?? b.ends_at;
+            return (
+              <Row
+                key={b.id}
+                lead={day ? <DayMonth date={day.slice(0, 10)} /> : <Icon name={b.kind} size={24} />}
+                title={b.title}
+                meta={join(BOOKING_KINDS[b.kind], bookingTimes(b))}
+                opens={{
+                  look: "edit",
+                  label: `Editar a reserva: ${b.title}`,
+                  form: (
+                    <div className="flex flex-col gap-4">
+                      <BookingForm key={JSON.stringify(b)} trip={id} b={b} />
+                      <DeleteForm action={deleteRow.bind(null, "trip_bookings")} id={b.id} label="Excluir a reserva" />
+                    </div>
+                  ),
+                }}
+              >
+                {b.location ? <span className="text-meta text-muted">{b.location}</span> : null}
+                {b.confirmation_code ? <span className="text-meta">Código: {b.confirmation_code}</span> : null}
+                {b.notes ? <p className="pt-1 whitespace-pre-wrap">{b.notes}</p> : null}
                 {link ? (
-                  <a href={link} target="_blank" rel="noopener noreferrer" className="self-start text-ink underline">
+                  <a href={link} target="_blank" rel="noopener noreferrer" className={`self-start ${button.text}`}>
                     Abrir o link
                   </a>
                 ) : null}
-              </div>
-              <Edit>
-                <BookingForm key={JSON.stringify(b)} trip={id} b={b} />
-                <Remove table="trip_bookings" id={b.id} label="Excluir a reserva" />
-              </Edit>
-            </li>
-          );
-        })}
-        <New label="Nova reserva">
-          <BookingForm trip={id} />
-        </New>
-      </Part>
-
-      <section id="checklist" className="flex scroll-mt-4 flex-col gap-3">
-        <h3>Checklist</h3>
-        <Checklist trip={id} groups={byGroup(items)} />
-        {sources.length > 0 ? (
-          <details>
-            <summary className="cursor-pointer text-meta text-muted">Copiar de outra viagem</summary>
-            <CopyChecklist trip={id} sources={sources} />
-          </details>
-        ) : null}
-      </section>
-
-      <details className={card}>
-        <summary className={summary}>Editar a viagem</summary>
-        <div className="flex flex-col gap-3 px-3 pb-3">
-          <TripForm key={JSON.stringify([t.title, t.notes])} t={t} />
-          <form action={deleteTrip} className="self-start">
-            <input type="hidden" name="id" value={id} />
-            <ConfirmButton label="Excluir a viagem" confirmLabel="Toque de novo: apaga também as paradas, as reservas e o checklist" />
-          </form>
-        </div>
-      </details>
+              </Row>
+            );
+          })}
+        </Rows>
+      </Block>
     </>
   );
 }
 
-function Part({ title, children }: { title: string; children: React.ReactNode }) {
+export function TripForm({ t }: { t?: Trip }) {
   return (
-    <section className="flex flex-col gap-2">
-      <h3>{title}</h3>
-      <ul className="flex flex-col gap-2">{children}</ul>
-    </section>
-  );
-}
-
-function Edit({ children }: { children: React.ReactNode }) {
-  return (
-    <details className="border-t border-line">
-      <summary className={summary}>Editar</summary>
-      <div className="flex flex-col gap-3 px-3 pb-3">{children}</div>
-    </details>
-  );
-}
-
-function New({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <li>
-      <details className={card}>
-        <summary className={summary}>{label}</summary>
-        <div className="px-3 pb-3">{children}</div>
-      </details>
-    </li>
-  );
-}
-
-function Remove({ table, id, label }: { table: string; id: string; label: string }) {
-  return (
-    <form action={deleteRow} className="self-start">
-      <input type="hidden" name="table" value={table} />
-      <input type="hidden" name="id" value={id} />
-      <ConfirmButton label={label} />
-    </form>
-  );
-}
-
-const form = "flex flex-col gap-2";
-
-function TripForm({ t }: { t?: Trip }) {
-  return (
-    <NoticeForm action={writeTrip} keep className={form}>
+    <NoticeForm action={writeTrip} submit={<SubmitButton className="self-end">{t ? "Salvar" : "Criar"}</SubmitButton>}>
       <input type="hidden" name="id" value={t?.trip_id ?? ""} />
       <Field label="Título">
-        <input name="title" defaultValue={t?.title} required maxLength={120} className={inputClass} />
+        <input data-focus={t ? undefined : ""} name="title" defaultValue={t?.title} required maxLength={120} className={inputClass} />
       </Field>
       <Notes value={t?.notes} />
-      <SubmitButton className="self-end">{t ? "Salvar" : "Criar"}</SubmitButton>
     </NoticeForm>
   );
 }
@@ -284,7 +259,7 @@ function TripForm({ t }: { t?: Trip }) {
 function StopForm({ trip, cities, countries, s }: { trip: string; cities: City[]; countries: Country[]; s?: Stop }) {
   const label = (c: City) => join(c.name, c.state_code && BRAZIL_STATES[c.state_code], countries.find((x) => x.code === c.country_code)?.name);
   return (
-    <NoticeForm action={writeStop} keep className={form}>
+    <NoticeForm action={writeStop} submit={<SubmitButton className="self-end">{s ? "Salvar" : "Adicionar"}</SubmitButton>}>
       <input type="hidden" name="trip_id" value={trip} />
       <input type="hidden" name="id" value={s?.id ?? ""} />
       <CityChoice cities={cities.map((c) => ({ id: c.id, label: label(c) }))} countries={countries} saved={s?.city_id} />
@@ -297,7 +272,6 @@ function StopForm({ trip, cities, countries, s }: { trip: string; cities: City[]
         </Field>
       </div>
       <Notes value={s?.notes} />
-      <SubmitButton className="self-end">{s ? "Salvar" : "Adicionar"}</SubmitButton>
     </NoticeForm>
   );
 }
@@ -309,7 +283,7 @@ function BookingForm({ trip, b }: { trip: string; b?: Booking }) {
     </Field>
   );
   return (
-    <NoticeForm action={writeBooking} keep className={form}>
+    <NoticeForm action={writeBooking} submit={<SubmitButton className="self-end">{b ? "Salvar" : "Adicionar"}</SubmitButton>}>
       <input type="hidden" name="trip_id" value={trip} />
       <input type="hidden" name="id" value={b?.id ?? ""} />
       <div className={pairClass}>
@@ -330,7 +304,6 @@ function BookingForm({ trip, b }: { trip: string; b?: Booking }) {
         {text("link", "Link (opcional)", 1000)}
       </div>
       <Notes value={b?.notes} />
-      <SubmitButton className="self-end">{b ? "Salvar" : "Adicionar"}</SubmitButton>
     </NoticeForm>
   );
 }

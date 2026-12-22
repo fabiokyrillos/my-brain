@@ -1,4 +1,5 @@
 import { BackLink } from "@/components/back-link";
+import { Block, Empty, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/session";
@@ -6,7 +7,9 @@ import { addDays, formatDateTime, isDate, localParts, startOfDay } from "@/lib/t
 import { AREAS, AREA_KEYS, KINDS, KIND_KEYS, VISIBILITIES, oneOf } from "@/lib/vocab";
 import { Page, PageHead } from "@/components/page";
 import { ClearLink } from "@/components/clear-link";
-import { ConfirmButton } from "@/components/confirm-button";
+import { DeleteForm } from "@/components/delete-form";
+import { Fold } from "@/components/disclosure";
+import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { deleteEntry, updateEntry } from "./actions";
@@ -68,94 +71,111 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
   }
   const memberName = new Map((members ?? []).map((m) => [m.id as string, m.display_name as string]));
 
+  const filters = [from, to, area, kind].filter(Boolean).length;
+
   return (
     <Page>
       <PageHead title="Registros" back={<BackLink href="/mais" className="lg:hidden">Mais</BackLink>} />
 
       {/* Mounted again when the address changes, so the fields always show the filters in use. */}
-      <form key={JSON.stringify([q, from, to, area, kind])} className={pairClass} action="/registros">
-        <input name="q" defaultValue={q} placeholder="Buscar" aria-label="Buscar" className={`${inputClass} sm:col-span-2`} />
-        <Field label="De">
-          <input type="date" name="from" defaultValue={from} className={inputClass} />
-        </Field>
-        <Field label="Até">
-          <input type="date" name="to" defaultValue={to} className={inputClass} />
-        </Field>
-        <Select name="area" options={AREAS} value={area} empty="Todas as áreas" />
-        <Select name="kind" options={KINDS} value={kind} empty="Todos os tipos" />
-        <div className="flex items-center justify-between sm:col-span-2">
-          <ClearLink href="/registros" />
+      <form key={JSON.stringify([q, from, to, area, kind])} action="/registros" className="flex flex-col gap-1">
+        <div className="flex gap-2">
+          <input type="search" name="q" defaultValue={q} placeholder="Buscar nos registros" aria-label="Buscar nos registros" className={`${inputClass} flex-1`} />
           <button type="submit" className={button.secondary}>
-            Filtrar
+            Buscar
           </button>
         </div>
+        <Fold label={filters > 0 ? `Filtrar (${filters})` : "Filtrar"}>
+          <div className="flex flex-col gap-3 rounded-block bg-surface p-4">
+            <div className={pairClass}>
+              <Field label="De">
+                <input type="date" name="from" defaultValue={from} className={inputClass} />
+              </Field>
+              <Field label="Até">
+                <input type="date" name="to" defaultValue={to} className={inputClass} />
+              </Field>
+              <Field label="Área">
+                <Select name="area" options={AREAS} value={area} empty="Todas as áreas" />
+              </Field>
+              <Field label="Tipo">
+                <Select name="kind" options={KINDS} value={kind} empty="Todos os tipos" />
+              </Field>
+            </div>
+            <div className="flex items-center justify-between">
+              <ClearLink href="/registros" />
+              <button type="submit" className={button.secondary}>
+                Filtrar
+              </button>
+            </div>
+          </div>
+        </Fold>
       </form>
+      {id ? <BackLink href="/registros">Todos os registros</BackLink> : null}
 
-      {entries.length === 0 ? <p className="text-muted">Nenhum registro encontrado.</p> : null}
-
-      <ul className="flex flex-col gap-2">
-        {entries.map((e) => {
-          const local = localParts(e.occurred_at, tz);
-          const mine = e.owner_id === session.userId;
-          return (
-            <li key={e.id} className="rounded-card bg-surface">
-              <details open={Boolean(id)}>
-                <summary className="flex cursor-pointer flex-col gap-0.5 px-3 py-2">
-                  <span className="text-meta text-muted">
-                    {formatDateTime(e.occurred_at, tz)} · {KINDS[e.kind as keyof typeof KINDS] ?? e.kind}
-                    {e.area ? ` · ${AREAS[e.area as keyof typeof AREAS] ?? e.area}` : ""}
-                    {e.visibility === "household" ? " · Nosso" : ""}
-                    {mine ? "" : ` · por ${memberName.get(e.owner_id) ?? "outra pessoa"}`}
-                  </span>
-                  <span>{e.summary ?? e.raw_text.slice(0, 140)}</span>
-                </summary>
-
-                <div className="flex flex-col gap-3 border-t border-line px-3 py-3">
-                  <div>
-                    <p className="text-meta text-muted">Original</p>
-                    <p className="whitespace-pre-wrap text-meta">{e.raw_text}</p>
-                  </div>
-
-                  <form action={updateEntry} className="flex flex-col gap-2">
-                    <input type="hidden" name="id" value={e.id} />
-                    <Field label="Resumo">
-                      <textarea name="summary" defaultValue={e.summary ?? ""} rows={2} className={inputClass} />
-                    </Field>
-                    <div className={pairClass}>
-                      <Field label="Tipo">
-                        <Select name="kind" options={KINDS} value={e.kind} />
-                      </Field>
-                      <Field label="Área">
-                        <Select name="area" options={AREAS} value={e.area} empty="Sem área" />
-                      </Field>
-                      <Field label="Quando">
-                        <input
-                          type="datetime-local"
-                          name="occurred_at"
-                          defaultValue={`${local.date}T${local.time}`}
-                          className={inputClass}
-                        />
-                      </Field>
-                      <Field label="De quem">
-                        <Select name="visibility" options={VISIBILITIES} value={e.visibility} />
-                      </Field>
-                    </div>
-                    <Field label="Pessoas (separadas por vírgula)">
-                      <input name="people" defaultValue={(peopleOf.get(e.id) ?? []).join(", ")} className={inputClass} />
-                    </Field>
-                    <SubmitButton className="self-end">Salvar</SubmitButton>
-                  </form>
-
-                  <form action={deleteEntry} className="self-start">
-                    <input type="hidden" name="id" value={e.id} />
-                    <ConfirmButton />
-                  </form>
-                </div>
-              </details>
-            </li>
-          );
-        })}
-      </ul>
+      <Block>
+        {entries.length === 0 ? (
+          <Empty>
+            {q || filters > 0 || id ? "Nenhum registro encontrado. Tente outras palavras ou limpe os filtros." : "Nenhum registro ainda. O que você escrever na conversa, em Hoje, fica guardado aqui."}
+          </Empty>
+        ) : null}
+        <Rows>
+          {entries.map((e) => {
+            const mine = e.owner_id === session.userId;
+            return (
+              <Row
+                key={e.id}
+                title={e.summary ?? e.raw_text.slice(0, 140)}
+                meta={[
+                  formatDateTime(e.occurred_at, tz),
+                  KINDS[e.kind as keyof typeof KINDS] ?? e.kind,
+                  e.area ? (AREAS[e.area as keyof typeof AREAS] ?? e.area) : null,
+                  e.visibility === "household" ? "Nosso" : null,
+                  mine ? null : `por ${memberName.get(e.owner_id) ?? "outra pessoa"}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                opens={{ look: "line", open: Boolean(id), form: <EditEntry e={e} tz={tz} people={peopleOf.get(e.id) ?? []} /> }}
+              />
+            );
+          })}
+        </Rows>
+      </Block>
     </Page>
+  );
+}
+
+function EditEntry({ e, tz, people }: { e: Entry; tz: string; people: string[] }) {
+  const local = localParts(e.occurred_at, tz);
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <h3>Original</h3>
+        <p className="whitespace-pre-wrap wrap-anywhere">{e.raw_text}</p>
+      </div>
+      <NoticeForm action={updateEntry} submit={<SubmitButton className="self-end">Salvar</SubmitButton>}>
+        <input type="hidden" name="id" value={e.id} />
+        <Field label="Resumo">
+          <textarea name="summary" defaultValue={e.summary ?? ""} rows={2} className={inputClass} />
+        </Field>
+        <div className={pairClass}>
+          <Field label="Tipo">
+            <Select name="kind" options={KINDS} value={e.kind} />
+          </Field>
+          <Field label="Área">
+            <Select name="area" options={AREAS} value={e.area} empty="Sem área" />
+          </Field>
+          <Field label="Quando">
+            <input type="datetime-local" name="occurred_at" defaultValue={`${local.date}T${local.time}`} className={inputClass} />
+          </Field>
+          <Field label="De quem">
+            <Select name="visibility" options={VISIBILITIES} value={e.visibility} />
+          </Field>
+        </div>
+        <Field label="Pessoas (separadas por vírgula)">
+          <input name="people" defaultValue={people.join(", ")} className={inputClass} />
+        </Field>
+      </NoticeForm>
+      <DeleteForm action={deleteEntry} id={e.id} />
+    </div>
   );
 }

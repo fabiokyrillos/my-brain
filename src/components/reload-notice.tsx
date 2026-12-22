@@ -1,7 +1,6 @@
 "use client";
 
 import { button } from "./button";
-import { Page } from "./page";
 
 /**
  * Shown by the error boundaries. A send can reach the server and save the message while the phone never gets the
@@ -10,7 +9,7 @@ import { Page } from "./page";
  */
 export function ReloadNotice() {
   return (
-    <Page>
+    <main id="conteudo" className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 px-4 pt-6 pb-(--bar)">
       <h1>A página não carregou</h1>
       <p>
         Se você tinha acabado de enviar uma mensagem, ela pode já ter sido guardada. Recarregue a página para ver antes
@@ -23,6 +22,6 @@ export function ReloadNotice() {
       >
         Recarregar
       </button>
-    </Page>
+    </main>
   );
 }

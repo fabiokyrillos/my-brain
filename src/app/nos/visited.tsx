@@ -22,15 +22,15 @@ export async function VisitedView({ db }: { db: SupabaseClient }) {
       .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   const [been, states] = [regions("country"), regions("state")];
   const figure = (n: number, one: string, many: string) => (
-    <div className="flex flex-1 flex-col rounded-card bg-surface px-3 py-2">
-      <dd className="order-first text-heading font-display font-bold">{n}</dd>
-      <dt className="text-meta text-muted">{n === 1 ? one : many}</dt>
+    <div className="flex flex-1 flex-col rounded-card bg-surface p-3">
+      <dd className="order-first font-display text-heading font-bold">{n}</dd>
+      <dt className="text-label text-muted">{n === 1 ? one : many}</dt>
     </div>
   );
 
   return (
     <>
-      <dl className="flex gap-2">
+      <dl className="flex gap-3">
         {figure(been.length, "país", "países")}
         {figure(states.length, "estado do Brasil", "estados do Brasil")}
       </dl>

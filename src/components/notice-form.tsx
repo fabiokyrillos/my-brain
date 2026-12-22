@@ -1,27 +1,47 @@
 "use client";
 
-import { Notice } from "./notice";
+import { unstable_rethrow } from "next/navigation";
 import { Fragment, useActionState, useLayoutEffect, useRef } from "react";
+import { useSaved } from "./disclosure";
+import { OFFLINE } from "./done-line";
+import { Notice } from "./notice";
+
+/** What a server action answers: nothing, a line for the person, or an object that may carry one as `error`. */
+type Answer = string | null | object;
 
 /**
- * A form whose server action may answer with one line for the person ("já está na lista"), shown under its fields.
- * With `keep`, a line means that nothing was saved: what was typed stays (React empties a form after its action), and
- * after a save the fields are mounted again with the saved values.
+ * A form whose server action may answer with one line for the person ("já está na lista"), shown above `submit`, the
+ * form's button. A line means that nothing was saved: what was typed stays (React empties a form after its action).
+ * After a save the fields are mounted again with the saved values, and what the form was opened in closes.
  */
 export function NoticeForm({
   action,
-  className,
-  keep = false,
+  className = "flex flex-col gap-3",
+  submit,
+  said = "Salvo.",
   children,
 }: {
-  action: (previous: string | null, formData: FormData) => Promise<string | null>;
+  action: (previous: string | null, formData: FormData) => Promise<Answer>;
   className?: string;
-  keep?: boolean;
+  submit?: React.ReactNode;
+  /** What the page says after a save, when the form was opened in something. */
+  said?: string;
   children: React.ReactNode;
 }) {
+  const saved = useSaved();
   const [state, run] = useActionState(
     async (previous: { notice: string | null; typed: FormData | null; saves: number }, typed: FormData) => {
-      const notice = await action(previous.notice, typed);
+      const answer = await action(previous.notice, typed).catch((error: unknown) => {
+        try {
+          unstable_rethrow(error);
+        } catch (elsewhere) {
+          saved?.(said); // it was saved, and the action leads to another page
+          throw elsewhere;
+        }
+        return OFFLINE;
+      });
+      const notice = typeof answer === "string" ? answer : answer && "error" in answer ? String(answer.error) : null;
+      if (!notice) saved?.(said);
       return { notice, typed: notice ? typed : null, saves: notice ? previous.saves : previous.saves + 1 };
     },
     { notice: null, typed: null, saves: 0 },
@@ -29,27 +49,28 @@ export function NoticeForm({
   const form = useRef<HTMLFormElement>(null);
 
   useLayoutEffect(() => {
-    if (!keep || !state.typed || !form.current) return;
+    if (!state.typed || !form.current) return;
     const seen: Record<string, number> = {};
     for (const field of form.current.elements) {
       if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) continue;
-      if (field.type === "checkbox") {
+      if (field.type === "checkbox" || field.type === "radio") {
         (field as HTMLInputElement).checked = state.typed.getAll(field.name).includes(field.value);
         continue;
       }
       const value = state.typed.getAll(field.name)[(seen[field.name] = (seen[field.name] ?? -1) + 1)];
       if (typeof value === "string") field.value = value;
     }
-  }, [keep, state]);
+  }, [state]);
 
   return (
     <form ref={form} action={run} className={className}>
-      <Fragment key={keep ? state.saves : 0}>{children}</Fragment>
+      <Fragment key={state.saves}>{children}</Fragment>
       {state.notice ? (
-        <Notice kind="danger" role="status">
+        <Notice kind="danger" role="alert">
           {state.notice}
         </Notice>
       ) : null}
+      {submit}
     </form>
   );
 }

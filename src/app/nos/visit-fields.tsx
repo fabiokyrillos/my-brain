@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { button } from "@/components/button";
 import { Field, inputClass } from "@/components/fields";
 import { PlaceFields } from "./place-fields";
 
@@ -31,9 +32,9 @@ export function DishFields({ saved = [] }: { saved?: Dish[] }) {
   const [rows, setRows] = useState(() => saved.map((dish) => ({ key: dish.id, dish: dish as Dish | null })));
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="pb-1 text-meta text-muted">Pratos</legend>
+      <legend className="pb-1.5 text-label">Pratos</legend>
       {rows.map(({ key, dish }) => (
-        <div key={key} className="flex flex-wrap items-center gap-2 rounded-field bg-surface p-2">
+        <div key={key} className="flex flex-wrap items-center gap-2 rounded-card bg-white p-2">
           <input type="hidden" name="item_id" value={dish?.id ?? ""} />
           <input name="item_name" defaultValue={dish?.name} maxLength={120} placeholder="Prato" aria-label="Prato" className={`${inputClass} flex-1 basis-32`} />
           <input
@@ -43,7 +44,7 @@ export function DishFields({ saved = [] }: { saved?: Dish[] }) {
             maxLength={4}
             placeholder="1 a 5"
             aria-label="Nota do prato, de 1 a 5"
-            className={`${inputClass} max-w-16`}
+            className={`${inputClass} max-w-20`}
           />
           <input
             name="item_notes"
@@ -53,7 +54,7 @@ export function DishFields({ saved = [] }: { saved?: Dish[] }) {
             aria-label="Observação do prato"
             className={`${inputClass} flex-1 basis-40`}
           />
-          <button type="button" onClick={() => setRows(rows.filter((r) => r.key !== key))} className="text-meta text-muted underline">
+          <button type="button" onClick={() => setRows(rows.filter((r) => r.key !== key))} className={button.text}>
             Tirar
           </button>
         </div>
@@ -61,7 +62,7 @@ export function DishFields({ saved = [] }: { saved?: Dish[] }) {
       <button
         type="button"
         onClick={() => setRows([...rows, { key: crypto.randomUUID(), dish: null }])}
-        className="self-start rounded-field border border-control px-3 py-1 text-meta"
+        className={`self-start ${button.secondary}`}
       >
         Adicionar prato
       </button>

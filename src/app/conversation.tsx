@@ -6,12 +6,34 @@ import { fold, formatMoney, methodLabel, monthLabel, shortDate } from "@/lib/fin
 import { HOUSE_KEYS, type HouseIds, houseLabels, readList } from "@/lib/house";
 import { usChips } from "@/lib/us";
 import { confirmProposal, dismissProposal, restoreItem, undoEntry, undoHouseChip, undoPlan, undoReminder, undoTransaction, undoUsChip } from "./actions";
+import { button } from "@/components/button";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 
 type Message = { id: string; role: string; content: string; data: MessageData };
 
-const chip = "flex items-center justify-between gap-3 rounded-field border border-line bg-surface px-3 py-2 text-meta";
+/** What the assistant did, in one line, with "Desfazer". `fields`: what the action needs to find it. */
+function Chip({ action, fields, href, children }: { action: React.ComponentProps<typeof NoticeForm>["action"]; fields: Record<string, string | number>; href?: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-card border border-line bg-white py-1 pr-3 pl-4 text-meta">
+      <NoticeForm action={action} className="flex flex-wrap items-center justify-between gap-x-3" submit={<SubmitButton kind="text">Desfazer</SubmitButton>}>
+        {Object.entries(fields).map(([name, value]) => (
+          <input key={name} type="hidden" name={name} value={value} />
+        ))}
+        {href ? (
+          <Link href={href} className="min-w-0 flex-1 basis-40 py-1.5 underline decoration-line underline-offset-4">
+            {children}
+          </Link>
+        ) : (
+          <span className="min-w-0 flex-1 basis-40 py-1.5">{children}</span>
+        )}
+      </NoticeForm>
+    </div>
+  );
+}
+
+/** What is left of it once it was undone. */
+const Undone = ({ children }: { children: React.ReactNode }) => <p className="rounded-card border border-line bg-white px-4 py-2.5 text-meta text-muted">{children}</p>;
 
 const HOUSE_UNDONE = {
   completions: "Registro da tarefa desfeito.",
@@ -77,17 +99,11 @@ export async function Conversation({ session, conversationId }: { session: Sessi
   const reminderChip = (id: string) => {
     const r = reminderById.get(id);
     return r ? (
-      <form key={id} action={undoReminder} className={chip}>
-        <input type="hidden" name="id" value={id} />
-        <span>
-          Lembrete: {r.title} · {formatDateTime(r.due_at, tz)}
-        </span>
-        <SubmitButton kind="text" className="shrink-0">Desfazer</SubmitButton>
-      </form>
+      <Chip key={id} action={undoReminder} fields={{ id }}>
+        Lembrete: {r.title} · {formatDateTime(r.due_at, tz)}
+      </Chip>
     ) : (
-      <p key={id} className={`${chip} text-muted`}>
-        Lembrete desfeito.
-      </p>
+      <Undone key={id}>Lembrete desfeito.</Undone>
     );
   };
 
@@ -95,7 +111,7 @@ export async function Conversation({ session, conversationId }: { session: Sessi
     <ol className="flex flex-col gap-3 wrap-anywhere">
       {messages.map((m) =>
         m.role === "user" ? (
-          <li key={m.id} data-sent className="ml-8 scroll-mt-4 self-end whitespace-pre-wrap rounded-card bg-ink px-3 py-2 text-white">
+          <li key={m.id} data-sent className="ml-8 scroll-mt-4 self-end rounded-card bg-ink px-4 py-2.5 whitespace-pre-wrap text-white">
             {m.content}
           </li>
         ) : (
@@ -105,17 +121,11 @@ export async function Conversation({ session, conversationId }: { session: Sessi
             {(m.data?.entries ?? []).map((id) => {
               const e = entryById.get(id);
               return e ? (
-                <form key={id} action={undoEntry} className={chip}>
-                  <input type="hidden" name="id" value={id} />
-                  <Link href={`/registros?id=${id}`} className="min-w-0">
-                    Salvo: {e.summary ?? "registro"} · {formatDate(e.occurred_at, tz)}
-                  </Link>
-                  <SubmitButton kind="text" className="shrink-0">Desfazer</SubmitButton>
-                </form>
+                <Chip key={id} action={undoEntry} fields={{ id }} href={`/registros?id=${id}`}>
+                  Salvo: {e.summary ?? "registro"} · {formatDate(e.occurred_at, tz)}
+                </Chip>
               ) : (
-                <p key={id} className={`${chip} text-muted`}>
-                  Registro desfeito.
-                </p>
+                <Undone key={id}>Registro desfeito.</Undone>
               );
             })}
 
@@ -124,18 +134,12 @@ export async function Conversation({ session, conversationId }: { session: Sessi
             {(m.data?.transactions ?? []).map((id) => {
               const t = transactionById.get(id);
               return t ? (
-                <form key={id} action={undoTransaction} className={chip}>
-                  <input type="hidden" name="id" value={id} />
-                  <span className="min-w-0">
-                    Lançado: {t.description} · {formatMoney(Number(t.amount))} · {t.categories?.name ?? "—"}
-                    {t.payment_method ? ` · ${methodLabel(t.payment_method)}` : ""} · {shortDate(t.occurred_on)}
-                  </span>
-                  <SubmitButton kind="text" className="shrink-0">Desfazer</SubmitButton>
-                </form>
+                <Chip key={id} action={undoTransaction} fields={{ id }}>
+                  Lançado: {t.description} · {formatMoney(Number(t.amount))} · {t.categories?.name ?? "—"}
+                  {t.payment_method ? ` · ${methodLabel(t.payment_method)}` : ""} · {shortDate(t.occurred_on)}
+                </Chip>
               ) : (
-                <p key={id} className={`${chip} text-muted`}>
-                  Lançamento desfeito.
-                </p>
+                <Undone key={id}>Lançamento desfeito.</Undone>
               );
             })}
 
@@ -143,18 +147,12 @@ export async function Conversation({ session, conversationId }: { session: Sessi
               const p = planById.get(id);
               const rows = [...(p?.transactions ?? [])].sort((a, b) => a.installment_number - b.installment_number);
               return p && rows.length > 0 ? (
-                <form key={id} action={undoPlan} className={chip}>
-                  <input type="hidden" name="id" value={id} />
-                  <span className="min-w-0">
-                    Parcelado: {p.description} · {rows.length}× {formatMoney(Number(rows[rows.length - 1].amount))} · até{" "}
-                    {monthLabel(rows[rows.length - 1].occurred_on.slice(0, 7))}
-                  </span>
-                  <SubmitButton kind="text" className="shrink-0">Desfazer</SubmitButton>
-                </form>
+                <Chip key={id} action={undoPlan} fields={{ id }}>
+                  Parcelado: {p.description} · {rows.length}× {formatMoney(Number(rows[rows.length - 1].amount))} · até{" "}
+                  {monthLabel(rows[rows.length - 1].occurred_on.slice(0, 7))}
+                </Chip>
               ) : (
-                <p key={id} className={`${chip} text-muted`}>
-                  Parcelamento desfeito.
-                </p>
+                <Undone key={id}>Parcelamento desfeito.</Undone>
               );
             })}
 
@@ -162,16 +160,11 @@ export async function Conversation({ session, conversationId }: { session: Sessi
               (m.data?.[key] ?? []).map((id) => {
                 const label = house[key].get(id);
                 return label ? (
-                  <NoticeForm key={`${key}-${id}`} action={undoHouseChip} className={`${chip} flex-wrap`}>
-                    <input type="hidden" name="key" value={key} />
-                    <input type="hidden" name="id" value={id} />
-                    <span className="min-w-0 flex-1 break-words">{label}</span>
-                    <SubmitButton kind="text" className="shrink-0">Desfazer</SubmitButton>
-                  </NoticeForm>
+                  <Chip key={`${key}-${id}`} action={undoHouseChip} fields={{ key, id }}>
+                    {label}
+                  </Chip>
                 ) : (
-                  <p key={`${key}-${id}`} className={`${chip} text-muted`}>
-                    {HOUSE_UNDONE[key]}
-                  </p>
+                  <Undone key={`${key}-${id}`}>{HOUSE_UNDONE[key]}</Undone>
                 );
               }),
             )}
@@ -179,33 +172,21 @@ export async function Conversation({ session, conversationId }: { session: Sessi
             {(m.data?.us ?? []).map((done, at) => {
               const c = usChip(done);
               return "undone" in c ? (
-                <p key={`us-${at}`} className={`${chip} text-muted`}>
-                  {c.undone}
-                </p>
+                <Undone key={`us-${at}`}>{c.undone}</Undone>
               ) : (
-                <form key={`us-${at}`} action={undoUsChip} className={chip}>
-                  <input type="hidden" name="id" value={m.id} />
-                  <input type="hidden" name="at" value={at} />
-                  <Link href={c.href} className="min-w-0 break-words">
-                    {c.text}
-                  </Link>
-                  <SubmitButton kind="text" className="shrink-0">Desfazer</SubmitButton>
-                </form>
+                <Chip key={`us-${at}`} action={undoUsChip} fields={{ id: m.id, at }} href={c.href}>
+                  {c.text}
+                </Chip>
               );
             })}
 
             {(m.data?.removed ?? []).map((item) =>
               list.some((i) => fold(i.name) === fold(item.name)) ? (
-                <p key={item.name} className={`${chip} text-muted`}>
-                  De volta à lista: {item.name}
-                </p>
+                <Undone key={item.name}>De volta à lista: {item.name}</Undone>
               ) : (
-                <form key={item.name} action={restoreItem} className={chip}>
-                  <input type="hidden" name="name" value={item.name} />
-                  <input type="hidden" name="quantity" value={item.quantity ?? ""} />
-                  <span className="min-w-0 break-words">Tirado da lista: {item.name}</span>
-                  <SubmitButton kind="text" className="shrink-0">Desfazer</SubmitButton>
-                </form>
+                <Chip key={item.name} action={restoreItem} fields={{ name: item.name, quantity: item.quantity ?? "" }}>
+                  Tirado da lista: {item.name}
+                </Chip>
               ),
             )}
 
@@ -217,37 +198,33 @@ export async function Conversation({ session, conversationId }: { session: Sessi
               if (p.status === "confirmed" && created) return reminderChip(created);
               if (p.status !== "proposed") {
                 return (
-                  <p key={id} className={`${chip} text-muted`}>
-                    Sugestão dispensada: {payload.title}
-                  </p>
+                  <Undone key={id}>Sugestão dispensada: {payload.title}</Undone>
                 );
               }
               return (
-                <div key={id} className="flex flex-col gap-2 rounded-field border border-warning bg-warning-tint px-3 py-2 text-meta">
+                <div key={id} className="flex flex-col gap-3 rounded-card border-2 border-ink bg-white p-4">
                   <p>
-                    Criar lembrete? <strong>{payload.title}</strong> · {formatDateTime(payload.due_at, tz)}
+                    Criar lembrete? <strong className="font-bold">{payload.title}</strong> · {formatDateTime(payload.due_at, tz)}
                   </p>
-                  <div className="flex gap-2">
-                    <form action={confirmProposal}>
+                  <div className="flex flex-wrap gap-2">
+                    <NoticeForm action={confirmProposal} submit={<SubmitButton>Criar</SubmitButton>}>
                       <input type="hidden" name="id" value={id} />
-                      <SubmitButton>Criar</SubmitButton>
-                    </form>
-                    <form action={dismissProposal}>
+                    </NoticeForm>
+                    <NoticeForm action={dismissProposal} submit={<SubmitButton>Dispensar</SubmitButton>}>
                       <input type="hidden" name="id" value={id} />
-                      <SubmitButton>Dispensar</SubmitButton>
-                    </form>
+                    </NoticeForm>
                   </div>
                 </div>
               );
             })}
 
             {(m.data?.sources ?? []).length > 0 ? (
-              <div className="flex flex-col gap-1 text-meta">
+              <div className="flex flex-col text-meta">
                 <span className="text-muted">Fontes</span>
                 {(m.data.sources ?? []).map((id) => {
                   const e = entryById.get(id);
                   return e ? (
-                    <Link key={id} href={`/registros?id=${id}`} className="text-ink underline">
+                    <Link key={id} href={`/registros?id=${id}`} className={`self-start ${button.text}`}>
                       {formatDate(e.occurred_at, tz)} · {e.summary ?? "registro"}
                     </Link>
                   ) : null;

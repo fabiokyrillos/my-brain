@@ -42,9 +42,10 @@ export async function writeTrip(_: Notice, form: FormData): Promise<Notice> {
   return said(saved);
 }
 
-export async function deleteTrip(form: FormData) {
+export async function deleteTrip(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  await supabase.from("trips").delete().eq("id", get(form, "id"));
+  const { error } = await supabase.from("trips").delete().eq("id", get(form, "id"));
+  if (error) return "Não consegui excluir a viagem. Tente de novo.";
   redirect("/nos?ver=viagens");
 }
 
@@ -96,18 +97,23 @@ export async function writeItem(_: Notice, form: FormData): Promise<Notice> {
 }
 
 /** Deletes a row of a trip. */
-export async function deleteRow(form: FormData) {
+export async function deleteRow(from: "trip_stops" | "trip_bookings" | "trip_checklist_items", _: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  const table = oneOf(["trip_stops", "trip_bookings", "trip_checklist_items"] as const, form.get("table"));
-  if (table) await supabase.from(table).delete().eq("id", get(form, "id"));
+  const table = oneOf(["trip_stops", "trip_bookings", "trip_checklist_items"] as const, from);
+  const failed = !table || (await supabase.from(table).delete().eq("id", get(form, "id"))).error;
   refresh();
+  return failed ? "Não consegui excluir. Tente de novo." : null;
 }
 
-/** One tap on the checklist. The page's data is read again, without a reload. */
-export async function tick(id: string, done: boolean) {
+/** One tap on the checklist: whether the item now stands so. The page's data is read again, without a reload. */
+export async function tick(id: string, done: boolean): Promise<boolean> {
   const { supabase, userId } = await requireSession();
-  await setTick(supabase, String(id), done ? { by: userId } : null);
+  const saved = await setTick(supabase, String(id), done ? { by: userId } : null);
   refresh();
+  if (saved !== null) return true;
+  // Nothing changed: it was so already, by the other person's tap, or it could not be saved.
+  const { data } = await supabase.from("trip_checklist_items").select("is_done").eq("id", String(id)).maybeSingle();
+  return data?.is_done === done;
 }
 
 /** "Copiar de outra viagem": what to say about it. */
@@ -126,9 +132,10 @@ export async function mark(_: Notice, form: FormData): Promise<Notice> {
   return said(await markVisited(supabase, { ...regionOf(form), date: get(form, "date") || null }));
 }
 
-export async function removeMark(form: FormData) {
+export async function removeMark(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
   const { kind, code } = regionOf(form);
-  await unmark(supabase, kind, code);
+  const gone = await unmark(supabase, kind, code);
   refresh();
+  return gone ? null : "Não consegui tirar a marca. Tente de novo.";
 }

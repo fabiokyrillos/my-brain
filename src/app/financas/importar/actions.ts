@@ -227,8 +227,9 @@ export async function applyStatement(input: ApplyInput): Promise<ApplyResult> {
 }
 
 /** "Desfazer importação": deleting the import deletes its transactions and plans (on delete cascade). */
-export async function undoImport(formData: FormData) {
+export async function undoImport(_: string | null, formData: FormData): Promise<string | null> {
   const { supabase } = await requireSession();
-  await supabase.from("statement_imports").delete().eq("id", String(formData.get("id") ?? ""));
+  const { error } = await supabase.from("statement_imports").delete().eq("id", String(formData.get("id") ?? ""));
   refresh();
+  return error ? "Não consegui desfazer a importação. Tente de novo." : null;
 }

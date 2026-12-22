@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmButton } from "@/components/confirm-button";
 import { download, shrink } from "./shrink";
-import { card, quiet } from "./styles";
 import { oldPhotoBytes, oldPhotoOriginal, reduceOldPhoto, removeUnopened } from "./tip-actions";
 
 /** "closed": an old address that did not open, neither from the browser nor from the server. */
@@ -84,13 +83,13 @@ export function OldPhotos({ ids, weight }: { ids: string[]; weight: string }) {
   const failed = (run?.results.length ?? 0) - small;
 
   return (
-    <section className={`${card} flex flex-col gap-2 border-warning bg-warning-tint px-3 py-2 text-meta`}>
+    <section className="flex flex-col gap-3 rounded-card bg-warning-tint p-4">
       {going ? (
         <>
           <p role="status">
             Reduzindo: {run.results.length} de {run.total}
           </p>
-          <progress max={run.total} value={run.results.length} aria-label="Fotos já tratadas" className="w-full" />
+          <progress max={run.total} value={run.results.length} aria-label="Fotos já tratadas" className="h-2 w-full accent-ink" />
           <p className="text-muted">Deixe esta página aberta.</p>
           <button
             type="button"
@@ -99,7 +98,7 @@ export function OldPhotos({ ids, weight }: { ids: string[]; weight: string }) {
               stop.current = true;
               setRun({ ...run, state: "stopping" });
             }}
-            className={`${quiet} self-start disabled:opacity-60`}
+            className={`${button.secondary} self-start disabled:opacity-60`}
           >
             {run.state === "stopping" ? "Parando…" : "Parar"}
           </button>
@@ -139,16 +138,16 @@ export function OldPhotos({ ids, weight }: { ids: string[]; weight: string }) {
                 <>
                   <p>É melhor fazer isso no Wi-Fi, e pode levar vários minutos. Dá para parar e continuar depois. Começar agora?</p>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => void start()} className={button.primary}>
+                    <button type="button" onClick={() => void start()} className={button.secondary}>
                       Começar
                     </button>
-                    <button type="button" onClick={() => setAsking(false)} className={quiet}>
+                    <button type="button" onClick={() => setAsking(false)} className={button.secondary}>
                       Agora não
                     </button>
                   </div>
                 </>
               ) : (
-                <button type="button" onClick={() => setAsking(true)} className={`${quiet} self-start`}>
+                <button type="button" onClick={() => setAsking(true)} className={`${button.secondary} self-start`}>
                   Reduzir fotos antigas
                 </button>
               )}
