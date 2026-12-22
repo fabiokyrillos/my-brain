@@ -11,8 +11,8 @@ import { Block, Empty, Row, Rows } from "@/components/block";
 import { Columns } from "@/components/page";
 import { button, pill } from "@/components/button";
 import { ClearLink } from "@/components/clear-link";
-import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
+import { EditDialog } from "@/components/edit-dialog";
 import { CheckField, Field, Select, inputClass, pairClass } from "@/components/fields";
 import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
 import { NoticeForm } from "@/components/notice-form";
@@ -58,7 +58,11 @@ export async function CitiesView({ db }: { db: SupabaseClient }) {
 
 /** "Nova cidade", at the head of the page. */
 export async function NewCity({ db }: { db: SupabaseClient }) {
-  return <CityForm countries={await readCountries(db)} />;
+  return (
+    <NoticeForm action={writeCity} submit={<SubmitButton className="self-end">Guardar</SubmitButton>}>
+      <CityForm countries={await readCountries(db)} />
+    </NoticeForm>
+  );
 }
 
 /** The stop of a trip that a city and its tips were opened from, kept in the address as `parada`. */
@@ -114,21 +118,14 @@ export async function CityView({ db, id, f, stop: from }: { db: SupabaseClient; 
             <p className="text-meta text-muted">{join(visitOf(c), tipFigures(c))}</p>
             {city?.notes ? <p className="whitespace-pre-wrap wrap-anywhere">{city.notes}</p> : null}
             {city ? (
-              <Fold label="Editar a cidade">
-                <div className="flex flex-col gap-4">
-                  <CityForm city={city} countries={countries} />
-                  {c.stops === 0 && c.tips === 0 ? (
-                    <DeleteForm action={deleteCity} id={id} label="Excluir a cidade" />
-                  ) : (
-                    <p className="text-meta text-muted">Só dá para excluir uma cidade sem paradas e sem dicas.</p>
-                  )}
-                </div>
-              </Fold>
+              <div>
+                <EditCity city={city} countries={countries} removable={c.stops === 0 && c.tips === 0} />
+              </div>
             ) : null}
           </Block>
         }
         right={
-          <Block title="Dicas" opens={{ label: "Nova dica", form: <TipForm city={id} used={used} /> }}>
+          <Block title="Dicas" opens={{ label: "Nova dica", form: <NewTip city={id} used={used} /> }}>
             <LiveSearch>
               {tips.length > 0 ? (
                 <>
@@ -244,12 +241,17 @@ export async function TipView({ db, id, stop: from }: { db: SupabaseClient; id: 
                 </Link>
               ) : null}
             </div>
-            <Fold label="Editar a dica">
-              <div className="flex flex-col gap-4">
-                <TipForm key={JSON.stringify([t, city])} city={city} cities={cities} used={used} t={t} />
-                <DeleteForm action={deleteTip.bind(null, city)} id={id} label="Excluir a dica" confirmLabel="Toque de novo: apaga também as fotos dela" />
-              </div>
-            </Fold>
+            <div>
+              <EditDialog
+                look="link"
+                title="Editar dica"
+                action={writeTip}
+                fields={<TipFields city={city} cities={cities} used={used} t={t} />}
+                remove={{ action: deleteTip.bind(null, city), id, also: "Apaga também as fotos dela." }}
+              >
+                Editar a dica
+              </EditDialog>
+            </div>
           </section>
         }
         right={
@@ -263,14 +265,22 @@ export async function TipView({ db, id, stop: from }: { db: SupabaseClient; id: 
   );
 }
 
-function TipForm({ city, cities, used, t }: { city: string; cities?: CityRow[]; used: string[]; t?: Tip }) {
+function NewTip({ city, used }: { city: string; used: string[] }) {
+  return (
+    <NoticeForm action={writeTip} submit={<SubmitButton className="self-end">Guardar</SubmitButton>}>
+      <TipFields city={city} used={used} />
+    </NoticeForm>
+  );
+}
+
+function TipFields({ city, cities, used, t }: { city: string; cities?: CityRow[]; used: string[]; t?: Tip }) {
   const text = (name: "source_url" | "maps_url", label: string) => (
     <Field label={label}>
       <input name={name} defaultValue={t?.[name] ?? ""} maxLength={2000} autoCapitalize="none" className={inputClass} />
     </Field>
   );
   return (
-    <NoticeForm action={writeTip} submit={<SubmitButton className="self-end">{t ? "Salvar" : "Guardar"}</SubmitButton>}>
+    <>
       <input type="hidden" name="id" value={t?.tip_id ?? ""} />
       {cities ? (
         <Field label="Cidade">
@@ -310,7 +320,7 @@ function TipForm({ city, cities, used, t }: { city: string; cities?: CityRow[]; 
         {text("maps_url", "Link do mapa (opcional)")}
       </div>
       <Notes value={t?.notes} />
-    </NoticeForm>
+    </>
   );
 }
 
@@ -322,12 +332,28 @@ export function Notes({ value }: { value?: string | null }) {
   );
 }
 
-export function CityForm({ city, countries }: { city?: City; countries: Country[] }) {
+/** A link that edits a city. `removable`: false says why it cannot be deleted; where it is not told, nothing is said. */
+export function EditCity({ city, countries, removable }: { city: City; countries: Country[]; removable?: boolean }) {
   return (
-    <NoticeForm key={JSON.stringify(city)} action={writeCity} submit={<SubmitButton className="self-end">{city ? "Salvar a cidade" : "Guardar"}</SubmitButton>}>
+    <EditDialog
+      look="link"
+      title="Editar cidade"
+      action={writeCity}
+      fields={<CityForm city={city} countries={countries} />}
+      remove={removable ? { action: deleteCity, id: city.id } : undefined}
+      note={removable === false ? <p className="text-meta text-muted">Só dá para excluir uma cidade sem paradas e sem dicas.</p> : null}
+    >
+      Editar a cidade
+    </EditDialog>
+  );
+}
+
+function CityForm({ city, countries }: { city?: City; countries: Country[] }) {
+  return (
+    <>
       <input type="hidden" name="id" value={city?.id ?? ""} />
       <CityFields countries={countries} saved={city} />
       <Notes value={city?.notes} />
-    </NoticeForm>
+    </>
   );
 }

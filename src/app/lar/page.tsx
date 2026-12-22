@@ -5,6 +5,7 @@ import { Block, DayMonth, Empty, Late, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
+import { EditDialog } from "@/components/edit-dialog";
 import { CheckField, Field, Select, inputClass, pairClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { Columns, Page, PageHead } from "@/components/page";
@@ -60,7 +61,7 @@ export default async function HousePage({ searchParams }: { searchParams: Promis
   const opens = {
     tarefas: { label: "Nova tarefa", form: <NewChore /> },
     compras: { label: "Novo item", form: <NewItem /> },
-    datas: { label: "Nova data", form: <DateForm /> },
+    datas: { label: "Nova data", form: <NewDate /> },
   }[view];
 
   return (
@@ -179,33 +180,35 @@ function ChoreRow({ c, members, userId }: { c: Chore; members: HouseMember[]; us
                 </NoticeForm>
               </Fold>
             ) : null}
-            <Fold label="Editar">
-              <div className="flex flex-col gap-4">
-                {/* Mounted again when anything saved changes, a Tick included, so the fields show what is saved. */}
-                <NoticeForm
-                  key={`${c.title}|${c.every_days}|${c.next_due_on}|${c.is_active}`}
-                  action={updateChore}
-                  submit={<SubmitButton className="self-end">Salvar</SubmitButton>}
-                >
-                  <input type="hidden" name="id" value={c.chore_id} />
-                  <Field label="Tarefa">
-                    <input name="title" defaultValue={c.title} required maxLength={120} className={inputClass} />
-                  </Field>
-                  <div className={pairClass}>
-                    <Field label="A cada quantos dias">
-                      <input type="number" name="every_days" defaultValue={c.every_days} required min={1} max={730} className={inputClass} />
+            <div>
+              <EditDialog
+                look="link"
+                title="Editar tarefa"
+                action={updateChore}
+                remove={{ action: deleteChore, id: c.chore_id, also: "Apaga também o histórico dela." }}
+                fields={
+                  <>
+                    <input type="hidden" name="id" value={c.chore_id} />
+                    <Field label="Tarefa">
+                      <input name="title" defaultValue={c.title} required maxLength={120} className={inputClass} />
                     </Field>
-                    <Field label="Próximo vencimento">
-                      <input type="date" name="next_due_on" defaultValue={c.next_due_on} required className={inputClass} />
-                    </Field>
-                    <Field label="Ativa">
-                      <Select name="is_active" options={YES_NO} value={c.is_active ? "1" : "0"} />
-                    </Field>
-                  </div>
-                </NoticeForm>
-                <DeleteForm action={deleteChore} id={c.chore_id} confirmLabel="Toque de novo: apaga a tarefa e o histórico dela" />
-              </div>
-            </Fold>
+                    <div className={pairClass}>
+                      <Field label="A cada quantos dias">
+                        <input type="number" name="every_days" defaultValue={c.every_days} required min={1} max={730} className={inputClass} />
+                      </Field>
+                      <Field label="Próximo vencimento">
+                        <input type="date" name="next_due_on" defaultValue={c.next_due_on} required className={inputClass} />
+                      </Field>
+                      <Field label="Ativa">
+                        <Select name="is_active" options={YES_NO} value={c.is_active ? "1" : "0"} />
+                      </Field>
+                    </div>
+                  </>
+                }
+              >
+                Editar
+              </EditDialog>
+            </div>
           </div>
         ),
       }}
@@ -270,7 +273,7 @@ async function ShoppingView({ db, timezone }: { db: Session["supabase"]; timezon
                       <NoticeForm action={returnToList} submit={<SubmitButton kind="text">Voltar para a lista</SubmitButton>}>
                         <input type="hidden" name="id" value={i.id} />
                       </NoticeForm>
-                      <DeleteForm action={deleteItem} id={i.id} confirmLabel="Excluir mesmo?" />
+                      <DeleteForm action={deleteItem} id={i.id} />
                     </div>
                   </li>
                 ))}
@@ -298,16 +301,7 @@ function DatesView({ dates }: { dates: HouseDate[] }) {
                 <span className={d.days_until === 0 ? "font-bold text-ink" : ""}>{daysLeft(d.days_until)}</span> · {dateText(d)} · {kindLabel(d.kind)}
               </>
             }
-            opens={{
-              look: "edit",
-              label: `Editar: ${d.title}`,
-              form: (
-                <div className="flex flex-col gap-4">
-                  <DateForm key={`${d.title}|${d.event_date}|${d.is_yearly}|${d.kind}|${d.notify_days_before}`} d={d} />
-                  <DeleteForm action={deleteDate} id={d.date_id} />
-                </div>
-              ),
-            }}
+            edit={{ name: `Editar: ${d.title}`, title: "Editar data", action: writeDate, fields: <DateFields d={d} />, remove: { action: deleteDate, id: d.date_id } }}
           />
         ))}
       </Rows>
@@ -315,9 +309,17 @@ function DatesView({ dates }: { dates: HouseDate[] }) {
   );
 }
 
-function DateForm({ d }: { d?: HouseDate }) {
+function NewDate() {
   return (
-    <NoticeForm action={writeDate} submit={<SubmitButton className="self-end">{d ? "Salvar" : "Criar"}</SubmitButton>}>
+    <NoticeForm action={writeDate} submit={<SubmitButton className="self-end">Criar</SubmitButton>}>
+      <DateFields />
+    </NoticeForm>
+  );
+}
+
+function DateFields({ d }: { d?: HouseDate }) {
+  return (
+    <>
       <input type="hidden" name="id" value={d?.date_id ?? ""} />
       <Field label="Título">
         <input name="title" defaultValue={d?.title} required maxLength={120} className={inputClass} />
@@ -344,6 +346,6 @@ function DateForm({ d }: { d?: HouseDate }) {
           />
         </Field>
       </div>
-    </NoticeForm>
+    </>
   );
 }

@@ -7,11 +7,8 @@ import { addDays, formatDateTime, isDate, localParts, startOfDay } from "@/lib/t
 import { AREAS, AREA_KEYS, KINDS, KIND_KEYS, VISIBILITIES, oneOf } from "@/lib/vocab";
 import { Page, PageHead } from "@/components/page";
 import { ClearLink } from "@/components/clear-link";
-import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
 import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
-import { NoticeForm } from "@/components/notice-form";
-import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { deleteEntry, updateEntry } from "./actions";
 
@@ -131,7 +128,21 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
                     ]
                       .filter(Boolean)
                       .join(" · ")}
-                    opens={{ look: "line", open: Boolean(id), form: <EditEntry e={e} tz={tz} people={peopleOf.get(e.id) ?? []} /> }}
+                    edit={{
+                      look: "line",
+                      name: `Editar: ${e.summary ?? e.raw_text.slice(0, 140)}`,
+                      open: Boolean(id),
+                      title: "Editar registro",
+                      action: updateEntry,
+                      about: (
+                        <div>
+                          <h3>Original</h3>
+                          <p className="whitespace-pre-wrap wrap-anywhere">{e.raw_text}</p>
+                        </div>
+                      ),
+                      fields: <EntryFields e={e} tz={tz} people={peopleOf.get(e.id) ?? []} />,
+                      remove: { action: deleteEntry, id: e.id },
+                    }}
                   />
                 );
               })}
@@ -143,38 +154,31 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
   );
 }
 
-function EditEntry({ e, tz, people }: { e: Entry; tz: string; people: string[] }) {
+function EntryFields({ e, tz, people }: { e: Entry; tz: string; people: string[] }) {
   const local = localParts(e.occurred_at, tz);
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h3>Original</h3>
-        <p className="whitespace-pre-wrap wrap-anywhere">{e.raw_text}</p>
+    <>
+      <input type="hidden" name="id" value={e.id} />
+      <Field label="Resumo">
+        <textarea name="summary" defaultValue={e.summary ?? ""} rows={2} className={inputClass} />
+      </Field>
+      <div className={pairClass}>
+        <Field label="Tipo">
+          <Select name="kind" options={KINDS} value={e.kind} />
+        </Field>
+        <Field label="Área">
+          <Select name="area" options={AREAS} value={e.area} empty="Sem área" />
+        </Field>
+        <Field label="Quando">
+          <input type="datetime-local" name="occurred_at" defaultValue={`${local.date}T${local.time}`} className={inputClass} />
+        </Field>
+        <Field label="De quem">
+          <Select name="visibility" options={VISIBILITIES} value={e.visibility} />
+        </Field>
       </div>
-      <NoticeForm action={updateEntry} submit={<SubmitButton className="self-end">Salvar</SubmitButton>}>
-        <input type="hidden" name="id" value={e.id} />
-        <Field label="Resumo">
-          <textarea name="summary" defaultValue={e.summary ?? ""} rows={2} className={inputClass} />
-        </Field>
-        <div className={pairClass}>
-          <Field label="Tipo">
-            <Select name="kind" options={KINDS} value={e.kind} />
-          </Field>
-          <Field label="Área">
-            <Select name="area" options={AREAS} value={e.area} empty="Sem área" />
-          </Field>
-          <Field label="Quando">
-            <input type="datetime-local" name="occurred_at" defaultValue={`${local.date}T${local.time}`} className={inputClass} />
-          </Field>
-          <Field label="De quem">
-            <Select name="visibility" options={VISIBILITIES} value={e.visibility} />
-          </Field>
-        </div>
-        <Field label="Pessoas (separadas por vírgula)">
-          <input name="people" defaultValue={people.join(", ")} className={inputClass} />
-        </Field>
-      </NoticeForm>
-      <DeleteForm action={deleteEntry} id={e.id} />
-    </div>
+      <Field label="Pessoas (separadas por vírgula)">
+        <input name="people" defaultValue={people.join(", ")} className={inputClass} />
+      </Field>
+    </>
   );
 }

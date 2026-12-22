@@ -54,13 +54,13 @@ import { ClearLink } from "@/components/clear-link";
 import { ColumnChart } from "@/components/column-chart";
 import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
+import type { Edit } from "@/components/edit-dialog";
 import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
 import { NoticeForm } from "@/components/notice-form";
 import { PeriodPicker } from "@/components/period-picker";
-import { SubmitButton } from "@/components/submit-button";
-import { Field, Select, inputClass, pairClass } from "@/components/fields";
+import { Field, Select, inputClass, pairClass, sideClass } from "@/components/fields";
 import { MonthAmounts } from "./month-amounts";
 import { deletePlan, deleteTransaction, setRecurringActive, updateTransaction } from "./actions";
 
@@ -316,7 +316,7 @@ async function PeriodView({
                           {t.kind === "income" ? signedMoney(t.amount) : formatMoney(t.amount)}
                         </span>
                       }
-                      opens={{ look: "line", form: <EditTransaction t={t} categories={categories} extra={page.extra.get(t.id)} /> }}
+                      edit={editTransaction(t, categories, page.extra.get(t.id))}
                     />
                   ))}
                 </Rows>
@@ -376,15 +376,8 @@ function Tile({ label, value, tone = "" }: { label: string; value: string; tone?
   );
 }
 
-function EditTransaction({
-  t,
-  categories,
-  extra,
-}: {
-  t: Transaction;
-  categories: Category[];
-  extra: Details | undefined;
-}) {
+/** The dialog of one transaction; for an instalment, of that row only. */
+function editTransaction(t: Transaction, categories: Category[], extra: Details | undefined): Edit & { name: string; look: "line" } {
   const options = Object.fromEntries(
     categories.filter((c) => c.kind === t.kind).map((c) => [c.id, c.is_active ? c.name : `${c.name} (inativa)`]),
   );
@@ -392,61 +385,57 @@ function EditTransaction({
   const bank = extra?.bank ?? null;
   const banks = Object.fromEntries([...BANKS, ...(bank && !(BANKS as readonly string[]).includes(bank) ? [bank] : [])].map((b) => [b, b]));
   const imported = extra?.statement_imports;
-  return (
-    <div className="flex flex-col gap-4">
-      {t.counterparty ? <p className="text-meta text-muted">De: {t.counterparty}</p> : null}
-      {extra?.statement_text || imported ? (
-        <div className="flex flex-col gap-0.5 text-meta text-muted">
-          {extra?.statement_text ? <p className="break-words">Na fatura: {extra.statement_text}</p> : null}
-          {imported ? (
-            <p>
-              Importado da fatura {imported.bank} com vencimento em {shortDate(imported.invoice_due_on)} de{" "}
-              {imported.invoice_due_on.slice(0, 4)}
-              {imported.file_name ? ` (${imported.file_name})` : ""}
-            </p>
-          ) : null}
+  const about = [
+    t.counterparty && `De: ${t.counterparty}`,
+    extra?.statement_text && `Na fatura: ${extra.statement_text}`,
+    imported &&
+      `Importado da fatura ${imported.bank} com vencimento em ${shortDate(imported.invoice_due_on)} de ${imported.invoice_due_on.slice(0, 4)}${imported.file_name ? ` (${imported.file_name})` : ""}`,
+  ].filter(Boolean);
+  return {
+    look: "line",
+    name: `Editar: ${t.description}, ${formatMoney(t.amount)}`,
+    title: "Editar lançamento",
+    action: updateTransaction,
+    remove: { action: deleteTransaction, id: t.id },
+    about:
+      about.length > 0 ? (
+        <div className="flex flex-col gap-0.5 text-meta wrap-anywhere text-muted">
+          {about.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
         </div>
-      ) : null}
-      <NoticeForm action={updateTransaction} submit={<SubmitButton className="self-end">Salvar</SubmitButton>}>
+      ) : null,
+    note: t.installment ? <p className="text-meta text-muted">Muda só esta parcela.</p> : null,
+    fields: (
+      <>
         <input type="hidden" name="id" value={t.id} />
         <Field label="Descrição">
           <input name="description" defaultValue={t.description} required className={inputClass} />
         </Field>
-        <div className={pairClass}>
+        <div className={sideClass}>
+          <Field label="Valor (R$)">
+            <input name="amount" inputMode="decimal" defaultValue={t.amount.toFixed(2).replace(".", ",")} required className={inputClass} />
+          </Field>
           <Field label="Data">
             <input type="date" name="occurred_on" defaultValue={t.occurred_on} required className={inputClass} />
           </Field>
-          <Field label="Valor (R$)">
-            <input
-              name="amount"
-              inputMode="decimal"
-              defaultValue={t.amount.toFixed(2).replace(".", ",")}
-              required
-              className={inputClass}
-            />
-          </Field>
+        </div>
+        <div className={sideClass}>
           <Field label="Categoria">
             <Select name="category_id" options={options} value={current} />
           </Field>
           <Field label="Forma de pagamento">
-            <Select
-              name="payment_method"
-              options={PAYMENT_METHODS}
-              value={t.payment_method}
-              empty={t.kind === "income" ? "—" : undefined}
-            />
+            <Select name="payment_method" options={PAYMENT_METHODS} value={t.payment_method} empty={t.kind === "income" ? "—" : undefined} />
           </Field>
-          {t.kind === "expense" && t.payment_method === "credit_card" ? (
-            <Field label="Banco do cartão">
-              <Select name="bank" options={banks} value={bank} empty="—" />
-            </Field>
-          ) : null}
         </div>
-        {t.installment ? <p className="text-meta text-muted">Muda só esta parcela.</p> : null}
-      </NoticeForm>
-      <DeleteForm action={deleteTransaction} id={t.id} />
-    </div>
-  );
+        {t.kind === "expense" && t.payment_method === "credit_card" ? (
+          <Field label="Banco do cartão">
+            <Select name="bank" options={banks} value={bank} empty="—" />
+          </Field>
+        ) : null}
+      </>
+    ),
+  };
 }
 
 async function PlansView({ db, all, period, today }: { db: SupabaseClient; all: boolean; period: Record<string, string>; today: string }) {
@@ -500,7 +489,7 @@ async function PlansView({ db, all, period, today }: { db: SupabaseClient; all: 
                       action={deletePlan}
                       id={p.plan_id}
                       label="Apagar parcelamento"
-                      confirmLabel={`Toque de novo: apaga ${p.paid + p.remaining} ${p.paid + p.remaining === 1 ? "parcela" : "parcelas"}`}
+                      also={`Apaga ${p.paid + p.remaining} ${p.paid + p.remaining === 1 ? "parcela" : "parcelas"}.`}
                       said="Parcelamento apagado."
                     />
                   ),

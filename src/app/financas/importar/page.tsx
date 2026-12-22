@@ -68,7 +68,8 @@ export default async function ImportPage() {
                     action={undoImport}
                     id={i.id}
                     label="Desfazer importação"
-                    confirmLabel={`Toque de novo: apaga ${counts[n]} ${counts[n] === 1 ? "lançamento" : "lançamentos"}`}
+                    confirmLabel="Confirmar e desfazer"
+                    also={`Apaga ${counts[n]} ${counts[n] === 1 ? "lançamento" : "lançamentos"}.`}
                     said="Importação desfeita."
                   />
                 ),

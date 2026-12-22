@@ -7,7 +7,6 @@ import { oneOf } from "@/lib/vocab";
 import { COUPLE, type Moment, markedBy, momentCounts, momentYears, readMoments } from "@/lib/us";
 import { Columns, Page, PageHead } from "@/components/page";
 import { Block, DayMonth, Empty, Row, Rows } from "@/components/block";
-import { DeleteForm } from "@/components/delete-form";
 import { Tabs } from "@/components/tabs";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
@@ -66,7 +65,11 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
 }
 
 async function NewMoment({ session, year }: { session: Session; year: number }) {
-  return <MomentForm members={await readMembers(session.supabase)} year={year} userId={session.userId} />;
+  return (
+    <NoticeForm action={writeMoment} submit={<SubmitButton className="self-end">Guardar</SubmitButton>}>
+      <MomentFields members={await readMembers(session.supabase)} year={year} userId={session.userId} />
+    </NoticeForm>
+  );
 }
 
 async function YearView({ session, year }: { session: Session; year: number }) {
@@ -128,16 +131,12 @@ function MomentRow({ m, members, year }: { m: Moment; members: HouseMember[]; ye
       lead={<DayMonth date={m.happened_on} />}
       title={<span className="font-bold">{m.title}</span>}
       meta={[markedBy(members, m.marked_by), m.in_pot_at && `no potinho desde ${dayText(localParts(m.in_pot_at, DEFAULT_TIMEZONE).date)}`].filter(Boolean).join(" · ")}
-      opens={{
-        look: "edit",
-        label: `Editar: ${m.title}`,
-        form: (
-          <div className="flex flex-col gap-4">
-            {/* Mounted again when anything saved changes, so the fields show what is saved. */}
-            <MomentForm key={JSON.stringify([m.title, m.body, m.happened_on, m.marked_by])} m={m} members={members} year={year} userId={null} />
-            <DeleteForm action={deleteMoment} id={m.id} />
-          </div>
-        ),
+      edit={{
+        name: `Editar: ${m.title}`,
+        title: "Editar momento",
+        action: writeMoment,
+        fields: <MomentFields m={m} members={members} year={year} userId={null} />,
+        remove: { action: deleteMoment, id: m.id },
       }}
     >
       {m.body ? <p className="pt-1 whitespace-pre-wrap">{m.body}</p> : null}
@@ -149,9 +148,9 @@ function MomentRow({ m, members, year }: { m: Moment; members: HouseMember[]; ye
   );
 }
 
-function MomentForm({ m, members, year, userId }: { m?: Moment; members: HouseMember[]; year: number; userId: string | null }) {
+function MomentFields({ m, members, year, userId }: { m?: Moment; members: HouseMember[]; year: number; userId: string | null }) {
   return (
-    <NoticeForm action={writeMoment} submit={<SubmitButton className="self-end">{m ? "Salvar" : "Guardar"}</SubmitButton>}>
+    <>
       <input type="hidden" name="id" value={m?.id ?? ""} />
       <input type="hidden" name="year" value={year} />
       <Field label="Título">
@@ -168,6 +167,6 @@ function MomentForm({ m, members, year, userId }: { m?: Moment; members: HouseMe
       <Field label="Texto">
         <textarea name="body" defaultValue={m?.body ?? ""} rows={4} maxLength={4000} className={inputClass} />
       </Field>
-    </NoticeForm>
+    </>
   );
 }

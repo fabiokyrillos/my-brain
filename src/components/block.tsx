@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Disclosure } from "./disclosure";
+import { type Edit, EditDialog } from "./edit-dialog";
 import { Icon } from "./icons";
 import { LinkPending } from "./link-pending";
 import type { Opens } from "./page";
@@ -51,8 +52,8 @@ export function Rows({ label, children }: { label?: string; children: React.Reac
 
 /**
  * One line of a block. `lead`: a slot 44 px wide (a Tick, a DayMonth, an icon); then the title and its second line;
- * then an amount or a control. `href` makes the whole line a link. `opens`: what opens under the line, by a "⋯" or a
- * pencil at its end, or by the line itself.
+ * then an amount or a control. `href` makes the whole line a link. `edit`: the dialog that edits it, opened by a pencil at
+ * its end, or by the whole line. `opens`: what opens under the line, by a "⋯" or, for one field, a pencil.
  */
 export function Row({
   lead,
@@ -60,6 +61,7 @@ export function Row({
   meta,
   trail,
   href,
+  edit,
   opens,
   quiet = false,
   id,
@@ -70,12 +72,14 @@ export function Row({
   meta?: React.ReactNode;
   trail?: React.ReactNode;
   href?: string;
-  opens?: { form: React.ReactNode; look: "more" | "edit" | "line"; label?: string; id?: string; open?: boolean };
+  /** `name`: what the control is called, "Editar: …". */
+  edit?: Edit & { name: string; look?: "line" | "edit" };
+  opens?: { form: React.ReactNode; look: "more" | "edit"; label: string };
   /** No longer current: an inactive cost, a trip that is over. */
   quiet?: boolean;
   /** Where an address may lead: "#parada-…". */
   id?: string;
-  /** What else the line shows, under its words. Not with `look="line"`: it would be inside the control. */
+  /** What else the line shows, under its words. */
   children?: React.ReactNode;
 }) {
   const line = (
@@ -87,6 +91,10 @@ export function Row({
             {title}
             <LinkPending />
           </Link>
+        ) : edit?.look === "line" ? (
+          <EditDialog {...edit} look="line">
+            {title}
+          </EditDialog>
         ) : (
           <span>{title}</span>
         )}
@@ -94,12 +102,17 @@ export function Row({
         {children}
       </div>
       {trail ? <div className="ml-auto shrink-0 pl-2 text-right">{trail}</div> : null}
+      {edit && edit.look !== "line" ? (
+        <div className="shrink-0 self-start">
+          <EditDialog {...edit} look="edit" />
+        </div>
+      ) : null}
     </div>
   );
   return (
     <li id={id} className="relative min-h-13 scroll-mt-4 py-1">
       {opens ? (
-        <Disclosure head={line} label={opens.label} look={opens.look} id={opens.id} open={opens.open}>
+        <Disclosure head={line} label={opens.label} look={opens.look}>
           {opens.form}
         </Disclosure>
       ) : (

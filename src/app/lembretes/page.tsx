@@ -68,7 +68,13 @@ export default async function RemindersPage() {
                   lead={<Tick kind="reminder" id={r.id} title={r.title} />}
                   title={r.title}
                   meta={Date.parse(r.due_at) < now ? <Late>{words}</Late> : words}
-                  opens={{ look: "edit", label: `Editar: ${r.title}`, form: <EditReminder r={r} tz={tz} /> }}
+                  edit={{
+                    name: `Editar: ${r.title}`,
+                    title: "Editar lembrete",
+                    action: updateReminder,
+                    fields: <ReminderFields r={r} tz={tz} />,
+                    remove: { action: deleteReminder, id: r.id },
+                  }}
                 />
               );
             })}
@@ -90,7 +96,7 @@ export default async function RemindersPage() {
                     <NoticeForm action={reopenReminder} submit={<SubmitButton kind="text">Reabrir</SubmitButton>}>
                       <input type="hidden" name="id" value={r.id} />
                     </NoticeForm>
-                    <DeleteForm action={deleteReminder} id={r.id} confirmLabel="Excluir mesmo?" />
+                    <DeleteForm action={deleteReminder} id={r.id} />
                   </div>
                 </li>
               ))}
@@ -102,35 +108,31 @@ export default async function RemindersPage() {
   );
 }
 
-function EditReminder({ r, tz }: { r: Reminder; tz: string }) {
+function ReminderFields({ r, tz }: { r: Reminder; tz: string }) {
   const local = localParts(r.due_at, tz);
   return (
-    <div className="flex flex-col gap-4">
-      {/* A Tick moves a recurring reminder's date: the key brings the new one into the form. */}
-      <NoticeForm key={r.due_at} action={updateReminder} submit={<SubmitButton className="self-end">Salvar</SubmitButton>}>
-        <input type="hidden" name="id" value={r.id} />
-        <Field label="Título">
-          <input name="title" defaultValue={r.title} required className={inputClass} />
+    <>
+      <input type="hidden" name="id" value={r.id} />
+      <Field label="Título">
+        <input name="title" defaultValue={r.title} required className={inputClass} />
+      </Field>
+      <Field label="Notas">
+        <textarea name="notes" defaultValue={r.notes ?? ""} rows={2} className={inputClass} />
+      </Field>
+      <div className={pairClass}>
+        <Field label="Data">
+          <input type="date" name="date" defaultValue={local.date} required className={inputClass} />
         </Field>
-        <Field label="Notas">
-          <textarea name="notes" defaultValue={r.notes ?? ""} rows={2} className={inputClass} />
+        <Field label="Hora">
+          <input type="time" name="time" defaultValue={local.time} className={inputClass} />
         </Field>
-        <div className={pairClass}>
-          <Field label="Data">
-            <input type="date" name="date" defaultValue={local.date} required className={inputClass} />
-          </Field>
-          <Field label="Hora">
-            <input type="time" name="time" defaultValue={local.time} className={inputClass} />
-          </Field>
-          <Field label="Repetição">
-            <Select name="recurrence" options={RECURRENCES} value={r.recurrence} />
-          </Field>
-          <Field label="De quem">
-            <Select name="visibility" options={VISIBILITIES} value={r.visibility} />
-          </Field>
-        </div>
-      </NoticeForm>
-      <DeleteForm action={deleteReminder} id={r.id} />
-    </div>
+        <Field label="Repetição">
+          <Select name="recurrence" options={RECURRENCES} value={r.recurrence} />
+        </Field>
+        <Field label="De quem">
+          <Select name="visibility" options={VISIBILITIES} value={r.visibility} />
+        </Field>
+      </div>
+    </>
   );
 }

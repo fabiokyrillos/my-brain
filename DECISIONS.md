@@ -164,3 +164,7 @@ One line per decision, newest last.
 - 2026-12-22: the months of "Análise" (years, comparison, forecast) come from one read of each kind, `finance_totals` by month with no dates; its five reads go in one round.
 - 2026-12-22: the forecast's six months are counted from the first month with a row; a month without rows between two that have counts as zero.
 - 2026-12-22: `Columns` can mix its two columns into one order on a phone (`mixed`), so that "Previsão" comes after the chart there and under the answer on a computer.
+- 2026-12-22: Editing something with more than one field opens one shared native dialog (`EditDialog`), a sheet at the foot of a phone and a centred box on a computer; its form is made when it opens, so it always starts with what is saved.
+- 2026-12-22: The dialog closes with X, "Cancelar", Escape or a save, not with a press outside it: that press would lose what was typed.
+- 2026-12-22: What deletes is quiet red text with a bin everywhere; what else goes with the deletion ("Apaga também as visitas dele.") is said while the second press is awaited.
+- 2026-12-22: A recurrence, a purchase in instalments and a shopping item got no edit dialog: the app has no action that writes their fields, and Phase 7.2 adds none.

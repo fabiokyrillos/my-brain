@@ -10,8 +10,8 @@ import { type PhotoRow, isOldPhoto, photoLinks } from "@/lib/photos";
 import { PLACE_KINDS, PLACE_KIND_KEYS, oneOf } from "@/lib/vocab";
 import { type Item, type Place, dayWords, formatRating, linkOf, placeKind, placeLabel, readPlaces, searchDishes, usualCity, visitsText } from "@/lib/us";
 import { ClearLink } from "@/components/clear-link";
-import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
+import { EditDialog } from "@/components/edit-dialog";
 import { Icon } from "@/components/icons";
 import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
 import { Notice } from "@/components/notice";
@@ -228,25 +228,30 @@ export async function PlaceView({ db, id, notice, editing }: { db: SupabaseClien
                 <p className="text-meta text-muted">Sem pino: não aparece no mapa.</p>
               )}
             </div>
-            <Fold id="editar" label="Editar o lugar" open={editing}>
-              <div className="flex flex-col gap-4">
-                <NoticeForm
-                  key={JSON.stringify([p, row.city, row.address, row.instagram_url, row.maps_url, row.notes])}
-                  action={editPlace}
-                  submit={<SubmitButton className="self-end">Salvar</SubmitButton>}
-                >
-                  <input type="hidden" name="id" value={id} />
-                  <PlaceFields saved={{ ...p, ...row, cuisines: p.cuisines.join(", ") }} usualCity={usualCity(places)} />
-                  <Field label="Quero ir">
-                    <Select name="wants_to_go" options={{ "1": "Sim", "0": "Não" }} value={p.wants_to_go ? "1" : "0"} />
-                  </Field>
-                  <Field label="Notas">
-                    <textarea name="notes" defaultValue={row.notes ?? ""} rows={3} maxLength={2000} className={inputClass} />
-                  </Field>
-                </NoticeForm>
-                <DeleteForm action={deletePlace} id={id} label="Excluir o lugar" confirmLabel="Toque de novo: apaga o lugar e as visitas dele" />
-              </div>
-            </Fold>
+            <div>
+              <EditDialog
+                key={id}
+                look="link"
+                open={editing}
+                title="Editar lugar"
+                action={editPlace}
+                remove={{ action: deletePlace, id, also: "Apaga também as visitas dele." }}
+                fields={
+                  <>
+                    <input type="hidden" name="id" value={id} />
+                    <PlaceFields saved={{ ...p, ...row, cuisines: p.cuisines.join(", ") }} usualCity={usualCity(places)} />
+                    <Field label="Quero ir">
+                      <Select name="wants_to_go" options={{ "1": "Sim", "0": "Não" }} value={p.wants_to_go ? "1" : "0"} />
+                    </Field>
+                    <Field label="Notas">
+                      <textarea name="notes" defaultValue={row.notes ?? ""} rows={3} maxLength={2000} className={inputClass} />
+                    </Field>
+                  </>
+                }
+              >
+                Editar o lugar
+              </EditDialog>
+            </div>
           </Block>
         }
         right={
@@ -258,15 +263,12 @@ export async function PlaceView({ db, id, notice, editing }: { db: SupabaseClien
                   key={v.id}
                   title={<span className="font-bold">{join(dayWords(v.visited_on), v.rating !== null && formatRating(v.rating))}</span>}
                   meta={v.companions ? `Com ${v.companions}` : null}
-                  opens={{
-                    look: "edit",
-                    label: `Editar a visita de ${dayWords(v.visited_on)}`,
-                    form: (
-                      <div className="flex flex-col gap-4">
-                        <VisitForm key={JSON.stringify(v)} v={v} />
-                        <DeleteForm action={deleteVisit} id={v.id} />
-                      </div>
-                    ),
+                  edit={{
+                    name: `Editar a visita de ${dayWords(v.visited_on)}`,
+                    title: "Editar visita",
+                    action: editVisit,
+                    fields: <VisitFields v={v} />,
+                    remove: { action: deleteVisit, id: v.id },
                   }}
                 >
                   {v.notes ? <p className="pt-1 whitespace-pre-wrap">{v.notes}</p> : null}
@@ -290,10 +292,20 @@ export async function PlaceView({ db, id, notice, editing }: { db: SupabaseClien
 
 const typedRating = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
 
-/** A new visit to a place of the list or a new one (`places`), or to the place on screen (`placeId`), or a saved one (`v`). */
-function VisitForm({ places, usualCity = null, placeId, v }: { places?: { id: string; label: string }[]; usualCity?: string | null; placeId?: string; v?: Visit }) {
+type VisitOf = { places?: { id: string; label: string }[]; usualCity?: string | null; placeId?: string; v?: Visit };
+
+function VisitForm(of: VisitOf) {
   return (
-    <NoticeForm action={v ? editVisit : addVisit} submit={<SubmitButton className="self-end">{v ? "Salvar" : "Registrar"}</SubmitButton>}>
+    <NoticeForm action={addVisit} submit={<SubmitButton className="self-end">Registrar</SubmitButton>}>
+      <VisitFields {...of} />
+    </NoticeForm>
+  );
+}
+
+/** A new visit to a place of the list or a new one (`places`), or to the place on screen (`placeId`), or a saved one (`v`). */
+function VisitFields({ places, usualCity = null, placeId, v }: VisitOf) {
+  return (
+    <>
       {places ? <PlaceChoice places={places} usualCity={usualCity} /> : null}
       {placeId ? <input type="hidden" name="place_id" value={placeId} /> : null}
       {placeId ? <input type="hidden" name="stay" value="1" /> : null}
@@ -313,6 +325,6 @@ function VisitForm({ places, usualCity = null, placeId, v }: { places?: { id: st
         <textarea name="notes" defaultValue={v?.notes ?? ""} rows={2} maxLength={2000} className={inputClass} />
       </Field>
       <DishFields saved={v?.visit_items.map((i) => ({ id: i.id, name: i.name, rating: typedRating(i.rating), notes: i.notes ?? "" }))} />
-    </NoticeForm>
+    </>
   );
 }
