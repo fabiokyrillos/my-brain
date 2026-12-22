@@ -142,3 +142,4 @@ One line per decision, newest last.
 - 2026-12-22: the filters of Finanças are open on a computer by CSS (`::details-content`), without a second copy of the form; an older browser keeps the "Filtrar" button.
 - 2026-12-22: the app's mark is its Tick, in ink on the accent, drawn by `icon.tsx`; one image serves as plain and as maskable, since the mark fills only its middle.
 - 2026-12-22: the app is installable with a manifest and nothing else: no service worker, so without a network it does not open.
+- 2026-12-22: Next.js goes from 16.2.10 to 16.3.8, the smallest version tried where a page under a `loading.tsx` shows what was just saved; on 16.2 (.12 too) the answer arrived and the page kept the old list until a reload.
