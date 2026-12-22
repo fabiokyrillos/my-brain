@@ -32,11 +32,49 @@ export async function findMemberByPhone(phone: string): Promise<Member | null> {
   return ((data ?? []) as Member[]).find((m) => phoneKey(m.phone) === key) ?? null;
 }
 
+type Opened = Session & { close: () => Promise<void> };
+/** The sessions open now, by member, and how many messages are using each. */
+const inUse = new Map<string, { opened: Promise<Opened>; users: number }>();
+
 /**
- * Opens a session as the member without sending any e-mail: a magic link is generated with the admin API,
- * and its hashed token is verified on a fresh publishable-key client. `close` signs that one session out.
+ * Opens a session as the member. Messages handled at the same time (an album of photos) share one: a new sign-in link
+ * cancels the one before it, so several at once would refuse each other. `close` signs it out after the last of them.
  */
-export async function openMemberSession(member: Member): Promise<Session & { close: () => Promise<void> }> {
+export async function openMemberSession(member: Member): Promise<Opened> {
+  const shared = inUse.get(member.id) ?? { opened: signInRetrying(member), users: 0 };
+  inUse.set(member.id, shared);
+  shared.users++;
+  const leave = () => {
+    if (--shared.users > 0) return false;
+    if (inUse.get(member.id) === shared) inUse.delete(member.id);
+    return true;
+  };
+  try {
+    const opened = await shared.opened;
+    return { ...opened, close: async () => { if (leave()) await opened.close(); } };
+  } catch (error) {
+    leave();
+    throw error;
+  }
+}
+
+/** Another instance of the server may be signing the same member in: its link cancels this one, so it is tried again. */
+async function signInRetrying(member: Member, tries = 6): Promise<Opened> {
+  for (let i = 1; ; i++) {
+    try {
+      return await signIn(member);
+    } catch (error) {
+      if (i === tries) throw error;
+      await new Promise((done) => setTimeout(done, Math.random() * 250 * i));
+    }
+  }
+}
+
+/**
+ * Signs in without sending any e-mail: a magic link is generated with the admin API, and its hashed token is verified
+ * on a fresh publishable-key client. `close` signs that one session out.
+ */
+async function signIn(member: Member): Promise<Opened> {
   const admin = systemClient().auth.admin;
   const { data: user, error: userError } = await admin.getUserById(member.id);
   const email = user?.user?.email;

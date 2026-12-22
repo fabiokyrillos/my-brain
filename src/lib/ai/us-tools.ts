@@ -1,8 +1,11 @@
 import "server-only";
 import { fold } from "@/lib/finance";
 import { houseToday, readMembers } from "@/lib/house";
+import { joinVisit, readWaiting } from "@/lib/inbox";
+import { savePhoto } from "@/lib/photos";
 import { isDate, todayLocal } from "@/lib/time";
 import { PLACE_KIND_KEYS, oneOf } from "@/lib/vocab";
+import { VISIT_IS_FULL, photosFor, withPhotos } from "@/lib/waiting";
 import {
   COUPLE,
   type Item,
@@ -82,6 +85,7 @@ export function usTools(turn: Turn) {
         description: "What was ordered or done, each with its own rating when said.",
         items: object({ name: { type: "string" }, rating: rating("The rating of this item"), note: text("What was said about it.") }),
       },
+      ...(turn.photos ? { photos: { type: "boolean", description: "True: the photos the person sent go on this visit. False only when they say that the photos are of something else." } } : {}),
     })),
     tool("places", `The places with their visits, last visit and average rating. Cuisines recorded: ${cuisines}.`, object({
       query: text("A name, a neighbourhood or a cuisine, one of them; a cuisine as written in the list above."),
@@ -165,6 +169,36 @@ const placeRow = (p: Place) => ({
   ...(p.wants_to_go ? { on_quero_ir: true } : {}),
 });
 
+/**
+ * Puts the photos sent on the visit, those of a visit just undone in the same turn first. The visit is recorded by now,
+ * so a failure here is told and never thrown.
+ */
+async function photosOn(turn: Turn, visitId: string, sent: boolean) {
+  if (!turn.photos) return {};
+  const { own, thumbOf, held } = turn.photos;
+  let [joined, full, failed] = [0, 0, 0];
+  try {
+    for (const { photo, thumb, ...h } of held.splice(0)) {
+      const saved = await savePhoto(turn.db, visitId, { photo, thumb }, h);
+      if (saved === "saved") joined++;
+      else failed++;
+    }
+    if (sent) {
+      const waiting = photosFor(await readWaiting(turn.db, turn.userId), own, Date.now());
+      const done = await joinVisit(turn.db, turn.userId, visitId, waiting, thumbOf);
+      [joined, full, failed] = [joined + done.joined, full + done.full, failed + done.failed];
+    }
+  } catch (error) {
+    console.error("photos not joined", error instanceof Error ? error.message : error);
+    failed++;
+  }
+  return {
+    ...(joined > 0 ? { photos: withPhotos(joined) } : {}),
+    ...(full > 0 ? { photos_not_kept: VISIT_IS_FULL } : {}),
+    ...(failed > 0 ? { photos_failed: "Some photo could not be put on the visit now. The visit itself is saved: say both." } : {}),
+  };
+}
+
 const askWhere = (same: Place[]) => ({ error: `More than one place has that name. Ask in which neighbourhood. ${NOTHING}`, places: same.map(placeLabel) });
 const placeArgs = (a: Args) => ({
   name: str(a.place, 120) ?? "",
@@ -192,6 +226,7 @@ async function placeVisit(turn: Turn, a: Args) {
   if ("error" in done) return done.same ? askWhere(done.same) : { error: `${done.error} ${NOTHING}` };
   turn.us.push({ did: "visit", id: done.visit_id, created: done.place_created, wished: done.wished });
 
+  const photos = await photosOn(turn, done.visit_id, a.photos !== false);
   const places = await readPlaces(turn.db);
   const now = places.find((p) => p.place_id === done.place_id);
   const namesakes = done.place_created ? placesNamed(places, done.place).filter((p) => p.place_id !== done.place_id) : [];
@@ -203,6 +238,7 @@ async function placeVisit(turn: Turn, a: Args) {
     ...(done.place_created ? { new_place: "This place was not recorded yet and was created: say so." } : {}),
     ...(namesakes.length ? { others_with_this_name: namesakes.map(placeLabel) } : {}),
     ...(done.wished ? { left_quero_ir: true } : {}),
+    ...photos,
     place: now ? placeRow(now) : done.place,
   };
 }
