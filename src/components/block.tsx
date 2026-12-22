@@ -164,6 +164,7 @@ export function Row({
   meta,
   trail,
   href,
+  onPress,
   edit,
   opens,
   quiet = false,
@@ -176,6 +177,8 @@ export function Row({
   meta?: React.ReactNode;
   trail?: React.ReactNode;
   href?: string;
+  /** What the whole line does, when it does not lead to a page. */
+  onPress?: () => void;
   /** `name`: what the control is called, "Editar: …". */
   edit?: Edit & { name: string; look?: "line" | "edit" };
   opens?: { form: React.ReactNode; look: "more" | "edit"; label: string };
@@ -197,6 +200,10 @@ export function Row({
             {title}
             <LinkPending />
           </Link>
+        ) : onPress ? (
+          <button type="button" onClick={onPress} className="cursor-pointer text-left after:absolute after:inset-0">
+            {title}
+          </button>
         ) : edit?.look === "line" ? (
           <EditDialog {...edit} look="line">
             {title}

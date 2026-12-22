@@ -10,7 +10,10 @@ export const WIKIS = ["pt.wikipedia.org", "en.wikipedia.org"] as const;
 export const COMMONS = "commons.wikimedia.org";
 export type Host = (typeof WIKIS)[number] | typeof COMMONS;
 
-/** `url`: the file, large enough for a cover; `preview`: a smaller one, to choose by. Both at `upload.wikimedia.org`. */
+/** Where Wikimedia keeps the files themselves: the browser takes a picture from these two and nowhere else. */
+const FILES = ["upload.wikimedia.org", "thumb.wikimedia.org"];
+
+/** `url`: the file, large enough for a cover; `preview`: a smaller one, to choose by. Both where Wikimedia's answer says, at one of `FILES`. */
 export type Candidate = { page: string; url: string; preview: string; credit: string; source: string };
 export type Page = { title: string; file: string | null; english: string | null };
 
@@ -23,8 +26,8 @@ const picture = { prop: "pageimages|langlinks", piprop: "name", pilicense: "free
 export const searchFor = (name: string, where: string) => ({ ...common, ...picture, generator: "search", gsrsearch: `${name} ${where}`, gsrnamespace: "0", gsrlimit: "5" });
 /** One page by its title. */
 export const pageTitled = (title: string) => ({ ...common, ...picture, titles: title, redirects: "1" });
-/** Whose a file is, under which licence, and where it is. */
-export const fileNamed = (file: string) => ({ ...common, titles: `File:${file}`, prop: "imageinfo", iiprop: "url|mime|size|extmetadata", iiextmetadatafilter: "Artist|LicenseShortName" });
+/** Whose a file is, under which licence, and where it is, also at 960 px and at twice that. */
+export const fileNamed = (file: string) => ({ ...common, titles: `File:${file}`, prop: "imageinfo", iiprop: "url|mime|size|extmetadata", iiurlwidth: "960", iiextmetadatafilter: "Artist|LicenseShortName" });
 
 // The answers.
 
@@ -74,20 +77,20 @@ function authorOf(value: unknown): string | null {
   return name.length > MAX_AUTHOR ? `${name.slice(0, MAX_AUTHOR - 1).trimEnd()}…` : name;
 }
 
-/** A file of Commons at `upload.wikimedia.org`, no wider than `width`: one of the widths that Wikimedia keeps ready. */
-function sized(file: URL, fullWidth: number, width: 960 | 1920) {
-  const [, base, folder, name] = /^(\/wikipedia\/commons)\/([\da-f]\/[\da-f]{2})\/([^/]+)$/.exec(file.pathname)!;
-  return `${file.origin}${fullWidth > width ? `${base}/thumb/${folder}/${name}/${width}px-${name}` : file.pathname}`;
-}
-
-const address = (value: unknown, host: string, path: RegExp) => {
+const address = (value: unknown, hosts: string[], path: RegExp) => {
   const url = text(value) && URL.canParse(String(value)) ? new URL(String(value)) : null;
-  return url?.protocol === "https:" && url.host === host && !url.username && !url.password && path.test(url.pathname) ? url : null;
+  return url?.protocol === "https:" && hosts.includes(url.host) && !url.username && !url.password && path.test(url.pathname) ? url : null;
+};
+
+/** A photo of Commons where the browser may take it, without what the address says besides. */
+export const photoAt = (value: unknown) => {
+  const url = address(value, FILES, /^\/wikipedia\/commons\/[^?#]+\.jpe?g$/i);
+  return url ? `${url.origin}${url.pathname}` : null;
 };
 
 /** The page of a file at Commons, the only address a credit leads to. */
 export const sourceOf = (value: unknown) => {
-  const url = address(value, COMMONS, /^\/wiki\/File:./);
+  const url = address(value, [COMMONS], /^\/wiki\/File:./);
   return url ? `${url.origin}${url.pathname}` : null;
 };
 
@@ -95,9 +98,11 @@ export const sourceOf = (value: unknown) => {
 export function candidateOf(answer: unknown, page: string): Candidate | null {
   const info = list(list(object(object(answer).query).pages)[0]?.imageinfo)[0] ?? {};
   const about = object(info.extmetadata);
-  const file = address(info.url, "upload.wikimedia.org", /^\/wikipedia\/commons\/[\da-f]\/[\da-f]{2}\/[^/]+$/);
+  const file = photoAt(info.url);
   const [author, licence, source] = [authorOf(object(about.Artist).value), licenceOf(object(about.LicenseShortName).value), sourceOf(info.descriptionurl)];
   if (!file || !author || !licence || !source || info.mime !== "image/jpeg") return null;
-  const width = Number(info.width) || 0;
-  return { page, url: sized(file, width, 1920), preview: sized(file, width, 960), credit: `${author}, ${licence}`, source };
+  // No wider than 1920 px, which is what the browser makes a cover of.
+  const preview = photoAt(info.thumburl) ?? (Number(info.width) <= 1920 ? file : null);
+  const url = Number(info.width) <= 1920 ? file : (photoAt(object(info.responsiveUrls)["2"]) ?? preview);
+  return url && preview ? { page, url, preview, credit: `${author}, ${licence}`, source } : null;
 }

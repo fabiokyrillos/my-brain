@@ -1,5 +1,6 @@
 import { handleMessage } from "@/lib/ai/agent";
 import { transcribe } from "@/lib/ai/openai";
+import { whatsappConversation } from "@/lib/conversation";
 import { findMemberByPhone, openMemberSession } from "@/lib/supabase/system";
 import { answer, authorized, parseInbound } from "@/lib/whatsapp";
 
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
   let session: Awaited<ReturnType<typeof openMemberSession>> | null = null;
   try {
     session = await openMemberSession(member);
-    const said = await handleMessage(session, text, {
+    const said = await handleMessage(session, text, await whatsappConversation(session), {
       channel: "whatsapp",
       externalId: `wa:${inbound.id}`,
       data: {

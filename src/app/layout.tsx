@@ -6,7 +6,7 @@ import { FocusRing } from "@/components/focus-ring";
 import { Nav } from "@/components/nav";
 import { PendingCount } from "@/components/pending-count";
 import { ShellProvider, TakeTalk } from "@/components/shell";
-import { readTalk } from "@/lib/conversation";
+import { readOpenTalk } from "@/lib/conversation";
 import { memberName } from "@/lib/session";
 import "./globals.css";
 
@@ -51,9 +51,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   );
 }
 
-/** Read again with every page that is: what a save or a "Desfazer" changed shows in the conversation too. */
+/** Read again with every page that is: what a save or a "Desfazer" changed shows in the open conversation too. */
 async function Conversation() {
-  return <TakeTalk talk={await readTalk()} />;
+  return <TakeTalk reading={await readOpenTalk()} />;
 }
 
 async function Member() {

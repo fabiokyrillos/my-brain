@@ -9,6 +9,7 @@ import { Icon, type IconName, Spinner } from "./icons";
 import { LinkPending } from "./link-pending";
 import { useTalk } from "./shell";
 import { SubmitButton } from "./submit-button";
+import { counted } from "@/lib/text";
 
 /** `rail`: only beside the page on a computer; the bar at the foot of a phone has the other four, and the conversation in their middle. */
 const ITEMS: { href: string; label: string; icon: IconName; rail?: boolean }[] = [
@@ -24,11 +25,11 @@ const MIDDLE = 2;
 /** The app's navigation, on every page but the sign-in: a bar at the foot of a phone, a rail from 1024 px. */
 export function Nav({ member }: { member: React.ReactNode }) {
   const path = usePathname();
-  const { open, close, shown, working, news, pending } = useTalk();
+  const { open, close, shown, working, news, unseen, pending } = useTalk();
   if (path === "/login") return null;
   const under = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
 
-  const name = news ? "Conversa, 1 resposta nova" : null;
+  const name = news ? `Conversa, ${counted(unseen, "resposta nova", "respostas novas")}` : null;
   const press = (e: React.MouseEvent<HTMLButtonElement>) => open({ to: news ? "read" : "write", from: e.currentTarget });
   /** An answer that was not seen. */
   const dot = news ? <span aria-hidden className="absolute top-0 right-0 size-3 rounded-full bg-accent ring-2 ring-white" /> : null;
@@ -50,7 +51,7 @@ export function Nav({ member }: { member: React.ReactNode }) {
           aria-label={name ?? undefined}
           aria-keyshortcuts="Control+J Meta+J"
           title="Ctrl + J"
-          onClick={(e) => (shown ? close() : press(e))}
+          onClick={(e) => (shown && !news ? close() : press(e))}
           className={`relative ${button.primary} mb-4 shrink-0 cursor-pointer max-lg:hidden`}
         >
           <span className="text-accent">{working ? <Spinner /> : <Icon name="talk" size={20} stroke={2.6} />}</span>

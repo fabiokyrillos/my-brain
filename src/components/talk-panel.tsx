@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
-import { type Earlier, type Talk, askTalk } from "@/lib/talk";
-import { button } from "./button";
-import { Fold } from "./disclosure";
+import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import { EXAMPLES, type LastTalk, type Talk, type TalkPage, askTalk, titleOf } from "@/lib/talk";
+import { counted } from "@/lib/text";
+import { Badge } from "./badge";
+import { Row, Rows } from "./block";
+import { ButtonIcon, button, pill } from "./button";
 import { OFFLINE } from "./done-line";
 import { Icon, Spinner } from "./icons";
 import { Bubble, Messages } from "./messages";
 import { Notice } from "./notice";
+import type { Place, Sending } from "./shell";
 import { WorkButton } from "./submit-button";
 
 type Props = {
@@ -17,27 +19,42 @@ type Props = {
   first: boolean;
   /** `sheet`: a phone's, over the page, which waits behind it. `docked`: beside the page, on a computer. */
   mode: "sheet" | "docked" | "away";
+  /** The server's first reading is here. */
+  ready: boolean;
+  place: Place;
+  /** What was said in it; null while it is read, and in a new one. */
   talk: Talk | null;
-  sending: { text: string; after: string | null } | null;
+  failed: boolean;
+  /** The message on its way in this conversation. */
+  sending: Sending | null;
+  last: LastTalk | null;
+  /** The conversations with an answer that was not seen. */
+  unseen: { conversation: string }[];
+  /** The list of the conversations is in the place of the open one. */
+  list: boolean;
+  setList: (list: boolean) => void;
+  /** Opens another conversation, or a new one. */
+  turnTo: (id: string | null) => void;
+  retry: () => void;
   error: string | null;
   draft: string;
   example: string;
   type: (text: string) => void;
+  fill: (text: string) => void;
   send: () => void;
   close: () => void;
   leave: () => void;
 };
 
 /**
- * The conversation: a head, what was said, and the field at the foot. One `<dialog>` for both screens: a modal sheet on a
+ * The open conversation: a head, what was said, and the field at the foot; or the list of all of them. One `<dialog>` for both screens: a modal sheet on a
  * phone, a panel at the right on a computer. Its place, size and motion are in `globals.css`, under `[data-talk]`.
  */
-export function TalkPanel({ ref, first, mode, talk, sending, error, draft, example, type, send, close, leave }: Props) {
+export function TalkPanel({ ref, first, mode, ready, place, talk, failed, sending, last, unseen, list, setList, turnTo, retry, error, draft, example, type, fill, send, close, leave }: Props) {
   const box = useRef<HTMLDialogElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const id = useId();
-  const [earlier, setEarlier] = useState(false);
   const pressedOut = useRef(false);
   const shown = mode !== "away";
 
@@ -93,14 +110,18 @@ export function TalkPanel({ ref, first, mode, talk, sending, error, draft, examp
   const latest = talk?.messages.at(-1);
   const unanswered = !pending && latest?.role === "user";
 
-  const step = `${sending ? "sending" : ""} ${latest?.id ?? ""}`;
+  // Another conversation starts at its own end.
   useLayoutEffect(() => {
-    if (!shown || earlier) return;
-    const list = scroller.current;
-    if (!list || (placed.current > 0 && Math.abs(list.scrollTop - placed.current) > 48 && !sending)) return;
+    placed.current = 0;
+  }, [place.key, list]);
+  const step = `${place.key} ${sending ? "sending" : ""} ${latest?.id ?? ""}`;
+  useLayoutEffect(() => {
+    if (!shown || list) return;
+    const box = scroller.current;
+    if (!box || (placed.current > 0 && Math.abs(box.scrollTop - placed.current) > 48 && !sending)) return;
     settle();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new message moves the list, not a card that changed
-  }, [step, earlier]);
+  }, [step, list]);
   useLayoutEffect(() => {
     if (shown) settle();
   }, [shown]);
@@ -112,7 +133,10 @@ export function TalkPanel({ ref, first, mode, talk, sending, error, draft, examp
     let height = list.clientHeight;
     const watch = new ResizeObserver(() => {
       const atEnd = list.scrollTop + height >= list.scrollHeight - 48;
-      if (list.clientHeight < height && atEnd) list.scrollTop = placed.current = list.scrollHeight;
+      if (list.clientHeight < height && atEnd) {
+        list.scrollTop = list.scrollHeight;
+        placed.current = list.scrollTop; // where it really went: nowhere, when all of it fits
+      }
       height = list.clientHeight;
     });
     watch.observe(list);
@@ -121,18 +145,18 @@ export function TalkPanel({ ref, first, mode, talk, sending, error, draft, examp
 
   // A new answer is said once to a screen reader, and nothing else of the list is. The first one read is not new.
   const answer = talk?.messages.findLast((m) => m.role === "assistant");
-  const [heard, setHeard] = useState<{ talk: string | null; id: string | undefined; say: string } | null>(null);
-  if (talk && (heard === null || heard.id !== answer?.id)) setHeard({ talk: talk.id, id: answer?.id, say: heard && shown ? (answer?.content ?? "") : "" });
+  const read = ready && (place.id === null || talk !== null);
+  const [heard, setHeard] = useState<{ key: number; id: string | undefined; say: string } | null>(null);
+  if (read && (heard?.key !== place.key || heard.id !== answer?.id)) setHeard({ key: place.key, id: answer?.id, say: heard?.key === place.key && shown && !list ? (answer?.content ?? "") : "" });
 
   useLayoutEffect(() => {
     if (!field.current) return;
     field.current.style.height = "auto";
     field.current.style.height = `${field.current.scrollHeight + 2}px`;
-  }, [draft, shown, earlier]);
+  }, [draft, shown, list]);
 
   useImperativeHandle(ref, () => ({
     aim(to) {
-      flushSync(() => setEarlier(false));
       const answers = scroller.current?.querySelectorAll<HTMLElement>("[data-answer]");
       if (to === "read") (answers?.[answers.length - 1] ?? scroller.current)?.focus({ preventScroll: true });
       else {
@@ -143,6 +167,11 @@ export function TalkPanel({ ref, first, mode, talk, sending, error, draft, examp
   }));
 
   const way = { leave, replace: mode === "sheet" };
+  const fresh = ready && place.id === null && !sending;
+  const title = talk?.title ?? (sending ? titleOf(sending.text) : place.id ? "Conversa" : "Nova conversa");
+  const elsewhere = unseen.some((u) => u.conversation !== place.id);
+  // With large text on a narrow phone the three of them leave room for the title.
+  const round = "relative grid size-[max(44px,min(2.75rem,13vw))] shrink-0 cursor-pointer place-items-center rounded-full";
 
   return (
     <dialog
@@ -162,47 +191,56 @@ export function TalkPanel({ ref, first, mode, talk, sending, error, draft, examp
       className="flex-col overflow-hidden border-line bg-white text-body font-medium text-ink open:flex"
     >
       <span aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line lg:hidden" />
-      <div className="flex shrink-0 items-center gap-2 border-b border-line py-1.5 pr-2 pl-4 lg:py-3">
-        <h2 id={id} className="min-w-0 flex-1">
-          {earlier ? "Anteriores" : "Conversa"}
-        </h2>
-        <button type="button" onClick={() => setEarlier(!earlier)} className={`${button.text} cursor-pointer`}>
-          {earlier ? "Voltar à conversa" : "Anteriores"}
+      <div className="flex shrink-0 items-center gap-1 border-b border-line px-2 py-1.5 lg:py-3">
+        <button type="button" aria-label={list ? "Voltar à conversa" : `Todas as conversas${elsewhere ? ", resposta nova" : ""}`} onClick={() => setList(!list)} className={round}>
+          <Icon name={list ? "left" : "list"} />
+          {elsewhere && !list ? <Dot className="absolute top-1 right-1" /> : null}
         </button>
-        <button
-          type="button"
-          aria-label={mode === "sheet" ? "Minimizar a conversa" : "Fechar a conversa"}
-          onClick={close}
-          className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full"
-        >
+        <h2 id={id} className="min-w-0 flex-1 truncate">
+          {list ? "Conversas" : title}
+        </h2>
+        {list ? null : (
+          <button type="button" aria-label="Nova conversa" title="Nova conversa" onClick={() => turnTo(null)} className={round}>
+            <Icon name="plus" />
+          </button>
+        )}
+        <button type="button" aria-label={mode === "sheet" ? "Minimizar a conversa" : "Fechar a conversa"} onClick={close} className={round}>
           <Icon name={mode === "sheet" ? "down" : "close"} />
         </button>
       </div>
 
       <div
         ref={scroller}
-        role={earlier ? undefined : "log"}
+        role={list ? undefined : "log"}
         aria-live="off"
-        aria-label={earlier ? undefined : "Mensagens"}
+        aria-label={list ? undefined : "Mensagens"}
         tabIndex={-1}
-        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 -outline-offset-2"
+        className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-3 -outline-offset-2"
       >
-        {earlier ? (
-          <EarlierTalks way={way} />
+        {list ? (
+          <Talks here={place.id} unseen={unseen} version={`${last?.id} ${last?.answer?.id} ${last?.waiting}`} turnTo={turnTo} />
         ) : (
           <>
             {talk?.more ? <p className="pb-3 text-meta text-muted">As mensagens mais antigas desta conversa não aparecem aqui.</p> : null}
-            {talk === null && !waitingBubble ? <p className="text-muted">Carregando a conversa…</p> : null}
-            {talk && talk.messages.length === 0 && !waitingBubble ? (
-              <p className="text-muted">Registre, pergunte ou peça do seu jeito: “gastei 10 no café, pix”, “o que tem para hoje?”.</p>
+            {!ready || (place.id && !talk && !failed && !waitingBubble) ? <p className="text-muted">Carregando a conversa…</p> : null}
+            {place.id && !talk && failed ? (
+              <div className="flex flex-col items-start gap-3">
+                <Notice kind="danger" role="alert">
+                  Não consegui abrir a conversa.
+                </Notice>
+                <WorkButton pending={false} onClick={retry}>
+                  Tentar de novo
+                </WorkButton>
+              </div>
             ) : null}
+            {fresh ? <Fresh last={last} typed={draft !== "" && draft !== example} fill={fill} turnTo={turnTo} /> : null}
             <Messages messages={talk?.messages ?? []} way={way}>
               {waitingBubble ? <Bubble>{waitingBubble}</Bubble> : null}
             </Messages>
             {unanswered ? <p className="pt-3 text-meta text-muted">A resposta não chegou. Se precisar, envie de novo.</p> : null}
           </>
         )}
-        <p role="status" className={pending && !earlier ? "pt-3 text-label text-muted" : "sr-only"}>
+        <p role="status" className={pending && !list ? "pt-3 text-label text-muted" : "sr-only"}>
           {pending ? "Pensando…" : null}
         </p>
       </div>
@@ -210,7 +248,7 @@ export function TalkPanel({ ref, first, mode, talk, sending, error, draft, examp
         {heard?.say}
       </p>
 
-      {earlier ? null : (
+      {list ? null : (
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -261,58 +299,112 @@ export function TalkPanel({ ref, first, mode, talk, sending, error, draft, examp
   );
 }
 
-/** The conversations that are over, newest first, by day, some at a time. Read when asked for, and only to be read. */
-function EarlierTalks({ way }: { way: { leave: () => void; replace: boolean } }) {
-  const [list, setList] = useState<Earlier>({ conversations: [], next: "" });
+/** An answer that was not seen. */
+const Dot = ({ className = "" }: { className?: string }) => <span aria-hidden className={`size-3 rounded-full bg-accent ring-2 ring-white ${className}`} />;
+
+/** A conversation that has not begun: how to begin, near the field, and the way back to the one before. */
+function Fresh({ last, typed, fill, turnTo }: { last: LastTalk | null; typed: boolean; fill: (text: string) => void; turnTo: (id: string) => void }) {
+  return (
+    <div className="mt-auto flex flex-col gap-3">
+      <p className="font-display text-title">O que você quer guardar ou saber?</p>
+      <p className="text-meta text-muted">Cada assunto fica na sua conversa. As anteriores estão na lista, no canto de cima.</p>
+      {typed ? null : (
+        <ul aria-label="Exemplos" className="flex flex-wrap gap-2">
+          {EXAMPLES.map((text) => (
+            <li key={text}>
+              <button type="button" onClick={() => fill(text)} className={`${pill(false)} shrink! cursor-pointer py-2 text-left`}>
+                {text}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {last ? (
+        <div className="border-t border-line">
+          <Rows label="Conversa anterior">
+            <Row lead={<Icon name="talk" />} title="Continuar a anterior" meta={last.title} roomy onPress={() => turnTo(last.id)} trail={<Icon name="right" size={18} className="text-muted" />} />
+          </Rows>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Every conversation, newest first, by day, some at a time. Read when it is opened; and the first ones again when what
+ * is known of the last one changes (`version`).
+ */
+function Talks({ here, unseen, version, turnTo }: { here: string | null; unseen: { conversation: string }[]; version: string; turnTo: (id: string | null) => void }) {
+  const [all, setAll] = useState<TalkPage>({ talks: [], next: null });
   const [state, setState] = useState<"reading" | "failed" | "idle">("reading");
 
-  const read = async (before: string) => {
+  const read = useCallback(async (before: string) => {
     setState("reading");
     try {
-      const got = await askTalk<Earlier>(`/api/conversa?antes=${encodeURIComponent(before)}`);
+      const got = await askTalk<TalkPage>(`/api/conversa?antes=${encodeURIComponent(before)}`);
       if (!got) return;
       if (!got.ok) return setState("failed");
-      setList((had) => ({ conversations: [...had.conversations, ...got.body.conversations], next: got.body.next }));
+      const { talks, next } = got.body;
+      const isNew = (t: TalkPage["talks"][number]) => !talks.some((n) => n.id === t.id);
+      setAll((had) => (before ? { talks: [...had.talks.filter(isNew), ...talks], next } : { talks: [...talks, ...had.talks.filter(isNew)], next: had.talks.length > talks.length ? had.next : next }));
       setState("idle");
     } catch {
       setState("failed");
     }
-  };
-  const begun = useRef(false);
-  useEffect(() => {
-    if (begun.current) return;
-    begun.current = true;
-    read("");
   }, []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the list is read from the server
+    read("");
+  }, [version, read]);
 
-  const days = [...new Set(list.conversations.map((c) => c.day))];
+  const days = [...new Set(all.talks.map((t) => t.day))];
   return (
     <div className="flex flex-col gap-4">
+      <button type="button" onClick={() => turnTo(null)} className={`${button.primary} cursor-pointer`}>
+        <ButtonIcon name="plus" />
+        Nova conversa
+      </button>
       {days.map((day) => (
         <section key={day}>
           <h3 className="first-letter:uppercase">{day}</h3>
-          {list.conversations
-            .filter((c) => c.day === day)
-            .map((c) => (
-              <Fold key={c.id} list label={`${c.time} · ${c.messages[0].content.replace(/\s+/g, " ").slice(0, 60)}`}>
-                {c.more ? <p className="pb-3 text-meta text-muted">As mensagens mais antigas desta conversa não aparecem aqui.</p> : null}
-                <Messages old messages={c.messages} way={way} />
-              </Fold>
-            ))}
+          <Rows>
+            {all.talks
+              .filter((t) => t.day === day)
+              .map((t) => (
+                <Row
+                  key={t.id}
+                  roomy
+                  onPress={() => turnTo(t.id)}
+                  title={<span className="block truncate">{t.title}</span>}
+                  meta={`${t.time} · ${counted(t.count, "mensagem", "mensagens")}`}
+                  trail={
+                    <span className="flex items-center gap-2">
+                      {unseen.some((u) => u.conversation === t.id) ? (
+                        <>
+                          <Dot />
+                          <span className="sr-only">Resposta nova</span>
+                        </>
+                      ) : null}
+                      {t.id === here ? <Badge look="accent">Aberta</Badge> : <Icon name="right" size={18} className="text-muted" />}
+                    </span>
+                  }
+                />
+              ))}
+          </Rows>
         </section>
       ))}
       <p role="status" className="text-muted empty:hidden">
-        {state === "reading" ? "Carregando…" : state === "idle" && days.length === 0 ? "Nenhuma conversa anterior." : null}
+        {state === "reading" && days.length === 0 ? "Carregando…" : state === "idle" && days.length === 0 ? "Nenhuma conversa ainda." : null}
       </p>
       {state === "failed" ? (
         <Notice kind="danger" role="alert">
           {OFFLINE}
         </Notice>
       ) : null}
-      {state === "failed" || (list.next && list.conversations.length > 0) ? (
+      {state === "failed" || all.next ? (
         <div>
-          <WorkButton pending={state === "reading"} onClick={() => read(list.next ?? "")}>
-            {state === "failed" ? "Tentar de novo" : "Ver mais"}
+          <WorkButton pending={state === "reading"} onClick={() => read(all.talks.length > 0 ? (all.next ?? "") : "")}>
+            {state === "failed" ? "Tentar de novo" : "Ver mais antigas"}
           </WorkButton>
         </div>
       ) : null}

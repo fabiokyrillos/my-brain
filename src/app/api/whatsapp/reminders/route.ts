@@ -1,5 +1,5 @@
 import type { MessageData } from "@/lib/ai/agent";
-import { currentConversation } from "@/lib/conversation";
+import { whatsappConversation } from "@/lib/conversation";
 import { type Notice, morningMessage } from "@/lib/house";
 import { systemClient } from "@/lib/supabase/system";
 import { spokenWhen } from "@/lib/time";
@@ -35,7 +35,7 @@ function announcement(r: Due) {
 /** Keeps an announcement in the member's WhatsApp conversation, so that a later "feito" has its context. */
 async function store(db: ReturnType<typeof systemClient>, memberId: string, content: string, data: MessageData) {
   try {
-    const conversationId = await currentConversation({ supabase: db, userId: memberId }, true, "whatsapp");
+    const conversationId = await whatsappConversation({ supabase: db, userId: memberId });
     await db.from("messages").insert({ conversation_id: conversationId, role: "assistant", content, data });
     await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId);
   } catch (e) {
