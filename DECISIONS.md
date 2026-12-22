@@ -270,3 +270,9 @@ One line per decision, newest last.
 - 2026-12-22: "Buscar país" filters in the browser, which has the whole list, and not through the address; it looks in every continent, whichever chip is on, so that "Nenhum país com esse nome." is always true.
 - 2026-12-22: The box that the map goes to for a continent with nothing visited is a constant (`box` in `src/lib/regions.ts`); a region of Brazil needs none, as its own states say where it is.
 - 2026-12-22: A mark that the other person made first refreshes the page too, so that the ring does not stay empty.
+- 2026-12-22: In "Retrospectiva" each moment is a paper, like the one of the jar at home: the yellow of the board's notes, whole, signed, a little tilted. The counts for each person are gone from the page.
+- 2026-12-22: "Para lembrar" takes the place of "Sortear": it draws from every moment of the year, which the page has read already, and not only from the jar. `draw_moment` stays for the assistant.
+- 2026-12-22: The tilt of a paper gets smaller as its text gets longer: the ends of a tall paper would go past the margin of a phone.
+- 2026-12-22: "Desfazer" on a paper taken out of the jar puts back the time when it went in.
+- 2026-12-22: On a computer the left column of "Retrospectiva" scrolls by itself when a long moment makes it taller than the window: otherwise its buttons would be out of reach until the end of the year.
+- 2026-12-22: Arrow keys up and down move a long paper in "Rever o ano"; left and right change it. The last screen takes the focus on its words, so that Enter pressed once too often does nothing.

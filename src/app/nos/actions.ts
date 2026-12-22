@@ -15,8 +15,6 @@ import {
   type Refused,
   type VisitFields,
   cuisineList,
-  dayWords,
-  drawMoment,
   linkOf,
   parseRating,
   placeLabel,
@@ -36,17 +34,6 @@ type Notice = string | null;
 const get = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const split = (v: string) => v.split(",");
 
-export type Draw = { title?: string; text: string | null; foot?: string } | null;
-
-export async function draw(_: Draw, form: FormData): Promise<Draw> {
-  const { supabase } = await requireSession();
-  const year = Number(get(form, "year"));
-  if (!Number.isInteger(year)) return null;
-  const m = await drawMoment(supabase, year);
-  if (!m) return { text: `O potinho de ${year} está vazio.` };
-  return { title: m.title, text: m.body, foot: `${dayWords(m.happened_on)} · ${m.marked_by_name}` };
-}
-
 /** Creates a moment, or edits the one whose id the form carries; opens its year when it is not the one on screen. */
 export async function writeMoment(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
@@ -64,10 +51,11 @@ export async function writeMoment(_: Notice, form: FormData): Promise<Notice> {
   return null;
 }
 
-/** "No potinho": sets or clears the day the paper note went into the jar. */
+/** Sets or clears when the paper of a moment went into the jar. `at`: what it was, for "Desfazer". */
 export async function markJar(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  const saved = await setInJar(supabase, get(form, "id"), get(form, "in_jar") === "1");
+  const at = get(form, "at");
+  const saved = await setInJar(supabase, get(form, "id"), get(form, "in_jar") === "1", Number.isNaN(Date.parse(at)) ? undefined : at);
   refresh();
   return saved ? null : "Não consegui salvar. Tente de novo.";
 }

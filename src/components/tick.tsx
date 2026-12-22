@@ -4,6 +4,7 @@ import { useOptimistic, useRef, useTransition } from "react";
 import { completeReminder, putNoteBack, tickOff } from "@/app/actions";
 import { markBought, markDone, returnToList, undoDone } from "@/app/lar/actions";
 import { reopenReminder, updateReminder } from "@/app/lembretes/actions";
+import { markJar } from "@/app/nos/actions";
 import { setTipStatus } from "@/app/nos/tip-actions";
 import { button as looks } from "./button";
 import { OFFLINE, useSay } from "./done-line";
@@ -145,6 +146,28 @@ export function TipTick({ id, title, done }: { id: string; title: string; done: 
     });
   };
   return <TickButton id={id} title={title} checked={checked} onPress={press} />;
+}
+
+/** The Tick on the paper of a moment, with its words: whether it is in the jar at home. `at`: when it went in. */
+export function JarTick({ id, title, at }: { id: string; title: string; at: string | null }) {
+  const say = useSay();
+  const [checked, check] = useOptimistic(at !== null);
+  const [, start] = useTransition();
+  const put = (inJar: boolean, when = "") => markJar(null, formOf({ id, in_jar: inJar ? "1" : "0", at: when }));
+  const press = () => {
+    say(null);
+    start(async () => {
+      check(!checked);
+      const error = await put(!checked).catch(() => OFFLINE);
+      say(error ? { error } : { text: checked ? "Fora do potinho" : "No potinho", undo: () => put(checked, at ?? ""), tick: id });
+    });
+  };
+  return (
+    <div className="flex min-w-0 items-center gap-1">
+      <TickButton id={id} title={title} name={`Papel no potinho: ${title}`} checked={checked} onPress={press} />
+      <span className={`min-w-0 text-label ${checked ? "" : "text-muted"}`}>{checked ? "papel no potinho" : "falta pôr no potinho"}</span>
+    </div>
+  );
 }
 
 /** The same mark on what is already done and is put back by another control. */
