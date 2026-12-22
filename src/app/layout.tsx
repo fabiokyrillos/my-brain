@@ -13,8 +13,9 @@ export const metadata: Metadata = {
   description: "O segundo cérebro da casa.",
 };
 
-// `cover`: the bar paints the safe area under it. `resizes-content`: the composer stays above the keyboard.
-export const viewport: Viewport = { viewportFit: "cover", interactiveWidget: "resizes-content" };
+// `cover`: the bar paints the safe area under it. `resizes-content`: the composer stays above the keyboard. The colour is
+// the page's own, so that the top of the phone goes on with it.
+export const viewport: Viewport = { viewportFit: "cover", interactiveWidget: "resizes-content", themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

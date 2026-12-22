@@ -46,8 +46,8 @@ function Form({
   const card = kind === "expense" && method === "credit_card";
 
   return (
-    <form action={action} className="flex grow flex-col gap-3">
-      <div className="flex gap-2">
+    <form action={action} className="flex grow flex-col gap-3 lg:max-w-2xl lg:grow-0">
+      <div className="flex flex-wrap gap-2">
         {(Object.keys(MONEY_KINDS) as MoneyKind[]).map((k) => (
           <label
             key={k}
@@ -146,16 +146,14 @@ function Form({
       ) : null}
 
       <ActionStrip>
-        <div className="flex flex-col gap-2.5">
-          {state.error ? (
-            <Notice kind="danger" role="alert">
-              {state.error}
-            </Notice>
-          ) : null}
-          <SubmitButton kind="primary" waiting="Lançando…" className="min-h-12">
-            Lançar
-          </SubmitButton>
-        </div>
+        {state.error ? (
+          <Notice kind="danger" role="alert">
+            {state.error}
+          </Notice>
+        ) : null}
+        <SubmitButton kind="primary" waiting="Lançando…" className="min-h-12">
+          Lançar
+        </SubmitButton>
       </ActionStrip>
     </form>
   );

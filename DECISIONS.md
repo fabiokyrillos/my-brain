@@ -136,3 +136,9 @@ One line per decision, newest last.
 - 2026-12-22: Nós has four tabs on one level; "Cidades" keeps its old addresses, and "Países e estados" is a link in "Viagens".
 - 2026-12-22: a city opened from a stop carries `parada=<id>` in the address, so that a tip leads back to that stop.
 - 2026-12-22: "Adicionar lugar" is the control of the list "Quero ir"; the filters of places and of tips are behind "Filtrar", as in Finanças and Registros.
+- 2026-12-22: on a computer Hoje is a grid whose second column holds the conversation and the composer; the window stays the only scroller, and the composer sticks to its foot.
+- 2026-12-22: from 1024 px Enter sends and Shift + Enter breaks the line, as the line under the field says; on a phone Enter breaks the line, as before.
+- 2026-12-22: a page is at most 1040 px of content; forms stop at 672 px; pages of one list keep one column, pages with two subjects have two (`Columns`).
+- 2026-12-22: the filters of Finanças are open on a computer by CSS (`::details-content`), without a second copy of the form; an older browser keeps the "Filtrar" button.
+- 2026-12-22: the app's mark is its Tick, in ink on the accent, drawn by `icon.tsx`; one image serves as plain and as maskable, since the mark fills only its middle.
+- 2026-12-22: the app is installable with a manifest and nothing else: no service worker, so without a network it does not open.

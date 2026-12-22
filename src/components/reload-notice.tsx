@@ -9,7 +9,7 @@ import { button } from "./button";
  */
 export function ReloadNotice() {
   return (
-    <main id="conteudo" className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 px-4 pt-6 pb-(--bar)">
+    <main id="conteudo" className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-6 px-(--gutter) pt-6 pb-(--bar)">
       <h1>A página não carregou</h1>
       <p>
         Se você tinha acabado de enviar uma mensagem, ela pode já ter sido guardada. Recarregue a página para ver antes

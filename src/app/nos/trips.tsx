@@ -25,6 +25,7 @@ import { linkOf } from "@/lib/us";
 import { BOOKING_KINDS, BRAZIL_STATES } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
 import { Block, DayMonth, Empty, Row, Rows } from "@/components/block";
+import { Columns } from "@/components/page";
 import { button, pill } from "@/components/button";
 import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
@@ -133,113 +134,123 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
   return (
     <>
       {back}
-      <Block title={t.title}>
-        <p>
-          {tripDates(t)}
-          {t.status === "undated" ? null : <span className="font-bold"> · {tripState(t)}</span>}
-        </p>
-        {t.days !== null || t.countries.length > 0 ? <p className="text-meta text-muted">{join(tripLength(t), t.countries.join(", "))}</p> : null}
-        {t.notes ? <p className="whitespace-pre-wrap wrap-anywhere">{t.notes}</p> : null}
-        <nav aria-label="Partes da viagem" className="flex flex-wrap gap-2 pt-1">
-          {jumps.map(([href, label]) => (
-            <a key={href} href={href} className={pill(false)}>
-              {label}
-            </a>
-          ))}
-        </nav>
-        <Fold label="Editar a viagem">
-          <div className="flex flex-col gap-4">
-            <TripForm key={JSON.stringify([t.title, t.notes])} t={t} />
-            <DeleteForm action={deleteTrip} id={id} label="Excluir a viagem" confirmLabel="Toque de novo: apaga também as paradas, as reservas e o checklist" />
-          </div>
-        </Fold>
-      </Block>
-
-      <Block id="checklist" title="Checklist">
-        <Checklist trip={id} groups={byGroup(items)} />
-        {sources.length > 0 ? (
-          <Fold label="Copiar de outra viagem">
-            <CopyChecklist trip={id} sources={sources} />
-          </Fold>
-        ) : null}
-      </Block>
-
-      <Block id="paradas" title="Paradas" opens={{ label: "Nova parada", form: <StopForm {...stopForm} /> }}>
-        {stops.length === 0 ? <Empty>Nenhuma parada ainda. A primeira, em “Nova parada”, dá as datas da viagem.</Empty> : null}
-        <Rows>
-          {stops.map((s) => {
-            const city = cities.find((c) => c.id === s.city_id);
-            const country = countries.find((c) => c.code === city?.country_code);
-            return (
-              <Row
-                key={s.id}
-                id={`parada-${s.id}`}
-                lead={<DayMonth date={s.starts_on} />}
-                title={city?.name}
-                meta={join([country?.flag, country?.name].filter(Boolean).join(" "), rangeText(s.starts_on, s.ends_on))}
-                opens={{
-                  look: "edit",
-                  label: `Editar a parada: ${city?.name ?? ""}`,
-                  form: (
-                    <div className="flex flex-col gap-4">
-                      <StopForm key={JSON.stringify(s)} {...stopForm} s={s} />
-                      <DeleteForm action={deleteRow.bind(null, "trip_stops")} id={s.id} label="Excluir a parada" />
-                      {city ? (
-                        <Fold label="Editar a cidade">
-                          <CityForm city={city} countries={countries} />
-                        </Fold>
-                      ) : null}
-                    </div>
-                  ),
-                }}
-              >
-                {s.notes ? <p className="pt-1 whitespace-pre-wrap">{s.notes}</p> : null}
-                {city?.notes ? <p className="pt-1 text-meta whitespace-pre-wrap text-muted">{city.notes}</p> : null}
-                <Link href={`/nos?ver=viagens&cidade=${s.city_id}&parada=${s.id}`} className={`self-start first-letter:uppercase ${button.text}`}>
-                  {tipsLeft(figures.find((c) => c.city_id === s.city_id)?.tips_want ?? 0)}
-                </Link>
-              </Row>
-            );
-          })}
-        </Rows>
-      </Block>
-
-      <Block id="reservas" title="Reservas" opens={{ label: "Nova reserva", form: <BookingForm trip={id} /> }}>
-        {bookings.length === 0 ? <Empty>Nenhuma reserva ainda. Guarde voos, hotéis e ingressos em “Nova reserva”.</Empty> : null}
-        <Rows>
-          {bookings.map((b) => {
-            const link = linkOf(b.link);
-            const day = b.starts_at ?? b.ends_at;
-            return (
-              <Row
-                key={b.id}
-                lead={day ? <DayMonth date={day.slice(0, 10)} /> : <Icon name={b.kind} size={24} />}
-                title={b.title}
-                meta={join(BOOKING_KINDS[b.kind], bookingTimes(b))}
-                opens={{
-                  look: "edit",
-                  label: `Editar a reserva: ${b.title}`,
-                  form: (
-                    <div className="flex flex-col gap-4">
-                      <BookingForm key={JSON.stringify(b)} trip={id} b={b} />
-                      <DeleteForm action={deleteRow.bind(null, "trip_bookings")} id={b.id} label="Excluir a reserva" />
-                    </div>
-                  ),
-                }}
-              >
-                {b.location ? <span className="text-meta text-muted">{b.location}</span> : null}
-                {b.confirmation_code ? <span className="text-meta">Código: {b.confirmation_code}</span> : null}
-                {b.notes ? <p className="pt-1 whitespace-pre-wrap">{b.notes}</p> : null}
-                {link ? (
-                  <a href={link} target="_blank" rel="noopener noreferrer" className={`self-start ${button.text}`}>
-                    Abrir o link
+      <Columns
+        left={
+          <>
+            <Block title={t.title}>
+              <p>
+                {tripDates(t)}
+                {t.status === "undated" ? null : <span className="font-bold"> · {tripState(t)}</span>}
+              </p>
+              {t.days !== null || t.countries.length > 0 ? <p className="text-meta text-muted">{join(tripLength(t), t.countries.join(", "))}</p> : null}
+              {t.notes ? <p className="whitespace-pre-wrap wrap-anywhere">{t.notes}</p> : null}
+              <nav aria-label="Partes da viagem" className="flex flex-wrap gap-2 pt-1">
+                {jumps.map(([href, label]) => (
+                  <a key={href} href={href} className={pill(false)}>
+                    {label}
                   </a>
-                ) : null}
-              </Row>
-            );
-          })}
-        </Rows>
-      </Block>
+                ))}
+              </nav>
+              <Fold label="Editar a viagem">
+                <div className="flex flex-col gap-4">
+                  <TripForm key={JSON.stringify([t.title, t.notes])} t={t} />
+                  <DeleteForm action={deleteTrip} id={id} label="Excluir a viagem" confirmLabel="Toque de novo: apaga também as paradas, as reservas e o checklist" />
+                </div>
+              </Fold>
+            </Block>
+
+            <Block id="checklist" title="Checklist">
+              <Checklist trip={id} groups={byGroup(items)} />
+              {sources.length > 0 ? (
+                <Fold label="Copiar de outra viagem">
+                  <CopyChecklist trip={id} sources={sources} />
+                </Fold>
+              ) : null}
+            </Block>
+
+          </>
+        }
+        right={
+          <>
+            <Block id="paradas" title="Paradas" opens={{ label: "Nova parada", form: <StopForm {...stopForm} /> }}>
+              {stops.length === 0 ? <Empty>Nenhuma parada ainda. A primeira, em “Nova parada”, dá as datas da viagem.</Empty> : null}
+              <Rows>
+                {stops.map((s) => {
+                  const city = cities.find((c) => c.id === s.city_id);
+                  const country = countries.find((c) => c.code === city?.country_code);
+                  return (
+                    <Row
+                      key={s.id}
+                      id={`parada-${s.id}`}
+                      lead={<DayMonth date={s.starts_on} />}
+                      title={city?.name}
+                      meta={join([country?.flag, country?.name].filter(Boolean).join(" "), rangeText(s.starts_on, s.ends_on))}
+                      opens={{
+                        look: "edit",
+                        label: `Editar a parada: ${city?.name ?? ""}`,
+                        form: (
+                          <div className="flex flex-col gap-4">
+                            <StopForm key={JSON.stringify(s)} {...stopForm} s={s} />
+                            <DeleteForm action={deleteRow.bind(null, "trip_stops")} id={s.id} label="Excluir a parada" />
+                            {city ? (
+                              <Fold label="Editar a cidade">
+                                <CityForm city={city} countries={countries} />
+                              </Fold>
+                            ) : null}
+                          </div>
+                        ),
+                      }}
+                    >
+                      {s.notes ? <p className="pt-1 whitespace-pre-wrap">{s.notes}</p> : null}
+                      {city?.notes ? <p className="pt-1 text-meta whitespace-pre-wrap text-muted">{city.notes}</p> : null}
+                      <Link href={`/nos?ver=viagens&cidade=${s.city_id}&parada=${s.id}`} className={`self-start first-letter:uppercase ${button.text}`}>
+                        {tipsLeft(figures.find((c) => c.city_id === s.city_id)?.tips_want ?? 0)}
+                      </Link>
+                    </Row>
+                  );
+                })}
+              </Rows>
+            </Block>
+
+            <Block id="reservas" title="Reservas" opens={{ label: "Nova reserva", form: <BookingForm trip={id} /> }}>
+              {bookings.length === 0 ? <Empty>Nenhuma reserva ainda. Guarde voos, hotéis e ingressos em “Nova reserva”.</Empty> : null}
+              <Rows>
+                {bookings.map((b) => {
+                  const link = linkOf(b.link);
+                  const day = b.starts_at ?? b.ends_at;
+                  return (
+                    <Row
+                      key={b.id}
+                      lead={day ? <DayMonth date={day.slice(0, 10)} /> : <Icon name={b.kind} size={24} />}
+                      title={b.title}
+                      meta={join(BOOKING_KINDS[b.kind], bookingTimes(b))}
+                      opens={{
+                        look: "edit",
+                        label: `Editar a reserva: ${b.title}`,
+                        form: (
+                          <div className="flex flex-col gap-4">
+                            <BookingForm key={JSON.stringify(b)} trip={id} b={b} />
+                            <DeleteForm action={deleteRow.bind(null, "trip_bookings")} id={b.id} label="Excluir a reserva" />
+                          </div>
+                        ),
+                      }}
+                    >
+                      {b.location ? <span className="text-meta text-muted">{b.location}</span> : null}
+                      {b.confirmation_code ? <span className="text-meta">Código: {b.confirmation_code}</span> : null}
+                      {b.notes ? <p className="pt-1 whitespace-pre-wrap">{b.notes}</p> : null}
+                      {link ? (
+                        <a href={link} target="_blank" rel="noopener noreferrer" className={`self-start ${button.text}`}>
+                          Abrir o link
+                        </a>
+                      ) : null}
+                    </Row>
+                  );
+                })}
+              </Rows>
+            </Block>
+          </>
+        }
+      />
     </>
   );
 }

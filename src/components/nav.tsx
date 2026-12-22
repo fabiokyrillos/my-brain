@@ -46,7 +46,7 @@ export function Nav({ member }: { member: React.ReactNode }) {
                   aria-current={active ? "page" : undefined}
                   className={`relative flex min-h-13 flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 text-nav lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-field lg:px-3 lg:py-2 lg:text-body ${active ? "font-bold text-ink lg:bg-accent" : "text-muted"}`}
                 >
-                  <span className={`grid h-7.5 w-14 place-items-center rounded-full lg:size-auto lg:bg-transparent ${active ? "bg-accent" : ""}`}>
+                  <span className={`grid h-7.5 w-full max-w-14 place-items-center rounded-full lg:size-auto lg:max-w-none lg:bg-transparent ${active ? "bg-accent" : ""}`}>
                     <Icon name={i.icon} stroke={active ? 2.4 : 1.8} />
                   </span>
                   {/* The bar's names follow the person's text size as far as five fit side by side. */}

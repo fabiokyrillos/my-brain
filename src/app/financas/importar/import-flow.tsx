@@ -213,25 +213,23 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
       ) : null}
 
       <ActionStrip>
-        <div className="flex flex-col gap-2">
-          <p className="text-label">
-            {chosen.length} {chosen.length === 1 ? "linha marcada" : "linhas marcadas"} ·{" "}
-            <span className="font-bold">{formatMoney(sum)}</span>
-          </p>
-          {uncategorised > 0 ? (
-            <Notice kind="warning">
-              Escolha a categoria de {uncategorised} {uncategorised === 1 ? "linha marcada" : "linhas marcadas"}.
-            </Notice>
-          ) : null}
-          {result && "error" in result ? (
-            <Notice kind="danger" role="alert">
-              {result.error}
-            </Notice>
-          ) : null}
-          <WorkButton kind="primary" onClick={confirm} pending={saving} waiting="Importando…" disabled={chosen.length === 0 || uncategorised > 0} className="min-h-12">
-            Importar
-          </WorkButton>
-        </div>
+        <p className="text-label">
+          {chosen.length} {chosen.length === 1 ? "linha marcada" : "linhas marcadas"} ·{" "}
+          <span className="font-bold">{formatMoney(sum)}</span>
+        </p>
+        {uncategorised > 0 ? (
+          <Notice kind="warning">
+            Escolha a categoria de {uncategorised} {uncategorised === 1 ? "linha marcada" : "linhas marcadas"}.
+          </Notice>
+        ) : null}
+        {result && "error" in result ? (
+          <Notice kind="danger" role="alert">
+            {result.error}
+          </Notice>
+        ) : null}
+        <WorkButton kind="primary" onClick={confirm} pending={saving} waiting="Importando…" disabled={chosen.length === 0 || uncategorised > 0} className="min-h-12">
+          Importar
+        </WorkButton>
       </ActionStrip>
     </div>
   );
