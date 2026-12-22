@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dayText } from "@/lib/house";
-import { type RegionKind, readCountries, readMarks, readVisited, regionName, tripsByRegion } from "@/lib/trips";
+import type { RegionKind } from "@/lib/regions";
+import { readCountries, readMarks, readVisited, regionName, tripsByRegion } from "@/lib/trips";
 import { BRAZIL_STATES } from "@/lib/vocab";
 import { Columns } from "@/components/page";
 import { type Region, Regions } from "./regions";

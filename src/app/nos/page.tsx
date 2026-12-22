@@ -23,13 +23,13 @@ export const metadata: Metadata = { title: "Nós · My Brain" };
 // "Buscar dados" waits for a web search, which may take most of a minute.
 export const maxDuration = 60;
 
-const VIEWS = ["retrospectiva", "lugares", "viagens"] as const;
+const VIEWS = ["viagens", "lugares", "retrospectiva"] as const;
 
 export default async function UsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSession();
   const sp = await searchParams;
   const param = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim() : "");
-  const view = oneOf(VIEWS, param("ver")) ?? "retrospectiva";
+  const view = oneOf(VIEWS, param("ver")) ?? "viagens";
   const year = /^\d{4}$/.test(param("ano")) ? Number(param("ano")) : Number(houseToday().slice(0, 4));
   const tripsView = () => {
     const db = session.supabase;
@@ -86,7 +86,7 @@ async function YearView({ session, year }: { session: Session; year: number }) {
 
   return (
     <>
-      {years.length > 1 ? <Segments label="Ano" tabs={years.map((y) => ({ href: `/nos?ano=${y}`, label: String(y), active: y === year }))} /> : null}
+      {years.length > 1 ? <Segments label="Ano" tabs={years.map((y) => ({ href: `/nos?ver=retrospectiva&ano=${y}`, label: String(y), active: y === year }))} /> : null}
 
       <Columns
         wide="right"

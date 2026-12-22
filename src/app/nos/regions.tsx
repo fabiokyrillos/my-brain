@@ -6,7 +6,8 @@ import { Field, inputClass } from "@/components/fields";
 import { button } from "@/components/button";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
-import type { Country, RegionKind } from "@/lib/trips";
+import type { RegionKind } from "@/lib/regions";
+import type { Country } from "@/lib/trips";
 import { mark, removeMark } from "./trip-actions";
 
 /** `trips`: the titles of the trips that put it on the map, null when none did. */

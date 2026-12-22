@@ -6,6 +6,7 @@ import {
   type Country,
   type Stop,
   type Trip,
+  type Visited,
   bookingTimes,
   bookingsByStop,
   byGroup,
@@ -17,11 +18,13 @@ import {
   readCountries,
   readStops,
   readTrips,
+  readVisited,
   tripCities,
   tripDates,
   tripLabel,
   tripLength,
   tripWhen,
+  visitedPage,
 } from "@/lib/trips";
 import { readCovers } from "@/lib/covers";
 import { photoLinks } from "@/lib/photos";
@@ -32,7 +35,7 @@ import { BOOKING_KINDS, BRAZIL_STATES } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
 import { Badge } from "@/components/badge";
 import { Bar } from "@/components/bar";
-import { Block, Empty, Feature, Row, Rows } from "@/components/block";
+import { Block, Empty, Feature, LinkBlock, Row, Rows } from "@/components/block";
 import { Card, Cards } from "@/components/card";
 import { Columns, PageHead } from "@/components/page";
 import { button } from "@/components/button";
@@ -41,6 +44,7 @@ import { EditDialog } from "@/components/edit-dialog";
 import { Icon } from "@/components/icons";
 import { NoticeForm, type NoticeAction } from "@/components/notice-form";
 import { Picture } from "@/components/picture";
+import { RegionMap } from "@/components/region-map";
 import { cityStand } from "@/components/stand";
 import { Tabs } from "@/components/tabs";
 import { SubmitButton } from "@/components/submit-button";
@@ -65,7 +69,7 @@ export async function TripsView({ db, list, query }: { db: SupabaseClient; list:
       </>
     );
   }
-  const [trips, firsts, covers] = await Promise.all([readTrips(db), firstCities(db), readCovers(db)]);
+  const [trips, firsts, covers, visited] = await Promise.all([readTrips(db), firstCities(db), readCovers(db), readVisited(db)]);
   const past = trips.filter((t) => t.status === "past");
   const ahead = trips.filter((t) => t.status !== "past");
   const next = ahead.find((t) => t.status === "ongoing") ?? ahead.find((t) => t.status === "upcoming");
@@ -91,29 +95,44 @@ export async function TripsView({ db, list, query }: { db: SupabaseClient; list:
     </Cards>
   );
 
+  const first =
+    ahead.length === 0 ? (
+      <Block title="Próxima viagem" opens={opens}>
+        <Empty>{trips.length === 0 ? "Nenhuma viagem ainda." : "Nenhuma viagem pela frente."} Comece uma em “Nova viagem”.</Empty>
+      </Block>
+    ) : (
+      <Block plain title={next ? "Depois" : "Viagens sem data"} count={later.length > 0 ? tripCount(later.length) : undefined} opens={opens}>
+        {later.length === 0 ? <Empty>Nenhuma outra viagem pela frente.</Empty> : cards(later)}
+      </Block>
+    );
+
   return (
     <>
-      {next ? <NextTrip t={next} picture={picture(next, "surface", "size-30")} /> : null}
-      {ahead.length === 0 ? (
-        <Block title="Próxima viagem" opens={opens}>
-          <Empty>{trips.length === 0 ? "Nenhuma viagem ainda." : "Nenhuma viagem pela frente."} Comece uma em “Nova viagem”.</Empty>
-        </Block>
-      ) : (
-        <Block plain title={next ? "Depois" : "Viagens sem data"} count={later.length > 0 ? tripCount(later.length) : undefined} opens={opens}>
-          {later.length === 0 ? <Empty>Nenhuma outra viagem pela frente.</Empty> : cards(later)}
-        </Block>
-      )}
+      <Columns left={next ? <NextTrip t={next} picture={picture(next, "surface", "size-30")} /> : first} right={<Been visited={visited} />} />
+      {next ? first : null}
       {past.length > 0 ? (
         <Block plain title="Já aconteceram" count={tripCount(past.length)}>
           {cards(past)}
         </Block>
       ) : null}
-      <Block>
-        <Rows>
-          <Row roomy lead={<Icon name="pin" />} href="/nos?ver=viagens&lista=paises" title="Países e estados" meta="Onde já estivemos, no mapa" />
-        </Rows>
-      </Block>
     </>
+  );
+}
+
+/** The way to "Onde já estivemos": the world in small, and how many countries and states. */
+function Been({ visited }: { visited: Visited[] }) {
+  const [countries, states] = (["country", "state"] as const).map((kind) => visited.filter((v) => v.kind === kind));
+  const counts = [
+    countries.length > 0 && counted(countries.length, "país", "países"),
+    states.length > 0 && counted(states.length, "estado do Brasil", "estados do Brasil"),
+  ].filter(Boolean);
+  return (
+    <LinkBlock title="Onde já estivemos" href={visitedPage()}>
+      <div className="rounded-card bg-white p-2">
+        <RegionMap kind="country" visited={countries.map((v) => v.code)} className="wide:h-52" />
+      </div>
+      <p className="font-bold">{counts.length > 0 ? counts.join(" · ") : "Nada marcado ainda"}</p>
+    </LinkBlock>
   );
 }
 

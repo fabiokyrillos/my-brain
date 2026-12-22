@@ -21,6 +21,13 @@
   --color-warning-tint: #ffe3d6;
   --color-danger: #a8261c; /* late, failed, delete */
   --color-danger-tint: #fde4e1;
+  /* The maps of "Onde já estivemos" and their swatches, and nothing else: never text, always beside a name. */
+  --color-map-1: #1d6ec9;
+  --color-map-2: #2aa58a;
+  --color-map-3: #b98af0;
+  --color-map-4: #e87f25;
+  --color-map-5: #930660;
+  --color-map-6: #8a6a00;
 
   --text-*: initial;
   --text-display: 2.5rem;

@@ -59,7 +59,7 @@ export async function writeMoment(_: Notice, form: FormData): Promise<Notice> {
     markedBy: get(form, "marked_by") || null,
   });
   if ("error" in saved) return saved.error;
-  if (date.slice(0, 4) !== get(form, "year")) redirect(`/nos?ano=${date.slice(0, 4)}`);
+  if (date.slice(0, 4) !== get(form, "year")) redirect(`/nos?ver=retrospectiva&ano=${date.slice(0, 4)}`);
   refresh();
   return null;
 }

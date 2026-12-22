@@ -402,7 +402,7 @@ export async function usChips(db: Db, done: UsDone[]) {
     }
     const m = moments.get(d.id);
     if (!m) return { undone: "Momento desfeito." };
-    const href = `/nos?ano=${m.happened_on.slice(0, 4)}`;
+    const href = `/nos?ver=retrospectiva&ano=${m.happened_on.slice(0, 4)}`;
     if (d.did === "moment") return { text: `Momento: ${m.title} · ${dayText(m.happened_on)}`, href };
     if (Boolean(m.in_pot_at) !== (d.did === "in_jar")) return { undone: d.did === "in_jar" ? "Fora do potinho." : "De volta ao potinho." };
     return { text: `${d.did === "in_jar" ? "No potinho" : "Tirado do potinho"}: ${m.title}`, href };

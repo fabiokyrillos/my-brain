@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { deleteCityWithFiles } from "@/lib/covers";
 import { dayText, daysLeft, houseToday, rows } from "@/lib/house";
+import type { RegionKind } from "@/lib/regions";
 import { fold } from "@/lib/text";
 import { addDays, isDate } from "@/lib/time";
 import { BRAZIL_STATES, type BookingKind } from "@/lib/vocab";
@@ -46,7 +47,6 @@ export type Booking = {
   notes: string | null;
 };
 export type CheckItem = { id: string; title: string; category: string | null; is_done: boolean; done_by: string | null; done_at: string | null };
-export type RegionKind = "country" | "state";
 export type Visited = { kind: RegionKind; code: string; name: string | null; flag: string | null; first_on: string | null; by_trip: boolean; marked: boolean };
 
 // Reads.
@@ -139,6 +139,9 @@ export function bookingsByStop(stops: Stop[], bookings: Booking[]) {
   }
   return { of: (s: Stop) => of.get(s.id) ?? [], rest };
 }
+
+/** "Onde já estivemos", on the map of the countries or of the states. */
+export const visitedPage = (kind: RegionKind = "country") => `/nos?ver=viagens&lista=paises${kind === "state" ? "&mapa=brasil" : ""}`;
 
 export const regionName = (r: Pick<Visited, "kind" | "code" | "name">) => r.name ?? (r.kind === "state" ? BRAZIL_STATES[r.code] : null) ?? r.code;
 
@@ -375,7 +378,7 @@ export async function tripChips(db: Db, done: TripDone[]) {
       const stands = d.did === "mark" ? m : !marks.some((x) => x.kind === d.row.kind && x.code === d.row.code);
       if (!m || !stands) return { undone: d.did === "mark" ? "Marca desfeita." : "Marcado de novo." };
       const name = regionName({ ...m, name: countries.find((c) => m.kind === "country" && c.code === m.code)?.name ?? null });
-      return { text: `${d.did === "mark" ? "Visitado" : "Marca tirada"}: ${name}`, href: "/nos?ver=viagens&lista=paises" };
+      return { text: `${d.did === "mark" ? "Visitado" : "Marca tirada"}: ${name}`, href: visitedPage(m.kind) };
     }
     const i = items.get(d.id);
     if (!i) return { undone: "Item fora do checklist." };
