@@ -39,11 +39,14 @@ const search = "flex flex-wrap items-center gap-2";
 
 export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: string; kind: string; list: List; dish: string; focus: string }) {
   const kind = oneOf(PLACE_KIND_KEYS, f.kind);
-  const all = await readPlaces(db);
-  const found = f.query || kind ? await readPlaces(db, { query: f.query, kind }) : all;
+  const [all, matches, dishes] = await Promise.all([
+    readPlaces(db),
+    f.query || kind ? readPlaces(db, { query: f.query, kind }) : null,
+    f.dish ? searchDishes(db, f.dish) : [],
+  ]);
+  const found = matches ?? all;
   // A place both visited and wanted again is in the two lists; one with neither closes the first, so none is hidden.
   const places = found.filter((p) => f.list === "mapa" || (f.list === "quero" ? p.wants_to_go : p.visits > 0 || !p.wants_to_go));
-  const dishes = f.dish ? await searchDishes(db, f.dish) : [];
   const city = usualCity(all);
   const href = (list: List) => {
     const q = new URLSearchParams({ ver: "lugares", ...(list === "visitados" ? {} : { lista: list }), ...(f.query ? { q: f.query } : {}), ...(kind ? { tipo: kind } : {}) });

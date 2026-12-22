@@ -41,30 +41,20 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
   const area = oneOf(AREA_KEYS, param("area"));
   const kind = oneOf(KIND_KEYS, param("kind"));
 
-  let entries: Entry[] = [];
-  if (id) {
-    const { data } = await db
-      .from("entries")
-      .select("id, owner_id, visibility, occurred_at, kind, area, summary, raw_text")
-      .eq("id", id);
-    entries = (data ?? []) as Entry[];
-  } else {
-    const { data } = await db.rpc("search_entries", {
-      p_query: q || null,
-      p_from: isDate(from) ? startOfDay(from, tz).toISOString() : null,
-      p_to: isDate(to) ? startOfDay(addDays(to, 1), tz).toISOString() : null,
-      p_area: area,
-      p_kind: kind,
-      p_limit: 50,
-    });
-    entries = (data ?? []) as Entry[];
-  }
-
+  const read = id
+    ? db.from("entries").select("id, owner_id, visibility, occurred_at, kind, area, summary, raw_text").eq("id", id)
+    : db.rpc("search_entries", {
+        p_query: q || null,
+        p_from: isDate(from) ? startOfDay(from, tz).toISOString() : null,
+        p_to: isDate(to) ? startOfDay(addDays(to, 1), tz).toISOString() : null,
+        p_area: area,
+        p_kind: kind,
+        p_limit: 50,
+      });
+  const [{ data: found }, { data: members }] = await Promise.all([read, db.from("members").select("id, display_name")]);
+  const entries = (found ?? []) as Entry[];
   const ids = entries.map((e) => e.id);
-  const [{ data: links }, { data: members }] = await Promise.all([
-    ids.length ? db.from("entry_people").select("entry_id, people(name)").in("entry_id", ids) : { data: [] },
-    db.from("members").select("id, display_name"),
-  ]);
+  const { data: links } = ids.length ? await db.from("entry_people").select("entry_id, people(name)").in("entry_id", ids) : { data: [] };
   const peopleOf = new Map<string, string[]>();
   for (const l of (links ?? []) as unknown as Array<{ entry_id: string; people: { name: string } | null }>) {
     if (l.people) peopleOf.set(l.entry_id, [...(peopleOf.get(l.entry_id) ?? []), l.people.name]);

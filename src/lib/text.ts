@@ -5,3 +5,6 @@ export const fold = (s: string) =>
     .replace(/\p{M}/gu, "")
     .toLowerCase()
     .trim();
+
+/** An id of the database: another text in its place, in an address, makes a read fail instead of finding nothing. */
+export const isId = (s: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(s);

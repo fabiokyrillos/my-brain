@@ -143,3 +143,6 @@ One line per decision, newest last.
 - 2026-12-22: the app's mark is its Tick, in ink on the accent, drawn by `icon.tsx`; one image serves as plain and as maskable, since the mark fills only its middle.
 - 2026-12-22: the app is installable with a manifest and nothing else: no service worker, so without a network it does not open.
 - 2026-12-22: Next.js goes from 16.2.10 to 16.3.8, the smallest version tried where a page under a `loading.tsx` shows what was just saved; on 16.2 (.12 too) the answer arrived and the page kept the old list until a reload.
+- 2026-12-22: the functions run in `gru1`, next to the database (`vercel.json`); nothing is cached between requests to make pages faster.
+- 2026-12-22: the session and the member's row are read once per request, with React's `cache`, which ends with that rendering.
+- 2026-12-22: a trip, a city or a tip opened by its address is read in one round; an id that is not one says that it does not exist, before any read.

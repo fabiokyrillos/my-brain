@@ -131,12 +131,17 @@ export type Transaction = {
   installment: string | null;
 };
 
-/** `finance_list`, newest first, with each instalment's place in its plan. */
-export async function list(db: SupabaseClient, f: Filters, limit: number): Promise<Transaction[]> {
+type ListRow = Omit<Transaction, "installment">;
+
+/** `finance_list`, newest first. */
+export async function listRows(db: SupabaseClient, f: Filters, limit: number): Promise<ListRow[]> {
   const { data, error } = await db.rpc("finance_list", { ...args(f), p_limit: limit });
   if (error) throw new Error(`finance_list failed: ${error.message}`);
-  const rows = (data ?? []) as Omit<Transaction, "installment">[];
+  return (data ?? []) as ListRow[];
+}
 
+/** The same rows, with each instalment's place in its plan. */
+export async function withInstallments(db: SupabaseClient, rows: ListRow[]): Promise<Transaction[]> {
   const planIds = [...new Set(rows.map((r) => r.installment_plan_id).filter((id): id is string => Boolean(id)))];
   const { data: plans } = planIds.length
     ? await db.from("installment_plans").select("id, installments").in("id", planIds)
@@ -153,6 +158,8 @@ export async function list(db: SupabaseClient, f: Filters, limit: number): Promi
     return { ...r, amount: Number(r.amount), installment };
   });
 }
+
+export const list = async (db: SupabaseClient, f: Filters, limit: number) => withInstallments(db, await listRows(db, f, limit));
 
 export type Plan = {
   plan_id: string;
