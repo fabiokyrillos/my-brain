@@ -20,12 +20,13 @@ import {
   type Category,
   type Details,
   type Filters,
+  type Transaction,
   committed,
   details,
   difference,
   formatMoney,
   isPartial,
-  list,
+  listRows,
   methodLabel,
   monthLabel,
   monthRange,
@@ -36,6 +37,7 @@ import {
   shortDate,
   total,
   totals,
+  withInstallments,
 } from "@/lib/finance";
 import { Columns, Page, PageHead } from "@/components/page";
 import { ClearLink } from "@/components/clear-link";
@@ -129,12 +131,14 @@ async function MonthView({
     total(db, { ...month0, kind: "expense" }),
     total(db, { ...month0, kind: "income" }),
     totals(db, { ...month0, kind: "expense" }, "category"),
-    monthPage(db, filters, cursor),
+    monthPage(db, filters, cursor).then(async ({ rows, next }) => {
+      const [transactions, extra] = await Promise.all([withInstallments(db, rows), details(db, rows.map((r) => r.id))]);
+      return { rows: transactions, extra, next };
+    }),
     filtered
       ? Promise.all((kind ? [kind] : MONEY_KIND_KEYS).map(async (k) => ({ kind: k, ...(await total(db, { ...filters, kind: k })) })))
       : Promise.resolve([]),
   ]);
-  const extra = await details(db, page.rows.map((r) => r.id));
   const balance = difference(received.total, spent.total);
   const largest = Math.max(...byCategory.map((c) => c.total), 0);
   const keep = { mes: month, tipo: kind, forma: method, categoria: category, q: query };
@@ -242,7 +246,7 @@ async function MonthView({
                       {t.kind === "income" ? plus(t.amount) : formatMoney(t.amount)}
                     </span>
                   }
-                  opens={{ look: "line", form: <EditTransaction t={t} categories={categories} extra={extra.get(t.id)} /> }}
+                  opens={{ look: "line", form: <EditTransaction t={t} categories={categories} extra={page.extra.get(t.id)} /> }}
                 />
               ))}
             </Rows>
@@ -286,14 +290,14 @@ function Step({ href, label, icon }: { href: string; label: string; icon: "left"
  * ends before its oldest day, which may be cut, and the next page starts on that day (`ate`).
  */
 async function monthPage(db: SupabaseClient, f: Filters, cursor: string | null) {
-  const rows = await list(db, { ...f, to: cursor ?? f.to }, PAGE);
+  const rows = await listRows(db, { ...f, to: cursor ?? f.to }, PAGE);
   if (rows.length < PAGE) return { rows, next: null };
   const oldest = rows[rows.length - 1].occurred_on;
   const newer = rows.filter((r) => r.occurred_on > oldest);
   if (newer.length > 0) return { rows: newer, next: oldest };
   // A single day fills the page: show that day whole (up to the function's cap) and go on from the day before.
   const before = addDays(oldest, -1);
-  return { rows: await list(db, { ...f, from: oldest, to: oldest }, 100), next: f.from && before >= f.from ? before : null };
+  return { rows: await listRows(db, { ...f, from: oldest, to: oldest }, 100), next: f.from && before >= f.from ? before : null };
 }
 
 function Tile({ label, value, tone = "" }: { label: string; value: string; tone?: string }) {
@@ -310,7 +314,7 @@ function EditTransaction({
   categories,
   extra,
 }: {
-  t: Awaited<ReturnType<typeof list>>[number];
+  t: Transaction;
   categories: Category[];
   extra: Details | undefined;
 }) {

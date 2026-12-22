@@ -64,7 +64,10 @@ export async function Conversation({ session, conversationId }: { session: Sessi
   const transactionIds = all("transactions");
   const planIds = all("plans");
 
-  const [house, usChip, list, entries, proposals, transactions, plans] = await Promise.all([
+  const readReminders = async (ids: string[]) => (ids.length ? ((await db.from("reminders").select("id, title, due_at").in("id", ids)).data ?? []) : []);
+
+  const [reminders, house, usChip, list, entries, proposals, transactions, plans] = await Promise.all([
+    readReminders(all("reminders")),
     houseLabels(db, Object.fromEntries(HOUSE_KEYS.map((k) => [k, all(k)])) as HouseIds),
     usChips(db, messages.flatMap((m) => m.data?.us ?? [])),
     messages.some((m) => m.data?.removed?.length) ? readList(db) : [],
@@ -79,16 +82,11 @@ export async function Conversation({ session, conversationId }: { session: Sessi
       ? db.from("installment_plans").select("id, description, installments, transactions(amount, occurred_on, installment_number)").in("id", planIds)
       : { data: [] },
   ]);
-  const reminderIds = [
-    ...all("reminders"),
-    ...(proposals.data ?? []).map((p) => (p.result as { reminder_id?: string } | null)?.reminder_id).filter(Boolean),
-  ] as string[];
-  const reminders = reminderIds.length
-    ? await db.from("reminders").select("id, title, due_at").in("id", reminderIds)
-    : { data: [] };
+  // The reminders that came from a proposal: only the proposal says which.
+  const proposed = await readReminders((proposals.data ?? []).flatMap((p) => (p.result as { reminder_id?: string } | null)?.reminder_id ?? []));
 
   const entryById = new Map((entries.data ?? []).map((e) => [e.id as string, e]));
-  const reminderById = new Map((reminders.data ?? []).map((r) => [r.id as string, r]));
+  const reminderById = new Map([...reminders, ...proposed].map((r) => [r.id as string, r]));
   const proposalById = new Map((proposals.data ?? []).map((p) => [p.id as string, p]));
   type Tx = { id: string; description: string; amount: number; occurred_on: string; payment_method: string | null; categories: { name: string } | null };
   type Plan = { id: string; description: string; installments: number; transactions: { amount: number; occurred_on: string; installment_number: number }[] };

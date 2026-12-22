@@ -21,6 +21,7 @@ import {
   tripState,
 } from "@/lib/trips";
 import { readCityRows, tipsLeft } from "@/lib/tips";
+import { isId } from "@/lib/text";
 import { linkOf } from "@/lib/us";
 import { BOOKING_KINDS, BRAZIL_STATES } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
@@ -102,26 +103,26 @@ export async function TripsView({ db, list }: { db: SupabaseClient; list: TripLi
 /** One trip: its checklist, its stops and its bookings. */
 export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
   const back = <BackLink href="/nos?ver=viagens">Todas as viagens</BackLink>;
-  const trips = await readTrips(db);
-  const t = trips.find((x) => x.trip_id === id);
-  if (!t) {
-    return (
-      <>
-        {back}
-        <Empty>Essa viagem não existe mais.</Empty>
-      </>
-    );
-  }
-  const others = trips.filter((x) => x.trip_id !== id && x.checklist_total > 0);
-  const [stops, bookings, items, cities, countries, figures, ...lists] = await Promise.all([
+  const gone = (
+    <>
+      {back}
+      <Empty>Essa viagem não existe mais.</Empty>
+    </>
+  );
+  if (!isId(id)) return gone;
+  const [trips, stops, bookings, items, cities, countries, figures] = await Promise.all([
+    readTrips(db),
     readStops(db, id),
     readBookings(db, id),
     readChecklist(db, id),
     readCities(db),
     readCountries(db),
     readCityRows(db),
-    ...others.map((x) => readChecklist(db, x.trip_id)),
   ]);
+  const t = trips.find((x) => x.trip_id === id);
+  if (!t) return gone;
+  const others = trips.filter((x) => x.trip_id !== id && x.checklist_total > 0);
+  const lists = await Promise.all(others.map((x) => readChecklist(db, x.trip_id)));
   const sources = others.map((x, i) => ({ id: x.trip_id, label: tripLabel(x), groups: byGroup(lists[i]).map((g) => ({ name: g.name, count: g.items.length })) }));
   const stopForm = { trip: id, cities, countries };
 

@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { PHOTOS_PER_TIP, readOldPhotos, readTipPhotos } from "@/lib/tip-photos";
 import { type CityRow, type Tip, cityLabel, distinct, inCategory, photosText, readCityRows, readTip, readTipCategories, readTips, tipFigures, tipHas } from "@/lib/tips";
 import { type City, type Country, readCities, readCountries, readStop } from "@/lib/trips";
+import { isId } from "@/lib/text";
 import { dayWords, linkOf } from "@/lib/us";
 import { BRAZIL_STATES, TIP_COSTS } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
@@ -72,17 +73,16 @@ type Filter = { status: (typeof TIP_FILTERS)[number]; category: string; mustSee:
 
 /** One city: its tips, a new one, and the city itself. */
 export async function CityView({ db, id, f, stop: from }: { db: SupabaseClient; id: string; f: Filter; stop: string }) {
-  const rows = await readCityRows(db);
+  const gone = (
+    <>
+      {toCities}
+      <Empty>Essa cidade não existe mais.</Empty>
+    </>
+  );
+  if (!isId(id)) return gone;
+  const [rows, tips, used, cities, countries, stop] = await Promise.all([readCityRows(db), readTips(db, id), readTipCategories(db), readCities(db), readCountries(db), stopOf(db, from, id)]);
   const c = rows.find((x) => x.city_id === id);
-  if (!c) {
-    return (
-      <>
-        {toCities}
-        <Empty>Essa cidade não existe mais.</Empty>
-      </>
-    );
-  }
-  const [tips, used, cities, countries, stop] = await Promise.all([readTips(db, id), readTipCategories(db), readCities(db), readCountries(db), stopOf(db, from, id)]);
+  if (!c) return gone;
   const city = cities.find((x) => x.id === id);
   const here = distinct(tips.flatMap((t) => t.categories));
   const category = here.find((x) => inCategory({ categories: [x] }, f.category)) ?? "";
@@ -195,17 +195,17 @@ const tipFacts = (t: Tip) => join(t.must_see && "★ Imperdível", t.categories.
 
 /** One tip: its text, its links and its photos. */
 export async function TipView({ db, id, stop: from }: { db: SupabaseClient; id: string; stop: string }) {
-  const found = await readTip(db, id);
-  if (!found) {
-    return (
-      <>
-        {toCities}
-        <Empty>Essa dica não existe mais.</Empty>
-      </>
-    );
-  }
+  const gone = (
+    <>
+      {toCities}
+      <Empty>Essa dica não existe mais.</Empty>
+    </>
+  );
+  if (!isId(id)) return gone;
+  const [found, photos, cities, used] = await Promise.all([readTip(db, id), readTipPhotos(db, id), readCityRows(db), readTipCategories(db)]);
+  if (!found) return gone;
   const { tip: t, city } = found;
-  const [photos, cities, used, stop] = await Promise.all([readTipPhotos(db, id), readCityRows(db), readTipCategories(db), stopOf(db, from, city)]);
+  const stop = await stopOf(db, from, city);
   const cityName = cities.find((c) => c.city_id === city)?.name;
   const link = (value: string | null, label: string) => {
     const href = linkOf(value);
