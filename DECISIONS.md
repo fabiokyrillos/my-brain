@@ -241,3 +241,11 @@ One line per decision, newest last.
 - 2026-12-22: The whole count of a checklist comes from `trips_overview` and follows the group's count when the answer comes; code adds nothing to it.
 - 2026-12-22: The trips still to come are cards too, like the past ones: a trip is known by its picture wherever it is listed. A trip with no stop has no city to show, and gets the icon of a flight.
 - 2026-12-22: A stop no longer edits its city: the city's own page, one press away, does.
+- 2026-12-22: A city is known by its cover: a photo of its own tips, a photo sent by a member, or one from Wikimedia that a member confirmed. The first wins; choosing it leaves the files of the other in place until it is replaced or "Tirar a capa".
+- 2026-12-22: The city of the next trip (or of the one under way) comes first in Cidades, as the stop where the trip is or begins; then the cities with tips to do, then the others, by name.
+- 2026-12-22: A city's card shows the flag beside the country, as the owner asked; Windows draws a flag as two small letters, so the country's name is always there. In Brazil it shows the state, without a flag.
+- 2026-12-22: Cidades gained a search (name, state or country); it had none. It filters what the page has already read.
+- 2026-12-22: The picture from Wikipedia is the page's main picture, in Portuguese and then in English; only a JPEG is offered, which leaves out flags, coats of arms and maps.
+- 2026-12-22: Wikimedia now names resized pictures at another host, `thumb.wikimedia.org`; the app keeps to `upload.wikimedia.org`, as decided, where the 1920 px copy of the same file still answers. It asks only for widths that Wikimedia keeps ready.
+- 2026-12-22: The browser's own request for the picture cannot name the app: Wikimedia's CORS answer does not allow the header `Api-User-Agent` there. Every request of the server names it, with the repository's address and no e-mail.
+- 2026-12-22: A file with an unknown or anonymous author is not offered, even in the public domain: there would be nobody to credit.

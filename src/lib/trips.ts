@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { deleteCityWithFiles } from "@/lib/covers";
 import { dayText, daysLeft, houseToday, rows } from "@/lib/house";
 import { fold } from "@/lib/text";
 import { addDays, isDate } from "@/lib/time";
@@ -210,9 +211,9 @@ export async function saveCity(db: Db, c: NewCity & { id?: string; notes: string
   return data ? { id: data.id as string } : { error: "Não consegui salvar a cidade." };
 }
 
-/** Deletes those cities that no stop and no tip uses: the table refuses the others. */
+/** Deletes those cities that no stop and no tip uses; the others stay. */
 export async function deleteCities(db: Db, ids: string[]) {
-  for (const id of ids) await db.from("cities").delete().eq("id", id);
+  for (const id of ids) await deleteCityWithFiles(db, id);
 }
 
 export const stopProblem = (s: { starts_on: string; ends_on: string }) =>
