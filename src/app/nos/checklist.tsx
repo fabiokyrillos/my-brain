@@ -37,14 +37,7 @@ export function Checklist({ trip, groups }: { trip: string; groups: Group<Item>[
   return (
     <>
       {items.length > 0 ? (
-        <div className="flex items-center gap-3">
-          <div aria-hidden className="h-2 flex-1 rounded-full bg-line">
-            <div className="h-2 rounded-full bg-ink transition-[width]" style={{ width: `${(done / items.length) * 100}%` }} />
-          </div>
-          <span className="text-label">
-            {done} de {items.length}
-          </span>
-        </div>
+        <ChecklistProgress done={done} total={items.length} />
       ) : (
         <Empty>Nada na lista ainda. Escreva o primeiro item aqui embaixo.</Empty>
       )}
@@ -173,6 +166,21 @@ export function CopyChecklist({ trip, sources }: { trip: string; sources: { id: 
           {notice}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+/** How far a checklist is, as a bar and in words. `name`: said before them where no heading does. */
+export function ChecklistProgress({ done, total, name }: { done: number; total: number; name?: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <div aria-hidden className="h-2 flex-1 rounded-full bg-line">
+        <div className="h-2 rounded-full bg-ink transition-[width]" style={{ width: `${(done / total) * 100}%` }} />
+      </div>
+      <span className="text-label">
+        {name ? `${name}: ` : ""}
+        {done} de {total}
+      </span>
     </div>
   );
 }

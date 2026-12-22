@@ -3,21 +3,23 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { PHOTOS_PER_TIP, readOldPhotos, readTipPhotos } from "@/lib/tip-photos";
 import { type CityRow, type Tip, cityLabel, distinct, inCategory, photosText, readCityRows, readTip, readTipCategories, readTips, tipFigures, tipHas } from "@/lib/tips";
 import { type City, type Country, readCities, readCountries, readStop } from "@/lib/trips";
-import { isId } from "@/lib/text";
+import { houseToday } from "@/lib/house";
+import { counted, isId } from "@/lib/text";
+import { shortDay, shortMonth } from "@/lib/time";
 import { dayWords, linkOf } from "@/lib/us";
 import { BRAZIL_STATES, TIP_COSTS } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
+import { Badge } from "@/components/badge";
 import { Block, Empty, Row, Rows } from "@/components/block";
 import { Columns } from "@/components/page";
 import { button, pill } from "@/components/button";
 import { ClearLink } from "@/components/clear-link";
-import { Fold } from "@/components/disclosure";
 import { EditDialog } from "@/components/edit-dialog";
 import { CheckField, Field, Select, inputClass, pairClass } from "@/components/fields";
-import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
+import { LiveForm, LiveSearch, Results, SearchBar } from "@/components/live-form";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
-import { Tabs } from "@/components/tabs";
+import { Segments } from "@/components/tabs";
 import { TipTick, Tick } from "@/components/tick";
 import { OldPhotos } from "./old-photos";
 import { deleteCity, deleteTip, writeTip } from "./tip-actions";
@@ -28,7 +30,7 @@ import { CityFields } from "./trip-fields";
 /** "Cidades", under Viagens: the cities, the tips of one, and one tip with its photos. */
 
 export const join = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ");
-const placeOf = (c: CityRow) => join(c.state_code && BRAZIL_STATES[c.state_code], [c.flag, c.country].filter(Boolean).join(" "));
+const placeOf = (c: CityRow) => join(c.state_code && BRAZIL_STATES[c.state_code], c.country);
 const visitOf = (c: CityRow) =>
   c.next_visit_on ? `próxima visita: ${dayWords(c.next_visit_on)}` : c.last_visit_on ? `última visita: ${dayWords(c.last_visit_on)}` : "em nenhuma viagem";
 const CITIES = "/nos?ver=viagens&lista=cidades";
@@ -39,19 +41,44 @@ const megabytes = (bytes: number) => new Intl.NumberFormat("pt-BR", { style: "un
 export async function CitiesView({ db }: { db: SupabaseClient }) {
   const [cities, old] = await Promise.all([readCityRows(db), readOldPhotos(db)]);
   const weight = [old.bytes > 0 && megabytes(old.bytes), old.unknown > 0 && `${old.unknown} sem tamanho conhecido`].filter(Boolean).join(", mais ");
+  const ahead = cities.filter((c) => c.next_visit_on).sort((a, b) => a.next_visit_on!.localeCompare(b.next_visit_on!));
+  const others = cities.filter((c) => !c.next_visit_on).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  const countries = [...new Set(others.map((c) => c.country))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const year = houseToday().slice(0, 4);
+  const block = (title: string, list: CityRow[], when: (c: CityRow) => string) => (
+    <Block key={title} title={title} count={counted(list.length, "cidade", "cidades")}>
+      <Rows>
+        {list.map((c) => (
+          <Row
+            key={c.city_id}
+            roomy
+            href={cityPage(c.city_id)}
+            title={c.name}
+            meta={when(c)}
+            trail={
+              <>
+                {c.tips_done > 0 ? <Badge look="quiet">{counted(c.tips_done, "feita", "feitas")}</Badge> : null}
+                {c.tips_want > 0 ? <Badge>{c.tips_want} a fazer</Badge> : null}
+              </>
+            }
+          />
+        ))}
+      </Rows>
+    </Block>
+  );
+  const next = ahead.length > 0 ? block("Na próxima viagem", ahead, (c) => `Chegada: ${shortDay(c.next_visit_on!, year)}`) : null;
+  const been = countries.map((country) =>
+    block(country, others.filter((c) => c.country === country), (c) => join(c.country_code === "BR" && c.state_code, c.last_visit_on && `última visita: ${shortMonth(c.last_visit_on)}`)),
+  );
   return (
     <>
       <OldPhotos ids={old.ids} weight={weight} />
-      <Block title="Cidades">
-        {cities.length === 0 ? <Empty>Nenhuma cidade ainda. Elas entram em “Nova cidade” ou com as paradas de uma viagem.</Empty> : null}
-        <Rows>
-          {cities.map((c) => (
-            <Row key={c.city_id} href={cityPage(c.city_id)} title={<span className="font-bold">{c.name}</span>} meta={join(placeOf(c), visitOf(c))}>
-              <span className="text-meta">{tipFigures(c)}</span>
-            </Row>
-          ))}
-        </Rows>
-      </Block>
+      {cities.length === 0 ? (
+        <Block title="Cidades">
+          <Empty>Nenhuma cidade ainda. Elas entram em “Nova cidade” ou com as paradas de uma viagem.</Empty>
+        </Block>
+      ) : null}
+      {next && been.length > 0 ? <Columns left={next} right={been} /> : (next ?? been)}
     </>
   );
 }
@@ -115,7 +142,7 @@ export async function CityView({ db, id, f, stop: from }: { db: SupabaseClient; 
         left={
           <Block title={c.name}>
             <p>{placeOf(c)}</p>
-            <p className="text-meta text-muted">{join(visitOf(c), tipFigures(c))}</p>
+            <p className="text-meta text-muted">{join(visitOf(c), c.tips > 0 && tipFigures(c))}</p>
             {city?.notes ? <p className="whitespace-pre-wrap wrap-anywhere">{city.notes}</p> : null}
             {city ? (
               <div>
@@ -125,13 +152,19 @@ export async function CityView({ db, id, f, stop: from }: { db: SupabaseClient; 
           </Block>
         }
         right={
-          <Block title="Dicas" opens={{ label: "Nova dica", form: <NewTip city={id} used={used} /> }}>
+          <Block title="Dicas" count={tips.length > 0 ? counted(shown.length, "dica", "dicas") : undefined} opens={{ label: "Nova dica", form: <NewTip city={id} used={used} /> }}>
             <LiveSearch>
               {tips.length > 0 ? (
-                <>
-                  <Tabs label="Dicas" tabs={TIP_FILTERS.map((s) => ({ href: href({ status: s }), label: FILTER_LABELS[s], active: s === f.status }))} />
-                  <Fold label={filters > 0 ? `Filtrar (${filters})` : "Filtrar"}>
-                    <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-3 pb-2">
+                  <Segments label="Dicas" tabs={TIP_FILTERS.map((s) => ({ href: href({ status: s }), label: FILTER_LABELS[s], active: s === f.status }))} />
+                  <LiveForm path="/nos">
+                    <input type="hidden" name="ver" value="viagens" />
+                    <input type="hidden" name="cidade" value={id} />
+                    {stop ? <input type="hidden" name="parada" value={stop.id} /> : null}
+                    {f.status === "fazer" ? null : <input type="hidden" name="mostrar" value={f.status} />}
+                    {category ? <input type="hidden" name="cat" value={category} /> : null}
+                    {f.mustSee ? <input type="hidden" name="imperdiveis" value="1" /> : null}
+                    <SearchBar value={f.query} label="Buscar dica" placeholder="Título, texto ou categoria" active={[category, f.mustSee].filter(Boolean).length}>
                       <div className="flex flex-wrap gap-2">
                         <Link href={href({ mustSee: !f.mustSee })} aria-current={f.mustSee ? "true" : undefined} className={pill(f.mustSee)}>
                           Só imperdíveis
@@ -142,19 +175,10 @@ export async function CityView({ db, id, f, stop: from }: { db: SupabaseClient; 
                           </Link>
                         ))}
                       </div>
-                      <LiveForm path="/nos" className="flex flex-wrap items-center gap-2">
-                        <input type="hidden" name="ver" value="viagens" />
-                        <input type="hidden" name="cidade" value={id} />
-                        {stop ? <input type="hidden" name="parada" value={stop.id} /> : null}
-                        {f.status === "fazer" ? null : <input type="hidden" name="mostrar" value={f.status} />}
-                        {category ? <input type="hidden" name="cat" value={category} /> : null}
-                        {f.mustSee ? <input type="hidden" name="imperdiveis" value="1" /> : null}
-                        <SearchField name="q" value={f.query} label="Buscar dica" placeholder="Título, texto ou categoria" className="flex-1 basis-44" />
-                        {filters > 0 ? <ClearLink href={href({ query: "", category: "", mustSee: false })} /> : null}
-                      </LiveForm>
-                    </div>
-                  </Fold>
-                </>
+                      {category || f.mustSee ? <ClearLink href={href({ category: "", mustSee: false })} /> : null}
+                    </SearchBar>
+                  </LiveForm>
+                </div>
               ) : null}
               <Results>
                 {shown.length === 0 ? (
@@ -172,11 +196,12 @@ export async function CityView({ db, id, f, stop: from }: { db: SupabaseClient; 
                   {shown.map((t) => (
                     <Row
                       key={t.tip_id}
+                      roomy
                       quiet={t.status === "done"}
                       lead={f.status === "fazer" ? <Tick kind="tip" id={t.tip_id} title={t.title} /> : <TipTick id={t.tip_id} title={t.title} done={t.status === "done"} />}
                       href={tipPage(t, stop?.id)}
                       title={t.title}
-                      meta={join(tipFacts(t), photosText(t))}
+                      meta={[tipFacts(t), photosText(t)]}
                     />
                   ))}
                 </Rows>

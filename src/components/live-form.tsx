@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createContext, useContext, useEffect, useId, useRef, useState, useTransition } from "react";
 import { button } from "./button";
 import { inputClass } from "./fields";
-import { Spinner } from "./icons";
+import { Icon, Spinner } from "./icons";
 
 const PAUSE = 300;
 
@@ -131,12 +131,13 @@ export function LiveForm({ path, submit = "Buscar", className, children }: { pat
   );
 }
 
-/** The text of a `LiveForm`, with a spinner while the answer is on its way. `from`: how many letters it takes to search. */
-export function SearchField({ name, value, label, placeholder = label, from = 1, className = "" }: { name: string; value: string; label: string; placeholder?: string; from?: number; className?: string }) {
+/** The text of a `LiveForm`, with a spinner while the answer is on its way. `from`: how many letters it takes to search. `round`: a full pill with a magnifier (`SearchBar`). */
+export function SearchField({ name, value, label, placeholder = label, from = 1, round = false, className = "" }: { name: string; value: string; label: string; placeholder?: string; from?: number; round?: boolean; className?: string }) {
   const { busy } = useContext(Live);
   const mine = useContext(Form) === busy;
   return (
     <div className={`relative min-w-0 ${className}`}>
+      {round ? <Icon name="search" size={20} className="pointer-events-none absolute inset-y-0 left-4 z-1 my-auto text-muted" /> : null}
       <input
         type="search"
         name={name}
@@ -145,13 +146,52 @@ export function SearchField({ name, value, label, placeholder = label, from = 1,
         placeholder={placeholder}
         aria-label={label}
         autoComplete="off"
-        className={`${inputClass} pr-10`}
+        className={`${inputClass} pr-10 ${round ? "rounded-full! pl-11! text-ellipsis placeholder-shown:pr-3! placeholder-shown:[&::-webkit-search-cancel-button]:hidden" : ""}`}
       />
       {mine ? (
         <span className="absolute inset-y-0 right-3 grid place-items-center text-muted">
           <Spinner />
         </span>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * The search of a list: its field, and at the right a round button that opens the filters (`children`) under it. `active`:
+ * how many are in use. Closed, they are still part of the form.
+ */
+export function SearchBar({ value, label, placeholder, active, children }: { value: string; label: string; placeholder: string; active: number; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  return (
+    <div
+      className="flex flex-col gap-3"
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !open || e.target instanceof HTMLSelectElement) return;
+        e.stopPropagation();
+        setOpen(false);
+        toggle.current?.focus();
+      }}
+    >
+      <div className="flex items-center gap-2">
+        <SearchField round name="q" value={value} label={label} placeholder={placeholder} className="flex-1" />
+        <button
+          ref={toggle}
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          aria-label={active > 0 ? `Filtrar (${active})` : "Filtrar"}
+          onClick={() => setOpen(!open)}
+          className={`grid size-12 shrink-0 cursor-pointer place-items-center rounded-full border ${active > 0 ? "border-ink bg-ink text-white" : "border-control bg-white"}`}
+        >
+          <Icon name="filter" />
+        </button>
+      </div>
+      <div id={id} hidden={!open} className="flex flex-col gap-3">
+        {children}
+      </div>
     </div>
   );
 }

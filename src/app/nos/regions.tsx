@@ -85,10 +85,13 @@ export function Regions({ kind, title, visited, options }: { kind: RegionKind; t
           {visited.map((v) => (
             <Row
               key={v.code}
-              title={[v.flag, v.name].filter(Boolean).join(" ")}
-              meta={[v.since && `desde ${v.since}`, v.trips && fromTrips(v.trips), v.marked && "marcado à mão", v.notes].filter(Boolean).join(" · ")}
+              roomy
+              title={v.name}
+              meta={[[v.since && `desde ${v.since}`, v.marked && "marcado à mão"].filter(Boolean).join(" · "), v.trips && fromTrips(v.trips)]}
               trail={v.marked ? <Unmark kind={kind} code={v.code} /> : null}
-            />
+            >
+              {v.notes ? <p className="pt-1 text-meta text-muted">{v.notes}</p> : null}
+            </Row>
           ))}
         </Rows>
       ) : (

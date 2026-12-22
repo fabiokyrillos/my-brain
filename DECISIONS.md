@@ -174,3 +174,11 @@ One line per decision, newest last.
 - 2026-12-22: The category filter of Finanças carries the category's id, not its name: two kinds may have a category of the same name, and choosing one of them alone also limits the kind.
 - 2026-12-22: Transactions are a table from 1024 px and rows under it, both in the page and opening the same dialog; a table turned into rows by CSS would stop being a table for a screen reader.
 - 2026-12-22: "Parcelamentos" had the same empty column as "Período": the list of purchases goes full width under the months already committed. "Recorrências" is a single block and did not.
+- 2026-12-22: Every list of Nós uses the roomy row, except the checklist of a trip: forty items to tick, of one word each, stay closer together.
+- 2026-12-22: A line cut at the edge of a roomy row is whole again under 360 px and with large text, where cutting would lose the date.
+- 2026-12-22: The search of Lugares looks for dishes too, in the three lists; the type chosen in the filter applies to the dish's place. The old address of the dish search (`prato`) is gone.
+- 2026-12-22: In Viagens, a trip without dates stands with the ones to come, and alone under "Viagens sem data" when no trip has any; a trip under way has "Agora" where the next one has "Próxima viagem".
+- 2026-12-22: "Na próxima viagem", in Cidades, holds every city with a stop to come, a later trip's included, as `cities_overview` tells the next arrival and not the trip.
+- 2026-12-22: Flags left the lists and the page of a city: Windows draws them as two letters. They stay in the fields where a country is chosen.
+- 2026-12-22: The browser draws the focus ring again on what the mouse pressed as soon as any key goes down; what a press focused is marked (`FocusRing`) and has no ring until the focus moves.
+- 2026-12-22: The years of the Retrospectiva are a segmented control, shown only when there is more than one year.

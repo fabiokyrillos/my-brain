@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { rows } from "@/lib/house";
-import { type Place, formatRating, placeKind, placeLabel } from "@/lib/us";
+import { type Place, formatRating, placeKind } from "@/lib/us";
+import { counted } from "@/lib/text";
 import { Block, Empty, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { PinMap } from "./pin-map";
@@ -33,11 +34,11 @@ export async function PlacesMap({ db, places, focus }: { db: SupabaseClient; pla
       {pins.length > 0 ? <PinMap pins={pins} focus={focus} /> : null}
       {pins.length === 0 && places.length > 0 ? <Empty>Nenhum destes lugares tem pino ainda.</Empty> : null}
       {missing.length > 0 ? (
-        <Block title="Ainda sem pino">
+        <Block title="Ainda sem pino" count={counted(missing.length, "lugar", "lugares")}>
           <p className="text-meta text-muted">Abra o lugar, toque em &quot;Buscar dados&quot;, confira e salve.</p>
           <Rows>
             {missing.map((p) => (
-              <Row key={p.place_id} href={`/nos?ver=lugares&lugar=${p.place_id}&editar=1`} title={placeLabel(p)} />
+              <Row key={p.place_id} roomy href={`/nos?ver=lugares&lugar=${p.place_id}&editar=1`} title={p.name} meta={p.neighborhood} />
             ))}
           </Rows>
         </Block>

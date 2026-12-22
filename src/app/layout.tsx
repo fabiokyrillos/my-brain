@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
 import { Suspense } from "react";
+import { FocusRing } from "@/components/focus-ring";
 import { Nav } from "@/components/nav";
 import { memberName } from "@/lib/session";
 import "./globals.css";
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           }
         />
         {children}
+        <FocusRing />
       </body>
     </html>
   );

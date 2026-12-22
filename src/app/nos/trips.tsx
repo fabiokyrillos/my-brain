@@ -21,11 +21,12 @@ import {
   tripState,
 } from "@/lib/trips";
 import { readCityRows, tipsLeft } from "@/lib/tips";
-import { isId } from "@/lib/text";
+import { counted, isId } from "@/lib/text";
 import { linkOf } from "@/lib/us";
 import { BOOKING_KINDS, BRAZIL_STATES } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
-import { Block, DayMonth, Empty, Row, Rows } from "@/components/block";
+import { Badge } from "@/components/badge";
+import { Block, DayMonth, Empty, Feature, MonthYear, Row, Rows } from "@/components/block";
 import { Columns } from "@/components/page";
 import { button, pill } from "@/components/button";
 import { Fold } from "@/components/disclosure";
@@ -34,7 +35,7 @@ import { Icon } from "@/components/icons";
 import { NoticeForm, type NoticeAction } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
-import { Checklist, CopyChecklist } from "./checklist";
+import { Checklist, ChecklistProgress, CopyChecklist } from "./checklist";
 import { CitiesView, EditCity, Notes, join } from "./cities";
 import { deleteRow, deleteTrip, writeBooking, writeStop, writeTrip } from "./trip-actions";
 import { CityChoice } from "./trip-fields";
@@ -56,47 +57,103 @@ export async function TripsView({ db, list }: { db: SupabaseClient; list: TripLi
   const trips = await readTrips(db);
   const past = trips.filter((t) => t.status === "past");
   const ahead = trips.filter((t) => t.status !== "past");
-  const page = (t: Trip) => `/nos?ver=viagens&viagem=${t.trip_id}`;
+  const next = ahead.find((t) => t.status === "ongoing") ?? ahead.find((t) => t.status === "upcoming");
+  const later = ahead.filter((t) => t !== next);
 
   return (
-    <>
-      <Block
-        title="Viagens"
-        action={
-          <Link href="/nos?ver=viagens&lista=paises" className={button.text}>
-            Países e estados
-          </Link>
-        }
-      >
-        {ahead.length === 0 ? <Empty>{trips.length === 0 ? "Nenhuma viagem ainda." : "Nenhuma viagem pela frente."} Comece uma em “Nova viagem”.</Empty> : null}
-        <Rows>
-          {ahead.map((t) => (
-            <Row
-              key={t.trip_id}
-              href={page(t)}
-              title={<span className="font-bold">{t.title}</span>}
-              meta={
-                <>
-                  {tripDates(t)}
-                  {t.status === "undated" ? null : <span className="font-bold text-ink"> · {tripState(t)}</span>}
-                </>
-              }
-            >
-              {t.cities.length > 0 ? <span className="text-meta text-muted">{t.cities.join(", ")}</span> : null}
-            </Row>
+    <Columns
+      left={
+        <>
+          {next ? <NextTrip t={next} /> : null}
+          {ahead.length === 0 ? (
+            <Block title="Próxima viagem">
+              <Empty>{trips.length === 0 ? "Nenhuma viagem ainda." : "Nenhuma viagem pela frente."} Comece uma em “Nova viagem”.</Empty>
+            </Block>
+          ) : null}
+          {later.length > 0 ? (
+            <Block title={next ? "Depois" : "Viagens sem data"} count={tripCount(later.length)}>
+              <Rows>
+                {later.map((t) => (
+                  <Row
+                    key={t.trip_id}
+                    roomy
+                    href={tripPage(t)}
+                    title={t.title}
+                    meta={[t.status === "undated" ? null : join(tripDates(t), stateOf(t)), t.cities.join(", ")]}
+                  />
+                ))}
+              </Rows>
+            </Block>
+          ) : null}
+        </>
+      }
+      right={
+        <>
+          {past.length > 0 ? (
+            <Block title="Já aconteceram" count={tripCount(past.length)}>
+              <Rows>
+                {past.map((t) => (
+                  <Row
+                    key={t.trip_id}
+                    roomy
+                    lead={t.starts_on ? <MonthYear date={t.starts_on} /> : null}
+                    href={tripPage(t)}
+                    title={t.title}
+                    meta={[tripDates(t), t.cities.join(", ")]}
+                  />
+                ))}
+              </Rows>
+            </Block>
+          ) : null}
+          <Block>
+            <Rows>
+              <Row roomy lead={<Icon name="pin" />} href="/nos?ver=viagens&lista=paises" title="Países e estados" meta="Onde já estivemos, no mapa" />
+            </Rows>
+          </Block>
+        </>
+      }
+    />
+  );
+}
+
+const tripPage = (t: Trip) => `/nos?ver=viagens&viagem=${t.trip_id}`;
+const tripCount = (n: number) => counted(n, "viagem", "viagens");
+const stateOf = (t: Trip) => (t.status === "ongoing" ? "em viagem" : tripState(t));
+const CITIES_SHOWN = 6;
+
+/** The trip under way, or the first one to come. */
+function NextTrip({ t }: { t: Trip }) {
+  const more = t.cities.length - CITIES_SHOWN;
+  return (
+    <Feature
+      label={t.status === "ongoing" ? "Agora" : "Próxima viagem"}
+      state={
+        <Badge look="ink">
+          <Icon name="calendar" size={16} className="text-accent" />
+          {stateOf(t)}
+        </Badge>
+      }
+      title={t.title}
+      href={tripPage(t)}
+      go="Abrir a viagem"
+    >
+      <p className="first-letter:uppercase">{tripDates(t)}</p>
+      {t.cities.length > 0 ? (
+        <ul aria-label="Cidades" className="flex flex-wrap gap-2">
+          {t.cities.slice(0, CITIES_SHOWN).map((c) => (
+            <li key={c} className="max-w-full">
+              <Badge look="name">{c}</Badge>
+            </li>
           ))}
-        </Rows>
-      </Block>
-      {past.length > 0 ? (
-        <Block title="Já aconteceram">
-          <Rows>
-            {past.map((t) => (
-              <Row key={t.trip_id} quiet href={page(t)} title={t.title} meta={join(tripDates(t), t.cities.join(", "))} />
-            ))}
-          </Rows>
-        </Block>
+          {more > 0 ? (
+            <li>
+              <Badge look="name">+{more}</Badge>
+            </li>
+          ) : null}
+        </ul>
       ) : null}
-    </>
+      {t.checklist_total > 0 ? <ChecklistProgress name="Checklist" done={t.checklist_done} total={t.checklist_total} /> : null}
+    </Feature>
   );
 }
 
@@ -178,7 +235,7 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
         }
         right={
           <>
-            <Block id="paradas" title="Paradas" opens={{ label: "Nova parada", form: <NewRow action={writeStop} fields={<StopFields {...stopForm} />} /> }}>
+            <Block id="paradas" title="Paradas" count={stops.length > 0 ? counted(stops.length, "parada", "paradas") : undefined} opens={{ label: "Nova parada", form: <NewRow action={writeStop} fields={<StopFields {...stopForm} />} /> }}>
               {stops.length === 0 ? <Empty>Nenhuma parada ainda. A primeira, em “Nova parada”, dá as datas da viagem.</Empty> : null}
               <Rows>
                 {stops.map((s) => {
@@ -188,9 +245,10 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
                     <Row
                       key={s.id}
                       id={`parada-${s.id}`}
+                      roomy
                       lead={<DayMonth date={s.starts_on} />}
                       title={city?.name}
-                      meta={join([country?.flag, country?.name].filter(Boolean).join(" "), rangeText(s.starts_on, s.ends_on))}
+                      meta={[country?.name, rangeText(s.starts_on, s.ends_on)]}
                       edit={{
                         name: `Editar a parada: ${city?.name ?? ""}`,
                         title: "Editar parada",
@@ -213,7 +271,7 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
               </Rows>
             </Block>
 
-            <Block id="reservas" title="Reservas" opens={{ label: "Nova reserva", form: <NewRow action={writeBooking} fields={<BookingFields trip={id} />} /> }}>
+            <Block id="reservas" title="Reservas" count={bookings.length > 0 ? counted(bookings.length, "reserva", "reservas") : undefined} opens={{ label: "Nova reserva", form: <NewRow action={writeBooking} fields={<BookingFields trip={id} />} /> }}>
               {bookings.length === 0 ? <Empty>Nenhuma reserva ainda. Guarde voos, hotéis e ingressos em “Nova reserva”.</Empty> : null}
               <Rows>
                 {bookings.map((b) => {
@@ -222,9 +280,10 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
                   return (
                     <Row
                       key={b.id}
+                      roomy
                       lead={day ? <DayMonth date={day.slice(0, 10)} /> : <Icon name={b.kind} size={24} />}
                       title={b.title}
-                      meta={join(BOOKING_KINDS[b.kind], bookingTimes(b))}
+                      meta={[BOOKING_KINDS[b.kind], bookingTimes(b)]}
                       edit={{
                         name: `Editar a reserva: ${b.title}`,
                         title: "Editar reserva",
