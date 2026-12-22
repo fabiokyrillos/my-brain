@@ -61,8 +61,7 @@ The `legacy` branch (tag `v1-final`) and the old Casa app (in the Git history, `
 - `src/lib/` — `session.ts` (caller's client and member), `data.ts` (people, embeddings, suggestions), `conversation.ts` (reads the conversations) and `talk.ts` (what the browser and the server share about them), `finance.ts` (money reads, `add_transaction` and formatting, periods; shared by `/financas` and the tools; no secrets, so the browser uses it too; `finance.test.ts`), `house.ts` (chores, shopping, dates, their undo and the morning message), `board.ts` (the board, its undo and chips), `us.ts` (moments, places, visits, their undo and chips), `trips.ts` (trips, the visited regions, their undo and chips), `tips.ts` and `tip-photos.ts` (tips of a city), `photos.ts`, `geocode.ts` and `place-lookup.ts` (checks what the search and the geocoder answer, no secrets; `place-lookup.test.ts`), `statement.ts` (the statement CSV parser and its four kinds, no imports; `statement.test.ts`), `time.ts` (member time zone, short dates, what is "parado"; `time.test.ts`), `vocab.ts` (closed lists, pt-BR labels), `whatsapp.ts` (door secret, payload parsing, phone key).
 - `src/proxy.ts` — refreshes the Supabase session; every route except `/login`, `/api/whatsapp/`, the manifest and the icons (`src/app/manifest.ts`, `icon.tsx`, `apple-icon.tsx`) needs one; `/casa` and what is under it, the old app's address, lead to `/lar`. `public/casa/sw.js` retires that app's service worker on the phones that have it.
 - `src/lib/supabase/` — the server client (`@supabase/ssr`, default cookie options); `system.ts`, the secret-key client (see Product rules).
-- `supabase/migrations/` — append-only SQL, named `YYYYMMDDHHMMSS_name.sql`; applied to the hosted project by hand.
-- `supabase/tests/` — pgTAP tests of the money, house, board, moment, place, photo, trip and tip tables and functions, on invented rows; `supabase/seed.sql` fills `countries` for them; run locally with `npx supabase test db` (not in CI).
+- `supabase/migrations/` — append-only SQL, named `YYYYMMDDHHMMSS_name.sql`; applied to the hosted project by hand. `supabase/tests/` — pgTAP tests of the money, house, board, moment, place, photo, trip and tip tables and functions, on invented rows; `supabase/seed.sql` fills `countries` for them; run locally with `npx supabase test db` (not in CI).
 - `reports/` — phase reports. `DECISIONS.md` — one line per decision.
 
 ## Commands
@@ -76,6 +75,4 @@ npm test           # statement parser, place lookup, money and date helpers (nod
 npx supabase start && npx supabase test db   # SQL tests, local stack (Docker)
 ```
 
-CI (`.github/workflows/ci.yml`): `app` (lint, typecheck, `npm test`, build).
-
-Deployment: Vercel builds `main` and owns the domain.
+CI (`.github/workflows/ci.yml`): `app` (lint, typecheck, `npm test`, build). Deployment: Vercel builds `main` and owns the domain.
