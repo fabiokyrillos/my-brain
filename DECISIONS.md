@@ -119,3 +119,7 @@ One line per decision, newest last.
 - 2026-12-22: "Reduzir" on a visit's old photo uses the code of the tips' photos (`replaceFiles`); when the old file cannot be removed, the photo is still made small and the page says that the file stays.
 - 2026-12-22: the old Casa app leaves the repository; `/casa` and what is under it redirect to `/lar`, after the session check.
 - 2026-12-22: `public/casa/sw.js`, served without a session, removes the old app's service worker: a phone that has it would open the old app from its cache and never reach the redirect.
+- 2026-12-22: one visual language, as tokens in `globals.css`; Tailwind's own colours, text sizes and radii are switched off there, so that an old class has no effect instead of a second look.
+- 2026-12-22: headings are styled by their element (`h1`, `h2`, `h3`), not by classes on each page.
+- 2026-12-22: at most one primary button per page; the button of a form that opens inside a page is secondary.
+- 2026-12-22: a button that waits is `aria-disabled`, not `disabled`: it keeps its name and the keyboard's focus, and a second press does nothing.

@@ -1,5 +1,7 @@
 "use client";
 
+import { Notice } from "@/components/notice";
+import { button } from "@/components/button";
 import { useActionState, useState } from "react";
 import { Field, inputClass, pairClass } from "@/components/fields";
 import { BANKS, MONEY_KINDS, PAYMENT_METHODS, type MoneyKind } from "@/lib/vocab";
@@ -45,9 +47,9 @@ function Form({
 
   return (
     <form action={action} className="flex flex-col gap-3">
-      <div className="flex gap-1 rounded-lg bg-neutral-100 p-1 text-sm">
+      <div className="flex gap-1 rounded-card bg-surface p-1 text-meta">
         {(Object.keys(MONEY_KINDS) as MoneyKind[]).map((k) => (
-          <label key={k} className={`flex-1 cursor-pointer rounded-md py-1.5 text-center ${kind === k ? "bg-white font-medium shadow-sm" : "text-neutral-600"}`}>
+          <label key={k} className={`flex-1 cursor-pointer rounded-field py-1.5 text-center ${kind === k ? "bg-white font-bold shadow-sm" : "text-muted"}`}>
             <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="sr-only" />
             {MONEY_KINDS[k]}
           </label>
@@ -94,7 +96,7 @@ function Form({
       ) : null}
 
       {card ? (
-        <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 px-3 py-3">
+        <div className="flex flex-col gap-2 rounded-card bg-surface px-3 py-3">
           <Field label="Banco do cartão (opcional)">
             <select name="bank" defaultValue={v.bank} className={inputClass}>
               <option value="">—</option>
@@ -105,7 +107,7 @@ function Form({
               ))}
             </select>
           </Field>
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex items-center gap-2 text-meta">
             <input type="checkbox" checked={split} onChange={(e) => setSplit(e.target.checked)} />
             Parcelado
           </label>
@@ -114,8 +116,8 @@ function Form({
               <Field label="Em quantas vezes">
                 <input name="installments" type="number" min={2} max={48} defaultValue={v.installments || "2"} required className={inputClass} />
               </Field>
-              <fieldset className="flex flex-col gap-1 text-sm">
-                <legend className="text-neutral-600">O valor acima é</legend>
+              <fieldset className="flex flex-col gap-1 text-meta">
+                <legend className="text-muted">O valor acima é</legend>
                 <label className="flex items-center gap-2">
                   <input type="radio" name="amount_is_total" value="0" defaultChecked={!v.amountIsTotal} /> valor da parcela
                 </label>
@@ -129,11 +131,11 @@ function Form({
       ) : null}
 
       {state.error ? (
-        <p role="alert" className="text-sm text-red-800">
+        <Notice kind="danger" role="alert">
           {state.error}
-        </p>
+        </Notice>
       ) : null}
-      <button type="submit" disabled={pending} className="self-end rounded-md bg-neutral-900 px-4 py-1.5 text-white disabled:opacity-60">
+      <button type="submit" disabled={pending} className={`${button.primary} self-end`}>
         {pending ? "…" : "Lançar"}
       </button>
     </form>

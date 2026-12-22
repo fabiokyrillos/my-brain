@@ -9,7 +9,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
   useEffect(() => console.error(error), [error]);
   return (
     <html lang="pt-BR">
-      <body className="min-h-dvh bg-white text-neutral-900 antialiased">
+      <body className="min-h-dvh bg-white text-ink antialiased">
         <title>Erro · My Brain</title>
         <ReloadNotice />
       </body>

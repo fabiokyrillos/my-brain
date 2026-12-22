@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/notice";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -8,7 +9,7 @@ import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import type { TipPhoto } from "@/lib/tip-photos";
 import { AddPhotos } from "./add-photos";
-import { quiet, save } from "./styles";
+import { quiet } from "./styles";
 import { changeTipPhoto, oldPhotoOriginal, removeTipPhoto, sendTipPhoto } from "./tip-actions";
 
 type Change = { caption?: string | null; bought?: boolean; gone?: boolean };
@@ -46,11 +47,11 @@ export function TipPhotos({ tipId, photos, max }: { tipId: string; photos: TipPh
     <div className="flex flex-col gap-3">
       {groups.map((g) => (
         <div key={g.name ?? ""} className="flex flex-col gap-1">
-          {g.name ? <h4 className="text-sm text-neutral-600">{g.name}</h4> : null}
+          {g.name ? <h4>{g.name}</h4> : null}
           <ul className="grid grid-cols-3 gap-1 min-[390px]:grid-cols-4">
             {g.list.map((p) => (
               <li key={p.id}>
-                <button type="button" onClick={() => setOpen(p.id)} aria-label={`Abrir a foto${p.caption ? `: ${p.caption}` : ` ${order.indexOf(p.id) + 1}`}`} className="block aspect-square w-full overflow-hidden rounded-md bg-neutral-100 text-xs text-neutral-500">
+                <button type="button" onClick={() => setOpen(p.id)} aria-label={`Abrir a foto${p.caption ? `: ${p.caption}` : ` ${order.indexOf(p.id) + 1}`}`} className="block aspect-square w-full overflow-hidden rounded-field bg-surface text-meta text-muted">
                   {/* Not next/image: its optimizer would keep a public copy of a private photo. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {p.thumb ? <img src={p.thumb} alt="" loading="lazy" className="size-full object-cover" /> : p.old ? "Foto antiga, sem miniatura" : "indisponível"}
@@ -108,10 +109,10 @@ function LargePhoto({ photo, place, previous, next, change, remove, close }: Lar
   );
 
   return (
-    <dialog ref={dialog} onClose={close} aria-label="Foto da dica" className="m-auto max-h-dvh w-full max-w-md rounded-lg bg-white p-3 backdrop:bg-black/70">
+    <dialog ref={dialog} onClose={close} aria-label="Foto da dica" className="m-auto max-h-dvh w-full max-w-md rounded-card bg-white p-3 backdrop:bg-ink/80">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm text-neutral-600">{place}</span>
+          <span className="text-meta text-muted">{place}</span>
           <button type="button" onClick={() => dialog.current?.close()} className={quiet}>
             Fechar
           </button>
@@ -155,12 +156,12 @@ function LargePhoto({ photo, place, previous, next, change, remove, close }: Lar
           <Field label="Legenda">
             <input key={photo.caption} name="caption" defaultValue={photo.caption ?? ""} maxLength={300} className={inputClass} />
           </Field>
-          <SubmitButton className={save}>Salvar</SubmitButton>
+          <SubmitButton className="self-end">Salvar</SubmitButton>
         </NoticeForm>
         {notice?.id === photo.id ? (
-          <p role="status" className="text-sm text-amber-800">
+          <Notice kind="warning" role="status">
             {notice.text}
-          </p>
+          </Notice>
         ) : null}
         <form
           key={`delete-${photo.id}`}
@@ -196,7 +197,7 @@ function Picture({ photo }: { photo: TipPhoto }) {
   }, [photo.id, photo.old]);
 
   if (closed) return <p>Não consegui abrir essa foto.</p>;
-  if (!url) return <p className="text-neutral-500">Abrindo a foto original…</p>;
+  if (!url) return <p className="text-muted">Abrindo a foto original…</p>;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={url} alt={photo.caption ?? "Foto da dica"} referrerPolicy="no-referrer" onError={() => setClosed(true)} className="max-h-[60dvh] w-full object-contain" />;
 }

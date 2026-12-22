@@ -6,7 +6,7 @@ import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import type { Country, RegionKind } from "@/lib/trips";
 import { mark, removeMark } from "./trip-actions";
-import { card, quiet } from "./styles";
+import { card } from "./styles";
 
 /** `trips`: the titles of the trips that put it on the map, null when none did. */
 export type Region = { code: string; name: string; flag: string | null; since: string | null; trips: string[] | null; marked: boolean; notes: string | null };
@@ -42,8 +42,8 @@ export function Regions({ kind, title, visited, options }: { kind: RegionKind; t
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="font-medium">{title}</h2>
-      {shapes === "failed" ? <p className="text-sm text-neutral-500">O mapa não carregou. A lista abaixo continua valendo.</p> : null}
+      <h2>{title}</h2>
+      {shapes === "failed" ? <p className="text-meta text-muted">O mapa não carregou. A lista abaixo continua valendo.</p> : null}
       <div className="flex flex-col gap-1">
         <svg viewBox={map.box} role="img" aria-label={`Mapa: ${title}. Os nomes estão na lista abaixo.`} className="h-auto w-full" strokeWidth={kind === "country" ? 0.6 : 1}>
           {/* The one chosen is drawn last, so its outline is over its neighbours'. */}
@@ -53,12 +53,12 @@ export function Regions({ kind, title, visited, options }: { kind: RegionKind; t
               d={s.d}
               data-code={s.code}
               onClick={() => setChosen(s.code)}
-              className={`cursor-pointer ${been.has(s.code) ? "fill-emerald-600" : "fill-neutral-200"} ${s.code === chosen ? "stroke-neutral-900" : "stroke-white"}`}
+              className={`cursor-pointer ${been.has(s.code) ? "fill-ink" : "fill-line"} ${s.code === chosen ? "stroke-ink" : "stroke-white"}`}
               strokeWidth={s.code === chosen ? 2.5 : undefined}
             />
           ))}
         </svg>
-        <a href="https://mapsvg.com" target="_blank" rel="noopener noreferrer" className="self-end text-xs text-neutral-500 underline">
+        <a href="https://mapsvg.com" target="_blank" rel="noopener noreferrer" className="self-end text-meta text-muted underline">
           Mapa: MapSVG
         </a>
       </div>
@@ -74,7 +74,7 @@ export function Regions({ kind, title, visited, options }: { kind: RegionKind; t
             ))}
           </select>
         </Field>
-        <div role="status" className="flex flex-col gap-2 text-sm empty:hidden">
+        <div role="status" className="flex flex-col gap-2 text-meta empty:hidden">
           {option ? <Chosen key={chosen} kind={kind} option={option} region={been.get(chosen)} /> : null}
           {chosen && !option ? <p>{territory(chosen)}: não está na lista de países, então não dá para marcar.</p> : null}
         </div>
@@ -83,12 +83,12 @@ export function Regions({ kind, title, visited, options }: { kind: RegionKind; t
       {visited.length > 0 ? (
         <ul className="flex flex-col">
           {visited.map((v) => (
-            <li key={v.code} className="flex items-start justify-between gap-3 border-b border-neutral-100 py-1.5">
+            <li key={v.code} className="flex items-start justify-between gap-3 border-b border-line py-1.5">
               <div className="flex min-w-0 flex-col">
                 <span>
                   {v.flag} {v.name}
                 </span>
-                <span className="text-xs text-neutral-500 wrap-anywhere">
+                <span className="text-meta text-muted wrap-anywhere">
                   {[v.since && `desde ${v.since}`, v.trips && fromTrips(v.trips), v.marked && "marcado à mão", v.notes].filter(Boolean).join(" · ")}
                 </span>
               </div>
@@ -97,7 +97,7 @@ export function Regions({ kind, title, visited, options }: { kind: RegionKind; t
           ))}
         </ul>
       ) : (
-        <p className="text-neutral-500">Nada marcado ainda.</p>
+        <p className="text-muted">Nada marcado ainda.</p>
       )}
     </section>
   );
@@ -118,7 +118,7 @@ function Chosen({ kind, option, region }: { kind: RegionKind; option: Country; r
   return (
     <>
       <p>
-        <strong className="font-medium">
+        <strong className="font-bold">
           {option.flag} {option.name}
         </strong>
         {region ? "" : ": ainda não visitado."}
@@ -136,7 +136,7 @@ function Chosen({ kind, option, region }: { kind: RegionKind; option: Country; r
           <Field label="Desde quando (opcional)">
             <input type="date" name="date" className={inputClass} />
           </Field>
-          <SubmitButton className={quiet}>{region ? "Marcar também à mão" : "Marcar"}</SubmitButton>
+          <SubmitButton>{region ? "Marcar também à mão" : "Marcar"}</SubmitButton>
         </NoticeForm>
       )}
     </>
@@ -148,7 +148,7 @@ function Unmark({ kind, code }: { kind: RegionKind; code: string }) {
     <form action={removeMark} className="shrink-0">
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="code" value={code} />
-      <SubmitButton className="text-sm text-neutral-600 underline">Tirar a marca</SubmitButton>
+      <SubmitButton kind="text">Tirar a marca</SubmitButton>
     </form>
   );
 }

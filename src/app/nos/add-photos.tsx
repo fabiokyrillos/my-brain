@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/notice";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { type Copies, shrink } from "./shrink";
@@ -70,9 +71,9 @@ export function AddPhotos({ count, max, of, camera = false, send }: { count: num
         </div>
       ) : null}
       {notice ? (
-        <p role="status" className="text-sm text-amber-800">
+        <Notice kind="warning" role="status">
           {notice}
-        </p>
+        </Notice>
       ) : null}
     </>
   );

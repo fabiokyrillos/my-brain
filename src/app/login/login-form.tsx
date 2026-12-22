@@ -1,5 +1,7 @@
 "use client";
 
+import { Notice } from "@/components/notice";
+import { button } from "@/components/button";
 import { useActionState } from "react";
 import { signIn, type LoginState } from "./actions";
 
@@ -10,35 +12,35 @@ export function LoginForm() {
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1 text-meta">
         E-mail
         <input
           name="email"
           type="email"
           autoComplete="email"
           required
-          className="rounded-lg border border-neutral-300 px-3 py-2 text-base"
+          className="rounded-card border border-control px-3 py-2 text-body"
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1 text-meta">
         Senha
         <input
           name="password"
           type="password"
           autoComplete="current-password"
           required
-          className="rounded-lg border border-neutral-300 px-3 py-2 text-base"
+          className="rounded-card border border-control px-3 py-2 text-body"
         />
       </label>
       {state.error ? (
-        <p role="alert" className="text-sm text-red-700">
+        <Notice kind="danger" role="alert">
           {state.error}
-        </p>
+        </Notice>
       ) : null}
       <button
         type="submit"
         disabled={pending}
-        className="rounded-lg bg-neutral-900 px-4 py-2 text-white disabled:opacity-60"
+        className={button.primary}
       >
         {pending ? "Entrando…" : "Entrar"}
       </button>

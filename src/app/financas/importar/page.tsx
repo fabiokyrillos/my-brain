@@ -44,33 +44,33 @@ export default async function ImportPage() {
     <main className="mx-auto flex max-w-md flex-col gap-5 px-4 py-6">
       <Nav />
       <div className="flex items-baseline justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Importar fatura</h1>
-        <Link href="/financas" className="text-sm underline">
+        <h1>Importar fatura</h1>
+        <Link href="/financas" className="text-meta underline">
           Finanças
         </Link>
       </div>
-      <p className="text-sm text-neutral-600">
+      <p className="text-meta text-muted">
         O arquivo .csv da fatura do cartão. Primeiro vem a prévia; nada é salvo antes de você confirmar.
       </p>
 
       <ImportFlow categories={options} />
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-medium">Importações</h2>
-        {imports.length === 0 ? <p className="text-sm text-neutral-500">Nenhuma fatura importada ainda.</p> : null}
+        <h2>Importações</h2>
+        {imports.length === 0 ? <p className="text-meta text-muted">Nenhuma fatura importada ainda.</p> : null}
         <ul className="flex flex-col gap-2">
           {imports.map((i, n) => (
-            <li key={i.id} className="flex flex-col gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-sm">
+            <li key={i.id} className="flex flex-col gap-2 rounded-card bg-surface px-3 py-2 text-meta">
               <div className="flex flex-col gap-0.5">
-                <span className="font-medium">
+                <span className="font-bold">
                   {i.bank} · vence em {shortDate(i.invoice_due_on)} de {i.invoice_due_on.slice(0, 4)}
                 </span>
-                <span className="text-xs text-neutral-500">
+                <span className="text-meta text-muted">
                   {formatDateTime(i.created_at, tz)}
                   {i.members?.display_name ? ` · por ${i.members.display_name}` : ""} · {counts[n]}{" "}
                   {counts[n] === 1 ? "lançamento" : "lançamentos"}
                 </span>
-                {i.file_name ? <span className="break-all text-xs text-neutral-500">{i.file_name}</span> : null}
+                {i.file_name ? <span className="break-all text-meta text-muted">{i.file_name}</span> : null}
               </div>
               <form action={undoImport} className="self-start">
                 <input type="hidden" name="id" value={i.id} />

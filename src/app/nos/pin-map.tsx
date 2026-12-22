@@ -5,13 +5,13 @@ import type { Map as LeafletMap } from "leaflet";
 
 type Pin = { id: string; name: string; facts: string; wished: boolean; latitude: number; longitude: number };
 
-const VISITED = "block size-5 rounded-full border-2 border-white bg-neutral-900 shadow-md";
-const WISHED = "block size-4.5 rotate-45 rounded-xs border-2 border-white bg-amber-500 shadow-md";
+const VISITED = "block size-5 rounded-full border-2 border-white bg-ink shadow-md";
+const WISHED = "block size-4.5 rotate-45 rounded-[2px] border-2 border-white bg-accent shadow-md";
 
 /** What a pin says when pressed; names are text, never HTML. */
 function popup(pins: Pin[]) {
   const box = document.createElement("div");
-  box.className = "flex flex-col gap-2 text-sm";
+  box.className = "flex flex-col gap-2 text-meta";
   for (const pin of pins) {
     const link = document.createElement("a");
     link.href = `/nos?ver=lugares&lugar=${pin.id}`;
@@ -84,12 +84,12 @@ export function PinMap({ pins, focus }: { pins: Pin[]; focus: string }) {
     };
   }, [data, focus]);
 
-  if (failed) return <p className="text-neutral-500">Não consegui abrir o mapa agora. Recarregue a página.</p>;
+  if (failed) return <p className="text-muted">Não consegui abrir o mapa agora. Recarregue a página.</p>;
   return (
     <div className="flex flex-col gap-1">
       {/* Its own stacking context: Leaflet's layers would cover the sticky navigation. */}
-      <div ref={box} role="region" aria-label="Mapa dos lugares" className="isolate h-[55dvh] max-h-96 min-h-64 w-full rounded-lg border border-neutral-200 bg-neutral-100" />
-      <p className="flex flex-wrap items-center gap-x-4 text-xs text-neutral-600">
+      <div ref={box} role="region" aria-label="Mapa dos lugares" className="isolate h-[55dvh] max-h-96 min-h-64 w-full rounded-card bg-surface bg-surface" />
+      <p className="flex flex-wrap items-center gap-x-4 text-meta text-muted">
         <span className="flex items-center gap-1">
           <span aria-hidden className={VISITED} /> Visitado
         </span>

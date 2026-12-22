@@ -1,12 +1,13 @@
 "use client";
 
+import { Notice } from "@/components/notice";
 import { useOptimistic, useState, useTransition } from "react";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { copyFrom, deleteRow, tick, writeItem } from "./trip-actions";
-import { quiet, save } from "./styles";
+import { quiet } from "./styles";
 
 type Item = { id: string; title: string; category: string | null; is_done: boolean };
 type Group<T> = { name: string; items: T[] };
@@ -31,15 +32,15 @@ export function Checklist({ trip, groups }: { trip: string; groups: Group<Item>[
   return (
     <>
       {failed ? (
-        <p role="status" className="text-sm text-amber-800">
+        <Notice kind="warning" role="status">
           Não consegui salvar a última marcação. Confira a conexão e tente de novo.
-        </p>
+        </Notice>
       ) : null}
       {groups.map((g) => (
         <section key={g.name} className="flex flex-col gap-1">
-          <h4 className="flex items-baseline justify-between gap-3 text-sm font-medium">
+          <h4 className="flex items-baseline justify-between gap-3">
             <span className="min-w-0 wrap-anywhere">{g.name || (names.length > 0 ? NO_GROUP : "Itens")}</span>
-            <span className="shrink-0 font-normal text-neutral-500">
+            <span className="shrink-0 font-normal text-muted">
               {g.items.filter(isDone).length} de {g.items.length}
             </span>
           </h4>
@@ -49,14 +50,14 @@ export function Checklist({ trip, groups }: { trip: string; groups: Group<Item>[
                 <div className="flex items-start justify-between gap-3">
                   <label className="flex min-w-0 items-start gap-2">
                     <input type="checkbox" checked={isDone(i)} onChange={(e) => change(i.id, e.target.checked)} className="mt-1 size-4 shrink-0" />
-                    <span className={`min-w-0 wrap-anywhere ${isDone(i) ? "text-neutral-500 line-through" : ""}`}>{i.title}</span>
+                    <span className={`min-w-0 wrap-anywhere ${isDone(i) ? "text-muted line-through" : ""}`}>{i.title}</span>
                   </label>
-                  <button type="button" onClick={() => setEditing(editing === i.id ? null : i.id)} aria-expanded={editing === i.id} className="shrink-0 text-sm text-neutral-600 underline">
+                  <button type="button" onClick={() => setEditing(editing === i.id ? null : i.id)} aria-expanded={editing === i.id} className="shrink-0 text-meta text-muted underline">
                     {editing === i.id ? "Fechar" : "Editar"}
                   </button>
                 </div>
                 {editing === i.id ? (
-                  <div className="flex flex-col gap-3 rounded-md bg-neutral-50 p-2">
+                  <div className="flex flex-col gap-3 rounded-field bg-surface p-2">
                     <ItemForm key={`${i.title}|${i.category}`} trip={trip} groups={names} item={i} />
                     <form action={deleteRow} className="self-start">
                       <input type="hidden" name="table" value="trip_checklist_items" />
@@ -71,7 +72,7 @@ export function Checklist({ trip, groups }: { trip: string; groups: Group<Item>[
         </section>
       ))}
       <details>
-        <summary className="cursor-pointer text-sm text-neutral-600">Novo item</summary>
+        <summary className="cursor-pointer text-meta text-muted">Novo item</summary>
         <div className="pt-2">
           <ItemForm trip={trip} groups={names} />
         </div>
@@ -98,7 +99,7 @@ function ItemForm({ trip, groups, item }: { trip: string; groups: string[]; item
           <input name="new_group" maxLength={60} className={inputClass} />
         </Field>
       </div>
-      <SubmitButton className={save}>{item ? "Salvar" : "Adicionar"}</SubmitButton>
+      <SubmitButton className="self-end">{item ? "Salvar" : "Adicionar"}</SubmitButton>
     </NoticeForm>
   );
 }
@@ -133,10 +134,10 @@ export function CopyChecklist({ trip, sources }: { trip: string; sources: { id: 
         </select>
       </Field>
       {groups.map((g) => (
-        <label key={g.name} className="flex items-start gap-2 text-sm">
+        <label key={g.name} className="flex items-start gap-2 text-meta">
           <input type="checkbox" checked={!left.includes(g.name)} onChange={(e) => setLeft(e.target.checked ? left.filter((x) => x !== g.name) : [...left, g.name])} className="mt-0.5 size-4 shrink-0" />
           <span className="min-w-0 wrap-anywhere">
-            {g.name || NO_GROUP} <span className="text-neutral-500">({g.count})</span>
+            {g.name || NO_GROUP} <span className="text-muted">({g.count})</span>
           </span>
         </label>
       ))}
@@ -151,7 +152,7 @@ export function CopyChecklist({ trip, sources }: { trip: string; sources: { id: 
         </button>
       ) : null}
       {notice ? (
-        <p role="status" className="text-sm text-neutral-700">
+        <p role="status" className="text-meta text-muted">
           {notice}
         </p>
       ) : null}

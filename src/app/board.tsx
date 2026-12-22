@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/notice";
 import { useOptimistic, useState, useTransition } from "react";
 import { ConfirmButton } from "@/components/confirm-button";
 import { inputClass } from "@/components/fields";
@@ -10,9 +11,8 @@ import { addNote, editNote, putNoteBack, removeNote, tickOff } from "./actions";
 /** `foot`: who and when, in words. */
 type Shown = { id: string; content: string; foot: string };
 
-const link = "shrink-0 text-xs text-neutral-600 underline";
+const link = "shrink-0 text-meta text-muted underline";
 const line = "min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere";
-const send = "shrink-0 rounded-md bg-neutral-900 px-3 py-1.5 text-sm text-white";
 
 /** "Mural": the notes on the board, a box to add one, and the ticked ones behind a button. A tick shows before the answer comes. */
 export function Board({ open, ticked, tickedCount, max }: { open: Shown[]; ticked: Shown[]; tickedCount: number; max: number }) {
@@ -29,9 +29,9 @@ export function Board({ open, ticked, tickedCount, max }: { open: Shown[]; ticke
     });
 
   return (
-    <section id="mural" className="flex scroll-mt-28 flex-col gap-1 text-sm">
+    <section id="mural" className="flex scroll-mt-28 flex-col gap-1 text-meta">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-base font-medium">Mural</h2>
+        <h2>Mural</h2>
         {tickedCount > 0 ? (
           <button type="button" onClick={() => setShowTicked(!showTicked)} aria-expanded={showTicked} className={link}>
             Concluídas ({tickedCount})
@@ -39,9 +39,9 @@ export function Board({ open, ticked, tickedCount, max }: { open: Shown[]; ticke
         ) : null}
       </div>
       {failed ? (
-        <p role="status" className="text-amber-800">
+        <Notice kind="warning" role="status">
           Não consegui concluir a nota. Confira a conexão e tente de novo.
-        </p>
+        </Notice>
       ) : null}
       {notes.length > 0 ? (
         <ul className="flex flex-col">
@@ -63,17 +63,17 @@ export function Board({ open, ticked, tickedCount, max }: { open: Shown[]; ticke
                     <button type="button" onClick={() => setEditing(null)} className={link}>
                       Cancelar
                     </button>
-                    <SubmitButton className={send}>Salvar</SubmitButton>
+                    <SubmitButton>Salvar</SubmitButton>
                   </div>
                 </NoticeForm>
               </li>
             ) : (
               <li key={n.id} className="flex items-start">
                 <button type="button" onClick={() => tick(n.id)} aria-label={`Concluir: ${n.content}`} className="-ml-2 grid size-9 shrink-0 place-items-center">
-                  <span className="size-5 rounded-full border-2 border-neutral-400" />
+                  <span className="size-5 rounded-full border-2 border-control" />
                 </button>
                 <p className={`${line} py-2`}>
-                  {n.content} <span className="text-xs text-neutral-500">· {n.foot}</span>
+                  {n.content} <span className="text-meta text-muted">· {n.foot}</span>
                 </p>
                 <button type="button" onClick={() => setEditing(n.id)} aria-label={`Editar: ${n.content}`} className={`${link} py-2.5 pl-3`}>
                   Editar
@@ -85,20 +85,20 @@ export function Board({ open, ticked, tickedCount, max }: { open: Shown[]; ticke
       ) : null}
       <NoticeForm action={addNote} keep className="flex flex-wrap items-center gap-2">
         <input name="content" required maxLength={max} placeholder="Nova nota" aria-label="Nova nota no mural" autoComplete="off" className={`${inputClass} flex-1 basis-40`} />
-        <SubmitButton className={send}>Anotar</SubmitButton>
+        <SubmitButton>Anotar</SubmitButton>
       </NoticeForm>
 
       {showTicked && tickedCount > 0 ? (
-        <ul aria-label="Notas concluídas" className="mt-1 flex flex-col divide-y divide-neutral-200 rounded-lg border border-neutral-200 px-3">
+        <ul aria-label="Notas concluídas" className="mt-1 flex flex-col divide-y divide-line rounded-card bg-surface px-3">
           {ticked.map((n) => (
             <li key={n.id} className="flex flex-col gap-1 py-2">
-              <p className={`${line} text-neutral-600`}>
-                {n.content} <span className="text-xs text-neutral-500">· {n.foot}</span>
+              <p className={`${line} text-muted`}>
+                {n.content} <span className="text-meta text-muted">· {n.foot}</span>
               </p>
               <div className="flex items-center justify-between gap-3">
                 <form action={putNoteBack}>
                   <input type="hidden" name="id" value={n.id} />
-                  <SubmitButton className={link}>Voltar ao mural</SubmitButton>
+                  <SubmitButton kind="text" className="shrink-0">Voltar ao mural</SubmitButton>
                 </form>
                 <form action={removeNote}>
                   <input type="hidden" name="id" value={n.id} />
@@ -107,7 +107,7 @@ export function Board({ open, ticked, tickedCount, max }: { open: Shown[]; ticke
               </div>
             </li>
           ))}
-          {tickedCount > ticked.length ? <li className="py-2 text-xs text-neutral-500">Só as {ticked.length} mais recentes aparecem aqui.</li> : null}
+          {tickedCount > ticked.length ? <li className="py-2 text-meta text-muted">Só as {ticked.length} mais recentes aparecem aqui.</li> : null}
         </ul>
       ) : null}
     </section>

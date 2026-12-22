@@ -43,38 +43,38 @@ export default async function TodayPage() {
     <main className="mx-auto flex max-w-md flex-col gap-6 px-4 pt-6 pb-40">
       <Nav />
       <header>
-        <p className="text-sm text-neutral-500">Hoje</p>
-        <h1 className="text-2xl font-semibold">Olá, {session.displayName}</h1>
+        <p className="text-meta text-muted">Hoje</p>
+        <h1>Olá, {session.displayName}</h1>
       </header>
 
       <Board open={board.map(shown)} ticked={ticked.notes.map(shown)} tickedCount={ticked.count} max={NOTE_MAX} />
 
       {due && due.length > 0 ? (
         <section className="flex flex-col gap-2">
-          <h2 className="font-medium">Lembretes para hoje</h2>
+          <h2>Lembretes para hoje</h2>
           {due.map((r) => (
-            <form key={r.id} action={completeReminder} className="flex items-center justify-between gap-3 text-sm">
+            <form key={r.id} action={completeReminder} className="flex items-center justify-between gap-3 text-meta">
               <input type="hidden" name="id" value={r.id} />
               <span>
                 {r.title}
-                <span className={Date.parse(r.due_at) < now ? "text-red-700" : "text-neutral-500"}>
+                <span className={Date.parse(r.due_at) < now ? "text-danger" : "text-muted"}>
                   {" "}
                   · {formatDateTime(r.due_at, session.timezone)}
                 </span>
               </span>
-              <SubmitButton className="shrink-0 rounded-md border border-neutral-300 px-3 py-1">Concluir</SubmitButton>
+              <SubmitButton className="shrink-0">Concluir</SubmitButton>
             </form>
           ))}
         </section>
       ) : null}
 
       {chores.length + dates.length > 0 ? (
-        <section className="flex flex-col gap-2 text-sm">
-          <h2 className="text-base font-medium">Casa</h2>
+        <section className="flex flex-col gap-2 text-meta">
+          <h2>Casa</h2>
           {chores.map((c) => (
             <Link key={c.chore_id} href="/lar" className="flex justify-between gap-3">
               <span className="min-w-0 break-words">{c.title}</span>
-              <span className={`shrink-0 ${c.status === "late" ? "text-red-700" : "text-neutral-500"}`}>{choreState(c.days_until)}</span>
+              <span className={`shrink-0 ${c.status === "late" ? "text-danger" : "text-muted"}`}>{choreState(c.days_until)}</span>
             </Link>
           ))}
           {dates.map((d) => (
@@ -82,7 +82,7 @@ export default async function TodayPage() {
               <span className="min-w-0 break-words">
                 {d.title} · {dateText(d)}
               </span>
-              <span className="shrink-0 text-neutral-500">{daysLeft(d.days_until)}</span>
+              <span className="shrink-0 text-muted">{daysLeft(d.days_until)}</span>
             </Link>
           ))}
         </section>

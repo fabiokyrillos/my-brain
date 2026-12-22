@@ -36,8 +36,8 @@ export default async function NewTransactionPage({ searchParams }: { searchParam
     <main className="mx-auto flex max-w-md flex-col gap-5 px-4 py-6">
       <Nav />
       <div className="flex items-baseline justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Novo lançamento</h1>
-        <Link href="/financas" className="text-sm underline">
+        <h1>Novo lançamento</h1>
+        <Link href="/financas" className="text-meta underline">
           Finanças
         </Link>
       </div>

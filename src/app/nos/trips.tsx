@@ -1,3 +1,4 @@
+import { Tabs } from "@/components/tabs";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -29,7 +30,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { Checklist, CopyChecklist } from "./checklist";
 import { CitiesView, CityForm, Notes, join } from "./cities";
-import { card, save, summary, tab } from "./styles";
+import { card, summary } from "./styles";
 import { deleteRow, deleteTrip, writeBooking, writeStop, writeTrip } from "./trip-actions";
 import { CityChoice } from "./trip-fields";
 import { VisitedView } from "./visited";
@@ -41,13 +42,10 @@ const LIST_LABELS: Record<TripList, string> = { viagens: "Viagens", cidades: "Ci
 export async function TripsView({ db, list }: { db: SupabaseClient; list: TripList }) {
   return (
     <>
-      <div className="flex gap-4 text-sm">
-        {TRIP_LISTS.map((l) => (
-          <Link key={l} href={l === "viagens" ? "/nos?ver=viagens" : `/nos?ver=viagens&lista=${l}`} aria-current={l === list ? "page" : undefined} className={tab(l === list)}>
-            {LIST_LABELS[l]}
-          </Link>
-        ))}
-      </div>
+      <Tabs
+        label="Listas de viagens"
+        tabs={TRIP_LISTS.map((l) => ({ href: l === "viagens" ? "/nos?ver=viagens" : `/nos?ver=viagens&lista=${l}`, label: LIST_LABELS[l], active: l === list }))}
+      />
       {list === "paises" ? <VisitedView db={db} /> : list === "cidades" ? <CitiesView db={db} /> : <TripList db={db} />}
     </>
   );
@@ -66,28 +64,28 @@ async function TripList({ db }: { db: SupabaseClient }) {
           <TripForm />
         </div>
       </details>
-      {trips.length === 0 ? <p className="text-neutral-500">Nenhuma viagem ainda.</p> : null}
+      {trips.length === 0 ? <p className="text-muted">Nenhuma viagem ainda.</p> : null}
       <ul className="flex flex-col gap-2">
         {ahead.map((t) => (
           <li key={t.trip_id} className={card}>
             <Link href={`/nos?ver=viagens&viagem=${t.trip_id}`} className="flex flex-col gap-0.5 px-3 py-2">
-              <strong className="font-medium wrap-anywhere">{t.title}</strong>
-              <span className="text-sm">{tripDates(t)}</span>
-              {t.status === "undated" ? null : <span className="text-sm font-medium">{tripState(t)}</span>}
-              {t.cities.length > 0 ? <span className="text-sm text-neutral-600 wrap-anywhere">{t.cities.join(", ")}</span> : null}
+              <strong className="font-bold wrap-anywhere">{t.title}</strong>
+              <span className="text-meta">{tripDates(t)}</span>
+              {t.status === "undated" ? null : <span className="text-meta font-bold">{tripState(t)}</span>}
+              {t.cities.length > 0 ? <span className="text-meta text-muted wrap-anywhere">{t.cities.join(", ")}</span> : null}
             </Link>
           </li>
         ))}
       </ul>
       {past.length > 0 ? (
-        <section className="flex flex-col gap-2 text-neutral-500">
-          <h2 className="font-medium">Já aconteceram</h2>
+        <section className="flex flex-col gap-2 text-muted">
+          <h2>Já aconteceram</h2>
           <ul className="flex flex-col gap-2">
             {past.map((t) => (
               <li key={t.trip_id} className={card}>
                 <Link href={`/nos?ver=viagens&viagem=${t.trip_id}`} className="flex flex-col px-3 py-2">
                   <span className="wrap-anywhere">{t.title}</span>
-                  <span className="text-xs wrap-anywhere">{join(tripDates(t), t.cities.join(", "))}</span>
+                  <span className="text-meta wrap-anywhere">{join(tripDates(t), t.cities.join(", "))}</span>
                 </Link>
               </li>
             ))}
@@ -101,7 +99,7 @@ async function TripList({ db }: { db: SupabaseClient }) {
 /** One trip: its stops, its bookings and its checklist. */
 export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
   const back = (
-    <Link href="/nos?ver=viagens" className="self-start text-sm underline">
+    <Link href="/nos?ver=viagens" className="self-start text-meta underline">
       ‹ Todas as viagens
     </Link>
   );
@@ -111,7 +109,7 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
     return (
       <>
         {back}
-        <p className="text-neutral-500">Essa viagem não existe mais.</p>
+        <p className="text-muted">Essa viagem não existe mais.</p>
       </>
     );
   }
@@ -132,11 +130,11 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
     <>
       {back}
       <section className="flex flex-col gap-1">
-        <h2 className="text-lg font-medium wrap-anywhere">{t.title}</h2>
-        <p className="text-sm">{join(tripDates(t), tripLength(t))}</p>
-        {t.status === "undated" ? null : <p className="text-sm font-medium">{tripState(t)}</p>}
-        {t.countries.length > 0 ? <p className="text-sm text-neutral-600">{t.countries.join(", ")}</p> : null}
-        {t.notes ? <p className="text-sm whitespace-pre-wrap wrap-anywhere">{t.notes}</p> : null}
+        <h2>{t.title}</h2>
+        <p className="text-meta">{join(tripDates(t), tripLength(t))}</p>
+        {t.status === "undated" ? null : <p className="text-meta font-bold">{tripState(t)}</p>}
+        {t.countries.length > 0 ? <p className="text-meta text-muted">{t.countries.join(", ")}</p> : null}
+        {t.notes ? <p className="text-meta whitespace-pre-wrap wrap-anywhere">{t.notes}</p> : null}
       </section>
 
       <Part title="Paradas">
@@ -145,21 +143,21 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
           const country = countries.find((c) => c.code === city?.country_code);
           return (
             <li key={s.id} className={card}>
-              <div className="flex flex-col px-3 py-2 text-sm">
-                <span className="text-base wrap-anywhere">{city?.name}</span>
-                <span className="text-neutral-600">{join([country?.flag, country?.name].filter(Boolean).join(" "), rangeText(s.starts_on, s.ends_on))}</span>
+              <div className="flex flex-col px-3 py-2 text-meta">
+                <span className="text-body wrap-anywhere">{city?.name}</span>
+                <span className="text-muted">{join([country?.flag, country?.name].filter(Boolean).join(" "), rangeText(s.starts_on, s.ends_on))}</span>
                 {s.notes ? <p className="whitespace-pre-wrap wrap-anywhere">{s.notes}</p> : null}
                 <Link href={`/nos?ver=viagens&cidade=${s.city_id}`} className="self-start underline">
                   {tipsLeft(figures.find((c) => c.city_id === s.city_id)?.tips_want ?? 0)}
                 </Link>
-                {city?.notes ? <p className="whitespace-pre-wrap wrap-anywhere text-neutral-600">{city.notes}</p> : null}
+                {city?.notes ? <p className="whitespace-pre-wrap wrap-anywhere text-muted">{city.notes}</p> : null}
               </div>
               <Edit>
                 <StopForm key={JSON.stringify(s)} {...stopForm} s={s} />
                 <Remove table="trip_stops" id={s.id} label="Excluir a parada" />
                 {city ? (
                   <details>
-                    <summary className="cursor-pointer text-sm text-neutral-600">Editar a cidade</summary>
+                    <summary className="cursor-pointer text-meta text-muted">Editar a cidade</summary>
                     <div className="pt-2">
                       <CityForm city={city} countries={countries} />
                     </div>
@@ -179,15 +177,15 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
           const link = linkOf(b.link);
           return (
             <li key={b.id} className={card}>
-              <div className="flex flex-col px-3 py-2 text-sm">
-                <span className="text-xs text-neutral-500">{BOOKING_KINDS[b.kind]}</span>
-                <span className="text-base wrap-anywhere">{b.title}</span>
+              <div className="flex flex-col px-3 py-2 text-meta">
+                <span className="text-meta text-muted">{BOOKING_KINDS[b.kind]}</span>
+                <span className="text-body wrap-anywhere">{b.title}</span>
                 {bookingTimes(b) ? <span>{bookingTimes(b)}</span> : null}
-                {b.location ? <span className="wrap-anywhere text-neutral-600">{b.location}</span> : null}
-                {b.confirmation_code ? <span className="wrap-anywhere text-neutral-600">Código: {b.confirmation_code}</span> : null}
+                {b.location ? <span className="wrap-anywhere text-muted">{b.location}</span> : null}
+                {b.confirmation_code ? <span className="wrap-anywhere text-muted">Código: {b.confirmation_code}</span> : null}
                 {b.notes ? <p className="whitespace-pre-wrap wrap-anywhere">{b.notes}</p> : null}
                 {link ? (
-                  <a href={link} target="_blank" rel="noopener noreferrer" className="self-start text-blue-700 underline">
+                  <a href={link} target="_blank" rel="noopener noreferrer" className="self-start text-ink underline">
                     Abrir o link
                   </a>
                 ) : null}
@@ -205,11 +203,11 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
       </Part>
 
       <section id="checklist" className="flex scroll-mt-28 flex-col gap-3">
-        <h3 className="font-medium">Checklist</h3>
+        <h3>Checklist</h3>
         <Checklist trip={id} groups={byGroup(items)} />
         {sources.length > 0 ? (
           <details>
-            <summary className="cursor-pointer text-sm text-neutral-600">Copiar de outra viagem</summary>
+            <summary className="cursor-pointer text-meta text-muted">Copiar de outra viagem</summary>
             <CopyChecklist trip={id} sources={sources} />
           </details>
         ) : null}
@@ -232,7 +230,7 @@ export async function TripView({ db, id }: { db: SupabaseClient; id: string }) {
 function Part({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="font-medium">{title}</h3>
+      <h3>{title}</h3>
       <ul className="flex flex-col gap-2">{children}</ul>
     </section>
   );
@@ -240,7 +238,7 @@ function Part({ title, children }: { title: string; children: React.ReactNode })
 
 function Edit({ children }: { children: React.ReactNode }) {
   return (
-    <details className="border-t border-neutral-200">
+    <details className="border-t border-line">
       <summary className={summary}>Editar</summary>
       <div className="flex flex-col gap-3 px-3 pb-3">{children}</div>
     </details>
@@ -278,7 +276,7 @@ function TripForm({ t }: { t?: Trip }) {
         <input name="title" defaultValue={t?.title} required maxLength={120} className={inputClass} />
       </Field>
       <Notes value={t?.notes} />
-      <SubmitButton className={save}>{t ? "Salvar" : "Criar"}</SubmitButton>
+      <SubmitButton className="self-end">{t ? "Salvar" : "Criar"}</SubmitButton>
     </NoticeForm>
   );
 }
@@ -299,7 +297,7 @@ function StopForm({ trip, cities, countries, s }: { trip: string; cities: City[]
         </Field>
       </div>
       <Notes value={s?.notes} />
-      <SubmitButton className={save}>{s ? "Salvar" : "Adicionar"}</SubmitButton>
+      <SubmitButton className="self-end">{s ? "Salvar" : "Adicionar"}</SubmitButton>
     </NoticeForm>
   );
 }
@@ -332,7 +330,7 @@ function BookingForm({ trip, b }: { trip: string; b?: Booking }) {
         {text("link", "Link (opcional)", 1000)}
       </div>
       <Notes value={b?.notes} />
-      <SubmitButton className={save}>{b ? "Salvar" : "Adicionar"}</SubmitButton>
+      <SubmitButton className="self-end">{b ? "Salvar" : "Adicionar"}</SubmitButton>
     </NoticeForm>
   );
 }

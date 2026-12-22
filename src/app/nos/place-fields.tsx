@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/notice";
 import { useRef, useState, useTransition } from "react";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { FILLED, type Fill, type Filled, type FromLink, fillsOf, mapsLinkIn } from "@/lib/place-lookup";
@@ -80,7 +81,7 @@ export function PlaceFields({ saved, usualCity }: { saved?: Saved; usualCity: st
     const { old, from } = before[name] ?? {};
     if (old === undefined) return null;
     return (
-      <p className="flex flex-wrap gap-x-2 pt-1 text-xs text-blue-800">
+      <p className="flex flex-wrap gap-x-2 pt-1 text-meta text-ink">
         <span className="wrap-anywhere">Encontrado {from === "link" ? "no link" : "na busca"}{old ? ` · antes: ${name === "kind" ? PLACE_KINDS[old as PlaceKind] : old}` : ""}</span>
         <button
           type="button"
@@ -124,7 +125,7 @@ export function PlaceFields({ saved, usualCity }: { saved?: Saved; usualCity: st
         <div className="min-w-0">
           {text("city", "Cidade", 80)}
           {noCity && usualCity ? (
-            <button type="button" onClick={() => put("city", usualCity)} className="pt-1 text-xs text-neutral-600 underline">
+            <button type="button" onClick={() => put("city", usualCity)} className="pt-1 text-meta text-muted underline">
               Usar {usualCity}
             </button>
           ) : null}
@@ -133,18 +134,18 @@ export function PlaceFields({ saved, usualCity }: { saved?: Saved; usualCity: st
           {searching ? "Buscando… pode levar meio minuto" : "Buscar dados"}
         </button>
       </div>
-      <div role="status" className="flex flex-col gap-1 text-sm empty:hidden">
-        {notice && !searching ? <p className="text-amber-800">{notice}</p> : null}
+      <div role="status" className="flex flex-col gap-1 text-meta empty:hidden">
+        {notice && !searching ? <Notice kind="warning">{notice}</Notice> : null}
         {origin && (origin.osm || origin.sources.length > 0) ? (
           <p className="flex flex-wrap gap-x-3">
-            <span className="text-neutral-500">Fontes:</span>
+            <span className="text-muted">Fontes:</span>
             {origin.sources.map((s) => (
-              <a key={s} href={s} title={s} target="_blank" rel="noopener noreferrer" className="wrap-anywhere text-blue-700 underline">
+              <a key={s} href={s} title={s} target="_blank" rel="noopener noreferrer" className="wrap-anywhere text-ink underline">
                 {new URL(s).hostname.replace(/^www\./, "")}
               </a>
             ))}
             {origin.osm ? (
-              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="text-blue-700 underline">
+              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="text-ink underline">
                 © colaboradores do OpenStreetMap
               </a>
             ) : null}
