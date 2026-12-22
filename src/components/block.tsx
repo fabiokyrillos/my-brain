@@ -152,13 +152,14 @@ export function Rows({ label, children }: { label?: string; children: React.Reac
 }
 
 /**
- * One line of a block. `lead`: a slot 44 px wide (a Tick, a DayMonth, an icon); then the title and its second line;
+ * One line of a block. `before`: a control or a mark in a slot of its own, before everything; `lead`: a slot 44 px wide (a Tick, a DayMonth, an icon); then the title and its second line;
  * then an amount or a control. `href` makes the whole line a link. `edit`: the dialog that edits it, opened by a pencil at
  * its end, or by the whole line. `opens`: what opens under the line, by a "⋯" or, for one field, a pencil. `roomy`: the
  * row of the lists of Nós, with more air, each line of `meta` cut at the edge (not on a very narrow screen or with large
  * text), and a chevron when it leads somewhere.
  */
 export function Row({
+  before,
   lead,
   title,
   meta,
@@ -172,6 +173,7 @@ export function Row({
   id,
   children,
 }: {
+  before?: React.ReactNode;
   lead?: React.ReactNode;
   title: React.ReactNode;
   meta?: React.ReactNode;
@@ -193,7 +195,8 @@ export function Row({
   const lines = roomy ? [meta].flat().filter(Boolean) : [];
   const line = (
     <div className={`flex flex-wrap items-center gap-1 ${roomy ? "min-h-10" : "min-h-11"}`}>
-      {lead ? <span className={`grid w-11 shrink-0 place-items-center self-start ${roomy ? "-ml-0.5 min-h-10" : "-ml-2 min-h-11"}`}>{lead}</span> : null}
+      {before ? <span className={`-ml-2 grid w-11 shrink-0 place-items-center self-start ${roomy ? "min-h-10" : "min-h-11"}`}>{before}</span> : null}
+      {lead ? <span className={`grid w-11 shrink-0 place-items-center self-start ${roomy ? "min-h-10" : "min-h-11"} ${before ? "" : roomy ? "-ml-0.5" : "-ml-2"}`}>{lead}</span> : null}
       <div className={`flex min-w-0 flex-1 flex-col wrap-anywhere ${roomy ? "basis-32 *:first:font-semibold" : "basis-16"} ${quiet ? "text-muted" : ""}`}>
         {href ? (
           <Link href={href} className="after:absolute after:inset-0">

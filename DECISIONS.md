@@ -265,3 +265,8 @@ One line per decision, newest last.
 - 2026-12-22: The draft is one for the whole panel, and goes with the person from one conversation to another.
 - 2026-12-22: A suggestion made on WhatsApp has no "Ver a conversa" in Pendências: the app does not open WhatsApp's conversations.
 - 2026-12-22: The browser may also take a cover from `thumb.wikimedia.org` (the owner's answer to Phase 8C): the app now uses the addresses of Wikimedia's own answer, for the preview and for the file, and builds none.
+- 2026-12-22: "Onde já estivemos" lists every country and state, visited or not, and the empty ring of one marks it by hand at once, with no date; "Marcar país" and "Marcar estado" left the head of the list, and stay in the dialog that a press on the map opens.
+- 2026-12-22: The line about the last action may have a second way on besides "Desfazer": "Pôr data", after a mark.
+- 2026-12-22: "Buscar país" filters in the browser, which has the whole list, and not through the address; it looks in every continent, whichever chip is on, so that "Nenhum país com esse nome." is always true.
+- 2026-12-22: The box that the map goes to for a continent with nothing visited is a constant (`box` in `src/lib/regions.ts`); a region of Brazil needs none, as its own states say where it is.
+- 2026-12-22: A mark that the other person made first refreshes the page too, so that the ring does not stay empty.

@@ -131,8 +131,8 @@ export function LiveForm({ path, submit = "Buscar", className, children }: { pat
   );
 }
 
-/** The text of a `LiveForm`, with a spinner while the answer is on its way. `from`: how many letters it takes to search. `round`: a full pill with a magnifier (`SearchBar`). */
-export function SearchField({ name, value, label, placeholder = label, from = 1, round = false, className = "" }: { name: string; value: string; label: string; placeholder?: string; from?: number; round?: boolean; className?: string }) {
+/** The text of a `LiveForm`, with a spinner while the answer is on its way. `from`: how many letters it takes to search. `round`: a full pill with a magnifier (`SearchBar`). `typed`: for a list that the browser has whole, which it filters by itself, without a `LiveForm`. */
+export function SearchField({ name, value, label, placeholder = label, from = 1, round = false, typed, className = "" }: { name: string; value: string; label: string; placeholder?: string; from?: number; round?: boolean; typed?: (text: string) => void; className?: string }) {
   const { busy } = useContext(Live);
   const mine = useContext(Form) === busy;
   return (
@@ -143,6 +143,7 @@ export function SearchField({ name, value, label, placeholder = label, from = 1,
         name={name}
         defaultValue={value}
         data-from={from}
+        onChange={typed && ((e) => typed(e.target.value))}
         placeholder={placeholder}
         aria-label={label}
         autoComplete="off"

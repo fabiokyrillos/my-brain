@@ -6,6 +6,9 @@ export const fold = (s: string) =>
     .toLowerCase()
     .trim();
 
+/** Those whose name has what was typed in it. */
+export const named = <T extends { name: string }>(list: T[], typed: string) => list.filter((x) => fold(x.name).includes(fold(typed)));
+
 /** An id of the database: another text in its place, in an address, makes a read fail instead of finding nothing. */
 export const isId = (s: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(s);
 
