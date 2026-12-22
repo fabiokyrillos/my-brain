@@ -2,6 +2,7 @@ import "server-only";
 import { fold } from "@/lib/finance";
 import {
   type Chore,
+  type ChoreTurn,
   type HouseMember,
   addItem,
   choreState,
@@ -9,18 +10,22 @@ import {
   dateText,
   dayText,
   daysLeft,
+  doneText,
   everyText,
   houseToday,
   kindLabel,
   lastTime,
   readChores,
   readDates,
+  readDivision,
   readList,
   readMembers,
+  readTurns,
   saveChore,
   saveDate,
+  turnText,
 } from "@/lib/house";
-import { addDays, isDate, relativeDay, todayLocal } from "@/lib/time";
+import { addDays, daysBetween, isDate, relativeDay, todayLocal } from "@/lib/time";
 import { DATE_KIND_KEYS, oneOf } from "@/lib/vocab";
 import { type Args, type Turn, date, nullable, str, tool } from "./turn";
 
@@ -34,8 +39,24 @@ export function houseTools(turn: Turn) {
   const titles = turn.chores.map((c) => `"${c.title}"`).join(", ") || "none yet";
   const speaker = turn.members.find((m) => m.id === turn.userId)?.display_name ?? "the person";
   const others = turn.members.filter((m) => m.id !== turn.userId).map((m) => m.display_name).join(", ") || "nobody";
+  const today = houseToday();
   return [
-    tool("house_chores", "The household's recurring chores, late ones first: interval, state, last time and by whom, how many times.", NO_ARGS),
+    tool(
+      "house_chores",
+      "The household's recurring chores, late ones first: interval, state, last time and by whom, how many times, whose turn it is and its basis (assigned: set on the chore; usual, turn: from the history; null: too little history).",
+      NO_ARGS,
+    ),
+    tool("house_division", "How many chores each member did in the last days, today included. Only periods that end today.", {
+      type: "object",
+      additionalProperties: false,
+      required: ["days"],
+      properties: {
+        days: {
+          type: "integer",
+          description: `1 to 366. "Este mês" is ${Number(today.slice(8))} and "este ano" ${daysBetween(`${today.slice(0, 4)}-01-01`, today) + 1}, counted for today; "esta semana" 7; "nos últimos 12 meses" 365; 30 when no period was said.`,
+        },
+      },
+    }),
     tool(
       "chore_done",
       `Mark a chore as done ("reguei as plantas"). Chores: ${titles}. Speaking: ${speaker}. The other member: ${others}.`,
@@ -147,17 +168,32 @@ export function groupedLines(turn: Turn, key: string, groups: { name: string; li
   };
 }
 
-const choreRow = (c: Chore) => ({
+const choreRow = (c: Chore, turn?: ChoreTurn) => ({
   title: c.title,
   interval: everyText(c.every_days),
   state: choreState(c.days_until),
   next_due: dayText(c.next_due_on),
   last_time: lastTime(c) ?? "nunca",
   times_done: c.times_done,
+  turn: turnText(turn),
+  turn_basis: turn?.basis ?? null,
 });
 
 async function houseChores(turn: Turn) {
-  return listed(turn, (await readChores(turn.db)).map(choreRow));
+  const [chores, turns] = await Promise.all([readChores(turn.db), readTurns(turn.db)]);
+  return listed(turn, chores.map((c) => choreRow(c, turns.get(c.chore_id))));
+}
+
+async function houseDivision(turn: Turn, a: Args) {
+  const days = typeof a.days === "number" && Number.isInteger(a.days) ? a.days : 30;
+  if (days < 1 || days > 366) return { error: "days goes from 1 to 366. Say that the count reaches one year back at most." };
+  const shares = await readDivision(turn.db, days);
+  return {
+    period: days === 1 ? "hoje" : `últimos ${days} dias, contando hoje`,
+    members: shares.filter((s) => s.member_id).map((s) => ({ name: s.display_name, done: doneText(s.done) })),
+    without_author: shares.filter((s) => !s.member_id).map((s) => doneText(s.done))[0] ?? null,
+    note: "These count chores, not effort. Say each count as given; no sum, difference, share or comparison.",
+  };
 }
 
 /** A member by the name said: the display name, or its first word. */
@@ -209,7 +245,7 @@ async function choreSave(turn: Turn, a: Args) {
   if ("error" in saved) return { error: `${saved.error} ${NOTHING}` };
   turn.house.chores.push(saved.id);
   const chore = (await readChores(turn.db)).find((c) => c.chore_id === saved.id);
-  return { created: true, ...(chore ? choreRow(chore) : {}) };
+  return { created: true, ...(chore ? choreRow(chore, (await readTurns(turn.db)).get(saved.id)) : {}) };
 }
 
 const itemText = (i: { name: string; quantity: string | null }) => (i.quantity ? `${i.name} (${i.quantity})` : i.name);
@@ -288,6 +324,7 @@ async function dateSave(turn: Turn, a: Args) {
 
 export const HOUSE_HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unknown>> = {
   house_chores: houseChores,
+  house_division: houseDivision,
   chore_done: choreDone,
   chore_save: choreSave,
   shopping,

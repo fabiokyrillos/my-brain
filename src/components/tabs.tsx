@@ -32,8 +32,11 @@ export function Tabs({ label, tabs }: { label: string; tabs: Tab[] }) {
   );
 }
 
-/** The second level of choice, under the tabs or inside a block: one track, with the option in use as a white pill. */
-export function Segments({ label, tabs }: { label: string; tabs: Tab[] }) {
+/**
+ * The second level of choice, under the tabs or inside a block: one track, with the option in use as a white pill. `stay`:
+ * it changes only its own block, down a page, which does not go back to its top.
+ */
+export function Segments({ label, tabs, stay = false }: { label: string; tabs: Tab[]; stay?: boolean }) {
   return (
     <nav
       ref={useInView(tabs)}
@@ -44,6 +47,7 @@ export function Segments({ label, tabs }: { label: string; tabs: Tab[] }) {
         <Link
           key={t.label}
           href={t.href}
+          scroll={stay ? false : undefined}
           aria-current={t.active ? "true" : undefined}
           className={`relative inline-flex min-h-11 grow shrink-0 items-center justify-center rounded-full px-4 text-label whitespace-nowrap outline-offset-[-2px]! wide:min-w-28 ${t.active ? "bg-white font-bold" : "text-muted"}`}
         >

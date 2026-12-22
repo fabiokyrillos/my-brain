@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { DONE_SHOWN, NOTE_MAX, type Note, readBoard, readTicked, signed } from "@/lib/board";
-import { choreState, dateText, daysLeft, readDates } from "@/lib/house";
+import { type Chore, choreState, dateText, daysLeft, readDates, readTurns, turnText } from "@/lib/house";
 import { activeChores, isOld, openReminders } from "@/lib/pending";
 import { requireSession } from "@/lib/session";
 import { EXAMPLE } from "@/lib/talk";
@@ -25,7 +25,7 @@ export default async function TodayPage() {
   const today = todayLocal(tz);
   const now = new Date().getTime();
 
-  const [reminders, chores, dates, board, ticked] = await Promise.all([openReminders(db), activeChores(db), readDates(db), readBoard(db), readTicked(db, DONE_SHOWN)]);
+  const [reminders, chores, turns, dates, board, ticked] = await Promise.all([openReminders(db), activeChores(db), readTurns(db), readDates(db), readBoard(db), readTicked(db, DONE_SHOWN)]);
 
   const timed = reminders.filter((r) => !isOld(r, tz)).map((r) => ({ ...r, ...localParts(r.due_at, tz) }));
   const due = {
@@ -35,11 +35,17 @@ export default async function TodayPage() {
   };
   const things = due.reminders.length + due.chores.length + due.dates.length;
 
+  /** " · vez de …", when the database says whose turn it is. */
+  const whose = (c: Chore) => {
+    const turn = turnText(turns.get(c.chore_id));
+    return turn ? ` · ${turn}` : "";
+  };
+
   const soon = (days: number) => days > 0 && days <= AHEAD;
   const comingDates = dates.filter((d) => soon(d.days_until));
   const coming = [
     ...comingDates.map((d) => ({ key: d.date_id, on: d.next_on, time: "", title: d.title, meta: `Data · ${daysLeft(d.days_until)}`, href: "/lar?ver=datas" })),
-    ...chores.filter((c) => soon(c.days_until)).map((c) => ({ key: c.chore_id, on: addDays(today, c.days_until), time: "", title: c.title, meta: `Casa · ${choreState(c.days_until)}`, href: "/lar" })),
+    ...chores.filter((c) => soon(c.days_until)).map((c) => ({ key: c.chore_id, on: addDays(today, c.days_until), time: "", title: c.title, meta: `Casa · ${choreState(c.days_until)}${whose(c)}`, href: "/lar" })),
     ...timed.filter((r) => soon(daysBetween(today, r.date))).map((r) => ({ key: r.id, on: r.date, time: r.time, title: r.title, meta: `Lembrete · ${relativeDay(r.date, today)}, ${r.time}`, href: "/lembretes" })),
   ].sort((a, b) => a.on.localeCompare(b.on) || a.time.localeCompare(b.time));
 
@@ -80,7 +86,12 @@ export default async function TodayPage() {
                     key={c.chore_id}
                     lead={<Tick kind="chore" id={c.chore_id} title={c.title} />}
                     title={c.title}
-                    meta={c.status === "late" ? <Late>Casa · {choreState(c.days_until)}</Late> : `Casa · ${choreState(c.days_until)}`}
+                    meta={
+                      <>
+                        {c.status === "late" ? <Late>Casa · {choreState(c.days_until)}</Late> : `Casa · ${choreState(c.days_until)}`}
+                        {whose(c)}
+                      </>
+                    }
                   />
                 ))}
                 {due.dates.map((d) => (

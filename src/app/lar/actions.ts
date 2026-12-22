@@ -30,13 +30,16 @@ export async function undoDone(_: Notice, form: FormData): Promise<Notice> {
   return "error" in undone ? undone.error : null;
 }
 
+/** "Quem faz": a member, or null for "Revezamos". A form without the field leaves it as it is. */
+const assigned = (form: FormData) => (form.has("assigned_to") ? get(form, "assigned_to") || null : undefined);
+
 /** "Nova tarefa": due one interval from today, or today. */
 export async function createChore(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
   const everyDays = whole(get(form, "every_days"));
   const today = houseToday();
   const nextDueOn = get(form, "due_today") || !(everyDays <= 730) ? today : addDays(today, everyDays);
-  const saved = await saveChore(supabase, { title: get(form, "title"), everyDays, nextDueOn, isActive: true });
+  const saved = await saveChore(supabase, { title: get(form, "title"), everyDays, nextDueOn, isActive: true, assignedTo: assigned(form) });
   refresh();
   return "error" in saved ? saved.error : null;
 }
@@ -49,6 +52,7 @@ export async function updateChore(_: Notice, form: FormData): Promise<Notice> {
     everyDays: whole(get(form, "every_days")),
     nextDueOn: get(form, "next_due_on"),
     isActive: get(form, "is_active") === "1",
+    assignedTo: assigned(form),
   });
   refresh();
   return "error" in saved ? saved.error : null;
