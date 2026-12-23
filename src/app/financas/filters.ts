@@ -1,20 +1,28 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MANY } from "@/lib/bulk";
 import { type Category, type Filters, listRows, periodState, readPeriod, total } from "@/lib/finance";
-import { kindOf, readAsked } from "@/lib/money-views";
+import { GROUPS, type Group, VIEWS, type View, groupsOf, inView, kindOf, readAsked } from "@/lib/money-views";
 import { addDays } from "@/lib/time";
-import { MONEY_KIND_KEYS } from "@/lib/vocab";
+import { MONEY_KIND_KEYS, oneOf } from "@/lib/vocab";
 
-/** What the address of "Lançamentos" says: a period and what is asked for. `param`: a value as it is written there. */
+/** What the address of "Lançamentos" says: a view, a period and what is asked for. `param`: a value as it is written there. */
 export function readFilters(param: (name: string) => string, today: string, categories: Category[]) {
-  const period = readPeriod((name) => param(name).trim(), today);
-  const state = periodState(period, today);
   const asked = readAsked(param, categories);
+  const groups = groupsOf(asked);
+  const named = oneOf(Object.keys(VIEWS) as View[], param("visao")) ?? "lista";
+  // With nothing left to group by, what is chosen is a list.
+  const view = named === "grupos" && groups.length === 0 ? "lista" : named;
+  const by = oneOf(Object.keys(GROUPS) as Group[], param("por"));
+  const period = inView(view, readPeriod((name) => param(name).trim(), today));
+  const state = periodState(period, today);
   // Two kinds may have a category of the same name: the one chosen is of its own kind.
   const kind = kindOf(asked);
   // A period still to come is read with what is already launched for it; any other stops at today.
   const whole: Filters = { ...period, kind: null, category: null, method: null, query: null, includeFuture: state === "ahead" };
   return {
+    view,
+    /** What "Agrupado" groups by: the one chosen, while it is offered. */
+    by: by && groups.includes(by) ? by : groups[0],
     period,
     state,
     asked,

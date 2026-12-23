@@ -16,6 +16,7 @@ import {
   shiftPeriod,
   yearRange,
 } from "@/lib/finance";
+import { inView } from "@/lib/money-views";
 import { button, pill } from "./button";
 import { Field, inputClass, pairClass } from "./fields";
 import { Icon } from "./icons";
@@ -30,9 +31,10 @@ const cell = "justify-center px-1!";
  * The period a page is about, between two arrows, and the panel that its name opens in place: any month in two presses,
  * a whole year, the last twelve months, or two dates. The address says the period; `keep` is what else it says. `only`:
  * the page is about a month, and no other period is offered. `beside`: the period is the first chip of a line, without
- * arrows, and the chips of the filters come after it.
+ * arrows, and the chips of the filters come after it. `twelve`: what is chosen is seen month by month, so a single month
+ * is the twelve that end with it.
  */
-export function PeriodPicker({ path, period, today, months, keep = {}, only, beside }: {
+export function PeriodPicker({ path, period, today, months, keep = {}, only, twelve = false, beside }: {
   path: string;
   period: Period;
   today: string;
@@ -40,6 +42,7 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, bes
   months: string[];
   keep?: Record<string, string>;
   only?: "month";
+  twelve?: boolean;
   beside?: React.ReactNode;
 }) {
   const router = useRouter();
@@ -51,6 +54,7 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, bes
   const toggle = useRef<HTMLButtonElement>(null);
   const id = useId();
 
+  const seen = (p: Period) => (twelve ? inView("meses", p) : p);
   const href = (p: Period) => `${path}?${new URLSearchParams({ ...keep, ...periodParams(p) })}`;
   const shown = `${period.from} ${period.to}`;
   const month = monthOf(period);
@@ -87,7 +91,10 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, bes
   const size = month ? ["Mês anterior", "Próximo mês"] : ["Ano anterior", "Próximo ano"];
 
   /** A link of the panel: to the period already shown, it only closes. */
-  const to = (p: Period) => ({ href: href(p), scroll: false, onClick: () => `${p.from} ${p.to}` === shown && close() });
+  const to = (chosen: Period) => {
+    const p = seen(chosen);
+    return { href: href(p), scroll: false, onClick: () => `${p.from} ${p.to}` === shown && close() };
+  };
   const shortcuts: [string, Period][] = [
     [`${year} inteiro`, yearRange(year)],
     ["Últimos 12 meses", lastTwelve(today)],
@@ -194,8 +201,9 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, bes
                   const wrong = !isDay(own.from) || !isDay(own.to) ? "Preencha as duas datas." : own.to < own.from ? "“Até” não pode ser antes de “De”." : null;
                   setRefused(wrong);
                   if (wrong) return;
-                  if (`${own.from} ${own.to}` === shown) return close();
-                  start(() => router.push(href(own), { scroll: false }));
+                  const p = seen(own);
+                  if (`${p.from} ${p.to}` === shown) return close();
+                  start(() => router.push(href(p), { scroll: false }));
                 }}
               >
                 <p className="text-label">Período personalizado</p>

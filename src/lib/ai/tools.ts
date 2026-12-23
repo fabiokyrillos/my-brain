@@ -18,10 +18,10 @@ import {
 } from "@/lib/vocab";
 import { undoRecord } from "@/lib/entry-files";
 import { HAS_FILES } from "@/lib/files";
-import { countedMonths } from "@/lib/explore";
 import * as finance from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, type HouseKey, type Removed, addItem, undoHouse } from "@/lib/house";
 import { holdPhotos } from "@/lib/inbox";
+import { countedMonths } from "@/lib/money-views";
 import { type UsDone, undoUs } from "@/lib/us";
 import { BOARD_HANDLERS, boardTools } from "./board-tools";
 import { HOUSE_HANDLERS, houseTools } from "./house-tools";

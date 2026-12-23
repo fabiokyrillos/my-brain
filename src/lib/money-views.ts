@@ -1,9 +1,14 @@
 import {
   type Category,
   type Period,
+  type TotalRow,
+  listOf,
   methodLabel,
+  monthLabel,
+  monthName,
   monthOf,
   monthRange,
+  monthsOf,
   payerParam,
   periodParams,
   readPayer,
@@ -43,7 +48,6 @@ export type Asked = {
   method: PaymentMethod | null;
   query: string | null;
 };
-export const NOTHING: Asked = { kind: null, category: null, payer: null, description: null, method: null, query: null };
 
 /** What an address asks for. An expense has nobody who paid it; and "nobody" alone would be every expense, so it is asked of the incomes. */
 export function readAsked(param: (name: string) => string, categories: Category[]): Asked {
@@ -95,6 +99,67 @@ export function inView(view: View, p: Period): Period {
   return view === "meses" && first === last ? { from: `${shiftMonth(last, -11)}-01`, to: monthRange(last).to } : p;
 }
 
+/** Whether it is one thing that may be expected every month, so that a month without it says something: not a whole kind, nor both. */
+export const isolates = (a: Asked) => kindOf(a) !== null && [a.category, a.payer, a.description, a.query].some((v) => v !== null);
+
+/**
+ * Of the months that `finance_totals` gave, the oldest first: the ones that are counted, from the first that has something
+ * to that of the day `until`, and those of them that have nothing.
+ */
+export function countedMonths(rows: Pick<TotalRow, "label">[], until: string) {
+  const months = rows.length > 0 ? monthsOf({ from: `${rows[0].label}-01`, to: until }) : [];
+  const has = new Set(rows.map((r) => r.label));
+  return { months, empty: months.filter((m) => !has.has(m)) };
+}
+
+const NAMED = 6;
+
+/**
+ * "Meses sem nada: março e agosto. Dezembro ainda sem nada.": the months with nothing, six named at most, and the current
+ * one (`now`) by itself, as it is not over. The year is said only when there are more than twelve to tell apart. Null when
+ * there is none, or when they are not fewer than the months with something: then what is looked at does not come every
+ * month, and nothing is missing.
+ */
+export function emptyWords({ months, empty }: { months: string[]; empty: string[] }, now: string) {
+  if (empty.length === 0 || empty.length * 2 >= months.length) return null;
+  const over = empty.filter((m) => m !== now);
+  const named = over.slice(0, NAMED);
+  const years = [...new Set(named.map((m) => m.slice(0, 4)))].map((y) => `${listOf(named.filter((m) => m.startsWith(y)).map(monthName))} de ${y}`);
+  const names = [...(months.length > 12 ? years : named.map(monthName)), ...(over.length > NAMED ? [`mais ${over.length - NAMED}`] : [])];
+  const current = monthName(now);
+  return [
+    over.length > 0 ? `${over.length === 1 ? "Mês" : "Meses"} sem nada: ${listOf(names)}.` : null,
+    empty.includes(now) ? `${current[0].toUpperCase()}${current.slice(1)} ainda sem nada.` : null,
+  ].filter(Boolean).join(" ");
+}
+
+export type OneMonth = { month: string; name: string; total: number; items: number };
+
+/** Every month of a period, with nothing in the ones that `finance_totals` did not give. */
+export function everyOne(rows: TotalRow[], p: Period): OneMonth[] {
+  const of = new Map(rows.map((r) => [r.label, r]));
+  return monthsOf(p).map((month) => ({ month, name: monthLabel(month), total: of.get(month)?.total ?? 0, items: of.get(month)?.items ?? 0 }));
+}
+
+/** What a month of the chart is in the list: the month, or the part of it that is in the period. */
+export const partOf = (month: string, p: Period): Period => {
+  const whole = monthRange(month);
+  return { from: whole.from > p.from ? whole.from : p.from, to: whole.to < p.to ? whole.to : p.to };
+};
+
+/** What "Agrupado" can still group by, the first one shown: a thing already chosen has only itself, and only an income has who paid it. */
+export function groupsOf(a: Asked): Group[] {
+  const left: [Group, unknown][] = [["categoria", a.category], ["descricao", a.description]];
+  const all: typeof left = kindOf(a) === "income" ? [["quem", a.payer], left[1], left[0]] : left;
+  return all.filter(([, chosen]) => chosen === null).map(([group]) => group);
+}
+
+/** Where a press on a row of "Agrupado" leads: only that row, and its kind, grouped by the next thing; or the list, when nothing is left to group by. */
+export function pressed(p: Period, a: Asked, row: { kind: MoneyKind } & Partial<Asked>) {
+  const next: Asked = { ...a, ...row };
+  return listHref(p, next, groupsOf(next).length > 0 ? "grupos" : "lista");
+}
+
 const PERIOD = ["mes", "inicio", "fim"];
 
 /**
@@ -114,6 +179,8 @@ const OF_A_LIST = ["q", "tipo", "categoria", "forma", "de", "descricao", "seleca
 export function movedTo(path: string, params: URLSearchParams): string | null {
   const param = (name: string) => params.get(name)?.trim() ?? "";
   const rest = Object.fromEntries([...params].filter(([name]) => name !== "ver"));
+  // "Explorar" was of the incomes when its address named no kind.
+  if (path === "/financas/explorar") return address(LIST, { ...rest, tipo: param("tipo") === "expense" ? "expense" : "income", visao: "meses" });
   if (path !== TABS.mes) return null;
   if (["parcelas", "recorrencias"].includes(param("ver"))) return address(TABS.futuro, rest);
   const month = monthOf(readPeriod(param, "2000-01-01"));

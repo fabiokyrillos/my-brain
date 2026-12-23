@@ -1,14 +1,34 @@
 // What the addresses of Finanças say, and where each one of before leads, on invented names. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NOBODY } from "./finance.ts";
-import { type Asked, NOTHING, TABS, address, askedParams, chipsOf, inView, kindOf, listHref, movedTo, readAsked, tabHref } from "./money-views.ts";
+import { NOBODY, monthsOf } from "./finance.ts";
+import {
+  type Asked,
+  TABS,
+  address,
+  askedParams,
+  chipsOf,
+  countedMonths,
+  emptyWords,
+  everyOne,
+  groupsOf,
+  inView,
+  isolates,
+  kindOf,
+  listHref,
+  movedTo,
+  partOf,
+  pressed,
+  readAsked,
+  tabHref,
+} from "./money-views.ts";
 
 const categories = [
   { id: "a", kind: "income" as const, name: "Aulas", is_active: true },
   { id: "b", kind: "expense" as const, name: "Feira", is_active: true },
 ];
 const every: Asked = { kind: "income", payer: "Fulana", description: "Curso", category: categories[0], method: "pix", query: "abc" };
+const NOTHING: Asked = { kind: null, payer: null, description: null, category: null, method: null, query: null };
 const month = { from: "2031-03-01", to: "2031-03-31" };
 const year = { from: "2031-01-01", to: "2031-12-31" };
 
@@ -106,6 +126,10 @@ test("where each address of before leads", () => {
   assert.equal(moved("/financas?ver=parcelas"), "/financas/futuro");
   assert.equal(moved("/financas?ver=parcelas&ordem=parcela&encerradas=1"), "/financas/futuro?ordem=parcela&encerradas=1");
   assert.equal(moved("/financas?ver=recorrencias"), "/financas/futuro");
+  // "Explorar" is "Mês a mês", of the incomes when it named no kind; an expense has no payer.
+  assert.equal(moved("/financas/explorar"), "/financas/lancamentos?tipo=income&visao=meses");
+  assert.equal(moved("/financas/explorar?tipo=expense&categoria=b&inicio=2031-01-01&fim=2031-12-31"), "/financas/lancamentos?tipo=expense&categoria=b&inicio=2031-01-01&fim=2031-12-31&visao=meses");
+  assert.equal(moved("/financas/explorar?de=Fulana&descricao=Curso&forma=pix&q=abc&mes=2031-03"), "/financas/lancamentos?de=Fulana&descricao=Curso&forma=pix&q=abc&mes=2031-03&tipo=income&visao=meses");
   // What only a list has.
   for (const filter of ["q=abc", "tipo=expense", "categoria=b", "forma=pix", "de=Fulana", "descricao=Curso", "selecao=1", "ate=2031-03-09"]) {
     assert.equal(moved(`/financas?mes=2031-03&${filter}`), `/financas/lancamentos?mes=2031-03&${filter}`);
@@ -115,4 +139,89 @@ test("where each address of before leads", () => {
   // A period that is not one month.
   assert.equal(moved("/financas?inicio=2031-01-01&fim=2031-12-31"), "/financas/lancamentos?inicio=2031-01-01&fim=2031-12-31");
   assert.equal(moved("/financas?inicio=2031-03-05&fim=2031-03-09"), "/financas/lancamentos?inicio=2031-03-05&fim=2031-03-09");
+});
+
+const rows = (...months: string[]) => months.map((label) => ({ label }));
+
+test("the months counted: from the first that has something to the last day looked at", () => {
+  assert.deepEqual(countedMonths(rows("2031-02", "2031-05"), "2031-06-30"), {
+    months: ["2031-02", "2031-03", "2031-04", "2031-05", "2031-06"],
+    empty: ["2031-03", "2031-04", "2031-06"],
+  });
+  assert.deepEqual(countedMonths(rows("2030-12", "2031-01"), "2031-01-05"), { months: ["2030-12", "2031-01"], empty: [] });
+  assert.deepEqual(countedMonths([], "2031-06-30"), { months: [], empty: [] });
+});
+
+const LATER = "2033-01";
+/** A year, or two, of months, all with something but `empty`. */
+const inYear = (...empty: string[]) => ({ months: monthsOf({ from: "2031-01-01", to: "2031-12-31" }), empty });
+const inTwo = (...empty: string[]) => ({ months: monthsOf({ from: "2030-01-01", to: "2031-12-31" }), empty });
+
+test("the quiet line: the months with nothing, six named at most", () => {
+  assert.equal(emptyWords(inYear(), LATER), null);
+  assert.equal(emptyWords(inYear("2031-04"), LATER), "Mês sem nada: abril.");
+  assert.equal(emptyWords(inYear("2031-04", "2031-09"), LATER), "Meses sem nada: abril e setembro.");
+  assert.equal(emptyWords(inTwo("2031-04"), LATER), "Mês sem nada: abril de 2031.");
+  assert.equal(emptyWords(inTwo("2030-11", "2030-12", "2031-02"), LATER), "Meses sem nada: novembro e dezembro de 2030 e fevereiro de 2031.");
+  const six = ["2031-01", "2031-02", "2031-04", "2031-05", "2031-07", "2031-08"];
+  assert.equal(emptyWords(inTwo(...six), LATER), "Meses sem nada: janeiro, fevereiro, abril, maio, julho e agosto de 2031.");
+  assert.equal(emptyWords(inTwo(...six, "2031-10"), LATER), "Meses sem nada: janeiro, fevereiro, abril, maio, julho e agosto de 2031 e mais 1.");
+  assert.equal(emptyWords(inTwo(...six, "2031-10", "2031-11", "2031-12"), LATER), "Meses sem nada: janeiro, fevereiro, abril, maio, julho e agosto de 2031 e mais 3.");
+});
+
+test("the current month is not over: it is told by itself, after the others", () => {
+  assert.equal(emptyWords(inYear("2031-12"), "2031-12"), "Dezembro ainda sem nada.");
+  assert.equal(emptyWords(inYear("2031-04", "2031-12"), "2031-12"), "Mês sem nada: abril. Dezembro ainda sem nada.");
+});
+
+test("nothing is told when the months with nothing are not fewer than the others", () => {
+  const of = (n: number, empty: string[]) => ({ months: inYear().months.slice(0, n), empty });
+  assert.equal(emptyWords(of(4, ["2031-02", "2031-03"]), LATER), null);
+  assert.equal(emptyWords(of(5, ["2031-02", "2031-03"]), LATER), "Meses sem nada: fevereiro e março.");
+  // The current one counts among them.
+  assert.equal(emptyWords(of(4, ["2031-02", "2031-04"]), "2031-04"), null);
+  assert.equal(emptyWords(of(2, ["2031-02"]), "2031-02"), null);
+});
+
+test("a month with nothing says something only of one thing of one kind", () => {
+  const expense: Asked = { ...NOTHING, kind: "expense" };
+  assert.deepEqual([NOTHING, expense, { ...expense, method: "pix" as const }, { ...NOTHING, query: "abc" }, { ...NOTHING, description: "Curso" }].map(isolates), [false, false, false, false, false]);
+  assert.deepEqual([{ ...expense, query: "abc" }, { ...expense, description: "Curso" }, { ...NOTHING, category: categories[1] }, { ...NOTHING, payer: "Fulana" }, { ...NOTHING, kind: "income" as const, payer: "" }].map(isolates), [true, true, true, true, true]);
+});
+
+test("every month of the period is there, with nothing in the ones that have no row", () => {
+  assert.deepEqual(everyOne([{ label: "2031-02", total: 10.5, items: 2 }], { from: "2031-01-10", to: "2031-03-04" }), [
+    { month: "2031-01", name: "janeiro de 2031", total: 0, items: 0 },
+    { month: "2031-02", name: "fevereiro de 2031", total: 10.5, items: 2 },
+    { month: "2031-03", name: "março de 2031", total: 0, items: 0 },
+  ]);
+});
+
+test("a month of the chart in the list: whole, or the part that is in the period", () => {
+  const p = { from: "2031-01-20", to: "2031-03-04" };
+  assert.deepEqual(["2031-01", "2031-02", "2031-03"].map((m) => partOf(m, p)), [{ from: "2031-01-20", to: "2031-01-31" }, { from: "2031-02-01", to: "2031-02-28" }, { from: "2031-03-01", to: "2031-03-04" }]);
+});
+
+test("Agrupado: what is offered for each set of chips, the first one shown", () => {
+  const income: Asked = { ...NOTHING, kind: "income" };
+  const expense: Asked = { ...NOTHING, kind: "expense" };
+  assert.deepEqual(groupsOf(NOTHING), ["categoria", "descricao"]);
+  assert.deepEqual(groupsOf({ ...NOTHING, query: "abc", method: "pix" }), ["categoria", "descricao"]);
+  assert.deepEqual(groupsOf(expense), ["categoria", "descricao"]);
+  assert.deepEqual(groupsOf({ ...expense, category: categories[1] }), ["descricao"]);
+  assert.deepEqual(groupsOf({ ...expense, description: "Curso" }), ["categoria"]);
+  assert.deepEqual(groupsOf({ ...expense, description: "Curso", category: categories[1] }), []);
+  assert.deepEqual(groupsOf(income), ["quem", "descricao", "categoria"]);
+  assert.deepEqual(groupsOf({ ...income, payer: "" }), ["descricao", "categoria"]);
+  assert.deepEqual(groupsOf({ ...income, payer: "Fulana", description: "Curso" }), ["categoria"]);
+  assert.deepEqual(groupsOf(every), []);
+});
+
+test("Agrupado: a press keeps only that row and its kind, and goes on to the next thing, or to the list after the last", () => {
+  const at = "/financas/lancamentos?mes=2031-03";
+  assert.equal(pressed(month, NOTHING, { kind: "expense", category: categories[1] }), `${at}&tipo=expense&categoria=b&visao=grupos`);
+  assert.equal(pressed(month, { ...NOTHING, kind: "expense", category: categories[1], query: "abc" }, { kind: "expense", description: "Curso" }), `${at}&tipo=expense&categoria=b&descricao=Curso&q=abc`);
+  assert.equal(pressed(month, { ...NOTHING, kind: "income" }, { kind: "income", payer: "Fulana" }), `${at}&tipo=income&de=Fulana&visao=grupos`);
+  assert.equal(pressed(month, { ...NOTHING, kind: "income" }, { kind: "income", payer: "" }), `${at}&tipo=income&de=%28nenhum%29&visao=grupos`);
+  assert.equal(pressed(month, { ...NOTHING, kind: "income", payer: "Fulana", description: "Curso" }, { kind: "income", category: categories[0] }), `${at}&tipo=income&categoria=a&de=Fulana&descricao=Curso`);
 });
