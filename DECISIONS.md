@@ -373,3 +373,8 @@ One line per decision, newest last.
 - 2026-12-23: "Adicionar compras" also lists the purchases that another trip has only by its dates, each with that trip's name; the choice of the days does not touch them, as they are of the days of the other trip, but the search does. One given by hand to another trip is not listed.
 - 2026-12-23: An appointment of today said without an hour, after 09:00, still gets no reminder, and the assistant now says so ("é hoje, então não criei lembrete"): the server answers the tool with those words.
 - 2026-12-23: The button of the conversation in the bar of a phone is 48 px with normal text and grows with it only as far as its fifth of the bar.
+- 2026-12-23: Phase 13.1: a statement is told by its bank, its due date and its cards; nothing new is stored: the cards of an import are read from its transactions, all of them, as one instalment alone can be deleted.
+- 2026-12-23: The cards of a file are those of all its rows, also the ones that are not launched; those of an import, only of what was launched.
+- 2026-12-23: Of several earlier imports of one bank and due date, the warning gives the time of the latest one that is the same statement; when all are of other cards and there are two or more, the sentence counts them ("Outras 2 faturas …") and names the cards of all.
+- 2026-12-23: When the earlier imports or their cards cannot be read, the check of the file is refused with the sentence of a failed comparison, instead of saying nothing.
+- 2026-12-23: In the check of an import, the amount goes under the words, over the whole width of the row, when less than 4 rem would be left for them, as in `Row`.

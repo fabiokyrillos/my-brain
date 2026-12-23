@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { cardsOf } from "./statement.ts";
 import { fold } from "./text.ts";
 import { addDays, isDate } from "./time.ts";
 import { PAYMENT_METHODS, type MoneyKind, type PaymentMethod } from "./vocab.ts";
@@ -551,4 +552,23 @@ export async function details(db: SupabaseClient, ids: string[]) {
     .select("id, bank, statement_text, statement_imports(bank, invoice_due_on, file_name)")
     .in("id", ids);
   return new Map(((data ?? []) as unknown as Details[]).map((d) => [d.id, d]));
+}
+
+/**
+ * How many transactions an import has, and the cards they are of. Read to the end, however many rows one answer brings:
+ * a purchase in instalments has a row for every month. Null when they cannot be read.
+ */
+export async function readImported(db: SupabaseClient, id: string) {
+  const cards: (string | null)[] = [];
+  for (;;) {
+    const { data, count, error } = await db
+      .from("transactions")
+      .select("card_last4", { count: "exact" })
+      .eq("import_id", id)
+      .order("id")
+      .range(cards.length, cards.length + 999);
+    if (error) return null;
+    cards.push(...(data as { card_last4: string | null }[]).map((t) => t.card_last4));
+    if (data.length === 0 || cards.length >= (count ?? 0)) return { count: cards.length, cards: cardsOf(cards) };
+  }
 }

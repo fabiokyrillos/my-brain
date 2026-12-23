@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { requireSession } from "@/lib/session";
 import { formatDateTime } from "@/lib/time";
-import { matchCategory, readCategories } from "@/lib/finance";
+import { matchCategory, readCategories, readImported } from "@/lib/finance";
 import {
   MAX_BANK,
   MAX_BYTES,
@@ -11,7 +11,9 @@ import {
   MAX_ROWS,
   MAX_STATEMENT_TEXT,
   StatementError,
+  cardsOf,
   centsToAmount,
+  earlierImport,
   isInvoice,
   isIsoDate,
   kindOf,
@@ -50,8 +52,12 @@ export type Preview = {
   invoiceTotal: string | null;
   invoiceClosedOn: string | null;
   rowCount: number;
-  /** When this bank and due date were imported before, when that was. */
+  /** The last four digits of the cards in the file, in ascending order. */
+  cards: string[];
+  /** When this same statement was imported before, when that was. */
   importedBefore: string | null;
+  /** The cards of each import of this bank and due date, when they are all of other cards. */
+  others: string[][];
   toLaunch: PreviewRow[];
   duplicates: PreviewRow[];
   earlierFound: PreviewRow[];
@@ -102,14 +108,15 @@ export async function previewStatement(_prev: PreviewState, formData: FormData):
       : Promise.resolve({ data: [], error: null }),
     db
       .from("statement_imports")
-      .select("created_at")
+      .select("id, created_at")
       .eq("bank", statement.bank)
       .eq("invoice_due_on", statement.invoiceDueOn)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+      .order("created_at", { ascending: false }),
   ]);
-  if (check.error) return { error: "Não consegui comparar o arquivo com os lançamentos. Tente de novo.", preview: null };
+  const imported = await Promise.all((before.data ?? []).map(async (i) => ({ at: i.created_at as string, cards: (await readImported(db, i.id))?.cards })));
+  if (check.error || before.error || imported.some((i) => !i.cards)) return { error: "Não consegui comparar o arquivo com os lançamentos. Tente de novo.", preview: null };
+  const cards = cardsOf(statement.rows.map((r) => r.cardLast4));
+  const earlier = earlierImport(cards, imported.map((i) => ({ at: i.at, cards: i.cards ?? [] })));
   const status = new Map(((check.data ?? []) as Check[]).map((c) => [c.row_no, c]));
 
   const row = (r: StatementRow): PreviewRow => {
@@ -147,7 +154,9 @@ export async function previewStatement(_prev: PreviewState, formData: FormData):
       invoiceTotal: statement.invoiceTotal,
       invoiceClosedOn: statement.invoiceClosedOn,
       rowCount: statement.rows.length,
-      importedBefore: before.data ? formatDateTime(before.data.created_at, timezone) : null,
+      cards,
+      importedBefore: earlier?.same ? formatDateTime(earlier.same.at, timezone) : null,
+      others: earlier?.others.map((i) => i.cards) ?? [],
       toLaunch: of((k) => k.kind === "purchase" && is(k.row.line, "new")),
       duplicates: of((k) => k.kind === "purchase" && is(k.row.line, "duplicate")),
       earlierFound: of((k) => k.kind === "earlier" && is(k.row.line, "installment_found")),

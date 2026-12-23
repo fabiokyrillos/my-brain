@@ -9,7 +9,7 @@ import { button } from "@/components/button";
 import Link from "next/link";
 import { Fragment, useActionState, useState, useTransition } from "react";
 import { formatMoney, monthLabel, shiftMonth, shortDate } from "@/lib/finance";
-import { tally } from "@/lib/statement";
+import { finals, otherInvoice, tally } from "@/lib/statement";
 import { counted } from "@/lib/text";
 import { longDay } from "@/lib/time";
 import { inputClass } from "@/components/fields";
@@ -137,6 +137,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
       <section className="flex flex-col gap-2">
         <p>
           <strong>{preview.bank}</strong>
+          {preview.cards.length > 0 ? ` · ${finals(preview.cards)}` : ""}
           {preview.invoiceClosedOn ? ` · fechou em ${longDay(preview.invoiceClosedOn, preview.invoiceDueOn.slice(0, 4))}` : ""} · vence em{" "}
           {longDay(preview.invoiceDueOn, "none")} · {counted(preview.rowCount, "linha", "linhas")} no arquivo
         </p>
@@ -151,6 +152,8 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
           <Notice kind="warning">
             Esta fatura já foi importada antes, em {preview.importedBefore}.
           </Notice>
+        ) : preview.others.length > 0 ? (
+          <p className="text-muted">{otherInvoice(preview.bank, preview.others, preview.cards)}</p>
         ) : null}
       </section>
 
@@ -184,7 +187,9 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
           <Rows>
             {preview.earlierMissing.map((r) => (
               <li key={r.line} className="flex flex-col gap-2 py-3">
-                <Line r={r} />
+                <div className="flex flex-wrap gap-x-3">
+                  <Line r={r} />
+                </div>
                 <Notice kind="warning">
                   Parcela {r.installmentNumber} de {r.installments}: esta compra não está nos registros.
                 </Notice>
@@ -301,18 +306,19 @@ function Group({
   );
 }
 
+/** The words of a row and its amount, side by side in a wrapping line: the amount goes under them, over the whole width, when what is left beside it is too narrow for words. */
 function Line({ r }: { r: PreviewRow }) {
   return (
-    <div className="flex justify-between gap-3">
-      <span className="flex min-w-0 flex-col wrap-anywhere">
+    <>
+      <span className="flex min-w-0 flex-1 basis-16 flex-col wrap-anywhere">
         <span>{r.description}</span>
         <span className="text-meta text-muted">
           {shortDate(r.occurredOn)}
           {r.cardLast4 ? ` · final ${r.cardLast4}` : ""}
         </span>
       </span>
-      <span className="shrink-0 font-bold whitespace-nowrap">{formatMoney(r.cents / 100)}</span>
-    </div>
+      <span className="ml-auto max-w-full shrink-0 text-right font-bold">{formatMoney(r.cents / 100)}</span>
+    </>
   );
 }
 
@@ -331,11 +337,9 @@ function Tickable({
 }) {
   return (
     <li className={`flex flex-col gap-2 py-3 ${on ? "" : "text-muted"}`}>
-      <label className="flex min-h-11 items-start gap-3">
+      <label className="flex min-h-11 flex-wrap items-start gap-x-3">
         <input type="checkbox" checked={on} onChange={() => toggle(r.line)} className="mt-0.5 size-5 shrink-0" aria-label={`Lançar ${r.description}`} />
-        <span className="min-w-0 flex-1">
-          <Line r={r} />
-        </span>
+        <Line r={r} />
       </label>
       {children}
       {on ? select : null}
