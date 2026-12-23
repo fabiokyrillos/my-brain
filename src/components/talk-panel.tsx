@@ -60,6 +60,8 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
   const id = useId();
   const pressedOut = useRef(false);
   const shown = mode !== "away";
+  // Only for the server's HTML: were it to follow the cookie as the page is renewed, a panel just closed would open again.
+  const [opened] = useState(first);
 
   // The browser's own state of the dialog follows `mode`. The attribute is written by hand on a computer: `show()` would
   // take the focus.
@@ -211,7 +213,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
   return (
     <dialog
       ref={box}
-      open={first}
+      open={opened}
       data-talk
       aria-labelledby={id}
       onCancel={(e) => {
