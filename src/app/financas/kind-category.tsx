@@ -13,7 +13,8 @@ const EVERY = { "": "Todas as categorias", expense: "Todas as de despesa", incom
 /**
  * The filters that depend on each other: a kind, the categories of that kind, and who paid, which only an income has. What
  * is of another kind goes back to "all" with the kind's own change, so the `LiveForm` around them sends all at once; and
- * the incomes with no payer are of "Receitas". `payer` and `payers`: as the address writes them.
+ * the incomes with no payer are of "Receitas". `payer` and `payers`: as the address writes them. `one`: always one kind,
+ * never both.
  */
 export function KindAndCategory({
   kind,
@@ -21,12 +22,14 @@ export function KindAndCategory({
   payer,
   options,
   payers,
+  one = false,
 }: {
   kind: MoneyKind | null;
   category: string | null;
   payer: string | null;
   options: Record<MoneyKind, Option[]>;
   payers: { value: string; label: string }[];
+  one?: boolean;
 }) {
   const saved = { kind: kind ?? "", category: category ?? "", payer: payer ?? "" } as const;
   const [chosen, setChosen] = useState<{ kind: MoneyKind | ""; category: string; payer: string }>(saved);
@@ -68,9 +71,12 @@ export function KindAndCategory({
         }}
         className={lineClass}
       >
-        <option value="">Despesas e receitas</option>
-        <option value="expense">{GROUPS.expense}</option>
-        <option value="income">{GROUPS.income}</option>
+        {one ? null : <option value="">Despesas e receitas</option>}
+        {(one ? (["income", "expense"] as const) : (["expense", "income"] as const)).map((k) => (
+          <option key={k} value={k}>
+            {GROUPS[k]}
+          </option>
+        ))}
       </select>
       {chosen.kind === "expense" ? null : (
         <select

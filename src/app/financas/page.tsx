@@ -9,21 +9,17 @@ import { requireSession } from "@/lib/session";
 import { counted } from "@/lib/text";
 import { addDays, isDate, todayLocal } from "@/lib/time";
 import {
-  BANKS,
   type MoneyKind,
   PAYMENT_METHODS,
   oneOf,
 } from "@/lib/vocab";
 import {
-  type Category,
-  type Details,
   type Filters,
   type MonthTotals,
   PLAN_ORDERS,
   type Period,
   type PlanOrder,
   type TotalRow,
-  type Transaction,
   aheadWords,
   allRows,
   byMonth,
@@ -58,7 +54,6 @@ import {
   readCompleteUntil,
   readPeriod,
   shareText,
-  shortDate,
   signedMoney,
   sum,
   total,
@@ -71,22 +66,25 @@ import { ColumnChart } from "@/components/column-chart";
 import { Columns } from "@/components/columns";
 import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
-import type { Edit } from "@/components/edit-dialog";
 import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
 import { NoticeForm } from "@/components/notice-form";
 import { PeriodPicker } from "@/components/period-picker";
 import { Segments } from "@/components/tabs";
-import { Field, Select, inputClass, lineClass, pairClass, sideClass } from "@/components/fields";
+import { Select, pairClass } from "@/components/fields";
 import { MANY, launched, thousands } from "@/lib/bulk";
+import { AmountRow, Length, lineAmount } from "./amount-row";
+import { editTransaction } from "./edit-transaction";
+import { Figure, Figures, Tile, figure, fitted } from "./figures";
 import { eachKind, gather, readFilters } from "./filters";
+import { filterForm } from "./filter-form";
 import { KindAndCategory } from "./kind-category";
 import { CompleteNotice } from "./complete-until";
-import { PayerField, PayerNames } from "./payer-field";
+import { PayerNames } from "./payer-field";
 import { Selection } from "./selection";
 import { type Line, SELECT, Transactions } from "./transactions";
-import { deletePlan, deleteTransaction, setRecurringActive, updateTransaction } from "./actions";
+import { deletePlan, setRecurringActive } from "./actions";
 
 export const metadata: Metadata = { title: "Finanças · My Brain" };
 
@@ -214,20 +212,16 @@ async function PeriodView({
   const few = byCategory.length > 6 ? 5 : byCategory.length;
   const rest = byCategory.slice(few);
   const restTotal = sum(rest.map((c) => c.total));
-  const categoryLine = (c: { label: string; total: number }) => (
-    <li key={c.label} className="relative py-1.5">
-      <div className="flex min-h-8 flex-wrap items-center gap-x-3">
-        <span className="min-w-0 flex-1 basis-24 wrap-anywhere">
-          <Link href={href({ ...dates, tipo: "expense", categoria: categories.find((o) => o.kind === "expense" && o.name === c.label)?.id })} className="after:absolute after:inset-0">
-            {c.label}
-            <LinkPending />
-          </Link>
-          <Share part={c.total} whole={spent.total} />
-        </span>
-        <span className={`shrink-0 font-bold ${lineAmount}`}>{formatMoney(c.total)}</span>
-      </div>
-      <Length value={c.total} largest={largest} />
-    </li>
+  const categoryLine = (c: TotalRow) => (
+    <AmountRow
+      key={c.label}
+      name={c.label}
+      href={href({ ...dates, tipo: "expense", categoria: categories.find((o) => o.kind === "expense" && o.name === c.label)?.id })}
+      amount={formatMoney(c.total)}
+      value={c.total}
+      largest={largest}
+      beside={<Share part={c.total} whole={spent.total} />}
+    />
   );
   // The first four who paid, then all the others behind a control; the incomes with no payer are not one of them.
   const named = byPayer.filter((p) => p.label).length;
@@ -431,7 +425,7 @@ async function PeriodView({
             label: active > 0 ? `Filtrar (${active})` : "Filtrar",
             wide: true,
             form: (
-              <LiveForm path="/financas" submit="Filtrar" className="flex flex-col gap-3 wide:max-w-none! wide:flex-row wide:flex-wrap wide:items-center wide:[&_select]:w-auto wide:[&_select]:flex-[1_1_12.5rem]">
+              <LiveForm path="/financas" submit="Filtrar" className={filterForm}>
                 {Object.entries({ ...dates, ...choose }).map(([name, value]) => (
                   <input key={name} type="hidden" name={name} value={value} />
                 ))}
@@ -515,13 +509,6 @@ async function PeriodView({
   );
 }
 
-/** The bar under a line of a list of amounts: its length against the largest of them. */
-const Length = ({ value, largest }: { value: number; largest: number }) => (
-  <div aria-hidden className="h-1.5 rounded-full bg-line">
-    <div className="h-1.5 rounded-full bg-ink" style={{ width: `${largest > 0 ? Math.max((value / largest) * 100, 0) : 0}%` }} />
-  </div>
-);
-
 /** How much of the period's spending a category is. */
 function Share({ part, whole }: { part: number; whole: number }) {
   const text = shareText(part, whole);
@@ -542,45 +529,6 @@ async function periodPage(db: SupabaseClient, f: Filters, cursor: string | null)
   const before = addDays(oldest, -1);
   return { rows: await listRows(db, { ...f, from: oldest, to: oldest }, 100), next: f.from && before >= f.from ? before : null };
 }
-
-/**
- * The size of a figure that stays in one line inside the `@container` it is in, whatever its length and the size of the
- * text: `most`, in rem, or as large as its room lets it be. A character of these figures takes 0.56 of their size, counted here as 0.58.
- */
-const fitted = (value: string, most: number) => ({ fontSize: `min(${most}rem, ${Math.floor(1000 / (value.length * 0.58)) / 10}cqw)` });
-
-function Tile({ label, value, tone = "", className = "" }: { label: string; value: string; tone?: string; className?: string }) {
-  return (
-    <div className={`@container min-w-0 rounded-card bg-white p-3 ${className}`}>
-      <dt className="text-label text-muted">{label}</dt>
-      <dd style={fitted(value, 1.25)} className={`font-display text-heading whitespace-nowrap ${tone}`}>
-        {value}
-      </dd>
-    </div>
-  );
-}
-
-/** The figures that a list or a chart opens with; two stand side by side where both fit. */
-const Figures = ({ children }: { children: React.ReactNode }) => (
-  <dl className="@container grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-x-8 gap-y-3 pb-1">{children}</dl>
-);
-
-/** What an amount is, the amount, and `beside` it what it is made of. It is never cut: a long one is smaller where there is little room. */
-function Figure({ label, value, tone = "", beside }: { label: string; value: string; tone?: string; beside: string }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-label text-muted">{label}</dt>
-      <dd className="flex flex-wrap items-baseline gap-x-3">
-        <span className={`font-display leading-[1.1] font-extrabold whitespace-nowrap ${value.length > 12 ? "text-[min(2.5rem,9.5cqw)]" : "text-[min(2.5rem,13cqw)]"} ${tone}`}>{value}</span>
-        <span className="text-label text-muted">{beside}</span>
-      </dd>
-    </div>
-  );
-}
-
-const figure = "font-display leading-[1.1] font-extrabold whitespace-nowrap";
-/** An amount at the end of a line of a list: with large text it stops growing where seven figures would pass the edge. */
-const lineAmount = "text-[min(1rem,6vw)]";
 
 /** One line under a figure of a month: how it stands to the same figure of another period. `before`: null when it was not read. */
 function Compared({ kind, other, before, after }: { kind: "expense" | "income"; other: ReturnType<typeof comparisons>[number]; before: TotalRow | null; after: number }) {
@@ -603,68 +551,6 @@ function Compared({ kind, other, before, after }: { kind: "expense" | "income"; 
       </span>
     </dd>
   );
-}
-
-/** The dialog of one transaction; for an instalment, of that row only. */
-function editTransaction(t: Transaction, categories: Category[], extra: Details | undefined): Edit & { name: string; look: "line" } {
-  const options = Object.fromEntries(categoriesOf(categories, t.kind, (c) => c.name === t.category).map((c) => [c.id, c.is_active ? c.name : `${c.name} (inativa)`]));
-  const current = categories.find((c) => c.kind === t.kind && c.name === t.category)?.id ?? null;
-  const bank = extra?.bank ?? null;
-  const banks = Object.fromEntries([...BANKS, ...(bank && !(BANKS as readonly string[]).includes(bank) ? [bank] : [])].map((b) => [b, b]));
-  const imported = extra?.statement_imports;
-  const about = [
-    extra?.statement_text && `Na fatura: ${extra.statement_text}`,
-    imported &&
-      `Importado da fatura ${imported.bank} com vencimento em ${shortDate(imported.invoice_due_on)} de ${imported.invoice_due_on.slice(0, 4)}${imported.file_name ? ` (${imported.file_name})` : ""}`,
-  ].filter(Boolean);
-  return {
-    look: "line",
-    name: `Editar: ${t.description}, ${formatMoney(t.amount)}`,
-    title: "Editar lançamento",
-    action: updateTransaction,
-    remove: { action: deleteTransaction, id: t.id },
-    // A purchase in instalments is not copied by one of them, nor is a refund: the form launches only what is above zero.
-    copy: t.installment_plan_id || t.installment_number || t.amount <= 0 ? undefined : `/financas/novo?copia=${t.id}`,
-    about:
-      about.length > 0 ? (
-        <div className="flex flex-col gap-0.5 text-meta wrap-anywhere text-muted">
-          {about.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-        </div>
-      ) : null,
-    note: t.installment ? <p className="text-meta text-muted">Muda só esta parcela.</p> : null,
-    fields: (
-      <>
-        <input type="hidden" name="id" value={t.id} />
-        <Field label="Descrição">
-          <input name="description" defaultValue={t.description} required className={inputClass} />
-        </Field>
-        <div className={sideClass}>
-          <Field label="Valor (R$)">
-            <input name="amount" inputMode="decimal" defaultValue={t.amount.toFixed(2).replace(".", ",")} required className={inputClass} />
-          </Field>
-          <Field label="Data">
-            <input type="date" name="occurred_on" defaultValue={t.occurred_on} required className={lineClass} />
-          </Field>
-        </div>
-        <div className={sideClass}>
-          <Field label="Categoria">
-            <Select name="category_id" options={options} value={current} />
-          </Field>
-          <Field label="Forma de pagamento">
-            <Select name="payment_method" options={PAYMENT_METHODS} value={t.payment_method} empty={t.kind === "income" ? "—" : undefined} />
-          </Field>
-        </div>
-        {t.kind === "expense" && t.payment_method === "credit_card" ? (
-          <Field label="Banco do cartão">
-            <Select name="bank" options={banks} value={bank} empty="—" />
-          </Field>
-        ) : null}
-        {t.kind === "income" ? <PayerField value={t.counterparty ?? ""} /> : null}
-      </>
-    ),
-  };
 }
 
 async function PlansView({ db, all, order, period, today }: { db: SupabaseClient; all: boolean; order: PlanOrder; period: Record<string, string>; today: string }) {
