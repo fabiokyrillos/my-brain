@@ -15,6 +15,7 @@ import { DeleteForm } from "@/components/delete-form";
 import { EditDialog } from "@/components/edit-dialog";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { Icon } from "@/components/icons";
+import { LinkPending } from "@/components/link-pending";
 import { Picture } from "@/components/picture";
 import { KIND_ICONS, PHOTO_STAND } from "@/components/stand";
 import { deleteEntry, removeAttachment, updateEntry } from "./actions";
@@ -65,12 +66,25 @@ async function read({ supabase: db, userId }: Session, id: string) {
 /** One record, to read: what it is, when, with whom, the person's own words, its files and what came from it. `list`: the query of the list it was opened from. */
 export async function Record({ session, id, list }: { session: Session; id: string; list: string }) {
   const { timezone: tz } = session;
-  const back = <BackLink href={list ? `/registros?${list}` : "/registros"}>Registros</BackLink>;
+  const up = list ? `/registros?${list}` : "/registros";
+  // Beside the list there is no way back to it, only a way to have it alone again.
+  const back = (
+    <BackLink href={up} stay className="wide:hidden">
+      Registros
+    </BackLink>
+  );
+  const close = (
+    <Link href={up} scroll={false} aria-label="Fechar o registro" title="Fechar o registro" className="relative -mr-2 grid size-11 shrink-0 place-items-center rounded-full narrow:hidden">
+      <Icon name="close" />
+      <LinkPending />
+    </Link>
+  );
   const found = await read(session, id);
   if (!found) {
     return (
       <div className="flex flex-col gap-4">
         {back}
+        <div className="flex justify-end narrow:hidden">{close}</div>
         <Empty>Esse registro não existe mais.</Empty>
       </div>
     );
@@ -83,6 +97,7 @@ export async function Record({ session, id, list }: { session: Session; id: stri
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-x-3">
           {back}
+          <div className="flex items-center gap-2 wide:grow wide:justify-end">
           <EditDialog
             look="button"
             title="Editar registro"
@@ -92,6 +107,8 @@ export async function Record({ session, id, list }: { session: Session; id: stri
           >
             Editar
           </EditDialog>
+          {close}
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="grid size-10 shrink-0 place-items-center rounded-field bg-surface">

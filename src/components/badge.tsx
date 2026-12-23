@@ -7,6 +7,8 @@ const LOOKS = {
   accent: "h-7 bg-accent px-2.5 font-bold",
   /** The rest, without a ground of its own. */
   quiet: "h-7 px-1.5 text-muted",
+  /** The same among other small words, on any ground: only its line. */
+  line: "h-6 border border-control px-2",
   /** A name among several, a little taller. */
   name: "h-8 max-w-full bg-white px-3",
   /** The state of what stands out in a page: in two lines when the text is large. */
