@@ -1,11 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { movedTo } from "@/lib/money-views";
 import { supabaseEnv } from "@/lib/supabase/env";
 
 /** The address of the old Casa app, saved on phones: it leads to the house's page. */
 const OLD_CASA = /^\/casa(\/|$)/;
 
-/** Refreshes the Supabase session and sends anyone without one to /login. */
+/** Refreshes the Supabase session, sends anyone without one to /login, and an address that has moved to where it leads now. */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const { url, key } = supabaseEnv();
@@ -26,14 +27,13 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims?.sub);
-  const { pathname } = request.nextUrl;
+  const { pathname, searchParams } = request.nextUrl;
   const onLogin = pathname === "/login";
 
-  const destination = !signedIn ? (onLogin ? null : "/login") : onLogin ? "/" : OLD_CASA.test(pathname) ? "/lar" : null;
+  const destination = !signedIn ? (onLogin ? null : "/login") : onLogin ? "/" : OLD_CASA.test(pathname) ? "/lar" : movedTo(pathname, searchParams);
   if (destination) {
     const target = request.nextUrl.clone();
-    target.pathname = destination;
-    target.search = "";
+    [target.pathname, target.search = ""] = destination.split("?");
     const redirect = NextResponse.redirect(target);
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
     return redirect;

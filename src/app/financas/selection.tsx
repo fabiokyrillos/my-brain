@@ -8,6 +8,7 @@ import { OFFLINE, sayOn, useSay } from "@/components/done-line";
 import { useTalk } from "@/components/shell";
 import { WorkButton } from "@/components/submit-button";
 import { MANY, type Summary, amountsOf, thousands } from "@/lib/bulk";
+import { LIST } from "@/lib/money-views";
 import type { MoneyKind } from "@/lib/vocab";
 import { type Before, openMany, putBackMany } from "./many-actions";
 import { EditMany } from "./edit-many";
@@ -89,8 +90,8 @@ export function Selection({
     if (left.current) return;
     setSheet(null);
     document.getElementById(SELECT)?.focus();
-    sayOn(`/financas?${new URLSearchParams(at)}`, { text: count === 1 ? "1 lançamento mudado" : `${count} lançamentos mudados`, undo: () => putBackMany(before) });
-    router.replace(`/financas?${at}`, { scroll: false });
+    sayOn(`${LIST}?${new URLSearchParams(at)}`, { text: count === 1 ? "1 lançamento mudado" : `${count} lançamentos mudados`, undo: () => putBackMany(before) });
+    router.replace(`${LIST}?${at}`, { scroll: false });
   };
 
   return (

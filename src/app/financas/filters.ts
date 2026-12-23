@@ -1,35 +1,25 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MANY } from "@/lib/bulk";
-import { type Category, type Filters, listRows, periodState, readPayer, readPeriod, total } from "@/lib/finance";
+import { type Category, type Filters, listRows, periodState, readPeriod, total } from "@/lib/finance";
+import { kindOf, readAsked } from "@/lib/money-views";
 import { addDays } from "@/lib/time";
-import { MONEY_KIND_KEYS, PAYMENT_METHOD_KEYS, oneOf } from "@/lib/vocab";
+import { MONEY_KIND_KEYS } from "@/lib/vocab";
 
-/** What the address of Finanças says: a period, a kind, who paid, a category, a method and a search. */
+/** What the address of "Lançamentos" says: a period and what is asked for. `param`: a value as it is written there. */
 export function readFilters(param: (name: string) => string, today: string, categories: Category[]) {
-  const period = readPeriod(param, today);
+  const period = readPeriod((name) => param(name).trim(), today);
   const state = periodState(period, today);
-  const tipo = oneOf(MONEY_KIND_KEYS, param("tipo"));
-  // An expense has nobody who paid it; and "nobody" alone would be every expense, so it is asked of the incomes.
-  const payer = tipo === "expense" ? null : readPayer(param("de"));
-  const asked = tipo ?? (payer === "" ? "income" : null);
-  const method = oneOf(PAYMENT_METHOD_KEYS, param("forma"));
-  const query = param("q") || null;
-  const category = categories.find((c) => c.id === param("categoria") && (!asked || c.kind === asked)) ?? null;
+  const asked = readAsked(param, categories);
   // Two kinds may have a category of the same name: the one chosen is of its own kind.
-  const kind = asked ?? category?.kind ?? null;
+  const kind = kindOf(asked);
   // A period still to come is read with what is already launched for it; any other stops at today.
   const whole: Filters = { ...period, kind: null, category: null, method: null, query: null, includeFuture: state === "ahead" };
   return {
     period,
     state,
     asked,
-    payer,
-    method,
-    query,
-    category,
     kind,
-    whole,
-    filters: { ...whole, kind, category: category?.name ?? null, method, query, payer } as Filters,
+    filters: { ...whole, ...asked, kind, category: asked.category?.name ?? null } as Filters & { to: string },
     /** What a period that holds today still has after it; null for any other. */
     later: state === "current" && period.to > today ? { from: addDays(today, 1), includeFuture: true } : null,
   };

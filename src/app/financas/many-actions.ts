@@ -26,7 +26,7 @@ const areIds = (ids: unknown): ids is string[] => Array.isArray(ids) && ids.leng
 /** Those chosen, read again for the period and the filters of the address (`at`); null when one of them is not there. */
 async function read(db: SupabaseClient, today: string, at: string, ids: string[]): Promise<Chosen[] | null> {
   const params = new URLSearchParams(at);
-  const { filters, period, later } = readFilters((k) => (params.get(k) ?? "").trim(), today, await readCategories(db));
+  const { filters, period, later } = readFilters((k) => params.get(k) ?? "", today, await readCategories(db));
   const wanted = new Set(ids);
   const all = (rows: { id: string }[]) => rows.filter((r) => wanted.has(r.id)).length === wanted.size;
   const until = await gather(db, { ...filters, to: period.to }, all);

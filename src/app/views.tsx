@@ -1,30 +1,17 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Tabs } from "@/components/tabs";
+import { type MoneyTab, TABS, tabHref } from "@/lib/money-views";
 
 /**
  * The tabs of the pages that have more than one view. They read the address by themselves, so that a page and what it
  * shows while it loads have the same ones.
  */
 export function MoneyTabs() {
-  const params = useSearchParams();
-  const period = ["mes", "inicio", "fim"].flatMap((name) => (params.get(name) ? [[name, params.get(name)!]] : []));
-  const href = (view: string | null) => {
-    const query = new URLSearchParams([...(view ? [["ver", view]] : []), ...period]).toString();
-    return query ? `/financas?${query}` : "/financas";
-  };
-  const view = params.get("ver");
-  return (
-    <Tabs
-      label="Finanças"
-      tabs={[
-        { href: href(null), label: "Período", active: view !== "parcelas" && view !== "recorrencias" },
-        { href: href("parcelas"), label: "Parcelamentos", active: view === "parcelas" },
-        { href: href("recorrencias"), label: "Recorrências", active: view === "recorrencias" },
-      ]}
-    />
-  );
+  const [path, params] = [usePathname(), useSearchParams()];
+  const tab = (of: MoneyTab, label: string) => ({ href: tabHref(of, (name) => params.get(name) ?? ""), label, active: path === TABS[of] });
+  return <Tabs label="Finanças" tabs={[tab("mes", "Mês"), tab("lancamentos", "Lançamentos"), tab("futuro", "Futuro"), tab("analise", "Análise")]} />;
 }
 
 export function HouseTabs() {

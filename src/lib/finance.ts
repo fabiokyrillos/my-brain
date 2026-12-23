@@ -681,13 +681,6 @@ export async function readForCopy(db: SupabaseClient, id: string) {
 /** The sum of some amounts, in cents. */
 export const sum = (values: number[]) => values.reduce((s, v) => s + cents(v), 0) / 100;
 
-/** `finance_totals` by month, from tomorrow to twelve months ahead: what the instalments already commit. */
-export async function committed(db: SupabaseClient, today: string) {
-  const from = addDays(today, 1);
-  const to = `${Number(today.slice(0, 4)) + 1}${today.slice(4).replace("-02-29", "-02-28")}`;
-  return totals(db, { from, to, kind: "expense", category: null, method: null, query: null, includeFuture: true }, "month");
-}
-
 /** A month still to come, with what is launched for it; `others`: how many of the `items` are not instalments. */
 export type AheadMonth = { month: string; total: number; items: number; others: number };
 

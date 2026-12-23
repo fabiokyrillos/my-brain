@@ -8,7 +8,8 @@ import { WorkButton } from "@/components/submit-button";
 import { button } from "@/components/button";
 import Link from "next/link";
 import { Fragment, useActionState, useState, useTransition } from "react";
-import { formatMoney, monthLabel, shiftMonth, shortDate } from "@/lib/finance";
+import { formatMoney, monthLabel, monthRange, shiftMonth, shortDate } from "@/lib/finance";
+import { listHref } from "@/lib/money-views";
 import { finals, otherInvoice, tally } from "@/lib/statement";
 import { counted } from "@/lib/text";
 import { longDay } from "@/lib/time";
@@ -109,7 +110,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
         <p className="font-bold">
           Importação feita: {result.count} {result.count === 1 ? "lançamento gravado" : "lançamentos gravados"}.
         </p>
-        <Link href={`/financas?mes=${result.month}`} className={button.text}>
+        <Link href={listHref(monthRange(result.month))} className={button.text}>
           Ver {monthLabel(result.month)}
         </Link>
       </div>
