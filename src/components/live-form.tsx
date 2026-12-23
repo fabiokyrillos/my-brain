@@ -49,9 +49,10 @@ const halfTyped = (field: Element) => field instanceof HTMLInputElement && field
  * A search that answers by itself: a moment after the last key, or after a choice, the address is replaced with the
  * form's values, so that "Voltar" leaves the page instead of undoing letters. What the form does not hold (the page of a
  * list) is dropped. The fields are never mounted again, so the focus and the caret stay; when the address changes by
- * another way ("Limpar", "Voltar") they take its values. Without JavaScript it is a plain form, with a button.
+ * another way ("Limpar", "Voltar") they take its values. Without JavaScript it is a plain form, with a button. `name`: for
+ * what clears it from outside: a reset drops the choices not sent yet.
  */
-export function LiveForm({ path, submit = "Buscar", className, children }: { path: string; submit?: string; className?: string; children: React.ReactNode }) {
+export function LiveForm({ path, name, submit = "Buscar", className, children }: { path: string; name?: string; submit?: string; className?: string; children: React.ReactNode }) {
   const { busy, go } = useContext(Live);
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
@@ -101,6 +102,7 @@ export function LiveForm({ path, submit = "Buscar", className, children }: { pat
     <form
       ref={form}
       action={path}
+      name={name}
       className={className}
       onSubmit={(e) => {
         e.preventDefault();

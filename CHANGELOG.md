@@ -7,6 +7,7 @@ Subcategorias
 - Um lançamento pode ter subcategoria (em Viagens: Hospedagem, Passagens...). Dá para escolher ou escrever uma nova ao lançar, ao editar e em lote.
 - Em Lançamentos, "Agrupado" mostra com o que a categoria foi gasta, e "Sem subcategoria" leva ao que falta classificar. Em cada viagem, "Com o quê".
 - Em "Conta e mais", dá para renomear, apagar e criar subcategorias de qualquer categoria.
+- As abas de Finanças lembram os filtros enquanto o app estiver aberto, e "Limpar filtros" volta ao começo.
 
 ## 3.2.0 · média · 2026-12-23
 Todo mês com valores
