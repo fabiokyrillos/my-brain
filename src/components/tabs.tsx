@@ -37,18 +37,19 @@ const segment = (on: boolean) => `relative inline-flex min-h-11 grow items-cente
 
 /**
  * The second level of choice, under the tabs or inside a block: one track, with the option in use as a white pill. `stay`:
- * it changes only its own block, down a page, which does not go back to its top.
+ * it changes only its own block, down a page, which does not go back to its top. `whole`: the options are too long for one
+ * line of a phone, and none may be out of sight: their words take two lines, and with large text each its own row.
  */
-export function Segments({ label, tabs, stay = false }: { label: string; tabs: Tab[]; stay?: boolean }) {
+export function Segments({ label, tabs, stay = false, whole = false }: { label: string; tabs: Tab[]; stay?: boolean; whole?: boolean }) {
   return (
-    <nav ref={useInView(tabs)} aria-label={label} className={track}>
+    <nav ref={useInView(tabs)} aria-label={label} className={`${track} ${whole ? "flex-wrap rounded-[1.625rem]!" : ""}`}>
       {tabs.map((t) => (
         <Link
           key={t.label}
           href={t.href}
           scroll={stay ? false : undefined}
           aria-current={t.active ? "true" : undefined}
-          className={`shrink-0 px-4 whitespace-nowrap ${segment(t.active)}`}
+          className={`${whole ? "basis-0 px-2 text-center leading-tight wide:px-4 wide:whitespace-nowrap" : "shrink-0 px-4 whitespace-nowrap"} ${segment(t.active)}`}
         >
           {t.label}
           <LinkPending />
