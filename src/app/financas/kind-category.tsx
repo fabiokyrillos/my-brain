@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { inputClass } from "@/components/fields";
+import { lineClass } from "@/components/fields";
 import { NOBODY } from "@/lib/finance";
 import type { MoneyKind } from "@/lib/vocab";
 
@@ -66,7 +66,7 @@ export function KindAndCategory({
           // With "Sem pagador" the kind is "Receitas": another kind lets go of it.
           setChosen((c) => ({ kind: next, category: kept(next, c.category), payer: next === "expense" || (!next && c.payer === NOBODY) ? "" : c.payer }));
         }}
-        className={inputClass}
+        className={lineClass}
       >
         <option value="">Despesas e receitas</option>
         <option value="expense">{GROUPS.expense}</option>
@@ -84,7 +84,7 @@ export function KindAndCategory({
               return { kind: of, category: kept(of, c.category), payer: next };
             });
           }}
-          className={`${inputClass} text-ellipsis`}
+          className={lineClass}
         >
           <option value="">De quem: todos</option>
           {payers.map((p) => (
@@ -94,7 +94,7 @@ export function KindAndCategory({
           ))}
         </select>
       )}
-      <select name="categoria" aria-label="Categoria" value={chosen.category} onChange={(e) => setChosen((c) => ({ ...c, category: e.target.value }))} className={inputClass}>
+      <select name="categoria" aria-label="Categoria" value={chosen.category} onChange={(e) => setChosen((c) => ({ ...c, category: e.target.value }))} className={lineClass}>
         <option value="">{EVERY[chosen.kind]}</option>
         {chosen.kind ? (
           list(chosen.kind)

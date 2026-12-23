@@ -409,3 +409,9 @@ One line per decision, newest last.
 - 2026-12-23: A change of payment method from the card says that the bank goes with it, in the check: the database empties it, and the check is there to show what changes.
 - 2026-12-23: The way back of a change of many is kept only in the page: a reload loses it, and it is never in an address, in the browser's storage or in a log.
 - 2026-12-23: A figure of Finanças takes its size from the room it is in and from how long it is (`fitted`), in the place of steps chosen for six or seven figures: it stays in one line at 320 px with text at 200%.
+- 2026-12-23: Phase 16's only SQL, `20261223171111_phase16_explore.sql` (`p_counterparty` and `p_description` in `finance_totals` and `finance_list`), was applied to the hosted project by the owner before the phase; the file is committed as it was given.
+- 2026-12-23: "De quem" is an exact filter of its own, in the address as `de`; "Sem pagador" is `(nenhum)` there, because an empty value in a form is one that was not chosen, and it makes the kind "Receitas", as every expense has no payer.
+- 2026-12-23: The first option of "De quem" reads "De quem: todos": alone, "Todos" beside "Todas as categorias" does not say all of what.
+- 2026-12-23: On a computer the search of "Lançamentos" has a line of its own, and the four selects share the next one: with "De quem" the five no longer fit in one.
+- 2026-12-23: The assistant's `counterparty` takes only a payer's whole name, whatever its capitals; an unknown one brings the names back and no figure. The label "sem pagador informado" is read as no payer, as it is what the group itself calls them.
+- 2026-12-23: The months in which nothing came are filled in only when the assistant asks month by month about one payer; for everything else the answer is as it was.

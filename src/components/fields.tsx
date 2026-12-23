@@ -9,7 +9,7 @@ export const sideClass = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(9r
 export const inputClass = "min-h-12 w-full min-w-0 rounded-field border border-control bg-white px-3 py-2.5 text-body";
 
 /** The same, for a select or a date: their words cannot wrap, so large text stops growing where "setembro de 2026" would be cut. */
-export const lineClass = `${inputClass} text-[min(1rem,5.5vw)]!`;
+export const lineClass = `${inputClass} text-ellipsis text-[min(1rem,5.5vw)]!`;
 
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

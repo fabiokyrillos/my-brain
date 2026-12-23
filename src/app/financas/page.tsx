@@ -431,11 +431,11 @@ async function PeriodView({
             label: active > 0 ? `Filtrar (${active})` : "Filtrar",
             wide: true,
             form: (
-              <LiveForm path="/financas" submit="Filtrar" className="flex flex-col gap-3 wide:grid wide:max-w-none! wide:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] wide:items-center">
+              <LiveForm path="/financas" submit="Filtrar" className="flex flex-col gap-3 wide:max-w-none! wide:flex-row wide:flex-wrap wide:items-center wide:[&_select]:w-auto wide:[&_select]:flex-[1_1_12.5rem]">
                 {Object.entries({ ...dates, ...choose }).map(([name, value]) => (
                   <input key={name} type="hidden" name={name} value={value} />
                 ))}
-                <SearchField name="q" value={query ?? ""} label="Buscar na descrição ou em quem pagou" className="wide:col-span-full" />
+                <SearchField name="q" value={query ?? ""} label="Buscar na descrição ou em quem pagou" className="wide:basis-full" />
                 <div className={`${pairClass} wide:contents`}>
                   <KindAndCategory kind={asked} category={category?.id ?? null} payer={payerParam(payer)} options={{ expense: options("expense"), income: options("income") }} payers={payerChoices(names, payer)} />
                 </div>
