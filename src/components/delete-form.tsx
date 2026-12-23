@@ -51,8 +51,10 @@ export function DeleteForm({ action, id, label, confirmLabel, also, said = "Excl
   );
 }
 
-export function idForm(id: string) {
+/** What an action is told when no form sends it. */
+export function formOf(values: Record<string, string>) {
   const form = new FormData();
-  form.set("id", id);
+  for (const [name, value] of Object.entries(values)) form.set(name, value);
   return form;
 }
+export const idForm = (id: string) => formOf({ id });

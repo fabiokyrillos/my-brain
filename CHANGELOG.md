@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.2.0 · média · 2026-12-23
+Todo mês com valores
+- Em Futuro, "Todo mês" mostra quanto custa cada coisa (o valor fixo ou a média), se já foi paga neste mês e se faltou em algum. No alto, quanto tudo custa em um mês médio.
+- Tocar em uma recorrência abre os detalhes: ver mês a mês, lançar agora, editar, pausar ou apagar. Dá para criar uma nova.
+
 ## 3.1.0 · média · 2026-12-23
 Viagens em abas e dicas mais rápidas
 - Viagens agora tem Próximas, Feitas, Custos e Mapa no lugar das seções.
