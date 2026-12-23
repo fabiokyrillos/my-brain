@@ -22,7 +22,7 @@ const UNDO: Record<Undo, NoticeAction> = {
 /** `leave`: what a link does to the conversation it is in. `replace`: the page takes the place of the sheet's entry. */
 type Way = { leave: () => void; replace: boolean };
 
-/** "hoje, 23:12". */
+/** "hoje, 09:40". */
 export function whenSaid(at: string | number, timezone: string) {
   const { date, time } = localParts(new Date(at), timezone);
   const near = relativeDay(date, todayLocal(timezone));
