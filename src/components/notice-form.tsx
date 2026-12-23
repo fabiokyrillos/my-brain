@@ -8,7 +8,8 @@ import { Notice } from "./notice";
 
 /**
  * What an action answers: nothing, a line for the person, or an object that may carry one as `error`, or, as `done`, what
- * the page says after the save, in the place of `said`, with its way back.
+ * the page says after the save, in the place of `said`, with its way back. With `stays` it was saved and the work goes on:
+ * the form stays open, as it was typed.
  */
 type Answer = string | null | object;
 
@@ -31,6 +32,7 @@ export function useNoticeAction(action: NoticeAction, said: string) {
         }
         return OFFLINE;
       });
+      if (answer && typeof answer === "object" && "stays" in answer) return { notice: null, typed, saves: previous.saves };
       const notice = typeof answer === "string" ? answer : answer && "error" in answer ? String(answer.error) : null;
       if (!notice) saved?.(answer && typeof answer === "object" && "done" in answer ? (answer.done as Done) : { text: said });
       return { notice, typed: notice ? typed : null, saves: notice ? previous.saves : previous.saves + 1 };

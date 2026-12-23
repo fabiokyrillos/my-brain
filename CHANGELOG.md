@@ -6,6 +6,8 @@ O que mudou em cada versão, da mais nova para a mais antiga. As regras do núme
 Viagens em abas e dicas mais rápidas
 - Viagens agora tem Próximas, Feitas, Custos e Mapa no lugar das seções.
 - Em Custos, cada viagem aparece com quanto custou, da mais cara para a mais barata ou da mais recente para a mais antiga. Em Feitas, o custo está no cartão.
+- Nova dica: dá para escolher várias fotos antes de guardar.
+- Categorias da dica: as cinco mais usadas e uma busca que encontra ou cria.
 
 ## 3.0.0 · grande · 2026-12-23
 Finanças reorganizada

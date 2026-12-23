@@ -20,3 +20,38 @@ export function useLeave(control: RefObject<HTMLElement | null>) {
     next.current = () => around.map((l) => (l?.isConnected ? l.querySelector<HTMLElement>("[data-tick], a, summary, button") : null)).find(Boolean) ?? (heading?.isConnected ? heading : document.getElementById("conteudo"));
   };
 }
+
+/** The part of the Navigation API that is used here, which TypeScript does not know yet. */
+type Going = Event & { navigationType: string };
+
+/**
+ * While `on`, leaving the page asks first, with a question of the browser: closing or loading it again, a link of the app
+ * (`question`), and "Voltar", in the browsers that let a page keep it.
+ */
+export function useAskToLeave(on: boolean, question: string) {
+  useEffect(() => {
+    if (!on) return;
+    const stay = (e: Event) => {
+      if (window.confirm(question)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const unload = (e: Event) => e.preventDefault();
+    const press = (e: MouseEvent) => {
+      const link = e.target instanceof Element ? e.target.closest("a") : null;
+      if (link?.href && link.target !== "_blank" && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) stay(e);
+    };
+    const back = (e: Event) => {
+      if ((e as Going).navigationType === "traverse" && e.cancelable) stay(e);
+    };
+    const { navigation } = window as Window & { navigation?: EventTarget };
+    window.addEventListener("beforeunload", unload);
+    window.addEventListener("click", press, true);
+    navigation?.addEventListener("navigate", back);
+    return () => {
+      window.removeEventListener("beforeunload", unload);
+      window.removeEventListener("click", press, true);
+      navigation?.removeEventListener("navigate", back);
+    };
+  }, [on, question]);
+}

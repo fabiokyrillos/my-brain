@@ -3,10 +3,37 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { button } from "./button";
+import { useSay } from "./done-line";
 import { Notice } from "./notice";
 
 /** What became of one file: null when it was sent, a line for the person when it was not, or a photo that this browser cannot read. */
 export type Sent = string | null | "unreadable";
+
+/** The buttons that choose files on the device, without sending them. `camera`: as in `SendFiles`. */
+export function FileButtons({ label, accept, camera, disabled, chosen }: { label: string; accept: string; camera?: "phone" | boolean; disabled: boolean; chosen: (files: File[]) => void }) {
+  const source = (name: string, from: { accept: string; multiple: true } | { accept: string; capture: "environment" }, className = "") => (
+    <label className={`${button.secondary} has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${disabled ? "opacity-60" : "cursor-pointer"} ${className}`}>
+      {name}
+      <input
+        type="file"
+        {...from}
+        disabled={disabled}
+        className="sr-only"
+        onChange={(e) => {
+          const files = [...(e.target.files ?? [])];
+          e.target.value = "";
+          if (files.length > 0) chosen(files);
+        }}
+      />
+    </label>
+  );
+  return (
+    <>
+      {source(label, { accept, multiple: true })}
+      {camera ? source("Tirar foto", { accept: "image/*", capture: "environment" }, camera === "phone" ? "lg:hidden" : "") : null}
+    </>
+  );
+}
 
 /**
  * The buttons that choose files on the device and send them, several at once, one after the other. `room`: how many more
@@ -35,6 +62,7 @@ export function SendFiles({
   send: (file: File) => Promise<Sent>;
 }) {
   const router = useRouter();
+  const say = useSay();
   const [sending, setSending] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -43,6 +71,7 @@ export function SendFiles({
     let unreadable = 0;
     const problems = new Set<string>();
     setNotice(null);
+    say(null);
     for (const [i, file] of chosen.entries()) {
       setSending(chosen.length === 1 ? one : `Enviando ${i + 1} de ${chosen.length}…`);
       const problem = await send(file);
@@ -62,29 +91,11 @@ export function SendFiles({
     router.refresh();
   }
 
-  const source = (name: string, from: { accept: string; multiple: true } | { accept: string; capture: "environment" }, className = "") => (
-    <label className={`${button.secondary} has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${sending ? "opacity-60" : "cursor-pointer"} ${className}`}>
-      {name}
-      <input
-        type="file"
-        {...from}
-        disabled={sending !== null}
-        className="sr-only"
-        onChange={(e) => {
-          const files = [...(e.target.files ?? [])];
-          e.target.value = "";
-          if (files.length > 0) void sendAll(files);
-        }}
-      />
-    </label>
-  );
-
   return (
     <>
       {room > 0 ? (
         <div className="flex flex-wrap gap-2">
-          {source(sending ?? label, { accept, multiple: true })}
-          {camera && !sending ? source("Tirar foto", { accept: "image/*", capture: "environment" }, camera === "phone" ? "lg:hidden" : "") : null}
+          <FileButtons label={sending ?? label} accept={accept} camera={sending ? false : camera} disabled={sending !== null} chosen={(files) => void sendAll(files)} />
         </div>
       ) : null}
       {notice ? (

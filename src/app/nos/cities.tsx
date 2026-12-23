@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PHOTOS_PER_TIP, readOldPhotos, readTipPhotos } from "@/lib/tip-photos";
-import { type CityRow, type Tip, cityLabel, distinct, inCategory, photosText, readCityRows, readTip, readTipCategories, readTips, tipFigures, tipHas, tipsLeft } from "@/lib/tips";
+import { PHOTOS_PER_TIP } from "@/lib/tip-form";
+import { readOldPhotos, readTipPhotos } from "@/lib/tip-photos";
+import { type CityRow, type Tip, cityLabel, distinct, inCategory, photosText, readCategoriesByUse, readCityRows, readTip, readTips, tipFigures, tipHas, tipsLeft } from "@/lib/tips";
 import { type City, type Country, rangeText, readCities, readCountries, readStop, readStops, readTrips } from "@/lib/trips";
 import { houseToday } from "@/lib/house";
 import { firstTipPhotos, readCovers } from "@/lib/covers";
@@ -27,8 +28,10 @@ import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Segments } from "@/components/tabs";
 import { TipTick, Tick } from "@/components/tick";
+import { CategoryChoice } from "./category-choice";
 import { ChooseCover } from "./choose-cover";
 import { CoverHero } from "./cover";
+import { NewTip, PhotoChoice } from "./new-tip";
 import { OldPhotos } from "./old-photos";
 import { deleteCity, deleteTip, writeTip } from "./tip-actions";
 import { TipPhotos } from "./tip-photos";
@@ -169,7 +172,7 @@ export async function CityView({ db, id, f, from }: { db: SupabaseClient; id: st
     </>
   );
   if (!isId(id)) return gone;
-  const [rows, tips, used, cities, countries, covers, photos, trip] = await Promise.all([readCityRows(db), readTips(db, id), readTipCategories(db), readCities(db), readCountries(db), readCovers(db), firstTipPhotos(db, id), toTrip(db, from, id)]);
+  const [rows, tips, used, cities, countries, covers, photos, trip] = await Promise.all([readCityRows(db), readTips(db, id), readCategoriesByUse(db), readCities(db), readCountries(db), readCovers(db), firstTipPhotos(db, id), toTrip(db, from, id)]);
   const c = rows.find((x) => x.city_id === id);
   if (!c) return gone;
   const city = cities.find((x) => x.id === id);
@@ -228,7 +231,21 @@ export async function CityView({ db, id, f, from }: { db: SupabaseClient; id: st
           </section>
         }
         right={
-          <Block title="Dicas" count={tips.length > 0 ? counted(shown.length, "dica", "dicas") : undefined} opens={{ label: "Nova dica", form: <NewTip city={id} used={used} from={from} /> }}>
+          <Block
+            title="Dicas"
+            count={tips.length > 0 ? counted(shown.length, "dica", "dicas") : undefined}
+            opens={{
+              label: "Nova dica",
+              form: (
+                <NewTip>
+                  <TipFields city={id} used={used} />
+                  {Object.entries(kept(from)).map(([name, value]) => (
+                    <input key={name} type="hidden" name={name} value={value} />
+                  ))}
+                </NewTip>
+              ),
+            }}
+          >
             <LiveSearch>
               {tips.length > 0 ? (
                 <div className="flex flex-col gap-3 pb-2">
@@ -305,7 +322,7 @@ export async function TipView({ db, id, from }: { db: SupabaseClient; id: string
     </>
   );
   if (!isId(id)) return gone;
-  const [found, photos, cities, used] = await Promise.all([readTip(db, id), readTipPhotos(db, id), readCityRows(db), readTipCategories(db)]);
+  const [found, photos, cities, used] = await Promise.all([readTip(db, id), readTipPhotos(db, id), readCityRows(db), readCategoriesByUse(db)]);
   if (!found) return gone;
   const { tip: t, city } = found;
   const cityName = cities.find((c) => c.city_id === city)?.name;
@@ -363,17 +380,6 @@ export async function TipView({ db, id, from }: { db: SupabaseClient; id: string
   );
 }
 
-function NewTip({ city, used, from }: { city: string; used: string[]; from: From }) {
-  return (
-    <NoticeForm action={writeTip} submit={<SubmitButton className="self-end">Guardar</SubmitButton>}>
-      <TipFields city={city} used={used} />
-      {Object.entries(kept(from)).map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
-      ))}
-    </NoticeForm>
-  );
-}
-
 function TipFields({ city, cities, used, t }: { city: string; cities?: CityRow[]; used: string[]; t?: Tip }) {
   const text = (name: "source_url" | "maps_url", label: string) => (
     <Field label={label}>
@@ -396,20 +402,8 @@ function TipFields({ city, cities, used, t }: { city: string; cities?: CityRow[]
       <Field label="Texto (opcional)">
         <textarea name="body" defaultValue={t?.body ?? ""} rows={3} maxLength={4000} className={inputClass} />
       </Field>
-      <fieldset className="flex min-w-0 flex-col gap-2">
-        <legend className="pb-1.5 text-label">Categorias</legend>
-        {used.length > 0 ? (
-          <div className="flex flex-wrap gap-2">
-            {used.map((c) => (
-              <label key={c} className={`${pill(false)} cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink has-checked:border-ink has-checked:bg-ink has-checked:text-white`}>
-                <input type="checkbox" name="categories" value={c} defaultChecked={t ? inCategory(t, c) : false} className="sr-only" />
-                {c}
-              </label>
-            ))}
-          </div>
-        ) : null}
-        <input name="new_categories" placeholder="Outras, separadas por vírgula" aria-label="Outras categorias" maxLength={300} className={inputClass} />
-      </fieldset>
+      <CategoryChoice used={used} value={t?.categories} />
+      {t ? null : <PhotoChoice />}
       <CheckField name="must_see" defaultChecked={t?.must_see}>
         Imperdível
       </CheckField>

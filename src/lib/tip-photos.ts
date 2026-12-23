@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { rows } from "@/lib/house";
 import { LINK_LIFE, filesOf, isJpeg, isNamed, removeFiles, replaceFiles, uploadCopies } from "@/lib/photos";
+import { PHOTOS_PER_TIP } from "@/lib/tip-form";
 
 /**
  * Photos of a tip. A row of `tip_photos` is one of three kinds: new (`city-tip-photos`, with a small copy in
@@ -19,7 +20,6 @@ export type TipPhoto = { id: string; caption: string | null; bought: boolean; ol
 const BUCKET = "city-tip-photos";
 const OLD_BUCKET = "tip-photos";
 const FAILED = "Não consegui guardar a foto. Tente de novo.";
-export const PHOTOS_PER_TIP = 80;
 
 const isOld = (p: Where) => p.bucket !== BUCKET;
 
