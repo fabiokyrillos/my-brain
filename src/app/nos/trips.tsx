@@ -30,7 +30,8 @@ import { readCovers } from "@/lib/covers";
 import { formatMoney } from "@/lib/finance";
 import { photoLinks } from "@/lib/photos";
 import { readCityRows, tipsLeft } from "@/lib/tips";
-import { purchaseCount, readSpend } from "@/lib/trip-costs";
+import { countLoose, purchaseCount, readSpend } from "@/lib/trip-costs";
+import { type CostOrder, TRIP_VIEWS, TRIP_VIEW_KEYS, type TripsViewKey, openingView, tripsHref } from "@/lib/trip-views";
 import type { RegionKind } from "@/lib/regions";
 import { counted, isId } from "@/lib/text";
 import { linkOf } from "@/lib/us";
@@ -50,9 +51,10 @@ import { NoticeForm, type NoticeAction } from "@/components/notice-form";
 import { Picture } from "@/components/picture";
 import { RegionMap } from "@/components/region-map";
 import { cityStand } from "@/components/stand";
-import { Tabs } from "@/components/tabs";
+import { Segments, Tabs } from "@/components/tabs";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
+import { AllCosts } from "./all-costs";
 import { Checklist, ChecklistProgress, CopyChecklist } from "./checklist";
 import { CitiesView, Notes, cityOfStop, join } from "./cities";
 import { Costs } from "./costs";
@@ -64,57 +66,89 @@ import { VisitedView } from "./visited";
 export const TRIP_LISTS = ["viagens", "cidades", "paises"] as const;
 export type TripList = (typeof TRIP_LISTS)[number];
 
-export async function TripsView({ db, list, query, map }: { db: SupabaseClient; list: TripList; query: string; map: RegionKind }) {
+/** "Viagens": four views of the trips, or, by its own address, the cities or "Onde já estivemos". `view`: null opens the one that has something to say. */
+export async function TripsView({ db, list, query, map, view, order }: { db: SupabaseClient; list: TripList; query: string; map: RegionKind; view: TripsViewKey | null; order: CostOrder }) {
   if (list === "cidades") return <CitiesView db={db} query={query} />;
   if (list === "paises") return <VisitedView db={db} kind={map} />;
-  const [trips, firsts, covers, visited] = await Promise.all([readTrips(db), firstCities(db), readCovers(db), readVisited(db)]);
-  const past = trips.filter((t) => t.status === "past");
-  const ahead = trips.filter((t) => t.status !== "past");
-  const next = ahead.find((t) => t.status === "ongoing") ?? ahead.find((t) => t.status === "upcoming");
-  const later = ahead.filter((t) => t !== next);
-  const opens = { label: "Nova viagem", form: <NewRow action={writeTrip} label="Criar" fields={<TripFields />} /> };
-  const link = await photoLinks(db, [...firsts.values()].flatMap((c) => covers.get(c.id)?.thumb ?? []));
-  const picture = (t: Trip, on: "white" | "surface", className: string) => {
-    const city = firsts.get(t.trip_id);
-    const cover = city && covers.get(city.id);
-    return <Picture src={cover ? link(cover.thumb) : null} stand={city ? cityStand(city) : TRIP_STAND} on={on} eager={t === next} className={`shrink-0 rounded-field ${className}`} />;
-  };
-  const cards = (list: Trip[]) => (
-    <Cards>
-      {list.map((t) => (
-        <Card
-          key={t.trip_id}
-          href={tripPage(t.trip_id)}
-          picture={picture(t, "white", "size-22")}
-          title={t.title}
-          lines={[tripDates(t), tripCities(t), t.status !== "past" && t.status !== "undated" && tripWhen(t)]}
-        />
-      ))}
-    </Cards>
-  );
-
-  const first =
-    ahead.length === 0 ? (
-      <Block title="Próxima viagem" opens={opens}>
-        <Empty>{trips.length === 0 ? "Nenhuma viagem ainda." : "Nenhuma viagem pela frente."} Comece uma em “Nova viagem”.</Empty>
-      </Block>
-    ) : (
-      <Block plain title={next ? "Depois" : "Viagens sem data"} count={later.length > 0 ? tripCount(later.length) : undefined} opens={opens}>
-        {later.length === 0 ? <Empty>Nenhuma outra viagem pela frente.</Empty> : cards(later)}
-      </Block>
-    );
-
+  const trips = await readTrips(db);
+  const open = view ?? openingView(trips);
   return (
     <>
-      <Columns left={next ? <NextTrip t={next} picture={picture(next, "surface", "size-30")} /> : first} right={<Been visited={visited} />} />
-      {next ? first : null}
-      {past.length > 0 ? (
-        <Block plain title="Já aconteceram" count={tripCount(past.length)}>
-          {cards(past)}
-        </Block>
-      ) : null}
+      <Segments label="Viagens" tabs={TRIP_VIEW_KEYS.map((v) => ({ href: tripsHref(v), label: TRIP_VIEWS[v], active: v === open }))} />
+      {open === "proximas" ? <Ahead db={db} trips={trips} /> : null}
+      {open === "feitas" ? <Past db={db} trips={trips} /> : null}
+      {open === "custos" ? <Compared db={db} trips={trips} order={order} /> : null}
+      {open === "mapa" ? <Been visited={await readVisited(db)} /> : null}
     </>
   );
+}
+
+const newTrip = { label: "Nova viagem", form: <NewRow action={writeTrip} label="Criar" fields={<TripFields />} /> };
+
+/** The picture of each trip: the cover of the city it starts in, or what stands for it. The links are made in one call. */
+async function tripPictures(db: SupabaseClient, trips: Trip[]) {
+  const [firsts, covers] = await Promise.all([firstCities(db), readCovers(db)]);
+  const coverOf = (t: Trip) => covers.get(firsts.get(t.trip_id)?.id ?? "");
+  const link = await photoLinks(db, trips.flatMap((t) => coverOf(t)?.thumb ?? []));
+  const picture = (t: Trip, on: "white" | "surface", className: string, eager = false) => {
+    const [city, cover] = [firsts.get(t.trip_id), coverOf(t)];
+    return <Picture src={cover ? link(cover.thumb) : null} stand={city ? cityStand(city) : TRIP_STAND} on={on} eager={eager} className={`shrink-0 rounded-field ${className}`} />;
+  };
+  return picture;
+}
+
+/** "Próximas": the trip under way or the next one, then the others ahead and those without a date. */
+async function Ahead({ db, trips }: { db: SupabaseClient; trips: Trip[] }) {
+  const ahead = trips.filter((t) => t.status !== "past");
+  if (ahead.length === 0) {
+    return (
+      <Block title="Próxima viagem" opens={newTrip}>
+        <Empty>{trips.length === 0 ? "Nenhuma viagem ainda." : "Nenhuma viagem pela frente."} Comece uma em “Nova viagem”.</Empty>
+      </Block>
+    );
+  }
+  const next = ahead.find((t) => t.status === "ongoing") ?? ahead.find((t) => t.status === "upcoming");
+  const later = ahead.filter((t) => t !== next);
+  const picture = await tripPictures(db, ahead);
+  const others = (
+    <Block plain title={next ? "Depois" : "Viagens sem data"} count={later.length > 0 ? tripCount(later.length) : undefined} opens={newTrip}>
+      {later.length === 0 ? (
+        <Empty>Nenhuma outra viagem pela frente.</Empty>
+      ) : (
+        <Cards one={Boolean(next)}>
+          {later.map((t) => (
+            <Card key={t.trip_id} href={tripPage(t.trip_id)} picture={picture(t, "white", "size-22")} title={t.title} lines={[tripDates(t), tripCities(t), t.status !== "undated" && tripWhen(t)]} />
+          ))}
+        </Cards>
+      )}
+    </Block>
+  );
+  return next ? <Columns left={<NextTrip t={next} picture={picture(next, "surface", "aspect-square w-30 max-w-full", true)} />} right={others} /> : others;
+}
+
+/** "Feitas": the trips that are over, newest first, each with what it cost when it has purchases. */
+async function Past({ db, trips }: { db: SupabaseClient; trips: Trip[] }) {
+  const past = trips.filter((t) => t.status === "past");
+  const [picture, spent] = await Promise.all([tripPictures(db, past), readSpend(db)]);
+  return (
+    <Block plain title="Já aconteceram" count={past.length > 0 ? tripCount(past.length) : undefined} opens={newTrip}>
+      {past.length === 0 ? (
+        <Empty>{trips.length === 0 ? "Nenhuma viagem ainda. Comece uma em “Nova viagem”." : "Nenhuma viagem aconteceu ainda."}</Empty>
+      ) : (
+        <Cards>
+          {past.map((t) => {
+            const cost = spent.get(t.trip_id);
+            return <Card key={t.trip_id} href={tripPage(t.trip_id)} picture={picture(t, "white", "size-22")} title={t.title} lines={[tripDates(t), tripCities(t)]} amount={cost && formatMoney(cost.total)} />;
+          })}
+        </Cards>
+      )}
+    </Block>
+  );
+}
+
+async function Compared({ db, trips, order }: { db: SupabaseClient; trips: Trip[]; order: CostOrder }) {
+  const [spent, loose] = await Promise.all([readSpend(db), countLoose(db)]);
+  return <AllCosts trips={trips} spent={spent} loose={loose} order={order} page={(id) => tripPage(id, "custos")} />;
 }
 
 /** The way to "Onde já estivemos": the world in small, and how many countries and states. */
@@ -127,7 +161,7 @@ function Been({ visited }: { visited: Visited[] }) {
   return (
     <LinkBlock title="Onde já estivemos" href={visitedPage()}>
       <div className="rounded-card bg-white p-2">
-        <RegionMap kind="country" visited={countries.map((v) => v.code)} className="wide:h-52" />
+        <RegionMap kind="country" visited={countries.map((v) => v.code)} className="wide:h-104" />
       </div>
       <p className="font-bold">{counts.length > 0 ? counts.join(" · ") : "Nada marcado ainda"}</p>
     </LinkBlock>
@@ -181,9 +215,10 @@ const TAB_LABELS: Record<TripTab, string> = { geral: "Visão geral", roteiro: "R
 
 /** One trip, with its own head and tabs in the place of those of Nós. */
 export async function TripView({ db, id, tab }: { db: SupabaseClient; id: string; tab: TripTab }) {
-  const back = <BackLink href="/nos?ver=viagens">Viagens</BackLink>;
   const trips = isId(id) ? await readTrips(db) : [];
   const t = trips.find((x) => x.trip_id === id);
+  // The way back goes to the view that the trip is in: that of the costs, from its own.
+  const back = <BackLink href={t ? tripsHref(tab === "custos" ? "custos" : openingView([t])) : "/nos?ver=viagens"}>Viagens</BackLink>;
   if (!t) {
     return (
       <>

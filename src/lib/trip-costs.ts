@@ -54,6 +54,13 @@ export async function readPurchases(db: Db, trip: string, addable = false): Prom
 export const readSpend = async (db: Db) =>
   new Map((await rows<Spend>(db.rpc("trip_spend"), "trip_spend")).map((s) => [s.trip_id, { ...s, total: Number(s.total), paid: Number(s.paid) }]));
 
+/** How many purchases of "Viagens" are of no trip. */
+export async function countLoose(db: Db) {
+  const { count, error } = await db.rpc("trip_purchases", undefined, { head: true, count: "exact" }).is("trip_id", null);
+  if (error) throw new Error("trip_purchases failed");
+  return count ?? 0;
+}
+
 // Words.
 
 /** What is still to come due. */

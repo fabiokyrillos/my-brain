@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.1.0 · média · 2026-12-23
+Viagens em abas e dicas mais rápidas
+- Viagens agora tem Próximas, Feitas, Custos e Mapa no lugar das seções.
+- Em Custos, cada viagem aparece com quanto custou, da mais cara para a mais barata ou da mais recente para a mais antiga. Em Feitas, o custo está no cartão.
+
 ## 3.0.0 · grande · 2026-12-23
 Finanças reorganizada
 - Finanças agora tem quatro abas: Mês, Lançamentos, Futuro e Análise. Nada saiu, cada coisa fica em um lugar só.

@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Icon } from "@/components/icons";
-import { LinkPending } from "@/components/link-pending";
+import { Icon } from "./icons";
+import { LinkPending } from "./link-pending";
 
 /** An amount at the end of a line of a list: with large text it stops growing where seven figures would pass the edge. */
 export const lineAmount = "text-[min(1rem,6vw)]";
@@ -14,10 +14,10 @@ export const Length = ({ value, largest }: { value: number; largest: number }) =
 
 /**
  * A line of a list of amounts, which leads somewhere: a name, its `amount` in words, and under them a bar, its `value`
- * against the `largest` of the list. `beside`: after the name; `under`: the last line, how many it is made of;
+ * against the `largest` of the list. `beside`: after the name; `meta`: a line under it; `under`: the last line, how many it is made of;
  * `away`: it leads to another page, and an arrow says so.
  */
-export function AmountRow({ name, href, amount, tone = "", value, largest, beside, under, away = false }: { name: string; href: string; amount: string; tone?: string; value: number; largest: number; beside?: React.ReactNode; under?: string; away?: boolean }) {
+export function AmountRow({ name, href, amount, tone = "", value, largest, beside, meta, under, away = false }: { name: string; href: string; amount: string; tone?: string; value: number; largest: number; beside?: React.ReactNode; meta?: string; under?: string; away?: boolean }) {
   return (
     <li className="relative py-1.5">
       <div className="flex min-h-8 flex-wrap items-center gap-x-3">
@@ -27,6 +27,7 @@ export function AmountRow({ name, href, amount, tone = "", value, largest, besid
             <LinkPending />
           </Link>
           {beside}
+          {meta ? <span className="block pb-1 text-meta text-muted">{meta}</span> : null}
         </span>
         <span className={`ml-auto flex shrink-0 items-center gap-1 font-bold ${lineAmount}`}>
           <span className={tone}>{amount}</span>

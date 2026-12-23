@@ -15,7 +15,7 @@ const LOOKS = {
   /** A name among several, a little taller. */
   name: "h-8 max-w-full bg-white px-3",
   /** The state of what stands out in a page: in two lines when the text is large. */
-  ink: "min-h-8 max-w-full bg-ink px-3 py-1 text-white",
+  ink: "min-h-8 max-w-full bg-ink px-3 py-1 text-[min(0.875rem,6.5vw)]! text-white",
 };
 
 /** A small pill that is only read: a count or a rating at the right of a row, a name, a state. Never a zero. */

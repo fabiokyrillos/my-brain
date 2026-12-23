@@ -36,7 +36,7 @@ import { TABS, listHref } from "@/lib/money-views";
 import { requireSession } from "@/lib/session";
 import { counted } from "@/lib/text";
 import { addDays, todayLocal } from "@/lib/time";
-import { AmountRow, lineAmount } from "./amount-row";
+import { AmountRow, lineAmount } from "@/components/amount-row";
 import { Tile, figure, fitted } from "./figures";
 import { eachKind } from "./filters";
 import { MoneyPage } from "./money-page";
