@@ -46,19 +46,17 @@ export function DoneLine({ text, more, undo, undoing, className = "" }: { text: 
 
 /**
  * The `<main>` of a page and what stays at its foot: the line about the last action, and the action strip. The line has
- * no timer: it leaves with the next action, or with the view. An answer of the conversation that was not seen takes the
- * same line, whichever came last.
+ * no timer: it leaves with the next action, or with the view. An answer of the conversation that was not seen has a line
+ * of its own above it, so that neither takes the other's place, and "Desfazer" stays where it was.
  */
 export function Frame({ className, strip, children }: { className: string; strip?: React.ReactNode; children: React.ReactNode }) {
   const address = `${usePathname()}?${useSearchParams()}`;
   const { news, open } = useTalk();
-  const [last, setLast] = useState<{ said: Said; address: string; over?: string }>({ said: null, address });
+  const [last, setLast] = useState<{ said: Said; address: string }>({ said: null, address });
   const [undoing, start] = useTransition();
   const back = useRef<string | null>(null);
-  const say = (said: Said) => setLast({ said, address, over: news?.id });
-  const mine = last.address === address ? last.said : null;
-  const answer = news && (!mine || news.id !== last.over) ? news : null;
-  const said = answer ? null : mine;
+  const say = (said: Said) => setLast({ said, address });
+  const said = last.address === address ? last.said : null;
 
   // Once what was undone is in its list again, the keyboard goes to it.
   useEffect(() => {
@@ -78,17 +76,17 @@ export function Frame({ className, strip, children }: { className: string; strip
   const foot = (
     <div
       data-strip={strip ? "" : undefined}
-      className={`sticky bottom-(--bar) z-10 -mx-(--gutter) ${strip || said || answer ? "mt-auto" : "-mt-6"}`}
+      className={`sticky bottom-(--bar) z-10 -mx-(--gutter) ${strip || said || news ? "mt-auto" : "-mt-6"}`}
     >
-      <div role="status" className={`lg:mx-auto lg:max-w-md ${said || answer ? "px-3 pb-2" : ""}`}>
-        {answer ? (
+      <div role="status" aria-atomic={false} className={`flex flex-col gap-2 lg:mx-auto lg:max-w-md ${said || news ? "px-3 pb-2" : ""}`}>
+        {news ? (
           <button
             type="button"
             onClick={(e) => open({ to: "read", from: e.currentTarget })}
             className="flex min-h-13 w-full cursor-pointer items-center gap-2 rounded-card bg-ink py-1 pr-2 pl-4 text-left text-label text-white"
           >
             <Icon name="talk" size={20} stroke={2.2} className="text-accent" />
-            <span className="min-w-0 flex-1 truncate">{firstLine(answer.content)}</span>
+            <span className="min-w-0 flex-1 truncate">{firstLine(news.content)}</span>
             <span className="flex min-h-11 shrink-0 items-center px-2 font-bold text-accent underline underline-offset-4">Abrir</span>
           </button>
         ) : null}

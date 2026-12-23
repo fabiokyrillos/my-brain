@@ -2,14 +2,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { areasOf, cardDay, groups, listed } from "@/lib/entries";
 import { escapeLike } from "@/lib/finance";
 import type { Session } from "@/lib/session";
-import { counted } from "@/lib/text";
 import { addDays, isDate, localParts, startOfDay, todayLocal } from "@/lib/time";
 import { AREAS, type Area, KINDS, type Kind, VISIBILITIES } from "@/lib/vocab";
-import { Badge } from "@/components/badge";
+import { Badge, FileCount } from "@/components/badge";
 import { Block, Empty } from "@/components/block";
 import { button } from "@/components/button";
 import { Cards, WordCard } from "@/components/card";
-import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { OpenTalk } from "@/components/shell";
 import { KIND_ICONS } from "@/components/stand";
@@ -132,13 +130,7 @@ export function List({ session, read, asked, open, filtered, href }: { session: 
           person || files > 0 || others || e.visibility === "household" ? (
             <>
               {person ? <span>com {person}</span> : null}
-              {files > 0 ? (
-                <span className="inline-flex items-center gap-1">
-                  <Icon name="clip" size={14} />
-                  <span aria-hidden>{files}</span>
-                  <span className="sr-only">{counted(files, "anexo", "anexos")}</span>
-                </span>
-              ) : null}
+              <FileCount n={files} />
               {e.visibility === "household" ? <Badge look="line">{VISIBILITIES.household}</Badge> : null}
               {others ? <span>por {read.names.get(e.owner_id) ?? "outra pessoa"}</span> : null}
             </>

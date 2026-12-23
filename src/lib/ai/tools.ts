@@ -312,6 +312,9 @@ async function searchEntries(turn: Turn, a: Args) {
 
   const rows = (data ?? []) as Array<Record<string, string>>;
   rows.forEach((r) => turn.found.add(r.id));
+  // Only how many files each has: nothing of a file reaches the model.
+  const { data: withFiles } = rows.length ? await turn.db.from("entries").select("id, attachments(count)").in("id", rows.map((r) => r.id)) : { data: [] };
+  const files = new Map((withFiles ?? []).map((e) => [e.id as string, (e.attachments as unknown as { count: number }[])[0]?.count ?? 0]));
   return {
     count: rows.length,
     limit,
@@ -324,6 +327,7 @@ async function searchEntries(turn: Turn, a: Args) {
       original: r.raw_text.slice(0, 800),
       visibility: r.visibility,
       recorded_by: r.owner_id === turn.userId ? "me" : "spouse",
+      files: files.get(r.id) ?? 0,
     })),
   };
 }

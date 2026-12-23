@@ -237,7 +237,7 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
     ...(m.data?.entries ?? []).map((id): Card => {
       const e = entryById.get(id);
       return e
-        ? { is: "done", text: `Salvo: ${e.summary ?? "registro"} · ${formatDate(e.occurred_at, tz)}`, href: `/registros?id=${id}`, undo: filesOf(id) > 0 ? null : "entry", fields: { id } }
+        ? { is: "done", text: `Salvo: ${e.summary ?? "registro"} · ${formatDate(e.occurred_at, tz)}`, href: `/registros?id=${id}`, undo: filesOf(id) > 0 ? null : "entry", fields: { id }, files: filesOf(id) }
         : { is: "gone", text: "Registro desfeito." };
     }),
     ...(m.data?.reminders ?? []).map(reminderCard),
@@ -294,7 +294,7 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
     cards: m.role === "assistant" ? cards(m) : [],
     sources: (m.role === "assistant" ? (m.data?.sources ?? []) : []).flatMap((id) => {
       const e = entryById.get(id);
-      return e ? [{ id, text: `${formatDate(e.occurred_at, tz)} · ${e.summary ?? "registro"}` }] : [];
+      return e ? [{ id, text: `${formatDate(e.occurred_at, tz)} · ${e.summary ?? "registro"}`, files: filesOf(id) }] : [];
     }),
   }));
 }

@@ -5,6 +5,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { confirmProposal, dismissProposal, restoreItem, undoEntry, undoHouseChip, undoPlan, undoReminder, undoTransaction, undoUsChip } from "@/app/actions";
 import { type Card, type Shown, type Undo, boldParts, saysWhen, waitingWords } from "@/lib/talk";
 import { formatDate, localParts, relativeDay, todayLocal } from "@/lib/time";
+import { FileCount } from "./badge";
 import { button, pill } from "./button";
 import { NoticeForm, type NoticeAction } from "./notice-form";
 import { SubmitButton } from "./submit-button";
@@ -76,6 +77,7 @@ export function Messages({ messages, sent, asked, timezone, way }: { messages: S
                   {m.sources.map((s) => (
                     <Link key={s.id} href={`/registros?id=${s.id}`} replace={way.replace} onClick={way.leave} className={`self-start ${button.text}`}>
                       {s.text}
+                      <FileCount n={s.files} />
                     </Link>
                   ))}
                 </div>
@@ -155,6 +157,11 @@ function CardOf({ c, way }: { c: Card; way: Way }) {
   const words = c.href ? (
     <Link href={c.href} replace={way.replace} onClick={way.leave} className="min-w-0 flex-1 basis-40 py-1.5 underline decoration-line underline-offset-4">
       {c.text}
+      {c.files ? (
+        <span className="ml-2 inline-block">
+          <FileCount n={c.files} />
+        </span>
+      ) : null}
     </Link>
   ) : (
     <span className="min-w-0 flex-1 basis-40 py-1.5">{c.text}</span>
