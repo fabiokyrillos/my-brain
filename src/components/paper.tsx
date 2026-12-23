@@ -18,16 +18,33 @@ const leaning = (body: string | null) => (body ? Math.min(1, 400 / Math.max(body
  * A moment on a paper, like the one that goes into the jar at home: yellow, a little tilted, with a soft shadow, whole and
  * signed. `position`: in its list, which leans one to each side. `children`: what stands at its foot.
  */
-export function Paper({ size, words, position = 0, className = "", ref, children }: { size: keyof typeof SIZES; words: PaperWords; position?: number; className?: string; ref?: React.Ref<HTMLElement>; children?: React.ReactNode }) {
+export function Paper({ size, words, position = 0, className = "", ref, children, "data-paper": mark }: { size: keyof typeof SIZES; words: PaperWords; position?: number; className?: string; ref?: React.Ref<HTMLElement>; children?: React.ReactNode; "data-paper"?: string }) {
   const look = SIZES[size];
   const tilt = look.tilt * (size === "small" && position % 2 === 0 ? -1 : 1) * leaning(words.body);
   return (
-    <article ref={ref} style={{ rotate: `${tilt.toFixed(3)}deg` }} className={`flex w-full min-w-0 flex-col gap-2 bg-note text-ink shadow-paper ${look.paper} ${className}`}>
+    <article ref={ref} data-paper={mark} tabIndex={mark ? -1 : undefined} style={{ rotate: `${tilt.toFixed(3)}deg` }} className={`flex w-full min-w-0 flex-col gap-2 bg-note text-ink shadow-paper ${look.paper} ${className}`}>
       <p className="text-label text-muted">{size === "small" ? words.short : words.full}</p>
       <h3 className={look.title}>{words.title}</h3>
       {words.body ? <p className={`whitespace-pre-wrap wrap-anywhere ${look.text}`}>{words.body}</p> : null}
       {words.by ? <p className={`self-end text-right wrap-anywhere italic ${look.text}`}>{words.by}</p> : null}
       {children}
     </article>
+  );
+}
+
+/** A paper folded in two, as it lies in the jar: a button that shows only its month. */
+export function FoldedPaper({ month, position, onOpen, "data-paper": mark }: { month: string; position: number; onOpen: () => void; "data-paper": string }) {
+  return (
+    <button
+      type="button"
+      data-paper={mark}
+      aria-label={`Abrir um papel de ${month}`}
+      onClick={onOpen}
+      style={{ rotate: `${[-1.6, 1.2, 0.8, -1][position % 4]}deg` }}
+      className="relative flex h-full min-h-26 w-full cursor-pointer flex-col items-center justify-between gap-4 rounded-field bg-note px-3 py-3 text-center text-ink shadow-paper after:absolute after:inset-x-0 after:top-1/2 after:h-px after:bg-control"
+    >
+      <span className="font-extrabold wrap-anywhere first-letter:uppercase">{month}</span>
+      <span className="text-meta text-muted">toque para abrir</span>
+    </button>
   );
 }

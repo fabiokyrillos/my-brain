@@ -61,6 +61,13 @@ const KINDS = {
       return error ? { error } : { undo: () => returnToList(null, formOf({ id })) };
     },
   },
+  moment: {
+    text: "Foi para o potinho.",
+    async run(id: string): Promise<Outcome> {
+      const error = await markJar(null, formOf({ id, in_jar: "1" }));
+      return error ? { error } : { undo: () => markJar(null, formOf({ id, in_jar: "0" })) };
+    },
+  },
 };
 
 /** The control for "done", everywhere: a ring that fills. `name`: what it is called, when it is not "Concluir: …". */
@@ -86,7 +93,7 @@ export function TickButton({ title, name = `Concluir: ${title}`, checked, onPres
  * A Tick on something that leaves its list when it is done. It fills at once, and the page then says what was done, with
  * "Desfazer". When the item leaves with the keyboard's focus on it, the next one gets it, or the heading of the list.
  */
-export function Tick({ kind, id, title }: { kind: keyof typeof KINDS; id: string; title: string }) {
+export function Tick({ kind, id, title, name }: { kind: keyof typeof KINDS; id: string; title: string; name?: string }) {
   const say = useSay();
   const [checked, check] = useOptimistic(false);
   const [, start] = useTransition();
@@ -104,7 +111,7 @@ export function Tick({ kind, id, title }: { kind: keyof typeof KINDS; id: string
     });
   };
 
-  return <TickButton ref={button} id={id} title={title} checked={checked} onPress={press} />;
+  return <TickButton ref={button} id={id} title={title} name={name} checked={checked} onPress={press} />;
 }
 
 /** What a Tick of this kind does, for a control with words. */
@@ -148,27 +155,13 @@ export function TipTick({ id, title, done }: { id: string; title: string; done: 
   return <TickButton id={id} title={title} checked={checked} onPress={press} />;
 }
 
-/** The Tick on the paper of a moment, with its words: whether it is in the jar at home. `at`: when it went in. */
-export function JarTick({ id, title, at }: { id: string; title: string; at: string | null }) {
-  const say = useSay();
-  const [checked, check] = useOptimistic(at !== null);
-  const [, start] = useTransition();
-  const put = (inJar: boolean, when = "") => markJar(null, formOf({ id, in_jar: inJar ? "1" : "0", at: when }));
-  const press = () => {
-    say(null);
-    start(async () => {
-      check(!checked);
-      const error = await put(!checked).catch(() => OFFLINE);
-      say(error ? { error } : { text: checked ? "Fora do potinho" : "No potinho", undo: () => put(checked, at ?? ""), tick: id });
-    });
-  };
-  return (
-    <div className="flex min-w-0 items-center gap-1">
-      <TickButton id={id} title={title} name={`Papel no potinho: ${title}`} checked={checked} onPress={press} />
-      <span className={`min-w-0 text-label ${checked ? "" : "text-muted"}`}>{checked ? "papel no potinho" : "falta pôr no potinho"}</span>
-    </div>
-  );
-}
+/** The Tick on the paper of a moment, with its words: it goes into the jar at home, and leaves the page. */
+export const JarTick = ({ id, title }: { id: string; title: string }) => (
+  <div className="flex min-w-0 items-center gap-1">
+    <Tick kind="moment" id={id} title={title} name={`Pôr no potinho: ${title}`} />
+    <span className="min-w-0 text-label text-muted">pôr no potinho</span>
+  </div>
+);
 
 /** The same mark on what is already done and is put back by another control. */
 export function Ticked() {

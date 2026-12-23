@@ -25,6 +25,22 @@ export function byMonth<T extends { happened_on: string }>(moments: T[]) {
   return [...months].map(([month, those]) => ({ month, name: monthName(`${month}-01`), moments: those }));
 }
 
+/**
+ * What each part of "Retrospectiva" shows of the moments of a year, which come newest first. A paper in the jar is only
+ * there: it is not among the months, in "Para lembrar" or in "Rever o ano". `inviting`: the month of `today` has no
+ * moment at all, in the jar or out of it.
+ */
+export function partsOf<T extends { happened_on: string; in_pot_at: string | null }>(moments: T[], today: string) {
+  const out = moments.filter((m) => m.in_pot_at === null);
+  return {
+    months: byMonth(out),
+    /** Of "Para lembrar" and "Rever o ano", from the oldest to the newest. */
+    papers: out.toReversed(),
+    jar: moments.filter((m): m is T & { in_pot_at: string } => m.in_pot_at !== null).toReversed(),
+    inviting: !moments.some((m) => m.happened_on.startsWith(today.slice(0, 7))),
+  };
+}
+
 /** One id at random, never `last` while there is another. */
 export function another(ids: string[], last: string | null = null, random: () => number = Math.random): string | undefined {
   const others = ids.filter((id) => id !== last);
