@@ -268,9 +268,9 @@ export async function totals(db: SupabaseClient, f: Filters, group: "category" |
 
 /** Who paid in a period, from the one that paid most, whatever the capitals of the name; the incomes with no payer (an empty label) come last. */
 export async function payers(db: SupabaseClient, p: Period) {
-  return payersLast(await totals(db, { ...ALL, ...p, kind: "income" }, "counterparty"));
+  return noneLast(await totals(db, { ...ALL, ...p, kind: "income" }, "counterparty"));
 }
-export const payersLast = (rows: TotalRow[]) => [...rows.filter((r) => r.label), ...rows.filter((r) => !r.label)];
+export const noneLast = (rows: TotalRow[]) => [...rows.filter((r) => r.label), ...rows.filter((r) => !r.label)];
 
 /** The names already used for who paid, of any day: what a field suggests. */
 export async function payerNames(db: SupabaseClient) {

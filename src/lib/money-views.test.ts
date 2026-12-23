@@ -24,13 +24,18 @@ import {
   readAsked,
   tabHref,
 } from "./money-views.ts";
+import { NONE } from "./subcategories.ts";
 
 const categories = [
   { id: "a", kind: "income" as const, name: "Aulas", is_active: true, subcategories: [] },
   { id: "b", kind: "expense" as const, name: "Feira", is_active: true, subcategories: [] },
+  { id: "c", kind: "expense" as const, name: "Jardim", is_active: true, subcategories: [{ id: "s1", name: "Mudas" }, { id: "s2", name: "Vasos" }] },
 ];
-const every: Asked = { kind: "income", payer: "Fulana", description: "Curso", category: categories[0], method: "pix", query: "abc" };
-const NOTHING: Asked = { kind: null, payer: null, description: null, category: null, method: null, query: null };
+const every: Asked = { kind: "income", payer: "Fulana", description: "Curso", category: categories[0], subcategory: null, method: "pix", query: "abc" };
+const NOTHING: Asked = { kind: null, payer: null, description: null, category: null, subcategory: null, method: null, query: null };
+const garden: Asked = { ...NOTHING, category: categories[2] };
+const seedlings: Asked = { ...garden, subcategory: categories[2].subcategories[0] };
+const unsorted: Asked = { ...garden, subcategory: NONE };
 const month = { from: "2031-03-01", to: "2031-03-31" };
 const year = { from: "2031-01-01", to: "2031-12-31" };
 
@@ -60,6 +65,21 @@ test("what is asked for: a category of its own kind, a payer only of incomes", (
   assert.equal(read("q=+abc+").query, "abc");
   assert.equal(read("tipo=outro&forma=outra").kind, null);
   assert.equal(read("forma=outra").method, null);
+});
+
+test("a subcategory is asked for only of its own category, and what has none can be too", () => {
+  for (const asked of [seedlings, unsorted]) assert.deepEqual(read(new URLSearchParams(askedParams(asked)).toString()), asked);
+  assert.deepEqual(askedParams(seedlings), { categoria: "c", subcategoria: "s1" });
+  assert.equal(read("categoria=c&subcategoria=s9").subcategory, null);
+  assert.equal(read("categoria=b&subcategoria=s1").subcategory, null);
+  assert.equal(read("subcategoria=s1").subcategory, null);
+  assert.deepEqual(read("tipo=income&categoria=c&subcategoria=s1"), { ...NOTHING, kind: "income" });
+});
+
+test("the chip of a subcategory, which leaves with its category", () => {
+  const [category, one] = chipsOf(seedlings);
+  assert.deepEqual([category.label, one.label, chipsOf(unsorted)[1].label], ["Categoria: Jardim", "Subcategoria: Mudas", "Sem subcategoria"]);
+  assert.deepEqual([category.without, one.without], [NOTHING, garden]);
 });
 
 test("the one kind of what is asked for", () => {
@@ -226,6 +246,18 @@ test("Agrupado: what is offered for each set of chips, the first one shown", () 
   assert.deepEqual(groupsOf({ ...income, payer: "" }), ["descricao", "categoria"]);
   assert.deepEqual(groupsOf({ ...income, payer: "Fulana", description: "Curso" }), ["categoria"]);
   assert.deepEqual(groupsOf(every), []);
+});
+
+test("Agrupado: a category that has subcategories is seen by them first, until one is chosen", () => {
+  assert.deepEqual(groupsOf(garden), ["subcategoria", "descricao"]);
+  assert.deepEqual(groupsOf({ ...garden, description: "Terra" }), ["subcategoria"]);
+  assert.deepEqual([groupsOf(seedlings), groupsOf(unsorted)], [["descricao"], ["descricao"]]);
+  assert.deepEqual(groupsOf({ ...NOTHING, category: { ...categories[0], subcategories: [{ id: "s3", name: "Particulares" }] } }), ["subcategoria", "quem", "descricao"]);
+  const at = "/financas/lancamentos?mes=2031-03&tipo=expense&categoria=c";
+  assert.equal(pressed(month, NOTHING, { kind: "expense", category: categories[2] }), `${at}&visao=grupos`);
+  assert.equal(pressed(month, garden, { kind: "expense", subcategory: seedlings.subcategory }), `${at}&subcategoria=s1&visao=grupos`);
+  assert.equal(pressed(month, garden, { kind: "expense", subcategory: NONE }), `${at}&subcategoria=%28nenhuma%29&visao=grupos`);
+  assert.equal(pressed(month, unsorted, { kind: "expense", description: "Terra" }), `${at}&subcategoria=%28nenhuma%29&descricao=Terra`);
 });
 
 test("Agrupado: a press keeps only that row and its kind, and goes on to the next thing, or to the list after the last", () => {

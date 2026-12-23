@@ -1,12 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { difference, formatMoney, plans } from "./finance.ts";
+import { type TotalRow, difference, formatMoney, noneLast, plans } from "./finance.ts";
 import { rows } from "./house.ts";
 import { counted } from "./text.ts";
 import { addDays, shortDay } from "./time.ts";
 
 /**
  * What a trip cost, shared by the trip's "Custos" and the agent's tools. A purchase counts whole, all its instalments
- * included. Every amount comes from `trip_purchases` and `trip_spend` (migration 20261223114910), and that of one
+ * included. Every amount comes from `trip_purchases` and `trip_spend` (migration 20261223114910), by subcategory
+ * from `trip_breakdown`, and that of one
  * instalment from `installment_overview`; the one figure made here is what is still to come due (`toCome`), in cents,
  * tested in trip-costs.test.ts. A purchase is given to a trip and taken back only by `set_purchase_trip`.
  */
@@ -53,6 +54,31 @@ export async function readPurchases(db: Db, trip: string, addable = false): Prom
 /** What each trip with a purchase cost, by the trip's id. */
 export const readSpend = async (db: Db) =>
   new Map((await rows<Spend>(db.rpc("trip_spend"), "trip_spend")).map((s) => [s.trip_id, { ...s, total: Number(s.total), paid: Number(s.paid) }]));
+
+/** "Com o quê": the purchases of a trip by subcategory, those with none last; nothing when none has one. */
+export async function readBreakdown(db: Db, trip: string): Promise<TotalRow[]> {
+  const found = await rows<TotalRow>(db.rpc("trip_breakdown", { p_trip: trip }), "trip_breakdown");
+  return found.some((r) => r.label) ? noneLast(found.map((r) => ({ ...r, total: Number(r.total), items: Number(r.items) }))) : [];
+}
+
+/** The subcategory of each purchase that has one, by its `transaction_id`: of one in instalments, the first that an instalment has, as in `trip_breakdown`. */
+export async function readSubcategories(db: Db, purchases: Pick<Purchase, "transaction_id" | "plan_id">[]) {
+  type Named = { id: string; installment_plan_id: string | null; subcategories: { name: string } };
+  const of = (column: "id" | "installment_plan_id", ids: string[]) =>
+    inBatches(ids, 50, (some) =>
+      rows<Named>(
+        db.from("transactions").select("id, installment_plan_id, subcategories!inner(name)").in(column, some).order("occurred_on").order("created_at"),
+        "transactions",
+      ),
+    );
+  const [single, parts] = await Promise.all([
+    of("id", purchases.flatMap((p) => (p.plan_id ? [] : p.transaction_id))),
+    of("installment_plan_id", purchases.flatMap((p) => p.plan_id ?? [])),
+  ]);
+  // The last to be set is the first of its plan.
+  const names = new Map([...single.map((t) => [t.id, t] as const), ...parts.map((t) => [t.installment_plan_id, t] as const)].reverse().map(([key, t]) => [key, t.subcategories.name]));
+  return new Map(purchases.map((p) => [p.transaction_id, names.get(p.plan_id ?? p.transaction_id)]));
+}
 
 /** How many purchases of "Viagens" are of no trip. */
 export async function countLoose(db: Db) {

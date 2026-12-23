@@ -9,8 +9,8 @@ import { useLeave } from "@/components/leave";
 import { useTalk } from "@/components/shell";
 import { WorkButton } from "@/components/submit-button";
 import { MANY, type Summary, amountsOf, thousands } from "@/lib/bulk";
+import type { Category } from "@/lib/finance";
 import { LIST } from "@/lib/money-views";
-import type { MoneyKind } from "@/lib/vocab";
 import { type Before, openMany, putBackMany } from "./many-actions";
 import { EditMany } from "./edit-many";
 import { type Line, SELECT, Transactions } from "./transactions";
@@ -36,7 +36,7 @@ export function Selection({
   at: string;
   about: string;
   offer: number | null;
-  categories: Record<MoneyKind, Record<string, string>>;
+  categories: Category[];
   /** What stands where the list would be. */
   empty: React.ReactNode;
 }) {

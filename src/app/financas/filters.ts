@@ -27,7 +27,7 @@ export function readFilters(param: (name: string) => string, today: string, cate
     state,
     asked,
     kind,
-    filters: { ...whole, ...asked, kind, category: asked.category?.name ?? null } as Filters & { to: string },
+    filters: { ...whole, ...asked, kind, category: asked.category?.name ?? null, subcategory: asked.subcategory?.name ?? null } as Filters & { to: string },
     /** What a period that holds today still has after it; null for any other. */
     later: state === "current" && period.to > today ? { from: addDays(today, 1), includeFuture: true } : null,
   };

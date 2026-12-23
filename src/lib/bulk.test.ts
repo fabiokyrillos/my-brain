@@ -1,7 +1,7 @@
 // What the two steps of "Editar N lançamentos" say, on invented rows. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { type Chosen, amountsOf, launched, review, summary } from "./bulk.ts";
+import { type Chosen, amountsOf, launched, offeredOf, review, summary } from "./bulk.ts";
 
 const plain = (s: string | null) => s?.replace(/\u00a0/g, " ") ?? null;
 let n = 0;
@@ -77,6 +77,44 @@ test("who paid, given and taken away", () => {
   const away = review(rows, { payer: "" }).cards[0];
   assert.deepEqual([away.name, away.now, away.to, away.already], ["De quem", "Sem pagador (2) · Escola (1)", "Sem pagador", "2 já estão assim."]);
   assert.equal(review(rows, { payer: "Escola" }).cards[0].already, "1 já está assim.");
+});
+
+const categories = [
+  { id: "a", kind: "expense" as const, name: "Pães" },
+  { id: "b", kind: "expense" as const, name: "Feira" },
+  { id: "c", kind: "income" as const, name: "Feira" },
+];
+
+test("the subcategory is offered when all are of one category, or of the new one once it is ticked and chosen", () => {
+  const offered = (rows: Chosen[], ticked = false, picked = "") => offeredOf(categories, summary(rows), ticked, picked)?.id ?? null;
+  assert.equal(offered(many(3)), "a");
+  assert.equal(offered([row(), row({ category: "Feira" })]), null);
+  // The same name, of the two kinds.
+  assert.equal(offered([row({ category: "Feira" }), row({ category: "Feira", kind: "income" })]), null);
+  assert.equal(offered([row({ category: "Feira", kind: "income" })]), "c");
+  // Ticked: of the new one, whatever they have, and not while none is chosen.
+  assert.equal(offered(many(3), true), null);
+  assert.equal(offered(many(3), true, "b"), "b");
+  assert.equal(offered([row(), row({ category: "Feira" })], true, "a"), "a");
+  assert.equal(offered(many(3), true, "c"), null);
+});
+
+test("the card of the subcategory: none is a value like the others", () => {
+  const rows = [...many(4), ...many(2, { subcategory: "Doces" }), row({ subcategory: "Salgados" })];
+  const c = review(rows, { subcategory: { id: "x", name: "Doces" } }).cards[0];
+  assert.deepEqual([c.name, c.now, c.to, c.already], ["Subcategoria", "Sem subcategoria (4) · Doces (2) · Salgados (1)", "Doces", "2 já estão assim."]);
+  assert.equal(review(rows, { subcategory: { id: "", name: "" } }).cards[0].to, "Sem subcategoria");
+  assert.equal(review(many(2), { subcategory: { id: "", name: "" } }).nothing, true);
+});
+
+test("a change of category says how many subcategories leave with it, unless a new one comes", () => {
+  const note = (rows: Chosen[], more = {}) => review(rows, { category: { id: "b", name: "Feira" }, ...more }).cards[0].note;
+  assert.equal(note([...many(3, { subcategory: "Doces" }), ...many(2)]), "A subcategoria de 3 deles sai junto.");
+  assert.equal(note([row({ subcategory: "Doces" })]), "A subcategoria sai junto.");
+  assert.equal(note(many(2)), null);
+  // One that is already of the new category keeps its own.
+  assert.equal(note([row({ category: "Feira", subcategory: "Frutas" }), row()]), null);
+  assert.equal(note(many(2, { subcategory: "Doces" }), { subcategory: { id: "x", name: "Frutas" } }), null);
 });
 
 test("the payment method, and the bank that leaves with the card", () => {

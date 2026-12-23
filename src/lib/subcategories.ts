@@ -11,6 +11,8 @@ export type Subcategory = { id: string; name: string };
 /** What the database keeps of a name, the same as of a category of a tip. */
 export const SUBCATEGORY_LENGTH = CATEGORY_LENGTH;
 export const NO_SUBCATEGORY = "Sem subcategoria";
+/** What has none, as something to ask for: its name is the empty one that `finance_totals` gives and takes. */
+export const NONE: Subcategory = { id: "(nenhuma)", name: "" };
 
 const last = (name: string) => Number(fold(name) === "outros");
 /** By name, "Outros" the last. */
@@ -28,6 +30,9 @@ export function findSubcategories(all: Subcategory[], chosen: string | null, tex
 
 /** "7 lançamentos", "Nenhum lançamento". */
 export const usedWords = (n: number) => (n === 0 ? "Nenhum lançamento" : counted(n, "lançamento", "lançamentos"));
+
+/** The one that a person means by a name, accents apart; the one written just like it first, when two differ only by them. */
+export const matchSubcategory = (all: Subcategory[], name: string) => all.find((s) => isTaken([s], name)) ?? all.find((s) => fold(s.name) === fold(name)) ?? null;
 
 /** Whether a name is already one of these, whatever its capitals: what the database refuses twice in a category. */
 export const isTaken = (all: Subcategory[], name: string, but?: string) => all.some((s) => s.id !== but && s.name.toLowerCase() === name.trim().toLowerCase());

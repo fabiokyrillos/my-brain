@@ -13,19 +13,23 @@ export const Length = ({ value, largest }: { value: number; largest: number }) =
 );
 
 /**
- * A line of a list of amounts, which leads somewhere: a name, its `amount` in words, and under them a bar, its `value`
+ * A line of a list of amounts, which leads somewhere when it has an `href`: a name, its `amount` in words, and under them a bar, its `value`
  * against the `largest` of the list. `beside`: after the name; `meta`: a line under it; `under`: the last line, how many it is made of;
  * `away`: it leads to another page, and an arrow says so.
  */
-export function AmountRow({ name, href, amount, tone = "", value, largest, beside, meta, under, away = false }: { name: string; href: string; amount: string; tone?: string; value: number; largest: number; beside?: React.ReactNode; meta?: string; under?: string; away?: boolean }) {
+export function AmountRow({ name, href, amount, tone = "", value, largest, beside, meta, under, away = false }: { name: string; href?: string; amount: string; tone?: string; value: number; largest: number; beside?: React.ReactNode; meta?: string; under?: string; away?: boolean }) {
   return (
     <li className="relative py-1.5">
-      <div className="flex min-h-8 flex-wrap items-center gap-x-3">
+      <div className="flex min-h-8 flex-wrap items-center gap-x-3 py-1">
         <span className="min-w-0 flex-1 basis-24 wrap-anywhere">
-          <Link href={href} className="after:absolute after:inset-0">
-            {name}
-            <LinkPending />
-          </Link>
+          {href ? (
+            <Link href={href} className="after:absolute after:inset-0">
+              {name}
+              <LinkPending />
+            </Link>
+          ) : (
+            name
+          )}
           {beside}
           {meta ? <span className="block pb-1 text-meta text-muted">{meta}</span> : null}
         </span>

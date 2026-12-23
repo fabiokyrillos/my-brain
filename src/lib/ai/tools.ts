@@ -22,6 +22,7 @@ import * as finance from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, type HouseKey, type Removed, addItem, undoHouse } from "@/lib/house";
 import { holdPhotos } from "@/lib/inbox";
 import { askedParams, countedMonths } from "@/lib/money-views";
+import { NONE, NO_SUBCATEGORY, type Subcategory, matchSubcategory } from "@/lib/subcategories";
 import { type UsDone, undoUs } from "@/lib/us";
 import { BOARD_HANDLERS, boardTools } from "./board-tools";
 import { HOUSE_HANDLERS, houseTools } from "./house-tools";
@@ -69,6 +70,7 @@ const setReminderParams = {
 
 const moneyFilters = {
   category: nullable({ type: "string", description: "A category name from the list above, exactly as the person named it. Null otherwise." }),
+  subcategory: nullable({ type: "string", description: "The name of a subcategory of the category given; empty for none. Null for any subcategory." }),
   method: nullable({ type: "string", enum: PAYMENT_METHOD_KEYS, description: "Payment method, only when the person named one." }),
   query: nullable({
     type: "string",
@@ -149,7 +151,7 @@ function financeTools(categories: finance.Category[]) {
         properties: {
           from: { ...date, description: "First local date included (YYYY-MM-DD)." },
           to: { ...date, description: "Last local date included (YYYY-MM-DD)." },
-          group: { type: "string", enum: ["total", "category", "month", "method", "description", "counterparty"], description: `counterparty: income only: who paid; the empty label ("${NO_PAYER}") is the incomes with no payer.` },
+          group: { type: "string", enum: ["total", "category", "subcategory", "month", "method", "description", "counterparty"], description: `subcategory: what the category given was spent on. counterparty: income only: who paid; the empty label ("${NO_PAYER}") is the incomes with no payer.` },
           kind: { type: "string", enum: [...MONEY_KIND_KEYS, "balance"] },
           ...moneyFilters,
         },
@@ -589,7 +591,7 @@ async function moneyFiltersOf(turn: Turn, a: Args) {
   if (payer !== null && a.kind && a.kind !== "income") return { error: "Who paid is known only of incomes: call again with kind income." } as const;
   const kind = payer === null ? oneOf(MONEY_KIND_KEYS, a.kind) : "income";
   const asked = str(a.category, 80);
-  let category: string | null = null;
+  let category: finance.Category | null = null;
   if (asked) {
     const match = finance.matchCategory(turn.categories, asked, kind);
     if (!match) {
@@ -599,7 +601,19 @@ async function moneyFiltersOf(turn: Turn, a: Args) {
         categories: [...new Set(names)],
       } as const;
     }
-    category = match.name;
+    category = match;
+  }
+  let subcategory: Subcategory | null = null;
+  if (typeof a.subcategory === "string") {
+    if (!category) return { error: "A subcategory is of a category: call again with its category, or with subcategory null." } as const;
+    const named = str(a.subcategory, 80);
+    subcategory = !named || named === NO_SUBCATEGORY ? NONE : matchSubcategory(category.subcategories, named);
+    if (!subcategory) {
+      return {
+        error: `"${category.name}" has no subcategory named "${named}", so there is no figure. These are the ones it has: call again with the one clearly meant, or say so and name them; never guess.`,
+        subcategories: category.subcategories.map((s) => s.name),
+      } as const;
+    }
   }
   let payerName: string | null = null;
   if (payer) {
@@ -616,7 +630,8 @@ async function moneyFiltersOf(turn: Turn, a: Args) {
     from: a.from,
     to: a.to,
     kind,
-    category,
+    category: category?.name ?? null,
+    subcategory: subcategory?.name ?? null,
     method: oneOf(PAYMENT_METHOD_KEYS, a.method),
     query: str(a.query, 80),
     payer: payerName ?? payer,
@@ -632,9 +647,12 @@ async function moneyFiltersOf(turn: Turn, a: Args) {
   if (payer !== null) notes.push(payer ? `Only the incomes "de ${payerName}": say so in the reply.` : `Only the incomes "${NO_PAYER}": say so in the reply.`);
   return {
     filters,
+    category,
+    subcategory,
     shared: {
       period: { from: day(a.from, turn.timezone), to: day(a.to, turn.timezone) },
-      ...(category ? { category } : {}),
+      ...(category ? { category: category.name } : {}),
+      ...(subcategory ? { subcategory: subcategory.name || NO_SUBCATEGORY } : {}),
       ...(filters.method ? { method: finance.methodLabel(filters.method) } : {}),
       ...(payer !== null ? { counterparty: payerName ?? NO_PAYER } : {}),
       ...(notes.length ? { notes } : {}),
@@ -740,11 +758,10 @@ function everyMonthOf(rows: finance.TotalRow[], { from, to, includeFuture }: fin
 async function financeTotals(turn: Turn, a: Args) {
   const checked = await moneyFiltersOf(turn, a);
   if ("error" in checked) return checked;
-  const { filters, shared } = checked;
-  const category = turn.categories.find((c) => c.name === filters.category && (!filters.kind || c.kind === filters.kind));
+  const { filters, category, subcategory, shared } = checked;
   turn.totalled.push({
     month: finance.monthOf({ from: a.from as string, to: a.to as string }),
-    asked: askedParams({ kind: a.kind === "balance" ? null : (filters.kind ?? "expense"), category, payer: filters.payer, method: filters.method, query: filters.query }),
+    asked: askedParams({ kind: a.kind === "balance" ? null : (filters.kind ?? "expense"), category, subcategory, payer: filters.payer, method: filters.method, query: filters.query }),
   });
 
   if (a.kind === "balance") {
@@ -761,8 +778,9 @@ async function financeTotals(turn: Turn, a: Args) {
   }
 
   const kind = filters.kind ?? "expense";
-  const group = oneOf(["category", "month", "method", "description", "counterparty"] as const, a.group);
+  const group = oneOf(["category", "subcategory", "month", "method", "description", "counterparty"] as const, a.group);
   if (group === "counterparty" && kind !== "income") return { error: "Who paid is known only of incomes: call again with kind income." };
+  if (group === "subcategory" && !category) return { error: "A subcategory is of a category: call again with its category." };
   const overall = await finance.total(turn.db, { ...filters, kind });
   const result = { ...shared, kind, total: { ...money(overall.total), items: overall.items } };
   if (!group) return result;
@@ -775,7 +793,7 @@ async function financeTotals(turn: Turn, a: Args) {
     group,
     groups: rows.length,
     rows: rows.slice(0, GROUP_ROWS).map((r) => ({
-      label: group === "month" ? finance.monthLabel(r.label) : group === "method" ? finance.methodLabel(r.label) : r.label || NO_PAYER,
+      label: group === "month" ? finance.monthLabel(r.label) : group === "method" ? finance.methodLabel(r.label) : r.label || (group === "subcategory" ? NO_SUBCATEGORY : NO_PAYER),
       ...money(r.total),
       ...(r.items === 0 ? { amount_text: "nada recebido" } : {}),
       items: r.items,
@@ -799,6 +817,7 @@ async function financeList(turn: Turn, a: Args) {
       description: r.description,
       ...money(r.amount),
       category: r.category,
+      ...(r.subcategory ? { subcategory: r.subcategory } : {}),
       method: finance.methodLabel(r.payment_method),
       ...(r.installment ? { installment: r.installment } : {}),
     })),
