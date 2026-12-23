@@ -236,7 +236,7 @@ export function Row({
         {children}
       </div>
       {trail || (roomy && href) ? (
-        <div className={`ml-auto shrink-0 text-right ${roomy ? "flex items-center gap-1" : "pl-2"}`}>
+        <div className={`ml-auto shrink-0 text-right ${roomy ? "flex max-w-full flex-wrap items-center justify-end gap-1" : "pl-2"}`}>
           {trail}
           {roomy && href ? <Icon name="right" size={18} className="text-muted" /> : null}
         </div>

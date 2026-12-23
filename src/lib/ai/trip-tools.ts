@@ -1,4 +1,5 @@
 import "server-only";
+import { formatMoney } from "@/lib/finance";
 import { fold } from "@/lib/text";
 import { dayText } from "@/lib/house";
 import {
@@ -35,6 +36,7 @@ import {
   tripsByRegion,
   unmark,
 } from "@/lib/trips";
+import { type Spend, purchaseCount, readSpend, toCome } from "@/lib/trip-costs";
 import { linkOf } from "@/lib/us";
 import { BOOKING_KINDS, BOOKING_KIND_KEYS, oneOf } from "@/lib/vocab";
 import { NOTHING, groupedLines, listed } from "./house-tools";
@@ -53,6 +55,10 @@ export function tripTools(turn: Turn) {
       filter: nullable({ type: "string", enum: ["upcoming", "past"], description: "upcoming: the one going on, those to come and those with no days yet. Null for all." }),
       trip: trip("see which"),
       which: nullable({ type: "string", enum: ["next", "current"], description: 'next: "a próxima viagem". current: "a viagem", "o checklist da viagem": the one going on, or else the next one. Null for the list, or when trip is given.' }),
+    })),
+    tool("trip_costs", 'What a trip cost, its instalments included, and how much of it is still to come due: "quanto custou a viagem a …?", "quanto já gastei com a próxima viagem?". Without trip and which, every trip that has a purchase. It only reads. Spending on trips in a period ("quanto gastamos com viagens este ano?") is finance_totals with that category.', object({
+      trip: trip("see which"),
+      which: nullable({ type: "string", enum: ["next", "current"], description: 'next: "a próxima viagem". current: "a viagem", "esta viagem": the one going on, or else the next one. Null for all, or when trip is given.' }),
     })),
     tool("trip_save", `Create a trip with its stops, or add stops to a trip that exists. Cities that exist: ${cities}. Another city is created.`, object({
       trip: trip("a new trip is created"),
@@ -129,16 +135,23 @@ function toDo(turn: Turn, items: CheckItem[]) {
   return groupedLines(turn, "to_do", groups.map((g) => ({ name: g.name || (groups.length > 1 ? "Sem grupo" : ""), lines: g.items.map((i) => `- ${i.title}`) })));
 }
 
+/** The trip that `trip` or `which` means; null when neither was given. */
+function tripAsked(trips: Trip[], a: Args) {
+  const said = str(a.trip, 200);
+  if (!said && a.which !== "next" && a.which !== "current") return null;
+  if (said || a.which === "current") return tripOf(trips, said);
+  return trips.find((x) => x.status === "upcoming") ?? { error: "No trip is to come: say so." };
+}
+
 async function tripsTool(turn: Turn, a: Args) {
   const trips = await readTrips(turn.db);
-  const said = str(a.trip, 200);
-  if (!said && a.which !== "next" && a.which !== "current") {
+  const t = tripAsked(trips, a);
+  if (!t) {
     const wanted = trips.filter((t) => (a.filter === "past" ? t.status === "past" : a.filter === "upcoming" ? t.status !== "past" : true));
     return listed(turn, wanted.map(tripRow));
   }
   const now = trips.find((t) => t.status === "ongoing");
-  const t = said || a.which === "current" ? tripOf(trips, said) : (trips.find((x) => x.status === "upcoming") ?? { error: "No trip is to come: say so." });
-  const going = !said && a.which === "next" && now ? { going_on_now: tripRow(now) } : {};
+  const going = !str(a.trip, 200) && a.which === "next" && now ? { going_on_now: tripRow(now) } : {};
   if ("error" in t) return { ...t, ...going };
   const [stops, bookings, items, cities, countries] = await Promise.all([
     readStops(turn.db, t.trip_id),
@@ -167,6 +180,26 @@ async function tripsTool(turn: Turn, a: Args) {
     }))),
     checklist: t.checklist_total === 0 ? "empty" : { done: `${t.checklist_done} de ${t.checklist_total}`, ...toDo(turn, items) },
   };
+}
+
+/** The amounts of a trip, in words; `still_to_come_due_text` only when something is. */
+function costRow(t: Trip, s: Spend | undefined) {
+  const row = { title: t.title, dates: tripDates(t), state: tripState(t) };
+  if (!s) return { ...row, no_purchase: "No purchase is of this trip yet: say so, not that it cost nothing." };
+  const rest = toCome(s);
+  return {
+    ...row,
+    total_text: formatMoney(s.total),
+    ...(rest > 0 ? { already_due_text: formatMoney(s.paid), still_to_come_due_text: formatMoney(rest) } : {}),
+    purchases: purchaseCount(s.purchases),
+  };
+}
+
+async function tripCosts(turn: Turn, a: Args) {
+  const [trips, spent] = await Promise.all([readTrips(turn.db), readSpend(turn.db)]);
+  const t = tripAsked(trips, a);
+  if (!t) return listed(turn, trips.filter((x) => spent.has(x.trip_id)).map((x) => costRow(x, spent.get(x.trip_id))));
+  return "error" in t ? t : costRow(t, spent.get(t.trip_id));
 }
 
 type Said = { name: string; country: string; state: string | null; starts_on: string | null; ends_on: string | null };
@@ -362,6 +395,7 @@ async function visitedTool(turn: Turn, a: Args) {
 
 export const TRIP_HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unknown>> = {
   trips: tripsTool,
+  trip_costs: tripCosts,
   trip_save: tripSave,
   trip_booking: tripBooking,
   trip_checklist: tripChecklist,
