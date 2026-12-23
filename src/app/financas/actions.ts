@@ -1,16 +1,22 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/session";
-import { isDate, todayLocal } from "@/lib/time";
-import { addTransaction, isDay, monthRange, parseAmount } from "@/lib/finance";
-import { BANKS, MONEY_KIND_KEYS, PAYMENT_METHOD_KEYS, oneOf } from "@/lib/vocab";
+import { isDate, longDay, todayLocal } from "@/lib/time";
+import { addOnDays, isDay, monthRange, parseAmount, repeatDays } from "@/lib/finance";
+import { isId } from "@/lib/text";
+import { MONEY_KIND_KEYS, PAYMENT_METHOD_KEYS, oneOf } from "@/lib/vocab";
 import type { Values } from "./novo/new-form";
 
-export type NewState = { error: string | null; values: Values; tries: number };
+/** What was launched: the page of its first month, what that page says, and what "Desfazer" removes there. */
+type Launched = { to: string; text: string; ids: string[]; plan: string | null };
 
-/** "Novo lançamento": one transaction, or a card purchase in instalments, through add_transaction. */
+export type NewState = { error: string | null; values: Values; tries: number; launched?: Launched };
+
+/**
+ * "Novo lançamento": one transaction, the same one every month until the month that was chosen, or a card purchase in
+ * instalments, through add_transaction.
+ */
 export async function createTransaction(prev: NewState, formData: FormData): Promise<NewState> {
   const { supabase } = await requireSession();
   const get = (k: string) => String(formData.get(k) ?? "").trim();
@@ -21,10 +27,11 @@ export async function createTransaction(prev: NewState, formData: FormData): Pro
     amount: get("amount").slice(0, 20),
     categoryId: get("category_id"),
     method: get("payment_method"),
-    bank: get("bank"),
+    bank: get("bank").slice(0, 40),
     installments: get("installments"),
     amountIsTotal: get("amount_is_total") === "1",
     counterparty: get("counterparty").slice(0, 120),
+    repeat: get("repeat"),
   };
   const fail = (error: string): NewState => ({ error, values, tries: prev.tries + 1 });
 
@@ -39,6 +46,8 @@ export async function createTransaction(prev: NewState, formData: FormData): Pro
   if (installments !== null && !(Number.isInteger(installments) && installments >= 2 && installments <= 48)) {
     return fail("Parcelado: de 2 a 48 vezes.");
   }
+  const days = values.repeat && installments === null ? repeatDays(values.date, values.repeat) : [values.date];
+  if (!days) return fail("Repetir todo mês: escolha um dos doze meses depois da data.");
   const { data: category } = await supabase
     .from("categories")
     .select("id")
@@ -47,10 +56,10 @@ export async function createTransaction(prev: NewState, formData: FormData): Pro
     .maybeSingle();
   if (!category) return fail("Escolha a categoria.");
 
-  try {
-    await addTransaction(supabase, {
+  const saved = await addOnDays(
+    supabase,
+    {
       kind: values.kind,
-      date: values.date,
       description: values.description,
       amount,
       categoryId: category.id,
@@ -58,14 +67,33 @@ export async function createTransaction(prev: NewState, formData: FormData): Pro
       installments,
       amountIsTotal: values.amountIsTotal,
       source: "app",
-      bank: card ? oneOf(BANKS, values.bank) : null,
+      bank: card ? values.bank || null : null,
       counterparty: values.kind === "income" ? values.counterparty || null : null,
-    });
-  } catch (error) {
-    console.error("createTransaction failed", error instanceof Error ? error.message : error);
-    return fail("Não consegui salvar. Confira o valor e tente de novo.");
+    },
+    days,
+  );
+  if ("error" in saved) {
+    console.error("createTransaction failed", saved.error);
+    if (saved.left > 0) return fail(`Não consegui salvar todos os meses, nem apagar o que já tinha entrado: confira em Finanças ${days.slice(0, saved.left).map((d) => longDay(d)).join(", ")}.`);
+    return fail(days.length > 1 ? "Não consegui salvar todos os meses, e nenhum foi lançado. Tente de novo." : "Não consegui salvar. Confira o valor e tente de novo.");
   }
-  redirect(`/financas?mes=${values.date.slice(0, 7)}`);
+  const launched: Launched = {
+    to: `/financas?mes=${values.date.slice(0, 7)}`,
+    text: days.length > 1 ? `${days.length} lançamentos de ${values.description}` : `Lançado: ${values.description}`,
+    ids: saved.added.map((r) => r.transaction_id),
+    plan: saved.added[0]?.plan_id ?? null,
+  };
+  // The form keeps what was typed until that page is there.
+  return { error: null, values, tries: prev.tries + 1, launched };
+}
+
+/** "Desfazer" after a launch: removes all that it created, and nothing else. */
+export async function removeLaunched(ids: string[], plan: string | null): Promise<string | null> {
+  const { supabase } = await requireSession();
+  if (!Array.isArray(ids) || !ids.every(isId) || (plan !== null && !isId(plan))) return "Não consegui desfazer. Tente de novo.";
+  const { error } = plan ? await supabase.rpc("delete_installment_plan", { p_plan_id: plan }) : await supabase.from("transactions").delete().in("id", ids);
+  refresh();
+  return error ? "Não consegui desfazer. Tente de novo." : null;
 }
 
 /**

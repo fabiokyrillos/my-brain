@@ -3,11 +3,15 @@
 import { pill } from "@/components/button";
 import { Notice } from "@/components/notice";
 import { ActionStrip } from "@/components/action-strip";
-import { SubmitButton } from "@/components/submit-button";
-import { useActionState, useState } from "react";
-import { Field, inputClass, pairClass } from "@/components/fields";
+import { WorkButton } from "@/components/submit-button";
+import { useRouter } from "next/navigation";
+import { startTransition, useActionState, useState } from "react";
+import { sayOn } from "@/components/done-line";
+import { Field, inputClass, lineClass, pairClass } from "@/components/fields";
+import { monthLabel, repeatMonths } from "@/lib/finance";
+import { isDate } from "@/lib/time";
 import { BANKS, MONEY_KINDS, PAYMENT_METHODS, type MoneyKind } from "@/lib/vocab";
-import { createTransaction, type NewState } from "../actions";
+import { createTransaction, removeLaunched, type NewState } from "../actions";
 
 export type Values = {
   kind: MoneyKind;
@@ -20,30 +24,51 @@ export type Values = {
   installments: string;
   amountIsTotal: boolean;
   counterparty: string;
+  /** "Repetir todo mês até": the last month (`YYYY-MM`), or nothing for this one only. */
+  repeat: string;
 };
 
 type Option = { id: string; kind: MoneyKind; name: string };
 
 export function NewTransactionForm({ values, categories }: { values: Values; categories: Option[] }) {
-  const [state, action] = useActionState(createTransaction, { error: null, values, tries: 0 } as NewState);
+  const router = useRouter();
+  // What was launched is said, and undone, on the page that it leads to.
+  const launch = async (prev: NewState, formData: FormData) => {
+    const next = await createTransaction(prev, formData);
+    if (next.launched) {
+      const { to, text, ids, plan } = next.launched;
+      sayOn(to, { text, undo: () => removeLaunched(ids, plan) });
+      startTransition(() => router.push(to));
+    }
+    return next;
+  };
+  const [state, action, pending] = useActionState(launch, { error: null, values, tries: 0 } as NewState);
   // After a refused send the form comes back with what was typed (React resets a form after its action).
-  return <Form key={state.tries} state={state} action={action} categories={categories} />;
+  return <Form key={state.tries} state={state} action={action} pending={pending || Boolean(state.launched)} categories={categories} />;
 }
 
 function Form({
   state,
   action,
+  pending,
   categories,
 }: {
   state: NewState;
   action: (formData: FormData) => void;
+  /** Being saved, or saved and on the way to its month: the form is not sent twice. */
+  pending: boolean;
   categories: Option[];
 }) {
   const v = state.values;
   const [kind, setKind] = useState<MoneyKind>(v.kind);
   const [method, setMethod] = useState(v.method);
   const [split, setSplit] = useState(Boolean(v.installments));
+  const [date, setDate] = useState(v.date);
+  const [repeat, setRepeat] = useState(v.repeat);
   const card = kind === "expense" && method === "credit_card";
+  const months = isDate(date) ? repeatMonths(date) : [];
+  // The bank of the original stays in its copy, even when it is not one of the list.
+  const banks = [...BANKS, ...(v.bank && !(BANKS as readonly string[]).includes(v.bank) ? [v.bank] : [])];
 
   return (
     <form action={action} className="flex grow flex-col gap-3 lg:max-w-2xl lg:grow-0">
@@ -60,7 +85,7 @@ function Form({
       </div>
       <label className="flex flex-col gap-1 rounded-block bg-surface p-4 text-label">
         {card && split ? "Valor, da parcela ou total: diga abaixo" : "Valor"}
-        <span className="flex items-baseline gap-2 font-display text-display">
+        <span className="flex flex-wrap items-baseline gap-x-2 font-display text-display text-[min(2.5rem,11.5vw)]!">
           <span aria-hidden>R$</span>
           <input
             name="amount"
@@ -69,7 +94,7 @@ function Form({
             required
             placeholder="0,00"
             autoComplete="off"
-            className="w-full min-w-0 rounded-field border border-control bg-white px-3 py-1 font-display text-display"
+            className="min-w-0 flex-1 basis-[4.5em] rounded-field border border-control bg-white px-[min(0.75rem,3vw)] py-1 font-display text-display text-[length:inherit]!"
           />
         </span>
       </label>
@@ -78,10 +103,22 @@ function Form({
       </Field>
       <div className={pairClass}>
         <Field label="Data">
-          <input type="date" name="date" defaultValue={v.date} required className={inputClass} />
+          <input type="date" name="date" value={date} onChange={(e) => setDate(e.target.value)} required className={lineClass} />
         </Field>
+        {card && split ? null : (
+          <Field label="Repetir todo mês até">
+            <select name="repeat" value={months.includes(repeat) ? repeat : ""} onChange={(e) => setRepeat(e.target.value)} className={lineClass}>
+              <option value="">Só este</option>
+              {months.map((m) => (
+                <option key={m} value={m}>
+                  {monthLabel(m)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
         <Field label="Categoria">
-          <select key={kind} name="category_id" defaultValue={kind === v.kind ? v.categoryId : ""} required className={inputClass}>
+          <select key={kind} name="category_id" defaultValue={kind === v.kind ? v.categoryId : ""} required className={lineClass}>
             <option value="">Escolha</option>
             {categories
               .filter((c) => c.kind === kind)
@@ -93,7 +130,7 @@ function Form({
           </select>
         </Field>
         <Field label="Forma de pagamento">
-          <select name="payment_method" value={method} onChange={(e) => setMethod(e.target.value)} required={kind === "expense"} className={inputClass}>
+          <select name="payment_method" value={method} onChange={(e) => setMethod(e.target.value)} required={kind === "expense"} className={lineClass}>
             <option value="">{kind === "expense" ? "Escolha" : "—"}</option>
             {Object.entries(PAYMENT_METHODS).map(([k, label]) => (
               <option key={k} value={k}>
@@ -113,9 +150,9 @@ function Form({
       {card ? (
         <div className="flex flex-col gap-2 rounded-block bg-surface p-4">
           <Field label="Banco do cartão (opcional)">
-            <select name="bank" defaultValue={v.bank} className={inputClass}>
+            <select name="bank" defaultValue={v.bank} className={lineClass}>
               <option value="">—</option>
-              {BANKS.map((b) => (
+              {banks.map((b) => (
                 <option key={b} value={b}>
                   {b}
                 </option>
@@ -151,9 +188,9 @@ function Form({
             {state.error}
           </Notice>
         ) : null}
-        <SubmitButton kind="primary" waiting="Lançando…" className="min-h-12">
+        <WorkButton type="submit" kind="primary" pending={pending} waiting="Lançando…" className="min-h-12">
           Lançar
-        </SubmitButton>
+        </WorkButton>
       </ActionStrip>
     </form>
   );

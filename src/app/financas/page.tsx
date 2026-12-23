@@ -70,7 +70,7 @@ import { LinkPending } from "@/components/link-pending";
 import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
 import { NoticeForm } from "@/components/notice-form";
 import { PeriodPicker } from "@/components/period-picker";
-import { Field, Select, inputClass, pairClass, sideClass } from "@/components/fields";
+import { Field, Select, inputClass, lineClass, pairClass, sideClass } from "@/components/fields";
 import { KindAndCategory } from "./kind-category";
 import { CompleteNotice } from "./complete-until";
 import { MonthAmounts } from "./month-amounts";
@@ -557,6 +557,8 @@ function editTransaction(t: Transaction, categories: Category[], extra: Details 
     title: "Editar lançamento",
     action: updateTransaction,
     remove: { action: deleteTransaction, id: t.id },
+    // A purchase in instalments is not copied by one of them, nor is a refund: the form launches only what is above zero.
+    copy: t.installment_plan_id || t.installment_number || t.amount <= 0 ? undefined : `/financas/novo?copia=${t.id}`,
     about:
       about.length > 0 ? (
         <div className="flex flex-col gap-0.5 text-meta wrap-anywhere text-muted">
@@ -577,7 +579,7 @@ function editTransaction(t: Transaction, categories: Category[], extra: Details 
             <input name="amount" inputMode="decimal" defaultValue={t.amount.toFixed(2).replace(".", ",")} required className={inputClass} />
           </Field>
           <Field label="Data">
-            <input type="date" name="occurred_on" defaultValue={t.occurred_on} required className={inputClass} />
+            <input type="date" name="occurred_on" defaultValue={t.occurred_on} required className={lineClass} />
           </Field>
         </div>
         <div className={sideClass}>

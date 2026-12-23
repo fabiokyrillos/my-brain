@@ -18,12 +18,15 @@ import {
   median,
   monthRange,
   monthSpan,
+  monthsAfter,
   monthsOf,
   moreOrLess,
   periodParams,
   periodState,
   periodWords,
   readPeriod,
+  repeatDays,
+  repeatMonths,
   roundAbove,
   share,
   shareText,
@@ -70,6 +73,29 @@ test("the arrows move by a month or a year, and by nothing else", () => {
 test("the months of a period, and the last twelve", () => {
   assert.deepEqual(monthsOf({ from: "2030-11-20", to: "2031-01-02" }), ["2030-11", "2030-12", "2031-01"]);
   assert.deepEqual(lastTwelve("2031-03-14"), { from: "2030-04-01", to: "2031-03-31" });
+});
+
+test("the same day a month later, or the last one of a shorter month", () => {
+  const later = (date: string) => monthsAfter(date, 1);
+  assert.equal(later("2031-05-09"), "2031-06-09");
+  assert.equal(later("2031-12-31"), "2032-01-31");
+  assert.equal(later("2031-01-31"), "2031-02-28");
+  assert.equal(later("2032-01-31"), "2032-02-29");
+  assert.equal(later("2032-01-29"), "2032-02-29");
+  assert.equal(later("2032-02-29"), "2032-03-29");
+  assert.equal(later("2031-03-31"), "2031-04-30");
+  assert.equal(later("2031-04-30"), "2031-05-30");
+  assert.equal(monthsAfter("2031-08-31", 12), "2032-08-31");
+  assert.equal(monthsAfter("2032-02-29", 12), "2033-02-28");
+});
+
+test("the days of a repetition: each from the first one's day, across a year too", () => {
+  assert.deepEqual(repeatDays("2031-10-31", "2032-03"), ["2031-10-31", "2031-11-30", "2031-12-31", "2032-01-31", "2032-02-29", "2032-03-31"]);
+  assert.deepEqual(repeatDays("2031-05-07", "2031-06"), ["2031-05-07", "2031-06-07"]);
+  assert.equal(repeatDays("2031-05-07", "2032-05")?.length, 13);
+  assert.equal(repeatMonths("2031-05-07").at(-1), "2032-05");
+  // Its own month, one before it, one too far away, and what is no month.
+  for (const until of ["2031-05", "2031-04", "2032-06", "", "x"]) assert.equal(repeatDays("2031-05-07", until), null);
 });
 
 test("shares and signs", () => {
