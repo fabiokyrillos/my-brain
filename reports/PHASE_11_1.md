@@ -5,8 +5,8 @@
 - Phase: 11.1 — Versions to follow, and Registros in sight
 - Version: 2.22.0 (média)
 - Date: 2026-12-23 (UTC)
-- Pull requests: #525 versions to follow, and Registros on Hoje; and the one that completes this file after the merge
-- Commit on `main` after the merge of #525: pending: written here once it is merged
+- Pull requests: #525 versions to follow, and Registros on Hoje; which also brought this file; and the one that completed it after the merge
+- Commit on `main` after the merge of #525: `e2cc4e9b`
 
 ## Task checklist
 
@@ -53,8 +53,8 @@ Production build against the local Supabase, invented members and records, Chrom
 ## Verified, and where
 
 - On the agent's machine: the table above; that the text of the changelog is in no file sent to the browser, only the number.
-- In CI: lint, type check, unit tests and build on #525: pending when this was written.
-- On production, signed out, after #525: pending: looked at once it is merged.
+- In CI: lint, type check, unit tests and build, green on #525.
+- On production, signed out, after #525: the deployment of `e2cc4e9b` succeeded; `/login` and the manifest 200; `/`, `/novidades`, `/registros` and `/mais` 307 to `/login`; the files sent to the browser hold 2.22.0 and no text of the changelog.
 
 ## Not verified
 
