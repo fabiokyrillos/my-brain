@@ -80,6 +80,10 @@ export function listHref(p: Period, a: Partial<Asked> = {}, view: View = "lista"
   return address(LIST, { ...periodParams(inView(view, p)), ...askedParams(a), visao: view === "lista" ? "" : view, por: by ?? "" });
 }
 
+/** Where what speaks of a month leads: "Mês", or "Lançamentos" when it speaks of something in it. `asked`: as an address writes it; what was spent or received is said by "Mês" too. */
+export const monthHref = (month: string, asked: Record<string, string> = {}) =>
+  Object.keys(asked).some((name) => name !== "tipo") ? address(LIST, { mes: month, ...asked }) : address(TABS.mes, { mes: month });
+
 /** The chips after that of the period, one for each filter: its words, and what is asked for without it. The search has its field. */
 export function chipsOf(a: Asked): { of: keyof Asked; label: string; without: Asked }[] {
   const chip = (of: keyof Asked, label: string | null, more: Partial<Asked> = {}) => (label ? [{ of, label, without: { ...a, [of]: null, ...more } }] : []);

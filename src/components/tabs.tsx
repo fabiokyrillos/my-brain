@@ -18,12 +18,35 @@ function useInView(tabs: Pick<Tab, "label" | "active">[]) {
   return line;
 }
 
+/** The one in use leads to where the person is: there is nothing to fetch ahead, and the browser would keep that request open. */
+const ahead = (t: Tab) => (t.active ? false : undefined);
+
+/** The tab just pressed, until the person does something else. */
+let pressed: string | null = null;
+const forget = () => {
+  pressed = null;
+  for (const act of ["keydown", "pointerdown"]) document.removeEventListener(act, forget, true);
+};
+const press = (label: string) => {
+  pressed = label;
+  for (const act of ["keydown", "pointerdown"]) document.addEventListener(act, forget, true);
+};
+
+/** Tabs that are pages are drawn again by the one they lead to, and by what stands there while it comes: the focus stays on the tab that was pressed. */
+function useKept(line: React.RefObject<HTMLElement | null>, active?: string) {
+  useEffect(() => {
+    if (active && pressed === active && document.activeElement === document.body) line.current?.querySelector<HTMLElement>("[aria-current]")?.focus({ preventScroll: true });
+  }, [line, active]);
+}
+
 /** The views of one page: links, in one line that scrolls sideways when it does not fit. */
 export function Tabs({ label, tabs }: { label: string; tabs: Tab[] }) {
+  const line = useInView(tabs);
+  useKept(line, tabs.find((t) => t.active)?.label);
   return (
-    <nav ref={useInView(tabs)} aria-label={label} className="relative -mx-(--gutter) flex shrink-0 gap-2 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none]">
+    <nav ref={line} aria-label={label} className="relative -mx-(--gutter) flex shrink-0 gap-2 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none]">
       {tabs.map((t) => (
-        <Link key={t.label} href={t.href} aria-current={t.active ? "page" : undefined} className={`${pill(t.active)} whitespace-nowrap`}>
+        <Link key={t.label} href={t.href} prefetch={ahead(t)} aria-current={t.active ? "page" : undefined} onClick={() => press(t.label)} className={`${pill(t.active)} whitespace-nowrap`}>
           {t.label}
           <LinkPending />
         </Link>
@@ -47,6 +70,7 @@ export function Segments({ label, tabs, stay = false, whole = false }: { label: 
         <Link
           key={t.label}
           href={t.href}
+          prefetch={ahead(t)}
           scroll={stay ? false : undefined}
           aria-current={t.active ? "true" : undefined}
           className={`${whole ? "basis-0 px-2 text-center leading-tight wide:px-4 wide:whitespace-nowrap" : "shrink-0 px-4 whitespace-nowrap"} ${segment(t.active)}`}

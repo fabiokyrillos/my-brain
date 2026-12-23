@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { button } from "@/components/button";
 import { Fold } from "@/components/disclosure";
 import { OFFLINE, sayOn, useSay } from "@/components/done-line";
+import { useLeave } from "@/components/leave";
 import { useTalk } from "@/components/shell";
 import { WorkButton } from "@/components/submit-button";
 import { MANY, type Summary, amountsOf, thousands } from "@/lib/bulk";
@@ -46,6 +47,9 @@ export function Selection({
   const [sheet, setSheet] = useState<{ ids: string[]; summary: Summary } | null>(null);
   const [opening, start] = useTransition();
   const edit = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  /** The change may leave the list with nothing, and then "Selecionar" goes, with the focus on it: the heading takes it. */
+  const remember = useLeave(box);
   /** The person may have gone to another page while the change was being made. */
   const left = useRef(false);
   useEffect(() => {
@@ -89,13 +93,14 @@ export function Selection({
   const done = (count: number, before: Before) => {
     if (left.current) return;
     setSheet(null);
+    remember();
     document.getElementById(SELECT)?.focus();
     sayOn(`${LIST}?${new URLSearchParams(at)}`, { text: count === 1 ? "1 lançamento mudado" : `${count} lançamentos mudados`, undo: () => putBackMany(before) });
     router.replace(`${LIST}?${at}`, { scroll: false });
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div ref={box} className="flex flex-col gap-2">
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4">
         <p className="min-w-0 flex-1 basis-28 text-label">{about}</p>
         {offer ? (

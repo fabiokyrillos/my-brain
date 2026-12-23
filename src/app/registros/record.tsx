@@ -3,6 +3,7 @@ import { FILE_COLUMNS, type FileRow, openFiles } from "@/lib/entry-files";
 import { FILES_PER_ENTRY, fileMeta, goesWith, storedKind } from "@/lib/files";
 import { happened, said } from "@/lib/entries";
 import { formatMoney } from "@/lib/finance";
+import { monthHref } from "@/lib/money-views";
 import type { Session } from "@/lib/session";
 import { isId } from "@/lib/text";
 import { formatDateTime, localParts, shortDay, todayLocal } from "@/lib/time";
@@ -184,7 +185,7 @@ export async function Record({ session, id, list }: { session: Session; id: stri
               <Row
                 key={t.id}
                 lead={<Icon name="money" />}
-                href={`/financas?${new URLSearchParams({ mes: t.occurred_on.slice(0, 7), q: t.description })}`}
+                href={monthHref(t.occurred_on.slice(0, 7), { q: t.description })}
                 title={t.description}
                 meta={["Lançamento", formatMoney(Number(t.amount)), shortDay(t.occurred_on, today.slice(0, 4))].join(" · ")}
                 trail={<Icon name="right" size={18} className="text-muted" />}

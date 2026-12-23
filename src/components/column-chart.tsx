@@ -157,8 +157,8 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing 
                   // Centred on its column, and against the edge of the row when it would pass it: `--in` is how far along the row the column is.
                   <span
                     aria-hidden
-                    style={{ "--in-few": ((i % few) + 0.5) / few, "--in-some": ((i % some) + 0.5) / some, translate: OVER } as React.CSSProperties}
-                    className="absolute top-1 left-1/2 z-1 text-[min(0.875rem,8cqw)] leading-5 font-bold whitespace-nowrap [--in:var(--in-few)] @min-[16rem]:[--in:var(--in-some)]"
+                    style={{ "--in-few": ((i % few) + 0.5) / few, "--in-some": ((i % some) + 0.5) / some, "--in-all": (i + 0.5) / months.length, translate: OVER } as React.CSSProperties}
+                    className="absolute top-1 left-1/2 z-1 text-[min(0.875rem,8cqw)] leading-5 font-bold whitespace-nowrap [--in:var(--in-few)] @min-[16rem]:[--in:var(--in-some)] @min-[34rem]:[--in:var(--in-all)]"
                   >
                     {m.empty ? "nada" : money(values[0])}
                   </span>

@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Channel, MessageData } from "@/lib/ai/agent";
 import { fold, formatMoney, methodLabel, monthLabel, monthName, shortDate } from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, houseLabels, readList } from "@/lib/house";
+import { monthHref } from "@/lib/money-views";
 import { type Session, readSession } from "@/lib/session";
 import { formatDate, formatDateTime, localParts, relativeDay, todayLocal } from "@/lib/time";
 import { usChips } from "@/lib/us";
@@ -282,15 +283,15 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
   ];
 
   const thisYear = todayLocal(tz).slice(0, 4);
-  /** The month whose totals an answer was made from, in Finanças. */
-  const page = (month: string) => ({ text: `Ver ${month.startsWith(thisYear) ? monthName(month) : monthLabel(month)} em Finanças`, href: `/financas?mes=${month}` });
+  /** The month whose totals an answer was made from, in Finanças, with what they were of. */
+  const page = (month: string, asked?: Record<string, string>) => ({ text: `Ver ${month.startsWith(thisYear) ? monthName(month) : monthLabel(month)} em Finanças`, href: monthHref(month, asked) });
 
   return messages.map((m) => ({
     id: m.id,
     role: m.role,
     content: m.content,
     at: m.created_at,
-    page: m.role === "assistant" && m.data?.month ? page(m.data.month) : null,
+    page: m.role === "assistant" && m.data?.month ? page(m.data.month, m.data.asked) : null,
     cards: m.role === "assistant" ? cards(m) : [],
     sources: (m.role === "assistant" ? (m.data?.sources ?? []) : []).flatMap((id) => {
       const e = entryById.get(id);
