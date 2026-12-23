@@ -159,7 +159,7 @@ select throws_ok($$select public.transactions_bulk_set(pg_temp.ids(11, 11), 2, '
 select throws_ok($$select public.transactions_bulk_set((select array_agg(pg_temp.id(n)) from generate_series(1, 501) n), 501, '{"description": "X"}')$$, '22023', null, 'refused: 501 ids');
 select throws_ok($$select public.transactions_bulk_set('{}', 0, '{"description": "X"}')$$, '22023', null, 'refused: no id');
 select throws_ok($$select public.transactions_bulk_set(pg_temp.ids(11), 1, '{}')$$, '22023', null, 'refused: nothing to change');
-select throws_ok($$select public.transactions_bulk_set(pg_temp.ids(11), 1, '{"description": "X", "amount": 1}')$$, '22023', null, 'refused: a key that is not of the four');
+select throws_ok($$select public.transactions_bulk_set(pg_temp.ids(11), 1, '{"description": "X", "amount": 1}')$$, '22023', null, 'refused: a key that is not of the five');
 select throws_ok($$select public.transactions_bulk_set(pg_temp.ids(11), 1, '{"category_id": "00000000-0000-0000-0000-0000000000d1"}')$$, '22023', null, 'refused: a category of the other kind');
 select throws_ok($$select public.transactions_bulk_set(pg_temp.ids(4, 11), 2, '{"category_id": "00000000-0000-0000-0000-0000000000c1"}')$$, '22023', null, 'refused: a category for both kinds');
 select throws_ok($$select public.transactions_bulk_set(pg_temp.ids(11), 1, '{"description": "  "}')$$, '22023', null, 'refused: an empty description');

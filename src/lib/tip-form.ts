@@ -44,9 +44,9 @@ export function findCategories(used: string[], chosen: string[], text: string) {
   return { found: found.slice(0, FOUND), count: found.length, taken, fresh: asked && !taken && !has(used, name) ? name : null };
 }
 
-/** How many were found, for who does not see them. */
-export const foundWords = (count: number) =>
-  count === 0 ? "Nenhuma categoria encontrada" : `${counted(count, "categoria", "categorias")}${count > FOUND ? `, as ${FOUND} primeiras aqui` : ""}`;
+/** How many were found, for who does not see them. `of`: what they are, when not the categories of a tip. */
+export const foundWords = (count: number, of: "categoria" | "subcategoria" = "categoria") =>
+  count === 0 ? `Nenhuma ${of} encontrada` : `${counted(count, of, `${of}s`)}${count > FOUND ? `, as ${FOUND} primeiras aqui` : ""}`;
 
 /** On the button of the form, while its photos go. */
 export const sendingWords = (n: number, of: number) => (of === 1 ? "Enviando a foto…" : `Enviando foto ${n} de ${of}…`);

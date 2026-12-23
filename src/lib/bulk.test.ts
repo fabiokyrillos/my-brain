@@ -12,6 +12,7 @@ const row = (over: Partial<Chosen> = {}): Chosen => ({
   description: "Padaria",
   amount: 10,
   category: "Pães",
+  subcategory: null,
   payment_method: "pix",
   counterparty: null,
   installment_plan_id: null,

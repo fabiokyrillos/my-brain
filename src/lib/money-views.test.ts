@@ -26,8 +26,8 @@ import {
 } from "./money-views.ts";
 
 const categories = [
-  { id: "a", kind: "income" as const, name: "Aulas", is_active: true },
-  { id: "b", kind: "expense" as const, name: "Feira", is_active: true },
+  { id: "a", kind: "income" as const, name: "Aulas", is_active: true, subcategories: [] },
+  { id: "b", kind: "expense" as const, name: "Feira", is_active: true, subcategories: [] },
 ];
 const every: Asked = { kind: "income", payer: "Fulana", description: "Curso", category: categories[0], method: "pix", query: "abc" };
 const NOTHING: Asked = { kind: null, payer: null, description: null, category: null, method: null, query: null };

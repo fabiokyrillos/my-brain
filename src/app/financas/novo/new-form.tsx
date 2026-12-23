@@ -9,6 +9,7 @@ import { startTransition, useActionState, useState } from "react";
 import { sayOn } from "@/components/done-line";
 import { Field, inputClass, lineClass, pairClass } from "@/components/fields";
 import { PayerField } from "../payer-field";
+import { SubcategoryField, type WithSubcategories } from "../subcategory-field";
 import { isMonthEnd, monthLabel, repeatMonths } from "@/lib/finance";
 import { isDate } from "@/lib/time";
 import { BANKS, MONEY_KINDS, PAYMENT_METHODS, type MoneyKind } from "@/lib/vocab";
@@ -20,6 +21,7 @@ export type Values = {
   description: string;
   amount: string;
   categoryId: string;
+  subcategoryId: string;
   method: string;
   bank: string;
   installments: string;
@@ -29,7 +31,7 @@ export type Values = {
   repeat: string;
 };
 
-type Option = { id: string; kind: MoneyKind; name: string };
+type Option = WithSubcategories & { kind: MoneyKind };
 
 export function NewTransactionForm({ values, categories, payers }: { values: Values; categories: Option[]; payers: string[] }) {
   const router = useRouter();
@@ -64,6 +66,8 @@ function Form({
 }) {
   const v = state.values;
   const [kind, setKind] = useState<MoneyKind>(v.kind);
+  const [category, setCategory] = useState(v.categoryId);
+  const [subcategory, setSubcategory] = useState(v.subcategoryId);
   const [method, setMethod] = useState(v.method);
   const [split, setSplit] = useState(Boolean(v.installments));
   const [date, setDate] = useState(v.date);
@@ -71,6 +75,11 @@ function Form({
   const card = kind === "expense" && method === "credit_card";
   const months = isDate(date) ? repeatMonths(date) : [];
   const until = months.includes(repeat) ? repeat : "";
+  // A subcategory is of its category: it goes with it.
+  const choose = (id: string) => {
+    setCategory(id);
+    setSubcategory("");
+  };
   // The bank of the original stays in its copy, even when it is not one of the list.
   const banks = [...BANKS, ...(v.bank && !(BANKS as readonly string[]).includes(v.bank) ? [v.bank] : [])];
 
@@ -82,7 +91,12 @@ function Form({
             key={k}
             className={`${pill(kind === k)} flex-1 cursor-pointer justify-center has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink`}
           >
-            <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="sr-only" />
+            <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => {
+                setKind(k);
+                choose(k === v.kind ? v.categoryId : "");
+              }}
+              className="sr-only"
+            />
             {MONEY_KINDS[k]}
           </label>
         ))}
@@ -122,18 +136,21 @@ function Form({
             {until && isMonthEnd(date) ? <span className="text-meta text-muted">Cai no último dia de cada mês.</span> : null}
           </Field>
         )}
-        <Field label="Categoria">
-          <select key={kind} name="category_id" defaultValue={kind === v.kind ? v.categoryId : ""} required className={lineClass}>
-            <option value="">Escolha</option>
-            {categories
-              .filter((c) => c.kind === kind)
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-          </select>
-        </Field>
+        <div className="flex min-w-0 flex-col gap-3">
+          <Field label="Categoria">
+            <select name="category_id" value={category} onChange={(e) => choose(e.target.value)} required className={lineClass}>
+              <option value="">Escolha</option>
+              {categories
+                .filter((c) => c.kind === kind)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </select>
+          </Field>
+          <SubcategoryField key={category} category={categories.find((c) => c.id === category)} value={subcategory} onChange={setSubcategory} />
+        </div>
         <Field label="Forma de pagamento">
           <select name="payment_method" value={method} onChange={(e) => setMethod(e.target.value)} required={kind === "expense"} className={lineClass}>
             <option value="">{kind === "expense" ? "Escolha" : "—"}</option>

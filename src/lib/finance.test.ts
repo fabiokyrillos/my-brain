@@ -275,7 +275,7 @@ test("a period that is over, under way or still to come", () => {
 });
 
 test("the categories to choose from: of one kind, active or kept, by name", () => {
-  const c = (id: string, kind: "expense" | "income", name: string, is_active = true) => ({ id, kind, name, is_active });
+  const c = (id: string, kind: "expense" | "income", name: string, is_active = true) => ({ id, kind, name, is_active, subcategories: [] });
   const all = [c("1", "expense", "Zelo"), c("2", "expense", "Água"), c("3", "income", "Outros"), c("4", "expense", "Outros"), c("5", "expense", "Barco", false), c("6", "expense", "Antiga", false)];
   assert.deepEqual(categoriesOf(all, "expense").map((x) => x.id), ["2", "4", "1"]);
   assert.deepEqual(categoriesOf(all, "expense", (x) => x.id === "5").map((x) => x.id), ["2", "5", "4", "1"]);

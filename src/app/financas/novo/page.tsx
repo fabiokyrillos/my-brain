@@ -25,7 +25,7 @@ export default async function NewTransactionPage({ searchParams }: { searchParam
   const categories = MONEY_KIND_KEYS.flatMap((k) => categoriesOf(every, k, (c) => c.id === original?.category_id));
 
   const kind = oneOf(MONEY_KIND_KEYS, param("tipo")) ?? "expense";
-  const blank = { installments: "", amountIsTotal: false, counterparty: "", repeat: "" };
+  const blank = { subcategoryId: "", installments: "", amountIsTotal: false, counterparty: "", repeat: "" };
   const values: Values = original
     ? {
         ...blank,
@@ -34,6 +34,7 @@ export default async function NewTransactionPage({ searchParams }: { searchParam
         description: original.description,
         amount: original.amount.toFixed(2).replace(".", ","),
         categoryId: original.category_id,
+        subcategoryId: original.subcategory_id ?? "",
         method: original.payment_method ?? "",
         bank: original.bank ?? "",
         counterparty: original.kind === "income" ? (original.counterparty ?? "") : "",
@@ -60,7 +61,7 @@ export default async function NewTransactionPage({ searchParams }: { searchParam
       <NewTransactionForm
         key={original?.id}
         values={values}
-        categories={categories.map((c) => ({ id: c.id, kind: c.kind, name: c.is_active ? c.name : `${c.name} (inativa)` }))}
+        categories={categories.map((c) => ({ id: c.id, kind: c.kind, name: c.is_active ? c.name : `${c.name} (inativa)`, subcategories: c.subcategories }))}
         payers={payers}
       />
     </Page>

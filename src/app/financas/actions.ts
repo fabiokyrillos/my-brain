@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { requireSession } from "@/lib/session";
 import { isDate, todayLocal } from "@/lib/time";
-import { addMonthly, addTransaction, isDay, monthRange, parseAmount, repetition } from "@/lib/finance";
+import { addMonthly, addTransaction, isDay, monthRange, parseAmount, repetition, setSubcategory } from "@/lib/finance";
 import { listHref } from "@/lib/money-views";
 import { AMOUNT_KINDS, type AmountKind, describedBy, sameName } from "@/lib/recurring";
 import { isId } from "@/lib/text";
@@ -28,6 +28,7 @@ export async function createTransaction(prev: NewState, formData: FormData): Pro
     description: get("description").slice(0, 300),
     amount: get("amount").slice(0, 20),
     categoryId: get("category_id"),
+    subcategoryId: get("subcategory_id"),
     method: get("payment_method"),
     bank: get("bank").slice(0, 40),
     installments: get("installments"),
@@ -81,9 +82,11 @@ export async function createTransaction(prev: NewState, formData: FormData): Pro
     console.error("createTransaction failed", error instanceof Error ? error.message : error);
     return fail(every ? "Não consegui salvar todos os meses, e nenhum foi lançado. Tente de novo." : "Não consegui salvar. Confira o valor e tente de novo.");
   }
+  // It is launched by now: without its subcategory it stays, and the line that says so has the way back.
+  const whole = !values.subcategoryId || (await setSubcategory(supabase, ids, values.subcategoryId));
   const launched: Launched = {
     to: listHref(monthRange(values.date.slice(0, 7))),
-    text: every ? `${ids.length} lançamentos de ${values.description}` : `Lançado: ${values.description}`,
+    text: !whole ? "Lançado, mas sem a subcategoria. Edite para escolher de novo." : every ? `${ids.length} lançamentos de ${values.description}` : `Lançado: ${values.description}`,
     ids,
     plan,
   };
@@ -186,6 +189,8 @@ export async function deletePlan(_: string | null, formData: FormData): Promise<
   return error ? "Não consegui apagar o parcelamento. Tente de novo." : null;
 }
 
+const LOST_SUBCATEGORY = "Essa subcategoria não existe mais nesta categoria. Escolha de novo.";
+
 /** Edits one transaction; for an instalment, that row only. */
 export async function updateTransaction(_: string | null, formData: FormData): Promise<string | null> {
   const { supabase } = await requireSession();
@@ -213,14 +218,18 @@ export async function updateTransaction(_: string | null, formData: FormData): P
   if (!category) return "Escolha a categoria.";
   if (row.kind === "expense" && !method) return "Escolha a forma de pagamento.";
 
+  // Of the category in the same form; the database refuses one of another.
+  const sub = String(formData.get("subcategory_id") ?? "");
+  if (sub && !isId(sub)) return LOST_SUBCATEGORY;
   // Who paid is of an income only; emptied, there is none.
   const payer = row.kind === "income" && formData.has("counterparty") ? { counterparty: String(formData.get("counterparty")).trim().slice(0, 120).trim() || null } : {};
 
   const { error } = await supabase
     .from("transactions")
-    .update({ occurred_on: occurredOn, description, amount, category_id: category.id, payment_method: method, bank, ...payer })
+    .update({ occurred_on: occurredOn, description, amount, category_id: category.id, subcategory_id: sub || null, payment_method: method, bank, ...payer })
     .eq("id", id);
   refresh();
+  if (error?.code === "23503") return LOST_SUBCATEGORY;
   return error ? "Não consegui salvar o lançamento. Tente de novo." : null;
 }
 

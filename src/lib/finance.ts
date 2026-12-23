@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cardsOf } from "./statement.ts";
+import { type Subcategory, inOrder } from "./subcategories.ts";
 import { counted, fold, isId } from "./text.ts";
 import { addDays, isDate } from "./time.ts";
 import { PAYMENT_METHODS, type MoneyKind, type PaymentMethod } from "./vocab.ts";
@@ -198,11 +199,11 @@ export { fold };
 
 export const escapeLike = (value: string) => value.replace(/[\\%_]/g, (c) => `\\${c}`);
 
-export type Category = { id: string; kind: MoneyKind; name: string; is_active: boolean };
+export type Category = { id: string; kind: MoneyKind; name: string; is_active: boolean; /** By name, "Outros" the last. */ subcategories: Subcategory[] };
 
 export async function readCategories(db: SupabaseClient): Promise<Category[]> {
-  const { data } = await db.from("categories").select("id, kind, name, is_active").order("name");
-  return (data ?? []) as Category[];
+  const { data } = await db.from("categories").select("id, kind, name, is_active, subcategories(id, name)").order("name");
+  return ((data ?? []) as Category[]).map((c) => ({ ...c, subcategories: inOrder(c.subcategories) }));
 }
 
 /** The categories of a kind to choose from: the active ones and those `kept` for another reason, by name. */
@@ -239,6 +240,8 @@ export type Filters = {
   payer?: string | null;
   /** The description, exactly as it is written. */
   description?: string | null;
+  /** The name of a subcategory, whatever its capitals; "" is what has none. */
+  subcategory?: string | null;
 };
 
 const args = (f: Filters) => ({
@@ -251,12 +254,13 @@ const args = (f: Filters) => ({
   p_include_future: f.includeFuture ?? false,
   p_counterparty: f.payer ?? null,
   p_description: f.description ?? null,
+  p_subcategory: f.subcategory ?? null,
 });
 
 export type TotalRow = { label: string; total: number; items: number };
 
 /** `finance_totals`: one kind (expense unless given), grouped one way. */
-export async function totals(db: SupabaseClient, f: Filters, group: "category" | "month" | "method" | "description" | "counterparty" | "total") {
+export async function totals(db: SupabaseClient, f: Filters, group: "category" | "month" | "method" | "description" | "counterparty" | "subcategory" | "total") {
   const { data, error } = await db.rpc("finance_totals", { ...args(f), p_kind: f.kind ?? "expense", p_group: group });
   if (error) throw new Error(`finance_totals failed: ${error.message}`);
   return ((data ?? []) as TotalRow[]).map((r) => ({ ...r, total: Number(r.total), items: Number(r.items) }));
@@ -441,6 +445,12 @@ export function shortAmount(value: number) {
 
 const ALL = { from: null, to: null, category: null, method: null, query: null };
 
+/** How many transactions each subcategory of a category has, of any day, by its name. */
+export async function subcategoryCounts(db: SupabaseClient, c: Category) {
+  const rows = await totals(db, { ...ALL, kind: c.kind, category: c.name, includeFuture: true }, "subcategory");
+  return new Map(rows.map((r) => [r.label, r.items]));
+}
+
 export type MonthTotals = { month: string; spent: number; received: number };
 
 /** The totals of every month that has a row, of either kind, the ones launched ahead too, the oldest first. */
@@ -482,6 +492,7 @@ export type Transaction = {
   description: string;
   amount: number;
   category: string;
+  subcategory: string | null;
   payment_method: PaymentMethod | null;
   counterparty: string | null;
   installment_plan_id: string | null;
@@ -667,12 +678,19 @@ export async function addMonthly(
   return (data as { transaction_id: string }[]).map((r) => r.transaction_id);
 }
 
+/** Gives one subcategory to all that a launch created, or to none of them when it is not of their category. */
+export async function setSubcategory(db: SupabaseClient, ids: string[], subcategory: string) {
+  const { error } = await db.rpc("transactions_bulk_set", { p_ids: ids, p_expected: ids.length, p_patch: { subcategory_id: subcategory } });
+  if (error) console.error("setSubcategory failed", error.message);
+  return !error;
+}
+
 /** What a copy takes from a transaction, "Duplicar"; null when there is nothing to copy: gone, an instalment or a refund. */
 export async function readForCopy(db: SupabaseClient, id: string) {
   if (!isId(id)) return null;
   const { data } = await db
     .from("transactions")
-    .select("id, kind, occurred_on, description, amount, category_id, payment_method, bank, counterparty")
+    .select("id, kind, occurred_on, description, amount, category_id, subcategory_id, payment_method, bank, counterparty")
     .eq("id", id)
     .is("installment_plan_id", null)
     .is("installment_number", null)
