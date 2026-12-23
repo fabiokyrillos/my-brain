@@ -11,14 +11,32 @@ import { PAYMENT_METHODS, type MoneyKind, type PaymentMethod } from "./vocab.ts"
  * and the browser uses the words and the money's format too.
  */
 
-/**
- * The imported records are complete up to this date; later months hold only what was entered since.
- * Removed, with everything that reads it, once the owner says the records are caught up.
- */
+/** What stands for the day until when the records are complete only when `finance_settings` cannot be read. */
 export const RECORDS_COMPLETE_UNTIL = "2026-06-30";
 
-/** True when a period ends after the last complete day of the records. */
-export const isPartial = (to: string) => to > RECORDS_COMPLETE_UNTIL;
+/**
+ * The last day of the last month whose records are complete, as the owner says in "Registros completos"; later months
+ * hold only what was entered since. Read once per request, and given to whatever judges.
+ */
+export async function readCompleteUntil(db: SupabaseClient): Promise<string> {
+  const { data } = await db.from("finance_settings").select("records_complete_until").maybeSingle();
+  return (data?.records_complete_until as string | undefined) ?? RECORDS_COMPLETE_UNTIL;
+}
+
+/** The day the latest imported invoice is due, or null: a help to who chooses that month, never a suggestion of one. */
+export async function lastInvoice(db: SupabaseClient): Promise<string | null> {
+  const { data } = await db.from("statement_imports").select("invoice_due_on").order("invoice_due_on", { ascending: false }).limit(1).maybeSingle();
+  return (data?.invoice_due_on as string | undefined) ?? null;
+}
+
+/** The months to choose from in "Registros completos", the newest first: from January of last year to the last one that is over, and the `saved` one. */
+export function completeMonths(today: string, saved: string) {
+  const months = monthsOf({ from: yearRange(Number(today.slice(0, 4)) - 1).from, to: monthRange(shiftMonth(today.slice(0, 7), -1)).to });
+  return [...new Set([...months, saved.slice(0, 7)])].sort().reverse();
+}
+
+/** True when a period ends after `until`, the last complete day of the records. */
+export const isPartial = (to: string, until: string) => to > until;
 
 const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -229,7 +247,7 @@ const monthsIn = (year: number, n = 12) => monthsOf(yearRange(year)).slice(0, n)
  * How many months, from January, two years are compared by: the ones settled in both. `cut`: there would be more if the
  * records were complete.
  */
-export function comparedMonths(year: number, other: number, today: string, until = RECORDS_COMPLETE_UNTIL) {
+export function comparedMonths(year: number, other: number, today: string, until: string) {
   const upTo = (limit: string) => Math.min(...[year, other].map((y) => monthsIn(y).filter((m) => settled(m, today, limit)).length));
   const count = upTo(until);
   return { count, cut: count < upTo("9999-12-31") };
@@ -271,7 +289,7 @@ export function moreOrLess(before: number, after: number) {
  * under way, only its days until today count, and the same days of the other one. `known`: both are inside the complete
  * records. `words`: the other's name, with its days when they are not all of them. Nothing for a month not begun.
  */
-export function comparisons(month: string, today: string, until = RECORDS_COMPLETE_UNTIL) {
+export function comparisons(month: string, today: string, until: string) {
   const { from, to } = monthRange(month);
   if (from > today) return [];
   const running = today <= to;
@@ -326,7 +344,7 @@ const BASIS = 6;
  * What the next months would be if they repeated the last six settled ones, whatever years are being compared: the
  * median of each kind, and the lowest and the highest spent. Null with fewer than three months since the first row.
  */
-export function forecast(every: MonthTotals[], today: string, until = RECORDS_COMPLETE_UNTIL) {
+export function forecast(every: MonthTotals[], today: string, until: string) {
   const first = every[0]?.month;
   if (!first || first > today) return null;
   const months = monthsOf({ from: `${first}-01`, to: today }).filter((m) => settled(m, today, until)).slice(-BASIS);

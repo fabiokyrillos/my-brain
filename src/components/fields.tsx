@@ -6,6 +6,9 @@ export const pairClass = "grid grid-cols-1 gap-3 sm:grid-cols-2";
 /** Two short fields side by side wherever both fit, a phone included; one under the other with large text. */
 export const sideClass = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(9rem,(100%-0.75rem)/2)),1fr))] gap-3";
 
+/** For a select of months: its words cannot wrap, so large text stops growing where "setembro de 2026" would be cut. */
+export const monthClass = "text-[min(1rem,6vw)]!";
+
 export const inputClass = "min-h-12 w-full min-w-0 rounded-field border border-control bg-white px-3 py-2.5 text-body";
 
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -38,6 +41,7 @@ export function Select({
   empty,
   label,
   live = false,
+  className = "",
 }: {
   name: string;
   options: Record<string, string>;
@@ -47,9 +51,10 @@ export function Select({
   label?: string;
   /** In a `LiveForm`, which writes the value by itself: mounted again, it would lose the focus. */
   live?: boolean;
+  className?: string;
 }) {
   return (
-    <select key={live ? name : (value ?? "")} name={name} aria-label={label} defaultValue={value ?? ""} className={inputClass}>
+    <select key={live ? name : (value ?? "")} name={name} aria-label={label} defaultValue={value ?? ""} className={`${inputClass} ${className}`}>
       {empty !== undefined ? <option value="">{empty}</option> : null}
       {Object.entries(options).map(([k, v]) => (
         <option key={k} value={k}>

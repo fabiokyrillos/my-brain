@@ -10,7 +10,8 @@ import { firstLine } from "@/lib/talk";
 export const OFFLINE = "Não consegui falar com o servidor. Confira a conexão e tente de novo.";
 
 /** What the page has to say about the last action: done (with a way back, when there is one), or why it failed. `more`: what may be added to it. */
-export type Said = { text: string; more?: { label: string; run: () => void }; undo?: () => Promise<string | null>; tick?: string } | { error: string } | null;
+export type Done = { text: string; more?: { label: string; run: () => void }; undo?: () => Promise<string | null>; tick?: string };
+export type Said = Done | { error: string } | null;
 
 const Say = createContext<(said: Said) => void>(() => {});
 export const useSay = () => useContext(Say);

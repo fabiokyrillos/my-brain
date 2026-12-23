@@ -1,7 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { lastInvoice, monthLabel, readCompleteUntil } from "@/lib/finance";
 import { requireSession } from "@/lib/session";
+import { todayLocal } from "@/lib/time";
 import { signOut } from "../actions";
+import { CompleteUntil } from "../financas/complete-until";
 import { BackLink } from "@/components/back-link";
 import { Icon, type IconName } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
@@ -13,8 +16,12 @@ export const metadata: Metadata = { title: "Conta · My Brain" };
 
 /** The member's account, and what the bar of a phone has no room for. On a computer the rail holds it. */
 export default async function MorePage() {
-  const { supabase: db, displayName } = await requireSession();
-  const { count, error } = await db.from("reminders").select("id", { count: "exact", head: true }).is("done_at", null);
+  const { supabase: db, displayName, timezone } = await requireSession();
+  const [{ count, error }, until, invoice] = await Promise.all([
+    db.from("reminders").select("id", { count: "exact", head: true }).is("done_at", null),
+    readCompleteUntil(db),
+    lastInvoice(db),
+  ]);
   const open = error ? undefined : count === 0 ? "nenhum em aberto" : `${count} em aberto`;
 
   return (
@@ -30,6 +37,13 @@ export default async function MorePage() {
         <h2>Atalhos</h2>
         <ul className="mt-2 divide-y divide-line">
           <Go href="/financas/importar" icon="file" title="Importar fatura" />
+          <li className={line}>
+            <Words icon="calendar" meta={`até ${monthLabel(until.slice(0, 7))}`}>
+              <CompleteUntil look="line" until={until} today={todayLocal(timezone)} invoice={invoice}>
+                Registros completos
+              </CompleteUntil>
+            </Words>
+          </li>
           <Go href="/nos?ver=viagens&lista=cidades" icon="city" title="Cidades e dicas" />
           <Go href="/nos?ver=lugares&lista=mapa" icon="pin" title="Mapa de lugares" />
         </ul>
@@ -42,19 +56,32 @@ export default async function MorePage() {
   );
 }
 
+const line = "relative flex min-h-13 items-center gap-3 py-1";
+
+/** What a row of this page says: its icon, its name, which the whole row answers for, and a detail under it. */
+function Words({ icon, meta, children }: { icon: IconName; meta?: string; children: React.ReactNode }) {
+  return (
+    <>
+      {/* With large text a long word goes under the icon, where the line is whole, and never under the arrow. */}
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+        <Icon name={icon} />
+        <span className="flex max-w-full min-w-min flex-1 basis-0 flex-col wrap-break-word">
+          {children}
+          {meta ? <span className="text-meta text-muted">{meta}</span> : null}
+        </span>
+      </span>
+      <Icon name="right" size={18} className="text-muted" />
+    </>
+  );
+}
+
 function Go({ href, icon, title, meta }: { href: string; icon: IconName; title: string; meta?: string }) {
   return (
     <li>
-      <Link href={href} className="relative flex min-h-13 items-center gap-3 py-1">
-        {/* With large text a long word goes under the icon, where the line is whole, and never under the arrow. */}
-        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
-          <Icon name={icon} />
-          <span className="flex max-w-full min-w-min flex-1 basis-0 flex-col wrap-break-word">
-            {title}
-            {meta ? <span className="text-meta text-muted">{meta}</span> : null}
-          </span>
-        </span>
-        <Icon name="right" size={18} className="text-muted" />
+      <Link href={href} className={line}>
+        <Words icon={icon} meta={meta}>
+          {title}
+        </Words>
         <LinkPending />
       </Link>
     </li>

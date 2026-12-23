@@ -7,7 +7,7 @@ import { MORNING_QUOTE, systemPrompt } from "./prompt";
 import { afterTurn, runTool, tools } from "./tools";
 import type { Turn } from "./turn";
 import { embedEntry } from "@/lib/data";
-import { readCategories } from "@/lib/finance";
+import { RECORDS_COMPLETE_UNTIL, readCategories, readCompleteUntil } from "@/lib/finance";
 import { type HouseIds, type Removed, isMorningMessage, morningMessageNow, noHouseIds, readChores, readMembers } from "@/lib/house";
 import { type ThumbMaker, keepWaiting, readWaiting } from "@/lib/inbox";
 import { storeAnswer, storeMessage } from "@/lib/conversation";
@@ -104,6 +104,7 @@ export async function handleMessage(session: Session, text: string, conversation
     transactions: [],
     plans: [],
     categories: [],
+    completeUntil: RECORDS_COMPLETE_UNTIL,
     totalled: [],
     house: noHouseIds(),
     removed: [],
@@ -210,8 +211,9 @@ async function runModel(session: Session, turn: Turn, conversationId: string, ow
     .limit(READ);
   const said = (read ?? []) as Said[];
   const recent = latest(own ? upTo(said, own) : said);
-  [turn.categories, turn.chores, turn.members, turn.places, turn.trips, turn.cities, turn.tipCategories] = await Promise.all([
+  [turn.categories, turn.completeUntil, turn.chores, turn.members, turn.places, turn.trips, turn.cities, turn.tipCategories] = await Promise.all([
     readCategories(session.supabase),
+    readCompleteUntil(session.supabase),
     // Only for the tool descriptions: the handlers read again, so a failure here does not stop the turn.
     readChores(session.supabase).catch(() => []),
     readMembers(session.supabase).catch(() => []),

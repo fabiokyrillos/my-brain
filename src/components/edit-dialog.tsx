@@ -5,7 +5,7 @@ import { button } from "./button";
 import { ConfirmButton } from "./confirm-button";
 import { type Removal, idForm } from "./delete-form";
 import { Saved, useSaved } from "./disclosure";
-import { useSay } from "./done-line";
+import { type Done, useSay } from "./done-line";
 import { Icon } from "./icons";
 import { useLeave } from "./leave";
 import { Notice } from "./notice";
@@ -53,11 +53,11 @@ export function EditDialog({ look, name, children, open: first = false, title, .
     setOpen(false);
     trigger.current?.focus({ preventScroll: true });
   };
-  const saved = (said: string) => {
+  const saved = (done: Done) => {
     remember();
     closed();
-    if (outer) outer(said);
-    else say({ text: said });
+    if (outer) outer(done);
+    else say(done);
   };
 
   return (
@@ -73,27 +73,27 @@ export function EditDialog({ look, name, children, open: first = false, title, .
 }
 
 /** The dialog by itself, for what is opened by something else than a control of its own: a region of a map. `saved`: in the place of closing it and saying so. */
-export function EditSheet({ title, closed, saved, ...edit }: Omit<Edit, "open"> & { closed: () => void; saved?: (said: string) => void }) {
+export function EditSheet({ title, closed, saved, ...edit }: Omit<Edit, "open"> & { closed: () => void; saved?: (done: Done) => void }) {
   const say = useSay();
-  const done = (said: string) => {
+  const told = (done: Done) => {
     closed();
-    say({ text: said });
+    say(done);
   };
   return (
     <Sheet title={title} closed={closed}>
-      <EditForm saved={saved ?? done} {...edit} />
+      <EditForm saved={saved ?? told} {...edit} />
     </Sheet>
   );
 }
 
 /** The form in its sheet: what scrolls, and the foot. */
-function EditForm({ action, fields, about, note, save, remove, saved }: Omit<Edit, "open" | "title"> & { saved: (said: string) => void }) {
+function EditForm({ action, fields, about, note, save, remove, saved }: Omit<Edit, "open" | "title"> & { saved: (done: Done) => void }) {
   const close = useCloseSheet();
   return (
     <Saved.Provider
-      value={(said) => {
+      value={(done) => {
         close();
-        saved(said);
+        saved(done);
       }}
     >
       <NoticeForm action={action} className="flex min-h-0 flex-1 flex-col px-4 *:[[role=alert]]:mb-3 *:[[role=alert]]:shrink-0" submit={<Foot cancel={close} save={save} remove={remove} />}>

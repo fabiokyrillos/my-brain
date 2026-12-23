@@ -3,8 +3,8 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/session";
-import { isDate } from "@/lib/time";
-import { addTransaction, parseAmount } from "@/lib/finance";
+import { isDate, todayLocal } from "@/lib/time";
+import { addTransaction, isDay, monthRange, parseAmount } from "@/lib/finance";
 import { BANKS, MONEY_KIND_KEYS, PAYMENT_METHOD_KEYS, oneOf } from "@/lib/vocab";
 import type { Values } from "./novo/new-form";
 
@@ -66,6 +66,29 @@ export async function createTransaction(prev: NewState, formData: FormData): Pro
     return fail("Não consegui salvar. Confira o valor e tente de novo.");
   }
   redirect(`/financas?mes=${values.date.slice(0, 7)}`);
+}
+
+/**
+ * "Registros completos": moves the last complete month (`YYYY-MM`), and answers which one it was. `from`: only while that
+ * one still stands, as this member left it, so that "Desfazer" never takes back what was chosen after it.
+ */
+export async function moveCompleteUntil(month: string, from?: string): Promise<{ before: string } | { error: string }> {
+  const { supabase, userId, timezone } = await requireSession();
+  const known = (m: string) => /^\d{4}-\d{2}$/.test(m) && isDay(`${m}-01`);
+  if (!known(month) || (from !== undefined && !known(from)) || month >= todayLocal(timezone).slice(0, 7)) return { error: "Escolha um mês que já acabou." };
+
+  const failed = { error: "Não consegui mudar até que mês os registros estão completos. Tente de novo." };
+  const { data: now } = await supabase.from("finance_settings").select("records_complete_until").maybeSingle();
+  if (!now) return failed;
+  const change = supabase
+    .from("finance_settings")
+    .update({ records_complete_until: monthRange(month).to, updated_by: userId })
+    .eq("only_row", true);
+  const { data, error } = await (from ? change.eq("records_complete_until", monthRange(from).to).eq("updated_by", userId) : change).select("only_row");
+  refresh();
+  if (error) return failed;
+  if (data.length === 0) return from ? { error: "O mês já foi mudado de novo, e ficou como está." } : failed;
+  return { before: String(now.records_complete_until).slice(0, 7) };
 }
 
 /** Recorrências: the switch between active and inactive. */

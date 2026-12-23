@@ -378,3 +378,7 @@ One line per decision, newest last.
 - 2026-12-23: Of several earlier imports of one bank and due date, the warning gives the time of the latest one that is the same statement; when all are of other cards and there are two or more, the sentence counts them ("Outras 2 faturas …") and names the cards of all.
 - 2026-12-23: When the earlier imports or their cards cannot be read, the check of the file is refused with the sentence of a failed comparison, instead of saying nothing.
 - 2026-12-23: In the check of an import, the amount goes under the words, over the whole width of the row, when less than 4 rem would be left for them, as in `Row`.
+- 2026-12-23: Phase 14: its SQL was applied to the hosted project by the owner before the phase; the repository only holds the file. Until when the records are complete is one row of the database, moved by a member; the constant in the code stands in only when that row cannot be read.
+- 2026-12-23: "Desfazer" after moving that month puts the earlier one back only while the month it chose still stands in the same member's name: what the other member chose after it is never taken back.
+- 2026-12-23: The months to choose from end with the last one that is over; the saved one is always among them, even when it is older than January of last year.
+- 2026-12-23: What a form answers may carry its own line for the foot of the page, with "Desfazer" (`done` in `NoticeForm`), so that a dialog that edits can be undone like a tick.
