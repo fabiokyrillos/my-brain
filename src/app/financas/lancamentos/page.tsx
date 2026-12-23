@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { ClearLink } from "@/components/clear-link";
 import { Select, pairClass } from "@/components/fields";
 import { LiveForm, LiveSearch, Results, SearchBar } from "@/components/live-form";
 import { PeriodPicker } from "@/components/period-picker";
@@ -21,7 +20,7 @@ import {
   signedMoney,
   totals as totalsBy,
 } from "@/lib/finance";
-import { LIST, VIEWS, type View, address, askedParams, chipsOf, countedMonths, groupsOf, listHref } from "@/lib/money-views";
+import { FILTERS, LIST, VIEWS, type View, address, askedParams, chipsOf, countedMonths, groupsOf, listHref } from "@/lib/money-views";
 import { requireSession } from "@/lib/session";
 import { counted } from "@/lib/text";
 import { todayLocal } from "@/lib/time";
@@ -105,7 +104,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     <MoneyPage choosing={choosing}>
       <PayerNames names={names} />
       <LiveSearch>
-        <LiveForm path={LIST} submit="Filtrar">
+        <LiveForm path={LIST} name={FILTERS} submit="Filtrar">
           {Object.entries({ ...periodParams(period), ...(asked.description ? { descricao: asked.description } : {}), ...stays }).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
@@ -113,9 +112,6 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             <div className={pairClass}>
               <KindAndCategory kind={asked.kind} category={asked.category?.id ?? null} subcategory={asked.subcategory?.id ?? null} payer={payerParam(asked.payer)} options={{ expense: options("expense"), income: options("income") }} payers={payerChoices(names, asked.payer)} />
               <Select live name="forma" label="Forma de pagamento" options={PAYMENT_METHODS} value={asked.method} empty="Todas as formas" />
-            </div>
-            <div>
-              <ClearLink href={address(LIST, { ...periodParams(period), ...stays })} />
             </div>
           </SearchBar>
         </LiveForm>
@@ -126,7 +122,12 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           months={months.map((m) => m.month)}
           twelve={view === "meses"}
           keep={{ ...askedParams(asked), ...stays }}
-          beside={<Chosen chips={chips.map((c) => ({ of: c.of, label: c.label, href: address(LIST, { ...periodParams(period), ...askedParams(c.without), ...stays }) }))} />}
+          beside={
+            <Chosen
+              chips={chips.map((c) => ({ of: c.of, label: c.label, href: address(LIST, { ...periodParams(period), ...askedParams(c.without), ...stays }) }))}
+              clear={chips.length > 0 || asked.query ? address(LIST, { ...periodParams(period), ...stays }) : null}
+            />
+          }
         />
         <Results className="flex flex-col gap-6">
           <PeriodNotice period={period} until={complete} today={today} invoice={invoice} />

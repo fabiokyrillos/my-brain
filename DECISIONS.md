@@ -492,3 +492,9 @@ One line per decision, newest last.
 - 2026-12-23: "Toque em “Sem subcategoria”…" takes the place of "Toque em uma linha…" under the rows, not one more line.
 - 2026-12-23: The totals tool takes a subcategory, as a filter or a group, only with its category: two categories may have one of the same name, and adding them up would say nothing. The list tool has the same filter, as it has all the others.
 - 2026-12-23: The subcategory that a purchase of a trip says is read from its transactions by the rule of `trip_breakdown`, the first that an instalment has, and not from the figure's function, which has only the sums.
+- 2026-12-23: What a tab remembers is the address last seen in it, so that every way in wins over it with no rule of its own; a form, which is no tab, leaves it as it was.
+- 2026-12-23: What a tab remembers is in `sessionStorage`, as the draft of the conversation: a reload keeps it, a new window of the app starts clean, and leaving the account clears it.
+- 2026-12-23: With nothing remembered "Lançamentos" takes the month that "Mês" remembers, from any tab, and not only from "Mês".
+- 2026-12-23: The page of a long list is not remembered, as what is chosen is not: a list comes back from its top.
+- 2026-12-23: "Limpar filtros" by the chips takes the place of the "Limpar" inside "Filtrar", which did the same: one way, in sight with the panel closed.
+- 2026-12-23: "Limpar filtros" takes the search away too, and the description that "Agrupado" chose, but not the view.

@@ -1,16 +1,24 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useSyncExternalStore } from "react";
 import { Tabs } from "@/components/tabs";
-import { type MoneyTab, TABS, tabHref } from "@/lib/money-views";
+import { type MoneyTab, tabHref } from "@/lib/money-views";
+import { kept, readLeft, remember, tabOf, watch } from "@/lib/tab-memory";
 
 /**
  * The tabs of the pages that have more than one view. They read the address by themselves, so that a page and what it
  * shows while it loads have the same ones.
  */
 export function MoneyTabs() {
-  const [path, params] = [usePathname(), useSearchParams()];
-  const tab = (of: MoneyTab, label: string) => ({ href: tabHref(of, (name) => params.get(name) ?? ""), label, active: path === TABS[of] });
+  const [here, params] = [tabOf(usePathname()), useSearchParams()];
+  // What is on the page is how the tab is left, whatever the way in was.
+  const left = readLeft(useSyncExternalStore(watch, kept, () => null));
+  const query = params.toString();
+  useEffect(() => {
+    if (here) remember(here, query);
+  }, [here, query]);
+  const tab = (of: MoneyTab, label: string) => ({ href: tabHref(of, (name) => params.get(name) ?? "", left), label, active: of === here });
   return <Tabs label="Finanças" tabs={[tab("mes", "Mês"), tab("lancamentos", "Lançamentos"), tab("futuro", "Futuro"), tab("analise", "Análise")]} />;
 }
 

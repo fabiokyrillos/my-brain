@@ -25,6 +25,8 @@ import { MONEY_KIND_KEYS, type MoneyKind, PAYMENT_METHOD_KEYS, type PaymentMetho
 export const TABS = { mes: "/financas", lancamentos: "/financas/lancamentos", futuro: "/financas/futuro", analise: "/financas/analise" } as const;
 export type MoneyTab = keyof typeof TABS;
 export const LIST = TABS.lancamentos;
+/** The name of its form, which "Limpar filtros" clears from outside. */
+export const FILTERS = "filtros";
 
 /** An address with its parameters, without the empty ones. */
 export const address = (path: string, params: Record<string, string>) => {
@@ -181,13 +183,17 @@ export function pressed(p: Period, a: Asked, row: { kind: MoneyKind } & Partial<
 const PERIOD = ["mes", "inicio", "fim"];
 
 /**
- * Where a tab leads from another one: the period goes along. "Mês" takes only a month: that of the address, when what it
- * shows is one.
+ * Where a tab leads: to how it was left (`left`, tab-memory.ts), or, when it was not opened yet, to the same period.
+ * "Mês" takes only a month: that of the address, when what it shows is one; and "Lançamentos" that of "Mês".
  */
-export function tabHref(tab: MoneyTab, param: (name: string) => string) {
+export function tabHref(tab: MoneyTab, here: (name: string) => string, left: Partial<Record<MoneyTab, string>> = {}) {
+  const was = left[tab];
+  if (was !== undefined) return was ? `${TABS[tab]}?${was}` : TABS[tab];
+  const month = tab === "lancamentos" && left.mes !== undefined ? new URLSearchParams(left.mes) : null;
+  const param = month ? (name: string) => month.get(name) ?? "" : here;
   if (tab !== "mes") return address(TABS[tab], Object.fromEntries(PERIOD.map((name) => [name, param(name)])));
-  const month = param("visao") === "meses" ? null : monthOf(readPeriod(param, "2000-01-01", { from: "", to: "" }));
-  return address(TABS.mes, month ? { mes: month } : {});
+  const one = param("visao") === "meses" ? null : monthOf(readPeriod(param, "2000-01-01", { from: "", to: "" }));
+  return address(TABS.mes, one ? { mes: one } : {});
 }
 
 /** What only a list has: before version 3 the page of the month had one. */

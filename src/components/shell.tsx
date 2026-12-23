@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { type Answer, type LastTalk, MESSAGE_MAX, OPEN_COOKIE, OPEN_FOR, type Reading, type Talk, askTalk, openCookie, readOpenCookie, stillOpen } from "@/lib/talk";
+import { forget } from "@/lib/tab-memory";
 import { DEFAULT_TIMEZONE } from "@/lib/time";
 import { OFFLINE } from "./done-line";
 import { TalkPanel } from "./talk-panel";
@@ -522,6 +523,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
         setSheet(false);
         keep(DRAFT, null);
         keep(SEEN, null);
+        forget();
         document.cookie = `${OPEN_COOKIE}=; path=/; max-age=0; samesite=lax`;
         return;
       }

@@ -1,0 +1,54 @@
+// What a tab of Finanças remembers, and what wins over it, on invented addresses. Run: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { type MoneyTab, tabHref } from "./money-views.ts";
+import { type Left, readLeft, seenAt, tabOf } from "./tab-memory.ts";
+
+/** The addresses seen one after the other, from a session with nothing remembered; then where each tab leads from the last one. */
+function after(...seen: string[]) {
+  let left: Left = {};
+  let last = new URL("http://x/financas");
+  for (const address of seen) {
+    last = new URL(address, "http://x");
+    const tab = tabOf(last.pathname);
+    if (tab) left = seenAt(left, tab, last.search);
+  }
+  return (tab: MoneyTab) => tabHref(tab, (name) => last.searchParams.get(name) ?? "", left);
+}
+
+test("a tab is a path of its own; the forms are none", () => {
+  assert.deepEqual(["/financas", "/financas/lancamentos", "/financas/futuro", "/financas/analise", "/financas/novo", "/lar"].map(tabOf), ["mes", "lancamentos", "futuro", "analise", null, null]);
+});
+
+test("each tab opens as it was left: filters, search, view, group, period, order and year", () => {
+  const list = "/financas/lancamentos?mes=2031-03&tipo=expense&categoria=c&subcategoria=s1&q=a+b&visao=grupos&por=descricao";
+  const to = after("/financas?mes=2031-04", list, "/financas/futuro?ordem=parcela&todas=1", "/financas/analise?ano=2030&com=2028");
+  assert.deepEqual((["mes", "lancamentos", "futuro", "analise"] as const).map(to), ["/financas?mes=2031-04", list, "/financas/futuro?ordem=parcela&todas=1", "/financas/analise?ano=2030&com=2028"]);
+});
+
+test("a way in that says what to show takes the place of what was remembered", () => {
+  const to = after("/financas/lancamentos?mes=2031-03&q=abc", "/financas", "/financas/lancamentos?mes=2031-05&categoria=b", "/financas/futuro");
+  assert.equal(to("lancamentos"), "/financas/lancamentos?mes=2031-05&categoria=b");
+  // What is left with nothing in its address is remembered so too.
+  assert.equal(after("/financas/futuro?ordem=parcela", "/financas/futuro", "/financas")("futuro"), "/financas/futuro");
+  assert.equal(after("/financas?mes=2031-03", "/financas", "/financas/lancamentos?mes=2031-05")("mes"), "/financas");
+});
+
+test("what is chosen, and the page of the list, are not remembered", () => {
+  assert.equal(after("/financas/lancamentos?mes=2031-03&q=abc&selecao=1&ate=2031-03-09", "/financas/futuro")("lancamentos"), "/financas/lancamentos?mes=2031-03&q=abc");
+  assert.equal(after("/financas/lancamentos?mes=2031-03&selecao=1")("lancamentos"), "/financas/lancamentos?mes=2031-03");
+});
+
+test("with nothing remembered, Lançamentos takes the month of Mês, from any tab", () => {
+  assert.equal(after("/financas?mes=2031-03")("lancamentos"), "/financas/lancamentos?mes=2031-03");
+  assert.equal(after("/financas/futuro?mes=2031-01", "/financas?mes=2031-03", "/financas/futuro?mes=2031-01")("lancamentos"), "/financas/lancamentos?mes=2031-03");
+  assert.equal(after("/financas/futuro?mes=2031-01")("lancamentos"), "/financas/lancamentos?mes=2031-01");
+  assert.equal(after("/financas")("lancamentos"), "/financas/lancamentos");
+  // The other way too: a first look at Mês takes the month of the list.
+  assert.equal(after("/financas/lancamentos?mes=2031-03&q=abc")("mes"), "/financas?mes=2031-03");
+});
+
+test("what is kept is read whatever is there", () => {
+  assert.deepEqual([null, "", "{", "null", "[]", "3"].map(readLeft), [{}, {}, {}, {}, {}, {}]);
+  assert.deepEqual(readLeft('{"futuro":"ordem=parcela","mes":4,"outra":"a=b","__proto__":"x"}'), { futuro: "ordem=parcela" });
+});
