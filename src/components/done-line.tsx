@@ -15,6 +15,35 @@ export type Said = { text: string; more?: { label: string; run: () => void }; un
 const Say = createContext<(said: Said) => void>(() => {});
 export const useSay = () => useContext(Say);
 
+/** What was done, and its way back. The page has one at its foot; what covers the page has its own. */
+export function DoneLine({ text, more, undo, undoing, className = "" }: { text: string; more?: { label: string; run: () => void }; undo?: () => void; undoing: boolean; className?: string }) {
+  return (
+    <div className={`flex min-h-13 items-center justify-between gap-x-3 rounded-card bg-ink py-1 pr-2 pl-4 text-label text-white ${more ? "flex-wrap" : ""} ${className}`}>
+      <p className="flex min-h-11 min-w-0 items-center gap-2 wrap-anywhere">
+        <Icon name="check" size={20} stroke={3} className="text-accent" />
+        {text}
+      </p>
+      {more ? (
+        <button type="button" onClick={more.run} className="ml-auto flex min-h-11 shrink-0 cursor-pointer items-center px-2 font-bold text-accent underline underline-offset-4 focus-visible:outline-accent">
+          {more.label}
+        </button>
+      ) : null}
+      {undo ? (
+        <button
+          type="button"
+          onClick={() => !undoing && undo()}
+          aria-disabled={undoing}
+          aria-busy={undoing}
+          className="flex min-h-11 shrink-0 items-center gap-2 px-2 font-bold text-accent underline underline-offset-4 focus-visible:outline-accent"
+        >
+          {undoing ? <Spinner size={16} /> : null}
+          Desfazer
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * The `<main>` of a page and what stays at its foot: the line about the last action, and the action strip. The line has
  * no timer: it leaves with the next action, or with the view. An answer of the conversation that was not seen takes the
@@ -65,29 +94,7 @@ export function Frame({ className, strip, children }: { className: string; strip
         ) : null}
         {said && "error" in said ? <Notice kind="danger">{said.error}</Notice> : null}
         {said && "text" in said ? (
-          <div className={`flex min-h-13 items-center justify-between gap-x-3 rounded-card bg-ink py-1 pr-2 pl-4 text-label text-white ${said.more ? "flex-wrap" : ""}`}>
-            <p className="flex min-h-11 min-w-0 items-center gap-2 wrap-anywhere">
-              <Icon name="check" size={20} stroke={3} className="text-accent" />
-              {said.text}
-            </p>
-            {said.more ? (
-              <button type="button" onClick={said.more.run} className="ml-auto flex min-h-11 shrink-0 cursor-pointer items-center px-2 font-bold text-accent underline underline-offset-4 focus-visible:outline-accent">
-                {said.more.label}
-              </button>
-            ) : null}
-            {said.undo ? (
-              <button
-                type="button"
-                onClick={() => !undoing && undo(said)}
-                aria-disabled={undoing}
-                aria-busy={undoing}
-                className="flex min-h-11 shrink-0 items-center gap-2 px-2 font-bold text-accent underline underline-offset-4 focus-visible:outline-accent"
-              >
-                {undoing ? <Spinner size={16} /> : null}
-                Desfazer
-              </button>
-            ) : null}
-          </div>
+          <DoneLine text={said.text} more={said.more} undoing={undoing} undo={said.undo && (() => undo(said))} />
         ) : null}
       </div>
       {strip ? <div className="border-t border-line bg-white px-(--gutter) py-2.5 lg:hidden">{strip}</div> : null}

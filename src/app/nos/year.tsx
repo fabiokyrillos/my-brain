@@ -1,5 +1,5 @@
 import { type HouseMember, houseToday, readMembers } from "@/lib/house";
-import { another, byMonth, dayInFull, dayInShort, monthName, signature } from "@/lib/moments";
+import { another, dayInFull, dayInShort, monthName, partsOf, signature } from "@/lib/moments";
 import type { Session } from "@/lib/session";
 import { counted } from "@/lib/text";
 import { type Moment, momentCounts, momentYears, readMoments } from "@/lib/us";
@@ -13,6 +13,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Segments } from "@/components/tabs";
 import { JarTick } from "@/components/tick";
 import { deleteMoment, writeMoment } from "./actions";
+import { JarButton } from "./jar";
 import { Remember } from "./remember";
 
 /** "Retrospectiva": the year of the two, each moment on a paper like the one that goes into the jar at home. */
@@ -20,12 +21,12 @@ export async function YearView({ session, year }: { session: Session; year: numb
   const db = session.supabase;
   const [years, counts, moments, members] = await Promise.all([momentYears(db), momentCounts(db, year), readMoments(db, year), readMembers(db)]);
   const total = counts.reduce((sum, c) => sum + c.total, 0);
-  const inJar = counts.reduce((sum, c) => sum + c.in_pot, 0);
   const today = houseToday();
+  const parts = partsOf(moments, today);
   /** The year is under way, and its month has no moment. */
-  const inviting = year === Number(today.slice(0, 4)) && !moments.some((m) => m.happened_on.startsWith(today.slice(0, 7)));
+  const inviting = year === Number(today.slice(0, 4)) && parts.inviting;
   const wordsOf = (m: Moment): PaperWords => ({ id: m.id, title: m.title, body: m.body, full: dayInFull(m.happened_on), short: dayInShort(m.happened_on), by: signature(members, m.marked_by) });
-  const first = another(moments.map((m) => m.id));
+  const first = another(parts.papers.map((m) => m.id));
 
   return (
     <Columns
@@ -41,12 +42,9 @@ export async function YearView({ session, year }: { session: Session; year: numb
               <h2 className="text-year">{year}</h2>
               <p className="pt-1">{total > 0 ? counted(total, "momento guardado", "momentos guardados") : "Nenhum momento guardado ainda"}</p>
             </div>
-            <div className="flex flex-col items-center gap-1">
-              <Jar papers={inJar} />
-              <p className="text-label text-muted">{inJar > 0 ? `${inJar} no potinho` : "potinho vazio"}</p>
-            </div>
+            <JarButton key={year} year={year} papers={parts.jar.map((m) => ({ ...wordsOf(m), month: monthName(m.happened_on).toLowerCase(), at: m.in_pot_at }))} />
           </header>
-          {first ? <Remember key={year} year={year} papers={moments.map(wordsOf).reverse()} first={first} /> : null}
+          {first ? <Remember key={year} year={year} papers={parts.papers.map(wordsOf)} first={first} /> : null}
           <div className={inviting ? "flex flex-col items-start gap-1 rounded-card border-2 border-dashed border-control p-4" : ""}>
             {inviting ? (
               <>
@@ -65,7 +63,7 @@ export async function YearView({ session, year }: { session: Session; year: numb
       right={
         moments.length > 0 ? (
           <>
-            {byMonth(moments).map((month) => (
+            {parts.months.map((month) => (
               <section key={month.month} className="flex flex-col gap-4">
                 <div className="flex items-center gap-3">
                   <h2 tabIndex={-1} className="font-extrabold">
@@ -78,7 +76,7 @@ export async function YearView({ session, year }: { session: Session; year: numb
                     <li key={m.id} className="min-w-0">
                       <Paper size="small" words={wordsOf(m)} position={i}>
                         <div className="-mx-2 -mb-2 flex items-center justify-between gap-1">
-                          <JarTick id={m.id} title={m.title} at={m.in_pot_at} />
+                          <JarTick id={m.id} title={m.title} />
                           <EditDialog
                             look="edit"
                             name={`Editar: ${m.title}`}
@@ -95,7 +93,9 @@ export async function YearView({ session, year }: { session: Session; year: numb
                 </ul>
               </section>
             ))}
-            <p className="text-meta text-muted">O potinho é o pote de casa: o papel de cada momento vai para lá.</p>
+            <p className="text-meta text-muted">
+              {parts.jar.length > 0 ? "Os papéis que já foram para o potinho não aparecem aqui. Eles esperam lá dentro." : "O potinho é o pote de casa: o papel de cada momento vai para lá."}
+            </p>
           </>
         ) : null
       }
@@ -123,28 +123,5 @@ function MomentFields({ m, members, year, userId }: { m?: Moment; members: House
         </Field>
       </div>
     </>
-  );
-}
-
-/** Where each paper lies in the jar: its corner and how it leans. */
-const LYING = [
-  [17, 66, -8],
-  [37, 65, 12],
-  [26, 53, 5],
-  [42, 49, -14],
-  [15, 45, 18],
-];
-
-/** The jar at home, with a small paper for each moment whose paper is in it, five at most. The words under it say how many. */
-function Jar({ papers }: { papers: number }) {
-  return (
-    <svg aria-hidden viewBox="0 0 72 88" className="h-22 w-18">
-      <path d="M16 18c0 5-8 7-8 16v40a10 10 0 0 0 10 10h36a10 10 0 0 0 10-10V34c0-9-8-11-8-16" className="fill-white" />
-      {LYING.slice(0, papers).map(([x, y, lean]) => (
-        <rect key={x} x={x} y={y} width="16" height="12" rx="1.5" transform={`rotate(${lean} ${x + 8} ${y + 6})`} strokeWidth="1.5" className="fill-note stroke-ink" />
-      ))}
-      <path d="M16 18c0 5-8 7-8 16v40a10 10 0 0 0 10 10h36a10 10 0 0 0 10-10V34c0-9-8-11-8-16" strokeWidth="3" className="fill-none stroke-ink" />
-      <rect x="11" y="4" width="50" height="14" rx="4" className="fill-ink" />
-    </svg>
   );
 }

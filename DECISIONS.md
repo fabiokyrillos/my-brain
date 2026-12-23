@@ -307,3 +307,8 @@ One line per decision, newest last.
 - 2026-12-23: The time in the conversation is the member's (`America/Recife` or the one in the profile), not the device's, as in the rest of the app.
 - 2026-12-23: "Enter envia…" shows only where there is a fine pointer and the room of a computer: the browser does not say whether there is a keyboard.
 - 2026-12-23: The count of the chores that stand still is the last row of "Agora", one link; it is not shown anywhere else today.
+- 2026-12-23: A moment in the jar is hidden by the page, not by the database: the assistant still reads and draws from all of them, as before.
+- 2026-12-23: Which papers of the jar are open is known only while it is open, on that device; nothing about it is stored.
+- 2026-12-23: The jar has its own line with "Desfazer" for the last paper taken out, as it covers the page's; when it closes, the page goes on with it. Undoing gives the paper the time it had gone in.
+- 2026-12-23: "Tirar um papel" can give the same paper twice only when it is the single one still folded.
+- 2026-12-23: The papers in the jar go from the oldest to the newest, as in "Rever o ano"; an opened one takes both columns and the folded ones after it fill the gap.
