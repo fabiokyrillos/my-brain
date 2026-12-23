@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 2.27.0 · média · 2026-12-23
+Um pagador de cada vez
+- Em "Filtrar", dá para escolher de quem veio, pelo nome exato, ou "Sem pagador".
+- A conversa responde quanto veio de um pagador, mês a mês, e diz o mês em que não entrou nada.
+
 ## 2.26.0 · média · 2026-12-23
 Editar vários lançamentos de uma vez
 - "Selecionar" em Lançamentos: escolha um a um ou todos os da busca e mude categoria, descrição, forma de pagamento ou de quem veio. Antes de mudar, uma conferência mostra o que vai mudar; depois, dá para desfazer.

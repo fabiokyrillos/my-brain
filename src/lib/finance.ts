@@ -235,6 +235,10 @@ export type Filters = {
   method: PaymentMethod | null;
   query: string | null;
   includeFuture?: boolean;
+  /** Who paid, the whole name, whatever its capitals; "" is the incomes with no payer. */
+  payer?: string | null;
+  /** The description, exactly as it is written. */
+  description?: string | null;
 };
 
 const args = (f: Filters) => ({
@@ -245,6 +249,8 @@ const args = (f: Filters) => ({
   p_method: f.method,
   p_query: f.query ? escapeLike(f.query) : null,
   p_include_future: f.includeFuture ?? false,
+  p_counterparty: f.payer ?? null,
+  p_description: f.description ?? null,
 });
 
 export type TotalRow = { label: string; total: number; items: number };
@@ -266,6 +272,26 @@ export const payersLast = (rows: TotalRow[]) => [...rows.filter((r) => r.label),
 export async function payerNames(db: SupabaseClient) {
   const rows = await totals(db, { ...ALL, kind: "income", includeFuture: true }, "counterparty");
   return rows.map((r) => r.label).filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
+// Who paid, in an address (`de`) and in the select "De quem": a name, or, for the incomes with no payer, what stands for
+// it there, as an empty value is one that was not chosen.
+export const NOBODY = "(nenhum)";
+export const NO_PAYER = "Sem pagador";
+export const payerParam = (payer: string | null | undefined) => (payer === "" ? NOBODY : payer || null);
+export const readPayer = (param: string) => (param === NOBODY ? "" : param || null);
+
+/** Two spellings of one payer: the database tells them apart by nothing but the letters. */
+export const samePayer = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * What the select "De quem" has to choose from: the `names`, then the incomes with no payer. The one in use keeps the
+ * spelling of the address, which may be another than that of the list, and is there even when nobody has that name now.
+ */
+export function payerChoices(names: string[], payer: string | null) {
+  const listed = names.map((name) => ({ value: payer && samePayer(name, payer) ? payer : name, label: name }));
+  const unknown = payer && !names.some((name) => samePayer(name, payer)) ? [{ value: payer, label: payer }] : [];
+  return [...unknown, ...listed, { value: NOBODY, label: NO_PAYER }];
 }
 
 /** What was left of the money received, or what was missing, in words and never by the sign alone. */

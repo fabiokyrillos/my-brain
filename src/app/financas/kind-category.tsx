@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { inputClass } from "@/components/fields";
+import { NOBODY } from "@/lib/finance";
 import type { MoneyKind } from "@/lib/vocab";
 
 type Option = { id: string; name: string };
@@ -10,14 +11,27 @@ const GROUPS = { expense: "Despesas", income: "Receitas" } as const;
 const EVERY = { "": "Todas as categorias", expense: "Todas as de despesa", income: "Todas as de receita" } as const;
 
 /**
- * The two filters that depend on each other: a kind, and the categories of that kind. A category of another kind goes
- * back to "all" with the kind's own change, so the `LiveForm` around them sends both at once.
+ * The filters that depend on each other: a kind, the categories of that kind, and who paid, which only an income has. What
+ * is of another kind goes back to "all" with the kind's own change, so the `LiveForm` around them sends all at once; and
+ * the incomes with no payer are of "Receitas". `payer` and `payers`: as the address writes them.
  */
-export function KindAndCategory({ kind, category, options }: { kind: MoneyKind | null; category: string | null; options: Record<MoneyKind, Option[]> }) {
-  const saved = { kind: kind ?? "", category: category ?? "" } as const;
-  const [chosen, setChosen] = useState<{ kind: MoneyKind | ""; category: string }>(saved);
+export function KindAndCategory({
+  kind,
+  category,
+  payer,
+  options,
+  payers,
+}: {
+  kind: MoneyKind | null;
+  category: string | null;
+  payer: string | null;
+  options: Record<MoneyKind, Option[]>;
+  payers: { value: string; label: string }[];
+}) {
+  const saved = { kind: kind ?? "", category: category ?? "", payer: payer ?? "" } as const;
+  const [chosen, setChosen] = useState<{ kind: MoneyKind | ""; category: string; payer: string }>(saved);
   // The address changes by other ways too ("Voltar", a category pressed in "Por categoria").
-  const shown = `${saved.kind} ${saved.category}`;
+  const shown = JSON.stringify(saved);
   const [before, setBefore] = useState(shown);
   if (before !== shown) {
     setBefore(shown);
@@ -26,11 +40,13 @@ export function KindAndCategory({ kind, category, options }: { kind: MoneyKind |
   const first = useRef<HTMLSelectElement>(null);
   useEffect(() => {
     const form = first.current?.form;
-    const clear = () => setChosen({ kind: "", category: "" });
+    const clear = () => setChosen({ kind: "", category: "", payer: "" });
     form?.addEventListener("reset", clear);
     return () => form?.removeEventListener("reset", clear);
   }, []);
 
+  /** The category that is still there when only one kind is asked for. */
+  const kept = (next: MoneyKind | "", id: string) => (next && !options[next].some((o) => o.id === id) ? "" : id);
   const list = (k: MoneyKind) =>
     options[k].map((c) => (
       <option key={c.id} value={c.id}>
@@ -47,7 +63,8 @@ export function KindAndCategory({ kind, category, options }: { kind: MoneyKind |
         value={chosen.kind}
         onChange={(e) => {
           const next = e.target.value as MoneyKind | "";
-          setChosen((c) => ({ kind: next, category: next && !options[next].some((o) => o.id === c.category) ? "" : c.category }));
+          // With "Sem pagador" the kind is "Receitas": another kind lets go of it.
+          setChosen((c) => ({ kind: next, category: kept(next, c.category), payer: next === "expense" || (!next && c.payer === NOBODY) ? "" : c.payer }));
         }}
         className={inputClass}
       >
@@ -55,6 +72,28 @@ export function KindAndCategory({ kind, category, options }: { kind: MoneyKind |
         <option value="expense">{GROUPS.expense}</option>
         <option value="income">{GROUPS.income}</option>
       </select>
+      {chosen.kind === "expense" ? null : (
+        <select
+          name="de"
+          aria-label="De quem"
+          value={chosen.payer}
+          onChange={(e) => {
+            const next = e.target.value;
+            setChosen((c) => {
+              const of = next === NOBODY ? "income" : c.kind;
+              return { kind: of, category: kept(of, c.category), payer: next };
+            });
+          }}
+          className={`${inputClass} text-ellipsis`}
+        >
+          <option value="">De quem: todos</option>
+          {payers.map((p) => (
+            <option key={p.label} value={p.value}>
+              {p.label}
+            </option>
+          ))}
+        </select>
+      )}
       <select name="categoria" aria-label="Categoria" value={chosen.category} onChange={(e) => setChosen((c) => ({ ...c, category: e.target.value }))} className={inputClass}>
         <option value="">{EVERY[chosen.kind]}</option>
         {chosen.kind ? (

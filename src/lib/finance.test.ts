@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  NOBODY,
   type Plan,
   aheadWords,
   bareMoney,
@@ -25,10 +26,13 @@ import {
   monthsOf,
   moreOrLess,
   orderPlans,
+  payerChoices,
+  payerParam,
   payersLast,
   periodParams,
   periodState,
   periodWords,
+  readPayer,
   readPeriod,
   repeatMonths,
   repetition,
@@ -207,6 +211,19 @@ test("who paid: the ones with no name last, whatever their amount, the others as
   const rows = [{ label: "", total: 900, items: 2 }, { label: "Fonte", total: 50, items: 1 }, { label: "Outra", total: 7, items: 1 }];
   assert.deepEqual(payersLast(rows).map((r) => r.label), ["Fonte", "Outra", ""]);
   assert.deepEqual(payersLast([]), []);
+});
+
+test("who paid in an address, and back; the incomes with no payer too", () => {
+  for (const payer of ["Fonte Azul", "", null]) assert.equal(readPayer(payerParam(payer) ?? ""), payer);
+  assert.equal(payerParam(undefined), null);
+});
+
+test("who to choose from: the names, the one in use as the address writes it, and nobody last", () => {
+  const nobody = { value: NOBODY, label: "Sem pagador" };
+  assert.deepEqual(payerChoices(["Fonte Azul", "Mar"], null), [{ value: "Fonte Azul", label: "Fonte Azul" }, { value: "Mar", label: "Mar" }, nobody]);
+  assert.deepEqual(payerChoices(["Fonte Azul", "Mar"], "fonte AZUL"), [{ value: "fonte AZUL", label: "Fonte Azul" }, { value: "Mar", label: "Mar" }, nobody]);
+  assert.deepEqual(payerChoices(["Fonte Azul"], "Fonte"), [{ value: "Fonte", label: "Fonte" }, { value: "Fonte Azul", label: "Fonte Azul" }, nobody]);
+  assert.deepEqual(payerChoices([], ""), [nobody]);
 });
 
 test("the median", () => {
