@@ -16,13 +16,21 @@ export type Said = Done | { error: string } | null;
 const Say = createContext<(said: Said) => void>(() => {});
 export const useSay = () => useContext(Say);
 
+/** What an action has to say when it ends on another page: kept until that one is there to say it. */
+let kept: { said: Said; address: string } | null = null;
+const keep = (next: typeof kept) => {
+  kept = next;
+};
+/** `address`: the page that it leads to, "/pagina?a=b". */
+export const sayOn = (address: string, said: Said) => keep({ said, address });
+
 /** What was done, and its way back. The page has one at its foot; what covers the page has its own. */
 export function DoneLine({ text, more, undo, undoing, className = "" }: { text: string; more?: { label: string; run: () => void }; undo?: () => void; undoing: boolean; className?: string }) {
   return (
-    <div className={`flex min-h-13 items-center justify-between gap-x-3 rounded-card bg-ink py-1 pr-2 pl-4 text-label text-white ${more ? "flex-wrap" : ""} ${className}`}>
-      <p className="flex min-h-11 min-w-0 items-center gap-2 wrap-anywhere">
+    <div className={`flex min-h-13 flex-wrap items-center justify-between gap-x-3 rounded-card bg-ink py-1 pr-2 pl-4 text-label text-white ${className}`}>
+      <p className="flex min-h-11 min-w-0 flex-1 basis-40 items-center gap-2 wrap-anywhere">
         <Icon name="check" size={20} stroke={3} className="text-accent" />
-        {text}
+        <span className="line-clamp-3 min-w-0">{text}</span>
       </p>
       {more ? (
         <button type="button" onClick={more.run} className="ml-auto flex min-h-11 shrink-0 cursor-pointer items-center px-2 font-bold text-accent underline underline-offset-4 focus-visible:outline-accent">
@@ -35,7 +43,7 @@ export function DoneLine({ text, more, undo, undoing, className = "" }: { text: 
           onClick={() => !undoing && undo()}
           aria-disabled={undoing}
           aria-busy={undoing}
-          className="flex min-h-11 shrink-0 items-center gap-2 px-2 font-bold text-accent underline underline-offset-4 focus-visible:outline-accent"
+          className="ml-auto flex min-h-11 shrink-0 items-center gap-2 px-2 font-bold text-accent underline underline-offset-4 focus-visible:outline-accent"
         >
           {undoing ? <Spinner size={16} /> : null}
           Desfazer
@@ -53,11 +61,18 @@ export function DoneLine({ text, more, undo, undoing, className = "" }: { text: 
 export function Frame({ className, strip, children }: { className: string; strip?: React.ReactNode; children: React.ReactNode }) {
   const address = `${usePathname()}?${useSearchParams()}`;
   const { news, open } = useTalk();
-  const [last, setLast] = useState<{ said: Said; address: string }>({ said: null, address });
+  const [last, setLast] = useState<{ said: Said; address: string }>(() => (kept?.address === address ? kept : { said: null, address }));
   const [undoing, start] = useTransition();
   const back = useRef<string | null>(null);
-  const say = (said: Said) => setLast({ said, address });
+  const say = (said: Said) => {
+    keep(null);
+    setLast({ said, address });
+  };
   const said = last.address === address ? last.said : null;
+
+  useEffect(() => {
+    if (kept?.address !== address) keep(null);
+  }, [address]);
 
   // Once what was undone is in its list again, the keyboard goes to it.
   useEffect(() => {

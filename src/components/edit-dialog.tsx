@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { startTransition, useRef, useState } from "react";
 import { button } from "./button";
 import { ConfirmButton } from "./confirm-button";
@@ -8,6 +9,7 @@ import { Saved, useSaved } from "./disclosure";
 import { type Done, useSay } from "./done-line";
 import { Icon } from "./icons";
 import { useLeave } from "./leave";
+import { LinkPending } from "./link-pending";
 import { Notice } from "./notice";
 import { NoticeForm, type NoticeAction, useNoticeAction } from "./notice-form";
 import { Sheet, useCloseSheet } from "./sheet";
@@ -25,6 +27,8 @@ export type Edit = {
   /** What the button that saves says, when it is not "Salvar". */
   save?: string;
   remove?: Removal;
+  /** The address where a copy of the thing is made, "Duplicar". */
+  copy?: string;
   /** An address may open it. */
   open?: boolean;
 };
@@ -87,7 +91,7 @@ export function EditSheet({ title, closed, saved, ...edit }: Omit<Edit, "open"> 
 }
 
 /** The form in its sheet: what scrolls, and the foot. */
-function EditForm({ action, fields, about, note, save, remove, saved }: Omit<Edit, "open" | "title"> & { saved: (done: Done) => void }) {
+function EditForm({ action, fields, about, note, save, remove, copy, saved }: Omit<Edit, "open" | "title"> & { saved: (done: Done) => void }) {
   const close = useCloseSheet();
   return (
     <Saved.Provider
@@ -96,7 +100,7 @@ function EditForm({ action, fields, about, note, save, remove, saved }: Omit<Edi
         saved(done);
       }}
     >
-      <NoticeForm action={action} className="flex min-h-0 flex-1 flex-col px-4 *:[[role=alert]]:mb-3 *:[[role=alert]]:shrink-0" submit={<Foot cancel={close} save={save} remove={remove} />}>
+      <NoticeForm action={action} className="flex min-h-0 flex-1 flex-col px-4 *:[[role=alert]]:mb-3 *:[[role=alert]]:shrink-0" submit={<Foot cancel={close} save={save} remove={remove} copy={copy} />}>
         <div className="-mx-4 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pt-1 pb-4">
           {about}
           {fields}
@@ -109,7 +113,7 @@ function EditForm({ action, fields, about, note, save, remove, saved }: Omit<Edi
 
 const nothing: NoticeAction = async () => null;
 
-function Foot({ cancel, save = "Salvar", remove }: { cancel: () => void; save?: string; remove?: Removal }) {
+function Foot({ cancel, save = "Salvar", remove, copy }: { cancel: () => void; save?: string; remove?: Removal; copy?: string }) {
   const [armed, setArmed] = useState(false);
   const [gone, run, pending] = useNoticeAction(remove?.action ?? nothing, remove?.said ?? "Excluído.");
   return (
@@ -121,19 +125,26 @@ function Foot({ cancel, save = "Salvar", remove }: { cancel: () => void; save?: 
       ) : null}
       <div className="-mx-4 flex shrink-0 flex-wrap items-center gap-x-4 border-t border-line px-4 py-3">
         {remove ? (
-          <>
-            <p role="status" className="basis-full pb-1 text-meta text-muted empty:hidden">
-              {armed ? remove.also : null}
-            </p>
-            <ConfirmButton
-              label={remove.label}
-              confirmLabel={remove.confirmLabel}
-              pending={pending}
-              onArm={setArmed}
-              onConfirm={() => startTransition(() => run(idForm(remove.id)))}
-              className="min-w-0 flex-1 basis-22"
-            />
-          </>
+          <p role="status" className="basis-full pb-1 text-meta text-muted empty:hidden">
+            {armed ? remove.also : null}
+          </p>
+        ) : null}
+        {copy ? (
+          <Link href={copy} className={`relative px-[min(1.25rem,5vw)]! ${button.secondary}`}>
+            <Icon name="copy" size={20} />
+            Duplicar
+            <LinkPending />
+          </Link>
+        ) : null}
+        {remove ? (
+          <ConfirmButton
+            label={remove.label}
+            confirmLabel={remove.confirmLabel}
+            pending={pending}
+            onArm={setArmed}
+            onConfirm={() => startTransition(() => run(idForm(remove.id)))}
+            className="min-w-0 flex-1 basis-22"
+          />
         ) : null}
         <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4">
           <button type="button" onClick={cancel} className={`${button.text} cursor-pointer`}>

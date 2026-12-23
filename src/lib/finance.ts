@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cardsOf } from "./statement.ts";
-import { fold } from "./text.ts";
+import { fold, isId } from "./text.ts";
 import { addDays, isDate } from "./time.ts";
 import { PAYMENT_METHODS, type MoneyKind, type PaymentMethod } from "./vocab.ts";
 
@@ -83,6 +83,22 @@ export function shiftMonth(month: string, n: number) {
   const [y, m] = month.split("-").map(Number);
   const d = new Date(Date.UTC(y, m - 1 + n, 1));
   return d.toISOString().slice(0, 7);
+}
+
+/** The same day `n` months after a date; the last day of the month when it is a shorter one. */
+export function monthsAfter(date: string, n: number) {
+  const { from, to } = monthRange(shiftMonth(date.slice(0, 7), n));
+  const same = from.slice(0, 8) + date.slice(8);
+  return same < to ? same : to;
+}
+
+/** The months until which a transaction of this date may be repeated: the twelve after it. */
+export const repeatMonths = (date: string) => Array.from({ length: 12 }, (_, i) => shiftMonth(date.slice(0, 7), i + 1));
+
+/** The days of a transaction repeated every month until one of those, its own the first; null when it is none of them. */
+export function repeatDays(date: string, until: string) {
+  const last = repeatMonths(date).indexOf(until);
+  return last < 0 ? null : Array.from({ length: last + 2 }, (_, n) => monthsAfter(date, n));
 }
 
 // Periods. A calendar month is written `mes=YYYY-MM` in the address, any other period `inicio` and `fim`, two dates; the
@@ -543,6 +559,39 @@ export async function addTransaction(db: SupabaseClient, t: NewTransaction): Pro
   return ((data ?? []) as Added[])
     .map((r) => ({ ...r, row_amount: Number(r.row_amount) }))
     .sort((a, b) => (a.number ?? 1) - (b.number ?? 1));
+}
+
+/**
+ * The same transaction on several days, all or none: when one is refused, the ones before it are removed again. `left`:
+ * how many could not be, and are still there.
+ */
+export async function addOnDays(db: SupabaseClient, t: Omit<NewTransaction, "date">, days: string[]): Promise<{ added: Added[] } | { error: string; left: number }> {
+  const added: Added[] = [];
+  try {
+    for (const date of days) added.push(...(await addTransaction(db, { ...t, date })));
+    return { added };
+  } catch (error) {
+    let left = added.length;
+    for (let tries = 0; left > 0 && tries < 3; tries++) {
+      const gone = await db.from("transactions").delete().in("id", added.map((r) => r.transaction_id));
+      if (!gone.error) left = 0;
+    }
+    return { error: error instanceof Error ? error.message : String(error), left };
+  }
+}
+
+/** What a copy takes from a transaction, "Duplicar"; null when there is nothing to copy: gone, an instalment or a refund. */
+export async function readForCopy(db: SupabaseClient, id: string) {
+  if (!isId(id)) return null;
+  const { data } = await db
+    .from("transactions")
+    .select("id, kind, occurred_on, description, amount, category_id, payment_method, bank")
+    .eq("id", id)
+    .is("installment_plan_id", null)
+    .is("installment_number", null)
+    .gt("amount", 0)
+    .maybeSingle();
+  return data && { ...data, kind: data.kind as MoneyKind, amount: Number(data.amount) };
 }
 
 /** The sum of some amounts, in cents. */

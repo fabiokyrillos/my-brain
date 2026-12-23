@@ -1,7 +1,7 @@
 "use client";
 
 import { EditDialog } from "@/components/edit-dialog";
-import { Field, Select, monthClass } from "@/components/fields";
+import { Field, Select } from "@/components/fields";
 import { Notice } from "@/components/notice";
 import { completeMonths, monthLabel } from "@/lib/finance";
 import { moveCompleteUntil } from "./actions";
@@ -34,7 +34,7 @@ export function CompleteUntil({ until, today, invoice, look = "link", children }
       about={<p>Até que mês tudo o que vocês gastaram e receberam já está lançado? Depois desse mês, os números vêm com o aviso e não entram nas comparações.</p>}
       fields={
         <Field label="Completos até o fim de">
-          <Select name="month" options={Object.fromEntries(completeMonths(today, saved).map((m) => [m, monthLabel(m)]))} value={saved} className={monthClass} />
+          <Select name="month" options={Object.fromEntries(completeMonths(today, saved).map((m) => [m, monthLabel(m)]))} value={saved} />
         </Field>
       }
       note={

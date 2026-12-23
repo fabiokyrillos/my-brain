@@ -382,3 +382,9 @@ One line per decision, newest last.
 - 2026-12-23: "Desfazer" after moving that month puts the earlier one back only while the month it chose still stands in the same member's name: what the other member chose after it is never taken back.
 - 2026-12-23: The months to choose from end with the last one that is over; the saved one is always among them, even when it is older than January of last year.
 - 2026-12-23: What a form answers may carry its own line for the foot of the page, with "Desfazer" (`done` in `NoticeForm`), so that a dialog that edits can be undone like a tick.
+- 2026-12-23: The months of a repetition are saved one by one through `add_transaction`; when one is refused, the ones before it are deleted and the form says that none was launched. No SQL was to be written in Phase 14, so it is not one database transaction: if the deleting fails too, or the server stops halfway, what stayed has to be deleted by hand, and in the first case the form names the days.
+- 2026-12-23: "Duplicar" is not shown for a refund either: the form and `add_transaction` launch only amounts above zero.
+- 2026-12-23: A copy brings no "De quem", which the brief does not list among what is copied; it keeps a category that is inactive now and a bank that is not in the list, as the dialog that edits does.
+- 2026-12-23: After "Lançar" the line at the foot of Finanças says what was launched, for every new transaction and not only a copy; the "Desfazer" of a purchase in instalments deletes the whole purchase.
+- 2026-12-23: A repetition keeps the day of the date in the form, not that of the original: the copy of a transaction of 31 May opens on 30 June, and repeats on 30 July.
+- 2026-12-23: The words of a select or of a date cannot wrap, so with large text on a narrow screen they stop growing at 5.5% of its width (`lineClass`).
