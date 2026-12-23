@@ -2,6 +2,10 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 2.25.0 · média · 2026-12-23
+Vocês dizem até onde os registros vão
+- Você mesmo diz até que mês os registros estão completos, em "Mudar", no aviso de Finanças e de Análise, ou em "Conta e mais".
+
 ## 2.24.1 · pequena · 2026-12-23
 - Duas faturas do mesmo banco com o mesmo vencimento, de cartões diferentes, não são mais tratadas como a mesma.
 - Cada importação mostra o final dos cartões.

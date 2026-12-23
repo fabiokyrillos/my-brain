@@ -28,7 +28,7 @@ export function ChooseCover({ city, has, stand }: { city: string; has: boolean; 
   };
   const saved = (said: string) => {
     closed();
-    if (outer) outer(said);
+    if (outer) outer({ text: said });
     else say({ text: said });
   };
   return (
@@ -204,7 +204,7 @@ function Ways({ city, has, stand, saved }: { city: string; has: boolean; stand: 
       </section>
 
       {has ? (
-        <Saved.Provider value={done}>
+        <Saved.Provider value={({ text }) => done(text)}>
           <DeleteForm action={removeCover} id={city} label="Tirar a capa" confirmLabel="Confirmar: tirar a capa" said="Capa tirada." />
         </Saved.Provider>
       ) : null}

@@ -2,10 +2,10 @@
 
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { type ButtonKind, button } from "./button";
-import { useSay } from "./done-line";
+import { type Done, useSay } from "./done-line";
 import { Icon } from "./icons";
 
-export const Saved = createContext<((said: string) => void) | null>(null);
+export const Saved = createContext<((done: Done) => void) | null>(null);
 /** What a form calls after a save: closes what it was opened in, and says it. */
 export const useSaved = () => useContext(Saved);
 
@@ -75,9 +75,9 @@ export function Disclosure({
         </summary>
         <div className="pt-3 pb-2 [&_form]:max-w-2xl">
           <Saved.Provider
-            value={(said) => {
+            value={(done) => {
               close();
-              say({ text: said });
+              say(done);
             }}
           >
             {children}
@@ -130,9 +130,9 @@ export function Controls({ head, items }: { head: React.ReactNode; items: { labe
       {form ? (
         <div ref={panel} id={id} className="pt-3 pb-2 [&_form]:max-w-2xl">
           <Saved.Provider
-            value={(said) => {
+            value={(done) => {
               close();
-              say({ text: said });
+              say(done);
             }}
           >
             {form}
@@ -157,12 +157,12 @@ export function Fold({ label, open, list = false, look = "text", id, children }:
   useEffect(() => {
     if (open && box.current) box.current.open = true;
   }, [open]);
-  const own = (said: string) => {
+  const own = (done: Done) => {
     if (box.current) {
       if (box.current.contains(document.activeElement)) box.current.querySelector("summary")?.focus({ preventScroll: true });
       box.current.open = false;
     }
-    say({ text: said });
+    say(done);
   };
   return (
     <details

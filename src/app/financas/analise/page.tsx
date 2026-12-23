@@ -10,10 +10,8 @@ import { Fold } from "@/components/disclosure";
 import { Field, Select } from "@/components/fields";
 import { Icon } from "@/components/icons";
 import { LiveForm, LiveSearch, Results } from "@/components/live-form";
-import { Notice } from "@/components/notice";
 import { Page, PageHead } from "@/components/page";
 import {
-  RECORDS_COMPLETE_UNTIL,
   type MonthTotals,
   type Moved,
   type TotalRow,
@@ -26,14 +24,15 @@ import {
   forecast,
   formatMoney,
   isPartial,
+  lastInvoice,
   leftOver,
   listOf,
-  monthLabel,
   monthName,
   monthRange,
   monthSpan,
   moreOrLess,
   percentText,
+  readCompleteUntil,
   signedMoney,
   spanWords,
   sum,
@@ -43,6 +42,7 @@ import {
 } from "@/lib/finance";
 import { requireSession } from "@/lib/session";
 import { todayLocal } from "@/lib/time";
+import { CompleteNotice } from "../complete-until";
 import { MonthAmounts } from "../month-amounts";
 
 export const metadata: Metadata = { title: "Análise · My Brain" };
@@ -52,7 +52,6 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 const readYear = (value: unknown) => (typeof value === "string" && /^(19|20|21)\d\d$/.test(value) ? Number(value) : null);
 /** An amount in a sentence, never cut after "R$". */
 const uncut = (text: string) => text.replaceAll("R$ ", "R$\u00a0");
-const completeUntil = `Registros completos só até ${monthLabel(RECORDS_COMPLETE_UNTIL.slice(0, 7))}.`;
 
 export default async function AnalysisPage({ searchParams }: { searchParams: Search }) {
   const { supabase: db, timezone: tz } = await requireSession();
@@ -63,12 +62,13 @@ export default async function AnalysisPage({ searchParams }: { searchParams: Sea
   // A year says nothing beside itself: the address, and the fields that follow it, go to the year before.
   if (other === year) redirect(`/financas/analise?ano=${year}&com=${year - 1}`);
 
-  const { count, cut } = comparedMonths(year, other, today);
+  const complete = await readCompleteUntil(db);
+  const { count, cut } = comparedMonths(year, other, today, complete);
   const categories = (y: number): Promise<TotalRow[]> =>
     count === 0
       ? Promise.resolve([])
       : totals(db, { from: yearRange(y).from, to: monthRange(`${y}-${String(count).padStart(2, "0")}`).to, kind: "expense", category: null, method: null, query: null }, "category");
-  const [every, before, after, ahead] = await Promise.all([everyMonth(db), categories(other), categories(year), count ? committed(db, today) : []]);
+  const [every, before, after, ahead, invoice] = await Promise.all([everyMonth(db), categories(other), categories(year), count ? committed(db, today) : [], lastInvoice(db)]);
 
   const years = [...new Set([...every.map((m) => Number(m.month.slice(0, 4))), year, other])].sort();
   const options = (list: number[]) => Object.fromEntries(list.map((y) => [y, String(y)]));
@@ -88,18 +88,17 @@ export default async function AnalysisPage({ searchParams }: { searchParams: Sea
           </div>
         </LiveForm>
         <Results className="flex flex-col gap-6">
-          {cut || (count === 0 && isPartial(yearRange(year).to)) ? (
-            <Notice kind="warning">
-              {completeUntil}
+          {cut || (count === 0 && isPartial(yearRange(year).to, complete)) ? (
+            <CompleteNotice until={complete} today={today} invoice={invoice}>
               {count > 0 ? ` A comparação usa os mesmos meses dos dois anos: ${count === 1 ? "só janeiro" : monthSpan(count).slice(3)}.` : null}
-            </Notice>
+            </CompleteNotice>
           ) : null}
           {count === 0 ? (
             <Empty>
               Ainda não há um mês completo para comparar {year} com {other}. Escolha outro ano.
             </Empty>
           ) : (
-            <Comparison every={every} year={year} other={other} count={count} moved={whatMoved(before, after)} ahead={ahead} today={today} />
+            <Comparison every={every} year={year} other={other} count={count} moved={whatMoved(before, after)} ahead={ahead} today={today} complete={complete} />
           )}
         </Results>
       </LiveSearch>
@@ -107,7 +106,7 @@ export default async function AnalysisPage({ searchParams }: { searchParams: Sea
   );
 }
 
-function Comparison({ every, year, other, count, moved, ahead, today }: {
+function Comparison({ every, year, other, count, moved, ahead, today, complete }: {
   every: MonthTotals[];
   year: number;
   other: number;
@@ -115,6 +114,7 @@ function Comparison({ every, year, other, count, moved, ahead, today }: {
   moved: Moved[];
   ahead: TotalRow[];
   today: string;
+  complete: string;
 }) {
   const [now, then] = [firstMonths(every, year, count), firstMonths(every, other, count)];
   const of = (months: MonthTotals[]) => ({
@@ -142,7 +142,7 @@ function Comparison({ every, year, other, count, moved, ahead, today }: {
             <Answer year={year} other={other} span={span} now={a} then={b} missing={missing} empty={empty} any={a.any} />
           </div>
           <div className="narrow:order-4">
-            <Forecast every={every} today={today} />
+            <Forecast every={every} today={today} complete={complete} />
           </div>
           <div className="narrow:order-5">
             <Block
@@ -276,8 +276,8 @@ function Changes({ moved, year }: { moved: Moved[]; year: number }) {
 const COUNTS = ["", "", "", "três", "quatro", "cinco", "seis"];
 
 /** An estimate from the past, and written as one: never what will happen, nor when. */
-function Forecast({ every, today }: { every: MonthTotals[]; today: string }) {
-  const f = forecast(every, today);
+function Forecast({ every, today, complete }: { every: MonthTotals[]; today: string; complete: string }) {
+  const f = forecast(every, today, complete);
   const amount = (value: number) => <span className="font-bold whitespace-nowrap">{formatMoney(value)}</span>;
   const signed = (value: number) =>
     value < 0 ? (

@@ -9,6 +9,7 @@ import {
   comparedMonths,
   comparedWords,
   comparisons,
+  completeMonths,
   firstMonths,
   forecast,
   lastTwelve,
@@ -144,6 +145,14 @@ test("the median", () => {
   assert.equal(median([7]), 7);
 });
 
+test("the months that may be said to be complete: over, from January of last year, and the saved one", () => {
+  assert.deepEqual(completeMonths("2031-03-14", "2030-11-30"), ["2031-02", "2031-01", "2030-12", "2030-11", "2030-10", "2030-09", "2030-08", "2030-07", "2030-06", "2030-05", "2030-04", "2030-03", "2030-02", "2030-01"]);
+  // In January, only those of last year; and one saved long ago is still there to be seen.
+  assert.equal(completeMonths("2031-01-31", "2030-12-31")[0], "2030-12");
+  assert.deepEqual(completeMonths("2031-01-31", "2029-05-31").slice(-2), ["2030-01", "2029-05"]);
+  assert.equal(completeMonths("2031-01-31", "2030-06-30").length, 12);
+});
+
 test("the forecast: its basis, its middle, its range", () => {
   const spent = [100, 900, 120, 110, 130, 5000, 90, 1];
   const every = spent.map((s, i) => ({ month: `2031-0${i + 1}`, spent: s, received: 200 }));
@@ -155,7 +164,7 @@ test("the forecast: its basis, its middle, its range", () => {
   assert.equal(forecast([every[0], every[3]], "2031-05-01", "2031-12-31")?.lowest, 0);
   assert.equal(forecast(every, "2031-03-31", "2031-12-31"), null);
   assert.equal(forecast(every.slice(5), "2031-09-05", "2031-07-31"), null);
-  assert.equal(forecast([], "2031-09-05"), null);
+  assert.equal(forecast([], "2031-09-05", "2031-07-31"), null);
   assert.equal(spanWords(f!.months), "fevereiro a julho de 2031");
   assert.equal(spanWords(["2030-12", "2031-01"]), "dezembro de 2030 a janeiro de 2031");
 });

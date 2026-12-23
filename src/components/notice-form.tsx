@@ -3,10 +3,13 @@
 import { unstable_rethrow } from "next/navigation";
 import { Fragment, useActionState, useLayoutEffect, useRef } from "react";
 import { useSaved } from "./disclosure";
-import { OFFLINE } from "./done-line";
+import { type Done, OFFLINE } from "./done-line";
 import { Notice } from "./notice";
 
-/** What a server action answers: nothing, a line for the person, or an object that may carry one as `error`. */
+/**
+ * What an action answers: nothing, a line for the person, or an object that may carry one as `error`, or, as `done`, what
+ * the page says after the save, in the place of `said`, with its way back.
+ */
 type Answer = string | null | object;
 
 export type NoticeAction = (previous: string | null, formData: FormData) => Promise<Answer>;
@@ -23,13 +26,13 @@ export function useNoticeAction(action: NoticeAction, said: string) {
         try {
           unstable_rethrow(error);
         } catch (elsewhere) {
-          saved?.(said); // it was saved, and the action leads to another page
+          saved?.({ text: said }); // it was saved, and the action leads to another page
           throw elsewhere;
         }
         return OFFLINE;
       });
       const notice = typeof answer === "string" ? answer : answer && "error" in answer ? String(answer.error) : null;
-      if (!notice) saved?.(said);
+      if (!notice) saved?.(answer && typeof answer === "object" && "done" in answer ? (answer.done as Done) : { text: said });
       return { notice, typed: notice ? typed : null, saves: notice ? previous.saves : previous.saves + 1 };
     },
     { notice: null, typed: null, saves: 0 },

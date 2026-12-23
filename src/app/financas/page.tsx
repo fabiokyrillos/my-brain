@@ -16,7 +16,6 @@ import {
   oneOf,
 } from "@/lib/vocab";
 import {
-  RECORDS_COMPLETE_UNTIL,
   type Category,
   type Details,
   type Filters,
@@ -36,6 +35,7 @@ import {
   formatMoney,
   inactiveIn,
   isPartial,
+  lastInvoice,
   leftOver,
   listRows,
   methodLabel,
@@ -48,6 +48,7 @@ import {
   periodState,
   plans,
   readCategories,
+  readCompleteUntil,
   readPeriod,
   shareText,
   shortDate,
@@ -71,6 +72,7 @@ import { NoticeForm } from "@/components/notice-form";
 import { PeriodPicker } from "@/components/period-picker";
 import { Field, Select, inputClass, pairClass, sideClass } from "@/components/fields";
 import { KindAndCategory } from "./kind-category";
+import { CompleteNotice } from "./complete-until";
 import { MonthAmounts } from "./month-amounts";
 import { deletePlan, deleteTransaction, setRecurringActive, updateTransaction } from "./actions";
 
@@ -151,7 +153,7 @@ async function PeriodView({
   const query = param("q") || null;
   const cursor = isDate(param("ate")) && param("ate") >= period.from && param("ate") <= period.to ? param("ate") : null;
 
-  const [categories, kept] = await Promise.all([readCategories(db), inactiveIn(db, period)]);
+  const [categories, kept, complete, invoice] = await Promise.all([readCategories(db), inactiveIn(db, period), readCompleteUntil(db), lastInvoice(db)]);
   const asked = oneOf(MONEY_KIND_KEYS, param("tipo"));
   const category = categories.find((c) => c.id === param("categoria") && (!asked || c.kind === asked)) ?? null;
   // Two kinds may have a category of the same name: the one chosen is of its own kind.
@@ -169,7 +171,7 @@ async function PeriodView({
 
   const month = monthOf(period);
   /** What a whole month is compared with. */
-  const others = month ? comparisons(month, today) : [];
+  const others = month ? comparisons(month, today, complete) : [];
   const touched = monthsOf(period);
   const drawn = touched.slice(-CHART_MONTHS);
   const each = (f: Filters) => Promise.all((f.kind ? [f.kind] : MONEY_KIND_KEYS).map(async (k) => ({ kind: k, ...(await total(db, { ...f, kind: k })) })));
@@ -297,8 +299,8 @@ async function PeriodView({
         <Notice kind="warning">
           {month ? "Este mês ainda não chegou. Aqui está o que já foi lançado para ele, como as parcelas." : "Este período ainda não chegou. Aqui está o que já foi lançado para ele, como as parcelas."}
         </Notice>
-      ) : isPartial(period.to) ? (
-        <Notice kind="warning">Registros completos só até {monthLabel(RECORDS_COMPLETE_UNTIL.slice(0, 7))}.</Notice>
+      ) : isPartial(period.to, complete) ? (
+        <CompleteNotice until={complete} today={today} invoice={invoice} />
       ) : null}
 
       {month ? (
@@ -322,7 +324,7 @@ async function PeriodView({
                         month: m,
                         name: monthLabel(m),
                         open: { month: m, href: href({ mes: m, ...picked }) },
-                        partial: !isAhead(m) && isPartial(monthRange(m).to),
+                        partial: !isAhead(m) && isPartial(monthRange(m).to, complete),
                         ahead: isAhead(m),
                       }))}
                       views={[

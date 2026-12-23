@@ -601,8 +601,8 @@ function moneyFiltersOf(turn: Turn, a: Args) {
     includeFuture: a.include_future === true,
   };
   const notes: string[] = [];
-  if (finance.isPartial(a.to)) {
-    notes.push("The records are complete only up to 30 June 2026: figures from July 2026 on are partial. Repeat this in one short line.");
+  if (finance.isPartial(a.to, turn.completeUntil)) {
+    notes.push(`The records are complete only until the end of ${finance.monthLabel(turn.completeUntil.slice(0, 7))}: figures of any later month are partial. Repeat this in one short line.`);
   }
   if (!filters.includeFuture && a.to > todayLocal(turn.timezone)) notes.push("Totals stop at today.");
   if (filters.query) notes.push(`Searched the descriptions for "${filters.query}": say so in the reply.`);

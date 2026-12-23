@@ -27,6 +27,8 @@ export type Turn = {
   plans: string[];
   /** The finance categories, read once per turn (the tool description lists them). */
   categories: Category[];
+  /** The last day of the last month whose records are complete, read once per turn. */
+  completeUntil: string;
   /** The periods that `finance_totals` was asked for: the month (YYYY-MM) that each is exactly, or null. */
   totalled: (string | null)[];
   /** What the turn did in the house (undone like entries), and the items it took off the list. */

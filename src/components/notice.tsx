@@ -2,12 +2,20 @@ import { Icon } from "./icons";
 
 const KINDS = { warning: "bg-warning-tint text-warning", danger: "bg-danger-tint text-danger" };
 
-/** Something the person should read: a warning, or what failed. */
-export function Notice({ kind, role, children }: { kind: keyof typeof KINDS; role?: "status" | "alert"; children: React.ReactNode }) {
+/** Something the person should read: a warning, or what failed. `action`: the one thing to do about it, in words, at its right. */
+export function Notice({ kind, role, action, children }: { kind: keyof typeof KINDS; role?: "status" | "alert"; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div role={role} className={`flex w-full items-start gap-2.5 rounded-card px-4 py-3 text-label wrap-anywhere ${KINDS[kind]}`}>
       <Icon name="warning" size={20} />
-      <div className="min-w-0 flex-1">{children}</div>
+      {action ? (
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4">
+          <div className="min-w-0 flex-1 basis-40">{children}</div>
+          {/* As tall as a finger, without making the notice taller. */}
+          <div className="-my-3 ml-auto shrink-0">{action}</div>
+        </div>
+      ) : (
+        <div className="min-w-0 flex-1">{children}</div>
+      )}
     </div>
   );
 }
