@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Novo lançamento · My Brain" };
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
 /**
- * A form for one transaction; the query string may prefill it (Recorrências' "Lançar" does), or name the one it is a
+ * A form for one transaction; the query string may prefill it ("Lançar agora" of a recurring cost does), or name the one it is a
  * copy of (`copia`, "Duplicar"): what that one says of itself comes a month later, and nothing of where it came from.
  */
 export default async function NewTransactionPage({ searchParams }: { searchParams: Search }) {

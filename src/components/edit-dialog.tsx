@@ -4,7 +4,7 @@ import Link from "next/link";
 import { startTransition, useRef, useState } from "react";
 import { button } from "./button";
 import { ConfirmButton } from "./confirm-button";
-import { type Removal, idForm } from "./delete-form";
+import { type Removal, formOf, idForm } from "./delete-form";
 import { Saved, useSaved } from "./disclosure";
 import { type Done, useSay } from "./done-line";
 import { Icon } from "./icons";
@@ -13,7 +13,9 @@ import { LinkPending } from "./link-pending";
 import { Notice } from "./notice";
 import { NoticeForm, type NoticeAction, useNoticeAction } from "./notice-form";
 import { Sheet, useCloseSheet } from "./sheet";
-import { SubmitButton } from "./submit-button";
+import { SubmitButton, WorkButton } from "./submit-button";
+
+type Turn = { action: NoticeAction; label: string; said: string; values: Record<string, string> };
 
 /** What a dialog edits: the fields of one form, what is only read above them, and how the thing is deleted. */
 export type Edit = {
@@ -27,6 +29,8 @@ export type Edit = {
   /** What the button that saves says, when it is not "Salvar". */
   save?: string;
   remove?: Removal;
+  /** What else is done to the thing at once, a text button at the foot: "Pausar". `values`: what its action is told. */
+  turn?: Turn;
   /** The address where a copy of the thing is made, "Duplicar". */
   copy?: string;
   /** An address may open it. */
@@ -91,7 +95,7 @@ export function EditSheet({ title, closed, saved, ...edit }: Omit<Edit, "open"> 
 }
 
 /** The form in its sheet: what scrolls, and the foot. */
-function EditForm({ action, fields, about, note, save, remove, copy, saved }: Omit<Edit, "open" | "title"> & { saved: (done: Done) => void }) {
+function EditForm({ action, fields, about, note, save, remove, turn, copy, saved }: Omit<Edit, "open" | "title"> & { saved: (done: Done) => void }) {
   const close = useCloseSheet();
   return (
     <Saved.Provider
@@ -100,7 +104,7 @@ function EditForm({ action, fields, about, note, save, remove, copy, saved }: Om
         saved(done);
       }}
     >
-      <NoticeForm action={action} className="flex min-h-0 flex-1 flex-col px-4 *:[[role=alert]]:mb-3 *:[[role=alert]]:shrink-0" submit={<Foot cancel={close} save={save} remove={remove} copy={copy} />}>
+      <NoticeForm action={action} className="flex min-h-0 flex-1 flex-col px-4 *:[[role=alert]]:mb-3 *:[[role=alert]]:shrink-0" submit={<Foot cancel={close} save={save} remove={remove} turn={turn} copy={copy} />}>
         <div className="-mx-4 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pt-1 pb-4">
           {about}
           {fields}
@@ -113,14 +117,16 @@ function EditForm({ action, fields, about, note, save, remove, copy, saved }: Om
 
 const nothing: NoticeAction = async () => null;
 
-function Foot({ cancel, save = "Salvar", remove, copy }: { cancel: () => void; save?: string; remove?: Removal; copy?: string }) {
+function Foot({ cancel, save = "Salvar", remove, turn, copy }: { cancel: () => void; save?: string; remove?: Removal; turn?: Turn; copy?: string }) {
   const [armed, setArmed] = useState(false);
   const [gone, run, pending] = useNoticeAction(remove?.action ?? nothing, remove?.said ?? "Excluído.");
+  const [turned, runTurn, turning] = useNoticeAction(turn?.action ?? nothing, turn?.said ?? "Salvo.");
+  const notice = gone.notice ?? turned.notice;
   return (
     <>
-      {gone.notice ? (
+      {notice ? (
         <Notice kind="danger" role="alert">
-          {gone.notice}
+          {notice}
         </Notice>
       ) : null}
       <div className="-mx-4 flex shrink-0 flex-wrap items-center gap-x-4 border-t border-line px-4 py-3">
@@ -135,6 +141,11 @@ function Foot({ cancel, save = "Salvar", remove, copy }: { cancel: () => void; s
             Duplicar
             <LinkPending />
           </Link>
+        ) : null}
+        {turn ? (
+          <WorkButton kind="text" pending={turning} onClick={() => startTransition(() => runTurn(formOf(turn.values)))} className="cursor-pointer">
+            {turn.label}
+          </WorkButton>
         ) : null}
         {remove ? (
           <ConfirmButton

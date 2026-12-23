@@ -5,6 +5,7 @@ import { requireSession } from "@/lib/session";
 import { isDate, todayLocal } from "@/lib/time";
 import { addMonthly, addTransaction, isDay, monthRange, parseAmount, repetition } from "@/lib/finance";
 import { listHref } from "@/lib/money-views";
+import { AMOUNT_KINDS, type AmountKind, describedBy, sameName } from "@/lib/recurring";
 import { isId } from "@/lib/text";
 import { MONEY_KIND_KEYS, PAYMENT_METHOD_KEYS, oneOf } from "@/lib/vocab";
 import type { Values } from "./novo/new-form";
@@ -122,15 +123,59 @@ export async function moveCompleteUntil(month: string, from?: string): Promise<{
   return { before: String(now.records_complete_until).slice(0, 7) };
 }
 
-/** "Todo mês": the switch between active and inactive. */
+const LOST_COST = "Essa recorrência não existe mais.";
+
+/** "Todo mês": saves a recurring cost, a new one when it has no id. Its name is what ties it to its transactions, so no two have the same. */
+export async function saveRecurring(_: string | null, formData: FormData): Promise<string | null | { done: { text: string } }> {
+  const { supabase } = await requireSession();
+  const get = (k: string) => String(formData.get(k) ?? "").trim();
+  const id = get("id");
+  const name = get("name").slice(0, 120).trim();
+  const day = get("due_day") ? Number(get("due_day")) : null;
+  const amountKind = oneOf(Object.keys(AMOUNT_KINDS) as AmountKind[], get("amount_kind"));
+  const method = oneOf(PAYMENT_METHOD_KEYS, get("payment_method"));
+  if (!name) return "Escreva o nome.";
+  if (day !== null && !(Number.isInteger(day) && day >= 1 && day <= 31)) return "O dia do mês vai de 1 a 31. Deixe vazio para o que vem no cartão.";
+  if (!amountKind) return "Escolha se o valor é fixo ou variável.";
+  if (!method) return "Escolha a forma de pagamento.";
+
+  const failed = "Não consegui salvar a recorrência. Tente de novo.";
+  const [category, others, launched] = await Promise.all([
+    supabase.from("categories").select("id").eq("id", get("category_id")).eq("kind", "expense").maybeSingle(),
+    supabase.from("recurring_costs").select("id, name"),
+    supabase.from("transactions").select("id").eq("kind", "expense").filter("description", "imatch", describedBy(name)).limit(1),
+  ]);
+  if (!category.data) return "Escolha a categoria.";
+  if (others.error) return failed;
+  if (others.data.some((r) => r.id !== id && sameName(r.name as string, name))) return "Já existe uma recorrência com esse nome.";
+
+  const row = { name, category_id: category.data.id as string, due_day: day, amount_kind: amountKind, payment_method: method };
+  const { data, error } = await (id ? supabase.from("recurring_costs").update(row).eq("id", id) : supabase.from("recurring_costs").insert(row)).select("id");
+  refresh();
+  if (error) return failed;
+  if (data.length === 0) return LOST_COST;
+  return !launched.error && launched.data.length === 0 ? { done: { text: "Salvo. Nenhum lançamento tem essa descrição ainda." } } : null;
+}
+
+/** "Pausar" and "Reativar". */
 export async function setRecurringActive(_: string | null, formData: FormData): Promise<string | null> {
   const { supabase } = await requireSession();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("recurring_costs")
     .update({ is_active: formData.get("active") === "1" })
-    .eq("id", String(formData.get("id") ?? ""));
+    .eq("id", String(formData.get("id") ?? ""))
+    .select("id");
   refresh();
-  return error ? "Não consegui mudar a recorrência. Tente de novo." : null;
+  if (error) return "Não consegui mudar a recorrência. Tente de novo.";
+  return data.length === 0 ? LOST_COST : null;
+}
+
+/** Deletes a recurring cost, and none of its transactions. */
+export async function deleteRecurring(_: string | null, formData: FormData): Promise<string | null> {
+  const { supabase } = await requireSession();
+  const { error } = await supabase.from("recurring_costs").delete().eq("id", String(formData.get("id") ?? ""));
+  refresh();
+  return error ? "Não consegui apagar a recorrência. Tente de novo." : null;
 }
 
 /** "Compras parceladas": "Apagar parcelamento" deletes every instalment, past and future, and the plan. */

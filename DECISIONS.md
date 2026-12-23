@@ -459,3 +459,11 @@ One line per decision, newest last.
 - 2026-12-23: A tip keeps ten categories, as before, and the form now says so when they are ten, where the ones beyond were dropped without a word.
 - 2026-12-23: The label of the search for a category stands over the field: inside it, it would be cut on a narrow phone.
 - 2026-12-23: The room at the sides of a button is a little less under 364 px, so that "Adicionar fotos" stays in its card with large text.
+- 2026-12-23: "Nova" of "Todo mês" opens its form in the block, as every form that creates does; what edits one is its dialog.
+- 2026-12-23: How many months a recurring cost misses is the one figure worked out in code: the months counted less the months paid, in `src/lib/recurring.ts`, with a test.
+- 2026-12-23: A recurring cost with no day and another way to pay than the card says only the way to pay: "no cartão" would be false.
+- 2026-12-23: The head of "Todo mês" leaves out the amount while nothing is paid in the month, and the average while there is none; with all of them paused it says so.
+- 2026-12-23: A variable cost paid for the first time in the current month has a dash, not its amount: there is no complete month to make an average of.
+- 2026-12-23: "Lançar agora" brings no amount when the last one of a fixed cost was a refund.
+- 2026-12-23: The dialog of a recurring cost opens with the keyboard on "Ver mês a mês", so that a phone shows the figures and not its keys.
+- 2026-12-23: The two names of one recurring cost are compared as the database compares a name with a description: capitals and the spaces around it do not count, accents do.
