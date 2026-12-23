@@ -3,7 +3,8 @@
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
 ## 2.27.0 · média · 2026-12-23
-Um pagador de cada vez
+Explorar
+- "Explorar": um pagador, uma descrição, uma categoria ou uma busca, sozinhos ou juntos, mês a mês, em gráfico e em tabela, com o aviso do mês em que não entrou nada.
 - Em "Filtrar", dá para escolher de quem veio, pelo nome exato, ou "Sem pagador".
 - A conversa responde quanto veio de um pagador, mês a mês, e diz o mês em que não entrou nada.
 

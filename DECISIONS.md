@@ -415,3 +415,11 @@ One line per decision, newest last.
 - 2026-12-23: On a computer the search of "Lançamentos" has a line of its own, and the four selects share the next one: with "De quem" the five no longer fit in one.
 - 2026-12-23: The assistant's `counterparty` takes only a payer's whole name, whatever its capitals; an unknown one brings the names back and no figure. The label "sem pagador informado" is read as no payer, as it is what the group itself calls them.
 - 2026-12-23: The months in which nothing came are filled in only when the assistant asks month by month about one payer; for everything else the answer is as it was.
+- 2026-12-23: In "Explorar" the months are counted from the first of the period that has something: before it nobody knows whether anything was to come. Every month of the period with nothing still has its dashed mark, as the chart says what there is, not what is missing.
+- 2026-12-23: The whole chip of a filter takes it away, not only its "x": a finger does not have to find 16 pixels. The chip of the kind has no "x" and no border, as it cannot be taken away.
+- 2026-12-23: "Explorar" has no "Limpar": each chip takes its filter away, in sight without opening "Mudar".
+- 2026-12-23: The link of the chosen month goes to its place in the list; when that month is not among the 500 that are listed, it opens the page on that month. A month with nothing has no link.
+- 2026-12-23: The heading of a month in the list says how many the month has in the database, also in the month where the 500 end.
+- 2026-12-23: In "De quem veio" of "Explorar" the fifty at most are payers; "Sem pagador" stays last after them, as it is the row that says what is still to be given a name.
+- 2026-12-23: The dialogs of the lines of "Explorar" are made in the browser, from one list of categories: with 500 lines, sending each form ready would make the page many times heavier.
+- 2026-12-23: The bank and the statement of each line, and the size of its plan, are read a hundred ids at a time, and an error in that reading is an error of the page: read as "no bank", the next save would have emptied it.

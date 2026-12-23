@@ -137,11 +137,11 @@ export const periodParams = (p: Period): Record<string, string> => {
   return month ? { mes: month } : { inicio: p.from, fim: p.to };
 };
 
-/** The period of an address; the current month when it has none, or one that cannot be. */
-export function readPeriod(param: (name: string) => string, today: string): Period {
+/** The period of an address; when it has none, or one that cannot be, the current month, or another one that the page starts with. */
+export function readPeriod(param: (name: string) => string, today: string, otherwise = monthRange(today.slice(0, 7))): Period {
   const [from, to, month] = [param("inicio"), param("fim"), param("mes")];
   if (isDay(from) && isDay(to) && from <= to) return { from, to };
-  return monthRange(/^\d{4}-\d{2}$/.test(month) && isDay(`${month}-01`) ? month : today.slice(0, 7));
+  return /^\d{4}-\d{2}$/.test(month) && isDay(`${month}-01`) ? monthRange(month) : otherwise;
 }
 
 /** Whether a period is over, holds today, or is all still to come. */
@@ -506,13 +506,21 @@ export async function allRows(db: SupabaseClient, f: Filters): Promise<ListRow[]
   return newer.length > 0 ? [...newer, ...(await allRows(db, { ...f, to: oldest }))] : rows;
 }
 
+/** Rows read by their ids, a hundred at a time, as the address of one question holds no more. What cannot be read is an error, not a row that is missing. */
+async function byIds<T>(ids: string[], read: (some: string[]) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) {
+  const parts = Array.from({ length: Math.ceil(ids.length / MOST) }, (_, i) => ids.slice(i * MOST, (i + 1) * MOST));
+  const answers = await Promise.all(parts.map(read));
+  return answers.flatMap(({ data, error }) => {
+    if (error) throw new Error(`read by id failed: ${error.message}`);
+    return data ?? [];
+  });
+}
+
 /** The same rows, with each instalment's place in its plan. */
 export async function withInstallments(db: SupabaseClient, rows: ListRow[]): Promise<Transaction[]> {
   const planIds = [...new Set(rows.map((r) => r.installment_plan_id).filter((id): id is string => Boolean(id)))];
-  const { data: plans } = planIds.length
-    ? await db.from("installment_plans").select("id, installments").in("id", planIds)
-    : { data: [] };
-  const sizeOf = new Map((plans ?? []).map((p) => [p.id as string, p.installments as number | null]));
+  const plans = await byIds(planIds, (some) => db.from("installment_plans").select("id, installments").in("id", some));
+  const sizeOf = new Map(plans.map((p) => [p.id as string, p.installments as number | null]));
 
   return rows.map((r) => {
     const size = r.installment_plan_id ? sizeOf.get(r.installment_plan_id) : null;
@@ -713,12 +721,8 @@ export type Details = {
 
 /** What `finance_list` does not return: the card's bank, the statement's own text and the import a row came from. */
 export async function details(db: SupabaseClient, ids: string[]) {
-  if (ids.length === 0) return new Map<string, Details>();
-  const { data } = await db
-    .from("transactions")
-    .select("id, bank, statement_text, statement_imports(bank, invoice_due_on, file_name)")
-    .in("id", ids);
-  return new Map(((data ?? []) as unknown as Details[]).map((d) => [d.id, d]));
+  const rows = await byIds(ids, (some) => db.from("transactions").select("id, bank, statement_text, statement_imports(bank, invoice_due_on, file_name)").in("id", some));
+  return new Map((rows as unknown as Details[]).map((d) => [d.id, d]));
 }
 
 /**
