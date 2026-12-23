@@ -47,6 +47,8 @@ export type MessageData = {
   us?: UsDone[];
   /** The one whole month (YYYY-MM) whose totals the answer was made from: the way to it in Finanças. */
   month?: string;
+  /** What of that month they were of, as an address of "Lançamentos" writes it. */
+  asked?: Record<string, string>;
   /** On a person's message: it came with a photo. On an answer: it only says that one more photo is on a visit. */
   photo?: boolean;
 } & Partial<HouseIds>;
@@ -135,8 +137,10 @@ export async function handleMessage(session: Session, text: string, conversation
     console.error("embedding backfill failed", error);
   }
 
-  const [month] = turn.totalled;
-  const oneMonth = !failed && channel === "app" && month && turn.totalled.every((m) => m === month);
+  const [totalled] = turn.totalled;
+  const month = !failed && channel === "app" && turn.totalled.every((t) => t.month === totalled.month) ? totalled?.month : null;
+  // Asked of several things in that month, the answer is about the month.
+  const asked = month && turn.totalled.every((t) => JSON.stringify(t.asked) === JSON.stringify(totalled.asked)) ? totalled.asked : null;
   const data: MessageData = {
     entries: turn.saved,
     reminders: turn.reminders,
@@ -148,7 +152,7 @@ export async function handleMessage(session: Session, text: string, conversation
     removed: turn.removed,
     us: turn.us,
     sources: sources.filter((id) => turn.found.has(id)),
-    ...(oneMonth ? { month } : {}),
+    ...(month ? { month, ...(asked ? { asked } : {}) } : {}),
     ...(failed ? { failed: true } : {}),
   };
   // A photo whose caption told of no visit, or of one not recorded yet, waits; the question is one for the whole album.

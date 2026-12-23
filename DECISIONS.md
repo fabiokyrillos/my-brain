@@ -441,3 +441,7 @@ One line per decision, newest last.
 - 2026-12-23: What was left in each month is said only with no filter: of a search it would be one figure less another that has nothing to do with it.
 - 2026-12-23: The months with nothing are named without their year when no more than twelve are counted; "Ver novembro na lista" names the year only when it is not the current one.
 - 2026-12-23: "Ver … na lista" opens only the part of the month that is in the period, so that the list adds up to the column.
+- 2026-12-23: The chip of an answer in Finanças opens "Lançamentos" with what the totals were of, when all of them were of the same thing; asked of several things in one month, or only of what was spent or received, it opens "Mês". The answers of before know only the month, and open "Mês".
+- 2026-12-23: A tab that is a page keeps the focus when it is pressed with the keyboard, as the views of one page did.
+- 2026-12-23: The tab and the segment in use are not fetched ahead: they lead to where the person is, and the browser kept that request open.
+- 2026-12-23: With large text, an amount at the end of a row of "Análise" and "Futuro" stops growing where it would pass the edge, as in the other tabs.

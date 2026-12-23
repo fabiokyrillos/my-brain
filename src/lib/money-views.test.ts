@@ -16,6 +16,7 @@ import {
   isolates,
   kindOf,
   listHref,
+  monthHref,
   movedTo,
   partOf,
   pressed,
@@ -112,6 +113,15 @@ test("the tabs: the period goes along, and Mês takes only one month", () => {
   assert.equal(at("inicio=2031-03-05&fim=2031-03-09")("mes"), "/financas");
   assert.equal(at("mes=2031-03&visao=meses")("mes"), "/financas");
   assert.equal(at("inicio=2031-01-01&fim=2031-12-31&ano=2031")("futuro"), "/financas/futuro?inicio=2031-01-01&fim=2031-12-31");
+});
+
+test("what speaks of a month leads to Mês; of a search, a category, a payer or a method in it, to Lançamentos", () => {
+  assert.equal(monthHref("2031-03"), "/financas?mes=2031-03");
+  assert.equal(monthHref("2031-03", { tipo: "expense" }), "/financas?mes=2031-03");
+  assert.equal(monthHref("2031-03", { q: "a b" }), "/financas/lancamentos?mes=2031-03&q=a+b");
+  assert.equal(monthHref("2031-03", askedParams({ kind: "expense", category: categories[1] })), "/financas/lancamentos?mes=2031-03&tipo=expense&categoria=b");
+  assert.equal(monthHref("2031-03", askedParams({ kind: "income", payer: "" })), "/financas/lancamentos?mes=2031-03&tipo=income&de=%28nenhum%29");
+  assert.equal(monthHref("2031-03", askedParams({ method: "pix" })), "/financas/lancamentos?mes=2031-03&forma=pix");
 });
 
 test("where each address of before leads", () => {

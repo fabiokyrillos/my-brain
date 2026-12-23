@@ -135,7 +135,7 @@ async function PlansBlocks({ db, all, order, period, today }: { db: SupabaseClie
                 ),
               }}
             >
-              <span className="font-bold wide:hidden">{formatMoney(p.installment_amount)}/mês</span>
+              <span className="text-[min(1rem,5.5vw)] font-bold whitespace-nowrap wide:hidden">{formatMoney(p.installment_amount)}/mês</span>
             </Row>
           )}
         </Some>

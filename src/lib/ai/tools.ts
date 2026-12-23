@@ -21,7 +21,7 @@ import { HAS_FILES } from "@/lib/files";
 import * as finance from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, type HouseKey, type Removed, addItem, undoHouse } from "@/lib/house";
 import { holdPhotos } from "@/lib/inbox";
-import { countedMonths } from "@/lib/money-views";
+import { askedParams, countedMonths } from "@/lib/money-views";
 import { type UsDone, undoUs } from "@/lib/us";
 import { BOARD_HANDLERS, boardTools } from "./board-tools";
 import { HOUSE_HANDLERS, houseTools } from "./house-tools";
@@ -741,7 +741,11 @@ async function financeTotals(turn: Turn, a: Args) {
   const checked = await moneyFiltersOf(turn, a);
   if ("error" in checked) return checked;
   const { filters, shared } = checked;
-  turn.totalled.push(finance.monthOf({ from: a.from as string, to: a.to as string }));
+  const category = turn.categories.find((c) => c.name === filters.category && (!filters.kind || c.kind === filters.kind));
+  turn.totalled.push({
+    month: finance.monthOf({ from: a.from as string, to: a.to as string }),
+    asked: askedParams({ kind: a.kind === "balance" ? null : (filters.kind ?? "expense"), category, payer: filters.payer, method: filters.method, query: filters.query }),
+  });
 
   if (a.kind === "balance") {
     const [received, spent] = await Promise.all([

@@ -41,6 +41,7 @@ import { TABS, address, listHref } from "@/lib/money-views";
 import { requireSession } from "@/lib/session";
 import { todayLocal } from "@/lib/time";
 import { CompleteNotice } from "../complete-until";
+import { figure } from "../figures";
 import { MoneyPage } from "../money-page";
 
 export const metadata: Metadata = { title: "Análise · My Brain" };
@@ -164,6 +165,10 @@ function Comparison({ every, year, other, count, moved, categories, today, compl
   );
 }
 
+/** An amount at the end of a row, beside a mark or an arrow, and those of the line under its name: with large text they stop growing where they would pass the edge. */
+const trailing = "text-[min(1rem,5.2vw)] font-bold whitespace-nowrap";
+const under = (text: string) => <span className="text-[min(0.8125rem,5.5vw)]">{uncut(text)}</span>;
+
 type Sums = { received: number; spent: number };
 
 function Answer({ year, other, span, now, then, missing, empty, any }: { year: number; other: number; span: string; now: Sums; then: Sums; missing: string | null; empty: string[]; any: boolean }) {
@@ -177,13 +182,14 @@ function Answer({ year, other, span, now, then, missing, empty, any }: { year: n
           <h2 className="text-label text-muted">
             {left.label} em {year}, {span}
           </h2>
-          <p className={`flex items-center gap-2 font-display text-[min(2.5rem,11cqw)] leading-[1.1] font-extrabold ${left.missing ? "text-danger" : left.value > 0 ? "text-positive" : ""}`}>
+          {/* As large as its line lets it be, beside the mark. */}
+          <p style={{ fontSize: `min(2.5rem, (100cqw - 2.25rem) / ${left.text.length * 0.58 + 0.6})` }} className={`flex items-center gap-2 ${figure} ${left.missing ? "text-danger" : left.value > 0 ? "text-positive" : ""}`}>
             {left.missing ? <Icon name="warning" size={28} stroke={2.4} /> : null}
             {left.missing ? left.text : signedMoney(left.value)}
           </p>
         </>
       ) : null}
-      <p>{missing ?? uncut(compared === "igual" ? `O mesmo que em ${other} ${inThat}.` : `${compared} que em ${other} ${inThat}.`)}</p>
+      <p className="text-[min(1rem,10cqw)]">{missing ?? uncut(compared === "igual" ? `O mesmo que em ${other} ${inThat}.` : `${compared} que em ${other} ${inThat}.`)}</p>
       {missing ? null : empty.map((line) => <p key={line} className="text-meta text-muted">{line}</p>)}
       {any ? (
         <Rows>
@@ -191,8 +197,8 @@ function Answer({ year, other, span, now, then, missing, empty, any }: { year: n
             <Row
               key={name}
               title={name}
-              meta={missing ? undefined : uncut([`${other}: ${formatMoney(from)}`, changeWords(from, to)].filter(Boolean).join(" · "))}
-              trail={<span className="font-bold whitespace-nowrap">{formatMoney(to)}</span>}
+              meta={missing ? undefined : under([`${other}: ${formatMoney(from)}`, changeWords(from, to)].filter(Boolean).join(" · "))}
+              trail={<span className={trailing}>{formatMoney(to)}</span>}
             />
           ))}
         </Rows>
@@ -229,10 +235,10 @@ function Changes({ moved, year, categories }: { moved: Moved[]; year: number; ca
       key={m.label}
       title={m.label}
       href={listHref(yearRange(year), { kind: "expense", category: categories.find((c) => c.kind === "expense" && c.name === m.label) }, "meses")}
-      meta={uncut(`${formatMoney(m.before ?? 0)} → ${formatMoney(m.after ?? 0)}`)}
+      meta={under(`${formatMoney(m.before ?? 0)} → ${formatMoney(m.after ?? 0)}`)}
       trail={
         <span className="flex flex-col items-end">
-          <span className="flex items-center gap-1 font-bold whitespace-nowrap">
+          <span className={`flex items-center gap-1 ${trailing}`}>
             {signedMoney(m.value)}
             <Icon name="right" size={18} className="text-muted" />
           </span>
@@ -272,14 +278,14 @@ const COUNTS = ["", "", "", "três", "quatro", "cinco", "seis"];
 /** An estimate from the past, and written as one: never what will happen, nor when. */
 function Forecast({ every, today, complete }: { every: MonthTotals[]; today: string; complete: string }) {
   const f = forecast(every, today, complete);
-  const amount = (value: number) => <span className="font-bold whitespace-nowrap">{formatMoney(value)}</span>;
+  const amount = (value: number) => <span className={trailing}>{formatMoney(value)}</span>;
   const signed = (value: number) =>
     value < 0 ? (
-      <span className="font-bold whitespace-nowrap">
+      <span className={trailing}>
         <Late>{formatMoney(value)}</Late>
       </span>
     ) : (
-      <span className="font-bold whitespace-nowrap">{signedMoney(value)}</span>
+      <span className={trailing}>{signedMoney(value)}</span>
     );
   return (
     <Block title="Previsão">
@@ -290,7 +296,7 @@ function Forecast({ every, today, complete }: { every: MonthTotals[]; today: str
           </p>
           <Rows>
             <Row title="Recebido por mês" trail={amount(f.received)} />
-            <Row title="Gasto por mês" meta={uncut(`Entre ${formatMoney(f.lowest)} e ${formatMoney(f.highest)}`)} trail={amount(f.spent)} />
+            <Row title="Gasto por mês" meta={under(`Entre ${formatMoney(f.lowest)} e ${formatMoney(f.highest)}`)} trail={amount(f.spent)} />
             <Row title="Sobra por mês" trail={signed(f.left)} />
             <Row title="Em 12 meses" meta={f.year < 0 ? "Falta, nesse ritmo" : "Sobra, nesse ritmo"} trail={signed(f.year)} />
           </Rows>

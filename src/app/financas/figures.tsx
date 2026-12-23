@@ -7,7 +7,7 @@ export const fitted = (value: string, most: number) => ({ fontSize: `min(${most}
 export function Tile({ label, value, tone = "", className = "" }: { label: string; value: string; tone?: string; className?: string }) {
   return (
     <div className={`@container min-w-0 rounded-card bg-white p-3 ${className}`}>
-      <dt className="text-label text-muted">{label}</dt>
+      <dt className="text-label wrap-anywhere hyphens-auto text-muted">{label}</dt>
       <dd style={fitted(value, 1.25)} className={`font-display text-heading whitespace-nowrap ${tone}`}>
         {value}
       </dd>
