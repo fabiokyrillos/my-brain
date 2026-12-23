@@ -400,3 +400,11 @@ One line per decision, newest last.
 - 2026-12-23: Pressing a payer searches the name, as the filters do, so it also lists an income whose description, or whose longer payer's name, holds it; the figure above the list is that of the search.
 - 2026-12-23: A row with no payment method no longer ends with "—" on the phone; the table of the computer keeps it.
 - 2026-12-23: The assistant's group `counterparty` is refused for expenses, which have no payer; the empty label reaches it already as "sem pagador informado".
+- 2026-12-23: "Selecionar" is in the address (`selecao=1`), so it is reached by a link and left by "Voltar"; what is chosen is only in the page, and a change of period, search or filter mounts another selection, with nothing chosen.
+- 2026-12-23: "Escolher os N" chooses the N of the line, up to today; those "por vir" are chosen one by one, in their fold. "Tirar todos" lets go of them too.
+- 2026-12-23: How many transactions there are stands above the list, with "Selecionar" at its right, and no longer beside the heading of the block; the phone, which did not say it, now does.
+- 2026-12-23: A day with more than 100 transactions cannot be read whole by `finance_list`: the selection then says it could not gather them all, also when the period has more than 500.
+- 2026-12-23: The check reads the chosen rows again by the filters of the address; the change itself only sends the ids and how many were shown, so a description that the other person edits meanwhile does not stop it, and a deletion does.
+- 2026-12-23: When there is no answer from the server the sheet says so and asks to look at the list, in the place of "Nada foi alterado", which nobody could know.
+- 2026-12-23: A change of payment method from the card says that the bank goes with it, in the check: the database empties it, and the check is there to show what changes.
+- 2026-12-23: The way back of a change of many is kept only in the page: a reload loses it, and it is never in an address, in the browser's storage or in a log.

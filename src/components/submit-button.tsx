@@ -19,9 +19,11 @@ export function WorkButton({
   onClick,
   type = "button",
   disabled,
-}: Look & { pending: boolean; onClick?: () => void; type?: "button" | "submit"; disabled?: boolean }) {
+  ref,
+}: Look & { pending: boolean; onClick?: () => void; type?: "button" | "submit"; disabled?: boolean; ref?: React.Ref<HTMLButtonElement> }) {
   return (
     <button
+      ref={ref}
       type={type}
       disabled={disabled}
       aria-disabled={pending}
