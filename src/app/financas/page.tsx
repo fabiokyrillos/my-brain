@@ -15,6 +15,7 @@ import {
 } from "@/lib/vocab";
 import {
   type Filters,
+  NO_PAYER,
   type MonthTotals,
   PLAN_ORDERS,
   type Period,
@@ -74,7 +75,8 @@ import { PeriodPicker } from "@/components/period-picker";
 import { Segments } from "@/components/tabs";
 import { Select, pairClass } from "@/components/fields";
 import { MANY, launched, thousands } from "@/lib/bulk";
-import { AmountRow, Length, lineAmount } from "./amount-row";
+import { EXPLORE, exploreHref, exploredPeriod } from "@/lib/explore";
+import { AmountRow, lineAmount } from "./amount-row";
 import { editTransaction } from "./edit-transaction";
 import { Figure, Figures, Tile, figure, fitted } from "./figures";
 import { eachKind, gather, readFilters } from "./filters";
@@ -110,6 +112,8 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
   const sp = await searchParams;
   const param = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim() : "");
   const today = todayLocal(tz);
+  const period = readPeriod(param, today);
+  const explore = exploredPeriod(period).from > today ? EXPLORE : exploreHref(null, period);
   const view = oneOf(Object.keys(VIEWS) as (keyof typeof VIEWS)[], param("ver")) ?? "periodo";
 
   return (
@@ -133,6 +137,10 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
             <Icon name="chart" size={20} />
             Análise
           </Link>
+          <Link href={explore} className={button.secondary}>
+            <Icon name="search" size={20} />
+            Explorar
+          </Link>
           <Link href="/financas/importar" className={button.secondary}>
             Importar fatura
           </Link>
@@ -144,7 +152,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
       </PageHead>
       <MoneyTabs />
 
-      {view === "periodo" ? <PeriodView db={db} period={readPeriod(param, today)} today={today} param={param} /> : null}
+      {view === "periodo" ? <PeriodView db={db} period={period} explore={explore} today={today} param={param} /> : null}
       {view === "parcelas" ? <PlansView db={db} all={param("todas") === "1"} order={oneOf(Object.keys(PLAN_ORDERS) as PlanOrder[], param("ordem")) ?? "termina"} period={{ mes: param("mes"), inicio: param("inicio"), fim: param("fim") }} today={today} /> : null}
       {view === "recorrencias" ? <RecurringView db={db} /> : null}
     </Page>
@@ -154,11 +162,14 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
 async function PeriodView({
   db,
   period,
+  explore,
   today,
   param,
 }: {
   db: SupabaseClient;
   period: Period;
+  /** The way to "Explorar", with that period. */
+  explore: string;
   today: string;
   param: (k: string) => string;
 }) {
@@ -228,29 +239,25 @@ async function PeriodView({
   const firstPayers = named > 4 ? 4 : byPayer.length;
   const mostPaid = Math.max(...byPayer.map((p) => p.total), 0);
   const payerLine = (p: TotalRow) => (
-    <li key={p.label} className="relative py-1.5">
-      <div className="flex min-h-8 flex-wrap items-center gap-x-3">
-        <span className="min-w-0 flex-1 basis-24 wrap-anywhere">
-          {p.label ? (
-            <Link href={href({ ...dates, tipo: "income", q: p.label })} className="after:absolute after:inset-0">
-              {p.label}
-              <LinkPending />
-            </Link>
-          ) : (
-            "Sem pagador"
-          )}
-        </span>
-        <span className={`ml-auto shrink-0 font-bold text-positive ${lineAmount}`}>{signedMoney(p.total)}</span>
-      </div>
-      <Length value={p.total} largest={mostPaid} />
-      <p className="pt-1 text-meta text-muted">{counted(p.items, "recebimento", "recebimentos")}</p>
-    </li>
+    <AmountRow
+      away
+      key={p.label}
+      name={p.label || NO_PAYER}
+      href={exploreHref({ kind: "income", payer: p.label }, period)}
+      amount={signedMoney(p.total)}
+      tone="text-positive"
+      value={p.total}
+      largest={mostPaid}
+      under={counted(p.items, "recebimento", "recebimentos")}
+    />
   );
 
   // Received first, as in the totals of the period; a kind that has nothing has no figure.
   const found = filteredTotals.filter((t) => t.items > 0).sort((a, b) => (a.kind < b.kind ? 1 : -1));
   const active = [asked, payerParam(payer), method, category, query].filter(Boolean).length;
   const among = query && active === 1 ? "com esta busca" : "com estes filtros";
+  /** "Explorar" stops at today: of a period all still to come it has nothing to show. */
+  const onlyAhead = exploredPeriod(period).from > today;
   const isAhead = (m: string) => m > today.slice(0, 7);
   const chartTotals = (label: string, of: MonthTotals[]) => ({ label, values: [sum(of.map((c) => c.received)), sum(of.map((c) => c.spent))] as [number, number] });
   const [until, after] = [(columns ?? []).filter((c) => !isAhead(c.month)), (columns ?? []).filter((c) => isAhead(c.month))];
@@ -313,10 +320,16 @@ async function PeriodView({
             ))}
         </div>
       ) : null}
-      <Link href="/financas/analise" className={`self-start lg:hidden ${button.text}`}>
-        <Icon name="chart" size={18} />
-        Análise
-      </Link>
+      <div className="flex flex-wrap gap-x-6 lg:hidden">
+        <Link href="/financas/analise" className={button.text}>
+          <Icon name="chart" size={18} />
+          Análise
+        </Link>
+        <Link href={explore} className={button.text}>
+          <Icon name="search" size={18} />
+          Explorar
+        </Link>
+      </div>
     </section>
   );
   const byCategoryBlock = (
@@ -451,7 +464,14 @@ async function PeriodView({
                     value={t.kind === "expense" ? formatMoney(t.total) : signedMoney(t.total)}
                     tone={t.kind === "expense" ? "" : "text-positive"}
                     beside={`em ${launched(t.items)}`}
-                  />
+                  >
+                    {choosing || onlyAhead ? null : (
+                      <Link href={exploreHref({ kind: t.kind, payer, category, method, query }, period)} className={button.text}>
+                        Ver mês a mês
+                        <LinkPending />
+                      </Link>
+                    )}
+                  </Figure>
                 ))}
               </Figures>
             ) : null}

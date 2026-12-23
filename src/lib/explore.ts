@@ -9,6 +9,7 @@ import {
   monthRange,
   monthsOf,
   payerParam,
+  periodParams,
   readPayer,
   shiftMonth,
   NO_PAYER,
@@ -53,6 +54,9 @@ export function exploredParams(e: Partial<Explored> & { kind: MoneyKind }): Reco
   const all = { tipo: e.kind, de: payerParam(e.payer), descricao: e.description, categoria: e.category?.id, forma: e.method, q: e.query };
   return Object.fromEntries(Object.entries(all).filter((p): p is [string, string] => Boolean(p[1])));
 }
+
+/** From a page of Finanças that shows a period to "Explorar": what is asked there, in the period that comes along. */
+export const exploreHref = (e: (Partial<Explored> & { kind: MoneyKind }) | null, p: Period) => `${EXPLORE}?${new URLSearchParams({ ...(e ? exploredParams(e) : {}), ...periodParams(exploredPeriod(p)) })}`;
 
 /** The chips under the title, one for each filter in use: its words, and the address that is left without it. */
 export function chipsOf(e: Explored): { label: string; without: Record<string, string> }[] {

@@ -423,3 +423,6 @@ One line per decision, newest last.
 - 2026-12-23: In "De quem veio" of "Explorar" the fifty at most are payers; "Sem pagador" stays last after them, as it is the row that says what is still to be given a name.
 - 2026-12-23: The dialogs of the lines of "Explorar" are made in the browser, from one list of categories: with 500 lines, sending each form ready would make the page many times heavier.
 - 2026-12-23: The bank and the statement of each line, and the size of its plan, are read a hundred ids at a time, and an error in that reading is an error of the page: read as "no bank", the next save would have emptied it.
+- 2026-12-23: The arrow of a payer in "De quem veio" stands after its amount, as it leads to another page; the rows of "Por categoria" and those inside "Explorar" have none, as they only narrow the page they are in.
+- 2026-12-23: "Ver mês a mês" is not shown in a period all still to come, nor while choosing several: "Explorar" stops at today, and leaving would lose the selection.
+- 2026-12-23: "Explorar" beside "Análise" takes the period along by the same rule as the other ways, and nothing of the filters: "Ver mês a mês", under the figure, is the one that takes them.

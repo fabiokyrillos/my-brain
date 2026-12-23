@@ -1,7 +1,7 @@
 // What "Explorar" counts, says and keeps in its address, on invented months. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { type Explored, chipsOf, countedMonths, emptyWords, everyExplored, exploredParams, exploredPeriod, readExplored } from "./explore.ts";
+import { type Explored, chipsOf, countedMonths, emptyWords, everyExplored, exploreHref, exploredParams, exploredPeriod, readExplored } from "./explore.ts";
 import { NOBODY, monthsOf } from "./finance.ts";
 
 const rows = (...months: string[]) => months.map((label) => ({ label }));
@@ -56,6 +56,13 @@ test("the period that comes from Finanças", () => {
   assert.deepEqual(exploredPeriod({ from: "2031-03-01", to: "2031-03-31" }), { from: "2030-04-01", to: "2031-03-31" });
   assert.deepEqual(exploredPeriod({ from: "2031-12-05", to: "2031-12-09" }), { from: "2031-01-01", to: "2031-12-31" });
   for (const p of [{ from: "2031-01-01", to: "2031-12-31" }, { from: "2031-01-20", to: "2031-02-10" }]) assert.deepEqual(exploredPeriod(p), p);
+});
+
+test("the way from Finanças: the filters, and the period by that rule", () => {
+  const month = { from: "2031-03-01", to: "2031-03-31" };
+  assert.equal(exploreHref(null, month), "/financas/explorar?inicio=2030-04-01&fim=2031-03-31");
+  assert.equal(exploreHref({ kind: "expense", query: "a b" }, { from: "2031-01-01", to: "2031-12-31" }), "/financas/explorar?tipo=expense&q=a+b&inicio=2031-01-01&fim=2031-12-31");
+  assert.equal(new URL(exploreHref({ kind: "income", payer: "" }, month), "http://x").searchParams.get("de"), NOBODY);
 });
 
 const categories = [
