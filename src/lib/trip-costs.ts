@@ -1,0 +1,163 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { difference, formatMoney, plans } from "./finance.ts";
+import { rows } from "./house.ts";
+import { counted } from "./text.ts";
+import { addDays, shortDay } from "./time.ts";
+
+/**
+ * What a trip cost, shared by the trip's "Custos" and the agent's tools. A purchase counts whole, all its instalments
+ * included. Every amount comes from `trip_purchases` and `trip_spend` (migration 20261223114910), and that of one
+ * instalment from `installment_overview`; the one figure made here is what is still to come due (`toCome`), in cents,
+ * tested in trip-costs.test.ts. A purchase is given to a trip and taken back only by `set_purchase_trip`.
+ */
+
+type Db = SupabaseClient;
+type Refused = { error: string };
+
+export type Purchase = {
+  transaction_id: string;
+  plan_id: string | null;
+  first_on: string;
+  description: string;
+  total: number;
+  installments: number;
+  installments_paid: number;
+  /** Given by hand, or there by its date; null when it is of no trip. */
+  how: "linked" | "dates" | null;
+  /** What each instalment is; null for a purchase in one payment. */
+  each: number | null;
+};
+export type Spend = { trip_id: string; total: number; paid: number; purchases: number; by_hand: number };
+
+// Reads.
+
+/** The purchases of a trip, newest first; with null, those of "Viagens" that are of no trip yet. */
+export async function readPurchases(db: Db, trip: string | null): Promise<Purchase[]> {
+  const all = db.rpc("trip_purchases").select("transaction_id, plan_id, first_on, description, total, installments, installments_paid, how");
+  const [found, known] = await Promise.all([
+    rows<Omit<Purchase, "each">>(
+      (trip ? all.eq("trip_id", trip) : all.is("trip_id", null)).order("first_on", { ascending: false }).order("description").order("transaction_id"),
+      "trip_purchases",
+    ),
+    plans(db, null, false),
+  ]);
+  const each = new Map(known.map((p) => [p.plan_id, p.installment_amount]));
+  return found.map((p) => ({ ...p, total: Number(p.total), each: p.plan_id && p.installments > 1 ? (each.get(p.plan_id) ?? null) : null }));
+}
+
+/** What each trip with a purchase cost, by the trip's id. */
+export const readSpend = async (db: Db) =>
+  new Map((await rows<Spend>(db.rpc("trip_spend"), "trip_spend")).map((s) => [s.trip_id, { ...s, total: Number(s.total), paid: Number(s.paid) }]));
+
+// Words.
+
+/** What is still to come due. */
+export const toCome = (s: Pick<Spend, "total" | "paid">) => Math.max(difference(s.total, s.paid), 0);
+
+export const purchaseCount = (n: number) => counted(n, "compra", "compras");
+
+/** "10x de R$ 432,00"; nothing for a purchase in one payment. */
+export const eachText = (p: Pick<Purchase, "installments" | "each">) =>
+  p.installments > 1 ? (p.each === null ? `${p.installments} parcelas` : `${p.installments}x de ${formatMoney(p.each)}`) : null;
+/** "5 pagas". */
+export const paidText = (n: number) => (n === 0 ? "nenhuma paga" : counted(n, "paga", "pagas"));
+
+type Days = { trip_id: string; starts_on: string | null; ends_on: string | null };
+
+/** The day of a purchase on the page of its trip: "8 jan", with the year when it is not the trip's. */
+export function purchaseDay(day: string, t: Pick<Days, "starts_on" | "ends_on">) {
+  const ofTrip = t.starts_on && t.ends_on && day.slice(0, 4) >= t.starts_on.slice(0, 4) && day.slice(0, 4) <= t.ends_on.slice(0, 4);
+  // A trip over New Year has two years: outside its own days, the year is said.
+  const plain = ofTrip && (t.starts_on!.slice(0, 4) === t.ends_on!.slice(0, 4) || (day >= t.starts_on! && day <= t.ends_on!));
+  return plain ? shortDay(day) : datedDay(day);
+}
+/** "8 jan 2025", always with its year. */
+export const datedDay = (day: string) => shortDay(day, "none");
+
+/** The same day a year before; the last of February for a 29th. */
+function yearBefore(day: string) {
+  const same = `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`;
+  return addDays(same, 0) === same ? same : addDays(same, -1);
+}
+
+/**
+ * "Antes desta viagem": from the day after the trip before this one ended, or twelve months before this one starts when
+ * there is none, to its last day. Null for a trip with no dates.
+ */
+export function daysBefore(t: Days, trips: Days[]) {
+  const { starts_on: starts, ends_on: ends } = t;
+  if (!starts || !ends) return null;
+  const last = trips.flatMap((x) => (x.trip_id !== t.trip_id && x.ends_on && x.ends_on <= starts ? [x.ends_on] : [])).sort().at(-1);
+  const from = last ? addDays(last, 1) : yearBefore(starts);
+  return { from: from < starts ? from : starts, to: ends };
+}
+
+// Writes: each purchase is named by its first transaction, and goes with every instalment of its plan.
+
+const AT_ONCE = 10;
+async function inBatches<T, R>(list: T[], size: number, run: (some: T[]) => Promise<R[]>) {
+  const all: R[] = [];
+  for (let i = 0; i < list.length; i += size) all.push(...(await run(list.slice(i, i + size))));
+  return all;
+}
+
+/** The trip that each purchase was given to by hand, null for none; a purchase that is gone is not there. */
+async function givenTo(db: Db, ids: string[]) {
+  const found = await inBatches(ids, 50, (some) => rows<{ id: string; trip_id: string | null }>(db.from("transactions").select("id, trip_id").in("id", some), "transactions"));
+  return new Map(found.map((t) => [t.id, t.trip_id]));
+}
+
+/** Gives each to the trip, or takes it back with null; false for each that failed. */
+const give = (db: Db, ids: string[], trip: string | null) =>
+  inBatches(ids, AT_ONCE, (some) =>
+    Promise.all(
+      some.map(async (id) => {
+        const { error } = await db.rpc("set_purchase_trip", { p_transaction_id: id, p_trip_id: trip });
+        if (error) console.error("set_purchase_trip failed", error.code);
+        return !error;
+      }),
+    ),
+  );
+
+/**
+ * Gives purchases to a trip, all or none. One already given to it is left as it is, and one that was given to another
+ * trip in the meantime is not taken from it: `left` counts these and those that are gone.
+ */
+export async function addPurchases(db: Db, trip: string, asked: string[]): Promise<{ added: string[]; already: number; left: number } | Refused> {
+  const ids = [...new Set(asked)];
+  const now = await givenTo(db, ids);
+  const added = ids.filter((id) => now.get(id) === null);
+  const already = ids.filter((id) => now.get(id) === trip).length;
+  const done = await give(db, added, trip);
+  if (done.includes(false)) {
+    await give(db, added.filter((_, i) => done[i]), null);
+    return { error: "Não consegui adicionar as compras. Nada mudou; tente de novo." };
+  }
+  return { added, already, left: ids.length - added.length - already };
+}
+
+/** What the person reads after it. */
+export function addedWords({ added, already, left }: { added: number; already: number; left: number }) {
+  const out = left > 0 ? `${left === 1 ? "1 não entrou" : `${left} não entraram`}: já ${left === 1 ? "é" : "são"} de outra viagem, ou não ${left === 1 ? "existe" : "existem"} mais` : null;
+  const done = added > 0 ? counted(added, "compra adicionada", "compras adicionadas") : already > 0 ? "Já estava tudo na viagem" : null;
+  return [done, out].filter(Boolean).join(". ");
+}
+
+/** Takes back what was given to this trip, all or none; one that has left it since is left alone. */
+export async function takePurchases(db: Db, trip: string, asked: string[]): Promise<{ taken: string[] } | Refused> {
+  const now = await givenTo(db, asked);
+  const taken = asked.filter((id) => now.get(id) === trip);
+  const done = await give(db, taken, null);
+  if (done.includes(false)) {
+    await give(db, taken.filter((_, i) => done[i]), trip);
+    return { error: "Não consegui tirar da viagem. Nada mudou; tente de novo." };
+  }
+  return { taken };
+}
+
+/** Where a purchase that was taken from a trip is now: its date may still say a trip. */
+export async function takenWords(db: Db, trip: string, id: string) {
+  const [now] = await rows<{ trip_id: string | null }>(db.rpc("trip_purchases").select("trip_id").eq("transaction_id", id), "trip_purchases");
+  if (!now?.trip_id) return "Compra tirada da viagem";
+  return now.trip_id === trip ? "Continua na viagem, agora pelas datas" : "Tirada desta viagem. Pelas datas, é de outra";
+}

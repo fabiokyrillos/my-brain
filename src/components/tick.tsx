@@ -70,8 +70,8 @@ const KINDS = {
   },
 };
 
-/** The control for "done", everywhere: a ring that fills. `name`: what it is called, when it is not "Concluir: …". */
-export function TickButton({ title, name = `Concluir: ${title}`, checked, onPress, id, ref }: { title: string; name?: string; checked: boolean; onPress: () => void; id?: string; ref?: React.Ref<HTMLButtonElement> }) {
+/** The control for "done", everywhere, and for choosing one or more of a list: a ring that fills. `name`: what it is called, when it is not "Concluir: …"; `wide`: the whole row, which is `relative`, answers to the press. */
+export function TickButton({ title, name = `Concluir: ${title}`, checked, onPress, wide = false, id, ref }: { title: string; name?: string; checked: boolean; onPress: () => void; wide?: boolean; id?: string; ref?: React.Ref<HTMLButtonElement> }) {
   return (
     <button
       ref={ref}
@@ -80,7 +80,7 @@ export function TickButton({ title, name = `Concluir: ${title}`, checked, onPres
       aria-label={name}
       aria-pressed={checked}
       onClick={onPress}
-      className="relative z-1 grid size-11 place-items-center rounded-full"
+      className={`grid size-11 place-items-center rounded-full ${wide ? "cursor-pointer after:absolute after:inset-0" : "relative z-1"}`}
     >
       <span className={`grid size-7 place-items-center rounded-full border-2 border-ink transition-colors ${checked ? "bg-ink text-accent" : "bg-white text-transparent"}`}>
         <Icon name="check" size={18} stroke={3.2} />

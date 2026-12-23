@@ -3,7 +3,9 @@
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
 ## 2.23.0 · média · 2026-12-23
-Só as contas da casa
+Quanto custou cada viagem
+- Cada viagem ganhou a aba "Custos", com o total, o que já venceu e as compras.
+- Compra de "Viagens" feita durante a viagem entra sozinha; passagem e hotel você adiciona na própria viagem.
 - Só as contas de vocês dois leem o que está no app.
 
 ## 2.22.0 · média · 2026-12-23

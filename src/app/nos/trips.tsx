@@ -27,8 +27,10 @@ import {
   visitedPage,
 } from "@/lib/trips";
 import { readCovers } from "@/lib/covers";
+import { formatMoney } from "@/lib/finance";
 import { photoLinks } from "@/lib/photos";
 import { readCityRows, tipsLeft } from "@/lib/tips";
+import { purchaseCount, readSpend } from "@/lib/trip-costs";
 import type { RegionKind } from "@/lib/regions";
 import { counted, isId } from "@/lib/text";
 import { linkOf } from "@/lib/us";
@@ -53,6 +55,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { Checklist, ChecklistProgress, CopyChecklist } from "./checklist";
 import { CitiesView, Notes, cityOfStop, join } from "./cities";
+import { Costs } from "./costs";
 import { CoverHero, TRIP_STAND } from "./cover";
 import { deleteRow, deleteTrip, writeBooking, writeStop, writeTrip } from "./trip-actions";
 import { CityChoice } from "./trip-fields";
@@ -172,9 +175,9 @@ function NextTrip({ t, picture }: { t: Trip; picture: React.ReactNode }) {
   );
 }
 
-export const TRIP_TABS = ["geral", "roteiro", "checklist"] as const;
+export const TRIP_TABS = ["geral", "roteiro", "checklist", "custos"] as const;
 export type TripTab = (typeof TRIP_TABS)[number];
-const TAB_LABELS: Record<TripTab, string> = { geral: "Visão geral", roteiro: "Roteiro", checklist: "Checklist" };
+const TAB_LABELS: Record<TripTab, string> = { geral: "Visão geral", roteiro: "Roteiro", checklist: "Checklist", custos: "Custos" };
 
 /** One trip, with its own head and tabs in the place of those of Nós. */
 export async function TripView({ db, id, tab }: { db: SupabaseClient; id: string; tab: TripTab }) {
@@ -203,7 +206,7 @@ export async function TripView({ db, id, tab }: { db: SupabaseClient; id: string
               title="Editar viagem"
               action={writeTrip}
               fields={<TripFields t={t} />}
-              remove={{ action: deleteTrip, id, also: "Apaga também as paradas, as reservas e o checklist." }}
+              remove={{ action: deleteTrip, id, also: "Apaga também as paradas, as reservas e o checklist. As compras continuam em Finanças." }}
             />
           }
         />
@@ -213,13 +216,15 @@ export async function TripView({ db, id, tab }: { db: SupabaseClient; id: string
       {tab === "geral" ? <Overview db={db} t={t} /> : null}
       {tab === "roteiro" ? <Itinerary db={db} t={t} /> : null}
       {tab === "checklist" ? <Items db={db} t={t} others={trips.filter((x) => x.trip_id !== id && x.checklist_total > 0)} /> : null}
+      {tab === "custos" ? <Costs db={db} t={t} trips={trips} /> : null}
     </>
   );
 }
 
 /** "Visão geral": where the trip goes, how far it is, and the ways to the rest of it. */
 async function Overview({ db, t }: { db: SupabaseClient; t: Trip }) {
-  const [stops, firsts, covers, figures] = await Promise.all([readStops(db, t.trip_id), firstCities(db), readCovers(db), readCityRows(db)]);
+  const [stops, firsts, covers, figures, spent] = await Promise.all([readStops(db, t.trip_id), firstCities(db), readCovers(db), readCityRows(db), readSpend(db)]);
+  const cost = spent.get(t.trip_id);
   const city = firsts.get(t.trip_id);
   const cover = city && covers.get(city.id);
   const link = await photoLinks(db, cover ? [cover.photo] : []);
@@ -264,6 +269,13 @@ async function Overview({ db, t }: { db: SupabaseClient; t: Trip }) {
                   </span>
                 ) : null}
               </Row>
+              <Row
+                roomy
+                lead={<Icon name="money" />}
+                href={tripPage(t.trip_id, "custos")}
+                title="Custos"
+                meta={cost ? join(formatMoney(cost.total), purchaseCount(cost.purchases)) : "Nenhuma compra ainda"}
+              />
               {toDo.map((c) => (
                 <Row key={c.city_id} roomy lead={<Icon name="city" />} href={cityOfStop(c.city_id, c.stop, "geral")} title={`${c.name}: ${tipsLeft(c.tips_want)}`} />
               ))}

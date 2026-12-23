@@ -7,3 +7,13 @@ export function Bar({ done, total, thin = false }: { done: number; total: number
     </div>
   );
 }
+
+/** A whole in two parts, what is done and what is still to come: always over the same two in words. */
+export function TwoPartBar({ done, rest }: { done: number; rest: number }) {
+  return (
+    <div aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-full">
+      {done > 0 ? <span className="min-w-2 basis-0 bg-ink" style={{ flexGrow: done }} /> : null}
+      {rest > 0 ? <span className="min-w-2 basis-0 bg-control" style={{ flexGrow: rest }} /> : null}
+    </div>
+  );
+}

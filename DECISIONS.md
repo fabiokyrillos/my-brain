@@ -351,3 +351,12 @@ One line per decision, newest last.
 - 2026-12-23: Deleting a record clears what the browser keeps of the pages seen: its "back" showed Hoje with the deleted record still in the new block.
 - 2026-12-23: Phase 12: its SQL was applied to the hosted project by the owner before the phase; the repository only holds the file. Only the accounts of the house read `members`, `people`, `entries`, `reminders`, `conversations` and `pending_actions` (`is_member()`), as was already so for every other table.
 - 2026-12-23: Nothing in the app counted on the old rule, so an account that is not a member gets no page of its own: it sees every page empty, and the conversation refuses its message.
+- 2026-12-23: "Custos": the total, what has come due and the purchases come from `trip_spend` and `trip_purchases`; "parcelas a vencer" is the total less what has come due, in cents (`toCome`), and the amount of one instalment is that of `installment_overview`, never the total divided.
+- 2026-12-23: With nothing still to come due, "Custos" keeps the total and the "já venceram" under it, without the bar.
+- 2026-12-23: The day of a purchase goes without its year when it is of the trip's year; on a trip over New Year, only when it is one of the trip's days; in the sheet it always has the year.
+- 2026-12-23: "Antes desta viagem": the trip before is the latest one that ended by the first day of this one. One that overlaps it is not before it.
+- 2026-12-23: The sheet gets every purchase of "Viagens" of no trip with the page and filters them in the browser, so the search and the days answer at once; what was chosen stays chosen when they change.
+- 2026-12-23: Adding is all or none. A purchase given to another trip while the sheet was open stays there, and the page says so; one already given to this trip is no error.
+- 2026-12-23: "Desfazer" after adding takes back only what that press gave. A purchase taken from a trip on whose days it was made stays there by its date, and the page says that.
+- 2026-12-23: With large text on a small screen the foot of the sheet has no "Cancelar": the list needs the room, and "Fechar" does the same.
+- 2026-12-23: The conversation reads what a trip cost with one tool (`trip_costs`) that answers in words made from `trip_spend`; it neither gives nor takes a purchase.

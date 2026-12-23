@@ -32,30 +32,42 @@ export function Tabs({ label, tabs }: { label: string; tabs: Tab[] }) {
   );
 }
 
+const track = "relative flex max-w-full shrink-0 self-start overflow-x-auto rounded-full bg-surface p-1 [scrollbar-width:none] narrow:w-full in-[section]:bg-line";
+const segment = (on: boolean) => `relative inline-flex min-h-11 grow items-center justify-center rounded-full text-label outline-offset-[-2px]! wide:min-w-28 ${on ? "bg-white font-bold" : "text-muted"}`;
+
 /**
  * The second level of choice, under the tabs or inside a block: one track, with the option in use as a white pill. `stay`:
  * it changes only its own block, down a page, which does not go back to its top.
  */
 export function Segments({ label, tabs, stay = false }: { label: string; tabs: Tab[]; stay?: boolean }) {
   return (
-    <nav
-      ref={useInView(tabs)}
-      aria-label={label}
-      className="relative flex max-w-full shrink-0 self-start overflow-x-auto rounded-full bg-surface p-1 [scrollbar-width:none] narrow:w-full in-[section]:bg-line"
-    >
+    <nav ref={useInView(tabs)} aria-label={label} className={track}>
       {tabs.map((t) => (
         <Link
           key={t.label}
           href={t.href}
           scroll={stay ? false : undefined}
           aria-current={t.active ? "true" : undefined}
-          className={`relative inline-flex min-h-11 grow shrink-0 items-center justify-center rounded-full px-4 text-label whitespace-nowrap outline-offset-[-2px]! wide:min-w-28 ${t.active ? "bg-white font-bold" : "text-muted"}`}
+          className={`shrink-0 px-4 whitespace-nowrap ${segment(t.active)}`}
         >
           {t.label}
           <LinkPending />
         </Link>
       ))}
     </nav>
+  );
+}
+
+/** The same inside a dialog, which has no address: each is a button, and `choose` is told which was pressed. Large text takes two lines. */
+export function SegmentButtons({ label, options, choose }: { label: string; options: Pick<Tab, "label" | "active">[]; choose: (label: string) => void }) {
+  return (
+    <div role="group" aria-label={label} className={track}>
+      {options.map((o) => (
+        <button key={o.label} type="button" aria-pressed={o.active} onClick={() => choose(o.label)} className={`cursor-pointer px-[min(1rem,4vw)] leading-tight ${segment(o.active)}`}>
+          {o.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
