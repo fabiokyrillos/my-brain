@@ -2,6 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  type Plan,
+  aheadWords,
   bareMoney,
   categoriesOf,
   change,
@@ -12,6 +14,7 @@ import {
   completeMonths,
   firstMonths,
   forecast,
+  inPeriod,
   lastTwelve,
   leftOver,
   listOf,
@@ -21,6 +24,7 @@ import {
   monthsAfter,
   monthsOf,
   moreOrLess,
+  orderPlans,
   periodParams,
   periodState,
   periodWords,
@@ -73,6 +77,33 @@ test("the arrows move by a month or a year, and by nothing else", () => {
 test("the months of a period, and the last twelve", () => {
   assert.deepEqual(monthsOf({ from: "2030-11-20", to: "2031-01-02" }), ["2030-11", "2030-12", "2031-01"]);
   assert.deepEqual(lastTwelve("2031-03-14"), { from: "2030-04-01", to: "2031-03-31" });
+});
+
+test("a period after what happened in it", () => {
+  assert.equal(inPeriod(monthRange("2031-12")), "em dezembro de 2031");
+  assert.equal(inPeriod(yearRange(2030)), "em 2030");
+  assert.equal(inPeriod({ from: "2031-03-01", to: "2031-08-31" }), "de mar a ago de 2031");
+  assert.equal(inPeriod({ from: "2031-03-01", to: "2031-08-15" }), "de 01/03/2031 a 15/08/2031");
+});
+
+test("what a month still to come is made of", () => {
+  assert.equal(aheadWords({ items: 1, others: 0 }), "em 1 parcela");
+  assert.equal(aheadWords({ items: 4, others: 0 }), "em 4 parcelas");
+  assert.equal(aheadWords({ items: 5, others: 1 }), "em 4 parcelas e 1 outro lançamento");
+  assert.equal(aheadWords({ items: 2, others: 2 }), "em 2 lançamentos");
+});
+
+test("the orders of the purchases in instalments", () => {
+  const plan = (plan_id: string, last_on: string, installment_amount: number, remaining: number, remaining_amount: number) =>
+    ({ plan_id, description: `Plano ${plan_id}`, last_on, installment_amount, remaining, remaining_amount }) as Plan;
+  const rows = [plan("a", "2031-09-01", 20, 3, 60), plan("b", "2031-07-01", 35.5, 1, 35.5), plan("c", "2031-02-01", 90, 0, 0), plan("d", "2031-09-01", 20, 3, 60), plan("e", "2031-04-01", 5, 0, 0)];
+  const ids = (order: Parameters<typeof orderPlans>[1], of = rows) => orderPlans(of, order).map((p) => p.plan_id).join("");
+  assert.equal(ids("termina"), "badec");
+  assert.equal(ids("parcela"), "cbade");
+  assert.equal(ids("pagar"), "adbec");
+  // The same whatever the order they came in, and the rows themselves stay as they were.
+  for (const order of ["termina", "parcela", "pagar"] as const) assert.equal(ids(order, [...rows].reverse()), ids(order));
+  assert.equal(rows.map((p) => p.plan_id).join(""), "abcde");
 });
 
 test("the same day a month later, or the last one of a shorter month", () => {

@@ -7,6 +7,8 @@ Copiar um lançamento
 - "Duplicar" abre um lançamento novo já preenchido, um mês depois, e todo lançamento novo pode se repetir todo mês até o mês que você escolher.
 - Depois de lançar, "Desfazer" apaga tudo o que aquele lançamento criou.
 - Você mesmo diz até que mês os registros estão completos, em "Mudar", no aviso de Finanças e de Análise, ou em "Conta e mais".
+- O total do que você buscou em Lançamentos aparece em destaque, em cima da lista.
+- Em Parcelamentos, os próximos meses viraram um gráfico, com o total de tudo o que já está comprometido, e as compras podem ser ordenadas pelo valor.
 
 ## 2.24.1 · pequena · 2026-12-23
 - Duas faturas do mesmo banco com o mesmo vencimento, de cartões diferentes, não são mais tratadas como a mesma.

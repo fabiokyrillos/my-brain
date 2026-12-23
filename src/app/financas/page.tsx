@@ -20,19 +20,22 @@ import {
   type Details,
   type Filters,
   type MonthTotals,
+  PLAN_ORDERS,
   type Period,
+  type PlanOrder,
   type TotalRow,
   type Transaction,
+  aheadWords,
   allRows,
   byMonth,
   categoriesOf,
-  committed,
   comparedWords,
   comparisons,
   details,
   difference,
   everyMonth,
   formatMoney,
+  inPeriod,
   inactiveIn,
   isPartial,
   lastInvoice,
@@ -42,7 +45,9 @@ import {
   monthLabel,
   monthOf,
   monthRange,
+  monthsAhead,
   monthsOf,
+  orderPlans,
   paidOf,
   periodParams,
   periodState,
@@ -70,10 +75,10 @@ import { LinkPending } from "@/components/link-pending";
 import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
 import { NoticeForm } from "@/components/notice-form";
 import { PeriodPicker } from "@/components/period-picker";
+import { Segments } from "@/components/tabs";
 import { Field, Select, inputClass, lineClass, pairClass, sideClass } from "@/components/fields";
 import { KindAndCategory } from "./kind-category";
 import { CompleteNotice } from "./complete-until";
-import { MonthAmounts } from "./month-amounts";
 import { deletePlan, deleteTransaction, setRecurringActive, updateTransaction } from "./actions";
 
 export const metadata: Metadata = { title: "Finanças · My Brain" };
@@ -82,6 +87,8 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 
 const PAGE = 40;
 const CHART_MONTHS = 24;
+/** The months ahead that Parcelamentos draws; the ones after them are in its table. */
+const CHART_AHEAD = 12;
 const VIEWS = { periodo: "Período", parcelas: "Parcelamentos", recorrencias: "Recorrências" } as const;
 
 /** Builds a link to this page, keeping the given parameters and dropping empty ones. */
@@ -130,7 +137,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
       <MoneyTabs />
 
       {view === "periodo" ? <PeriodView db={db} period={readPeriod(param, today)} today={today} param={param} /> : null}
-      {view === "parcelas" ? <PlansView db={db} all={param("todas") === "1"} period={{ mes: param("mes"), inicio: param("inicio"), fim: param("fim") }} today={today} /> : null}
+      {view === "parcelas" ? <PlansView db={db} all={param("todas") === "1"} order={oneOf(Object.keys(PLAN_ORDERS) as PlanOrder[], param("ordem")) ?? "termina"} period={{ mes: param("mes"), inicio: param("inicio"), fim: param("fim") }} today={today} /> : null}
       {view === "recorrencias" ? <RecurringView db={db} /> : null}
     </Page>
   );
@@ -220,6 +227,8 @@ async function PeriodView({
     </li>
   );
 
+  // Received first, as in the totals of the period; a kind that has nothing has no figure.
+  const found = filteredTotals.filter((t) => t.items > 0).sort((a, b) => (a.kind < b.kind ? 1 : -1));
   const active = [asked, method, category, query].filter(Boolean).length;
   const isAhead = (m: string) => m > today.slice(0, 7);
   const chartTotals = (label: string, of: MonthTotals[]) => ({ label, values: [sum(of.map((c) => c.received)), sum(of.map((c) => c.spent))] as [number, number] });
@@ -376,12 +385,19 @@ async function PeriodView({
           }}
         >
           <Results>
-            {filteredTotals.map((t) => (
-              <p key={t.kind} className="text-meta">
-                {t.kind === "expense" ? "Despesas" : "Receitas"} com estes filtros: <span className="font-bold">{formatMoney(t.total)}</span>{" "}
-                <span className="text-muted">({launched(t.items)})</span>
-              </p>
-            ))}
+            {found.length > 0 ? (
+              <Figures>
+                {found.map((t) => (
+                  <Figure
+                    key={t.kind}
+                    label={`${t.kind === "expense" ? "Gasto" : "Recebido"} ${query && active === 1 ? "com esta busca" : "com estes filtros"}, ${inPeriod(period)}${laterRows.length > 0 ? ", até hoje" : ""}`}
+                    value={t.kind === "expense" ? formatMoney(t.total) : signedMoney(t.total)}
+                    tone={t.kind === "expense" ? "" : "text-positive"}
+                    beside={`em ${launched(t.items)}`}
+                  />
+                ))}
+              </Figures>
+            ) : null}
             {laterRows.length > 0 ? (
               <Fold list label={laterRows.length === 1 ? "Ver o lançamento por vir" : `Ver os ${laterRows.length} lançamentos por vir`}>
                 <Transactions rows={laterRows} year={year} later />
@@ -442,7 +458,7 @@ function Transactions({ rows, year, later = false }: { rows: (Transaction & { ed
               lead={<DayMonth date={t.occurred_on} />}
               title={t.description}
               meta={[later && "por vir", t.category, methodLabel(t.payment_method), t.installment].filter(Boolean).join(" · ")}
-              trail={<span className={`font-bold whitespace-nowrap ${t.kind === "income" ? "text-positive" : ""}`}>{amount(t)}</span>}
+              trail={<span className={`text-[min(1rem,6.5vw)] font-bold whitespace-nowrap ${t.kind === "income" ? "text-positive" : ""}`}>{amount(t)}</span>}
               edit={t.edit}
             />
           ))}
@@ -509,6 +525,24 @@ function Tile({ label, value, tone = "", className = "" }: { label: string; valu
       <dt className="text-label text-muted">{label}</dt>
       {/* Six figures do not fit half a phone at the size of five; and large text stays inside the tile. */}
       <dd className={`font-display text-heading whitespace-nowrap ${value.length > 13 ? "narrow:text-[min(1rem,6.5cqw)]" : "narrow:text-[min(1.25rem,8cqw)]"} ${tone}`}>{value}</dd>
+    </div>
+  );
+}
+
+/** The figures that a list or a chart opens with; two stand side by side where both fit. */
+const Figures = ({ children }: { children: React.ReactNode }) => (
+  <dl className="@container grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-x-8 gap-y-3 pb-1">{children}</dl>
+);
+
+/** What an amount is, the amount, and `beside` it what it is made of. It is never cut: a long one is smaller where there is little room. */
+function Figure({ label, value, tone = "", beside }: { label: string; value: string; tone?: string; beside: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-label text-muted">{label}</dt>
+      <dd className="flex flex-wrap items-baseline gap-x-3">
+        <span className={`font-display leading-[1.1] font-extrabold whitespace-nowrap ${value.length > 12 ? "text-[min(2.5rem,9.5cqw)]" : "text-[min(2.5rem,13cqw)]"} ${tone}`}>{value}</span>
+        <span className="text-label text-muted">{beside}</span>
+      </dd>
     </div>
   );
 }
@@ -600,24 +634,50 @@ function editTransaction(t: Transaction, categories: Category[], extra: Details 
   };
 }
 
-async function PlansView({ db, all, period, today }: { db: SupabaseClient; all: boolean; period: Record<string, string>; today: string }) {
-  const [rows, ahead] = await Promise.all([plans(db, null, !all), committed(db, today)]);
-  // Open plans end soonest first; with the finished ones, the latest to end come first.
-  const shown = all ? [...rows].reverse() : rows;
+async function PlansView({ db, all, order, period, today }: { db: SupabaseClient; all: boolean; order: PlanOrder; period: Record<string, string>; today: string }) {
+  const [rows, ahead] = await Promise.all([plans(db, null, !all), monthsAhead(db, today)]);
+  const shown = orderPlans(rows, order);
+  const { months } = ahead;
+  const drawn = months.slice(0, CHART_AHEAD);
+  const address = (of: PlanOrder, finished: boolean) => href({ ver: "parcelas", ...period, todas: finished ? "1" : null, ordem: of === "termina" ? null : of });
   return (
     <>
       <Block title="Já comprometido nos próximos meses">
-        {ahead.length === 0 ? <Empty>Nada lançado para os próximos meses. As parcelas de uma compra parcelada aparecem aqui.</Empty> : null}
-        <MonthAmounts months={ahead} wide />
+        {months.length === 0 ? (
+          <Empty>Nada lançado para os próximos meses. As parcelas de uma compra parcelada aparecem aqui.</Empty>
+        ) : (
+          <>
+            <Figures>
+              <Figure label="Ao todo" value={formatMoney(ahead.total)} beside={`até ${monthLabel(months[months.length - 1].month)}`} />
+            </Figures>
+            <ColumnChart
+              key={drawn.map((m) => m.month).join()}
+              start={0}
+              months={drawn.map(({ month }) => ({ month, name: monthLabel(month), open: { month, href: href({ mes: month }) } }))}
+              views={[
+                {
+                  label: "Comprometido",
+                  series: ["Comprometido"],
+                  columns: drawn.map((m) => ({ values: [m.total], note: aheadWords(m) })),
+                  more: months.slice(CHART_AHEAD).map((m) => ({ month: m.month, name: monthLabel(m.month), values: [m.total] })),
+                  totals: [{ label: "Total", values: [ahead.total] }],
+                },
+              ]}
+            />
+          </>
+        )}
       </Block>
       <Block
         title="Compras parceladas"
         action={
-          <Link href={href({ ver: "parcelas", ...period, todas: all ? null : "1" })} className={button.text}>
+          <Link href={address(order, !all)} className={button.text}>
             {all ? "Só em aberto" : "Ver encerradas"}
           </Link>
         }
       >
+        {shown.length > 1 ? (
+          <Segments stay whole label="Ordem das compras parceladas" tabs={(Object.keys(PLAN_ORDERS) as PlanOrder[]).map((o) => ({ href: address(o, all), label: PLAN_ORDERS[o], active: o === order }))} />
+        ) : null}
         {shown.length === 0 ? <Empty>Nenhum parcelamento em aberto. Para criar um, lance uma compra no cartão e marque “Parcelado”.</Empty> : null}
         <Rows>
           {shown.map((p) => (

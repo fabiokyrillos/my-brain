@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cardsOf } from "./statement.ts";
-import { fold, isId } from "./text.ts";
+import { counted, fold, isId } from "./text.ts";
 import { addDays, isDate } from "./time.ts";
 import { PAYMENT_METHODS, type MoneyKind, type PaymentMethod } from "./vocab.ts";
 
@@ -154,6 +154,9 @@ export function periodWords(p: Period) {
   if (whole && first.slice(0, 4) === last.slice(0, 4)) return `${monthShort(first)} a ${monthShort(last)} de ${first.slice(0, 4)}`;
   return `${slashed(p.from)} a ${slashed(p.to)}`;
 }
+
+/** The same, after what happened: "em dezembro de 2026", "em 2025", "de mar a ago de 2026". */
+export const inPeriod = (p: Period) => `${monthOf(p) || yearOf(p) ? "em" : "de"} ${periodWords(p)}`;
 
 /** The month or the year `n` steps away; null for a period of any other size. */
 export function shiftPeriod(p: Period, n: number): Period | null {
@@ -508,6 +511,32 @@ export async function plans(db: SupabaseClient, query: string | null, onlyOpen: 
   }));
 }
 
+/** The orders of "Compras parceladas"; the first is the one it opens with. */
+export const PLAN_ORDERS = { termina: "Termina antes", parcela: "Maior parcela", pagar: "Mais a pagar" } as const;
+export type PlanOrder = keyof typeof PLAN_ORDERS;
+
+/**
+ * The purchases in one of those orders. A finished one has nothing to pay and ends no more: it goes after the open ones,
+ * the last to end first, but for "Maior parcela", which looks only at the instalment. Equal ones always stand the same way.
+ */
+export function orderPlans(rows: Plan[], order: PlanOrder) {
+  const by = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  const over = (p: Plan) => Number(p.remaining === 0);
+  const first = {
+    termina: () => 0,
+    parcela: (a: Plan, b: Plan) => cents(b.installment_amount) - cents(a.installment_amount),
+    pagar: (a: Plan, b: Plan) => over(a) - over(b) || cents(b.remaining_amount) - cents(a.remaining_amount),
+  }[order];
+  return [...rows].sort(
+    (a, b) =>
+      first(a, b) ||
+      over(a) - over(b) ||
+      (over(a) ? by(b.last_on, a.last_on) : by(a.last_on, b.last_on)) ||
+      a.description.localeCompare(b.description, "pt-BR") ||
+      by(a.plan_id, b.plan_id),
+  );
+}
+
 /** "4 de 10 pagas", or "4 pagas de pelo menos 6" when the first instalments predate the records. */
 export function paidOf(p: Plan) {
   return p.total_is_known ? `${p.paid} de ${p.installments} pagas` : `${p.paid} pagas de pelo menos ${p.installments}`;
@@ -602,6 +631,30 @@ export async function committed(db: SupabaseClient, today: string) {
   const from = addDays(today, 1);
   const to = `${Number(today.slice(0, 4)) + 1}${today.slice(4).replace("-02-29", "-02-28")}`;
   return totals(db, { from, to, kind: "expense", category: null, method: null, query: null, includeFuture: true }, "month");
+}
+
+/** A month still to come, with what is launched for it; `others`: how many of the `items` are not instalments. */
+export type AheadMonth = { month: string; total: number; items: number; others: number };
+
+/** Parcelamentos: every month from the next one on that has something launched, and the whole of them. */
+export async function monthsAhead(db: SupabaseClient, today: string): Promise<{ months: AheadMonth[]; total: number }> {
+  const from = `${shiftMonth(today.slice(0, 7), 1)}-01`;
+  const ahead: Filters = { from, to: null, kind: "expense", category: null, method: null, query: null, includeFuture: true };
+  const [rows, whole, others] = await Promise.all([
+    totals(db, ahead, "month"),
+    total(db, ahead),
+    db.from("transactions").select("occurred_on").eq("kind", "expense").gte("occurred_on", from).is("installment_plan_id", null).is("installment_number", null),
+  ]);
+  if (others.error) throw new Error(`the months ahead failed: ${others.error.message}`);
+  const count = (month: string) => (others.data ?? []).filter((r) => String(r.occurred_on).startsWith(month)).length;
+  return { months: rows.map((r) => ({ month: r.label, total: r.total, items: r.items, others: count(r.label) })).sort((a, b) => (a.month < b.month ? -1 : 1)), total: whole.total };
+}
+
+/** "em 7 parcelas", "em 2 lançamentos", "em 7 parcelas e 1 outro lançamento": what a month still to come is made of. */
+export function aheadWords({ items, others }: Pick<AheadMonth, "items" | "others">) {
+  const instalments = items - others;
+  if (instalments <= 0) return `em ${counted(items, "lançamento", "lançamentos")}`;
+  return `em ${counted(instalments, "parcela", "parcelas")}${others > 0 ? ` e ${counted(others, "outro lançamento", "outros lançamentos")}` : ""}`;
 }
 
 export type Details = {
