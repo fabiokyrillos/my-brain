@@ -342,3 +342,10 @@ One line per decision, newest last.
 - 2026-12-23: The notice of an answer that was not seen stands above the line of what was just done, and no longer takes its place (Phase 10 report): the "Desfazer" does not move and stays for as long as it would have.
 - 2026-12-23: `search_entries` keeps its SQL: the number of files of what it found is a second read, and only the number goes to the model.
 - 2026-12-23: The paperclip and the number of files of a card or a source of the conversation are inside its link, which leads to the record.
+- 2026-12-23: Phase 11.1: the version and `CHANGELOG.md` are written into the code by `env` in `next.config.ts` when the app is built; no file is read and nothing is asked for when "Novidades" is opened. The text of the changelog stays on the server, only the number goes to the browser.
+- 2026-12-23: Which news were seen is kept in `localStorage`, not in the tab (`sessionStorage`) nor in a cookie: it is per device, and Safari forgets in seven days a cookie written by the page.
+- 2026-12-23: The line of Hoje goes when "Novidades" is opened by any way, not only by "Ver"; a build with a lower version says nothing.
+- 2026-12-23: The records on Hoje are the two saved last, by `created_at`; the day they show is when each happened, as in Registros: "hoje", "ontem" and "amanhã" in words, any other as "14 dez".
+- 2026-12-23: The oldest entry of the changelog is measured from 0.0.0, so that the first one is "grande".
+- 2026-12-23: The examples of "Como ler o número" are versions that exist, one of each size, with the number that moved in bold and underlined.
+- 2026-12-23: Deleting a record clears what the browser keeps of the pages seen: its "back" showed Hoje with the deleted record still in the new block.

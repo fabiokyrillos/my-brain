@@ -1,0 +1,130 @@
+# Novidades do My Brain
+
+O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
+
+## 2.22.0 · média · 2026-12-23
+Versões à vista e Registros no Hoje
+- O app mostra em que versão está, e a página "Novidades" conta o que mudou em cada uma.
+- Os dois últimos registros aparecem no Hoje, com o caminho para todos.
+
+## 2.21.0 · média · 2026-12-23
+Registros para ler, com anexos
+- A lista de registros virou uma linha do tempo, com um cartão por registro, áreas para filtrar e "Mais antigos" no fim.
+- O registro abre para ler: o resumo, a data, as pessoas e o texto como você escreveu.
+- Um registro guarda fotos e PDF, até 10 por registro.
+- No computador, a lista e o registro ficam lado a lado.
+
+## 2.20.0 · média · 2026-12-23
+Acabamento: conversa, potinho e o mês
+- A conversa ficou em balões, com o número principal em destaque e um aviso enquanto a resposta não chega.
+- O que vai para o potinho some da Retrospectiva e pode ser aberto no pote a qualquer momento.
+- Em Finanças, o mês aparece comparado com o mês anterior e com o mesmo mês do ano passado.
+
+## 2.19.0 · média · 2026-12-22
+Fotos de uma visita pelo WhatsApp
+- Uma foto enviada ao número da casa pode ir para a visita a um lugar.
+
+## 2.18.0 · média · 2026-12-22
+Lugares por visitar e uma Retrospectiva com mais carinho
+- Países e estados ainda não visitados aparecem na mesma lista, para marcar com um toque.
+- A Retrospectiva mostra os momentos como papéis, com "Para lembrar" e "Rever o ano".
+
+## 2.17.0 · média · 2026-12-22
+Onde já estivemos, em cores, e uma conversa por assunto
+- O mapa de países e estados ganhou uma cor por continente e por região, bandeiras e uma aba para cada mapa.
+- Nós abre em Viagens.
+- Cada assunto tem a sua conversa, e as anteriores ficam numa lista.
+
+## 2.16.0 · média · 2026-12-22
+Nós com imagens
+- Lugares, visitas e cidades ganharam miniaturas e capas.
+- O mapa de lugares abre um resumo de cada um, e a viagem tem as suas abas.
+
+## 2.15.0 · média · 2026-12-22
+Casa mostra quem faz o quê
+- A divisão das tarefas e a vez de cada um aparecem em Casa.
+- As datas importantes mostram a próxima em destaque e a idade que a pessoa faz.
+
+## 2.14.0 · média · 2026-12-22
+A conversa em todas as páginas
+- A conversa abre de qualquer página, sem sair de onde você está.
+- O sino reúne as pendências, e o Hoje ficou mais calmo.
+
+## 2.13.0 · média · 2026-12-22
+Meses futuros e edição num diálogo
+- Finanças mostra os meses que ainda vão chegar.
+- Tocar num item abre um diálogo para editar, em todo o app.
+- Finanças ganhou uma versão para o computador, e as listas de Nós ficaram mais leves.
+
+## 2.12.0 · média · 2026-12-22
+Busca enquanto você digita e a página Análise
+- As buscas respondem enquanto você digita.
+- Um só seletor de período em Finanças, e a página "Análise" com os gráficos.
+- As páginas abrem mais rápido.
+
+## 2.11.0 · média · 2026-12-22
+Um só visual
+- O app inteiro ganhou o visual novo: as mesmas cores, letras e botões em todas as páginas, e um jeito só de fazer cada coisa.
+
+## 2.10.0 · média · 2026-12-22
+O mural
+- Recados curtos que os dois veem na primeira página.
+
+## 2.9.0 · média · 2026-12-21
+Dicas de uma cidade
+- Cada cidade guarda as suas dicas, com fotos.
+
+## 2.8.0 · média · 2026-12-21
+Viagens
+- Viagens com paradas, reservas e lista do que levar.
+- Os países e estados que já visitamos.
+
+## 2.7.1 · pequena · 2026-12-21
+- Um link do Google Maps preenche o lugar.
+
+## 2.7.0 · média · 2026-12-21
+Fotos e mapa dos lugares
+- Fotos nas visitas, um lugar preenchido pela busca e o mapa dos lugares.
+
+## 2.6.1 · pequena · 2026-12-21
+- A pergunta "qual tarefa?" lista só o que está pendente, numerado.
+
+## 2.6.0 · média · 2026-12-21
+Momentos e lugares
+- Nós: os momentos do casal e os lugares aonde fomos, com nota.
+
+## 2.5.1 · pequena · 2026-12-21
+- Responder "feito" à mensagem da manhã conclui a tarefa da casa.
+
+## 2.5.0 · média · 2026-12-21
+Casa
+- Tarefas da casa com a vez de cada um, lista de compras e datas importantes.
+
+## 2.4.1 · pequena · 2026-12-21
+- Corrigido um campo que mostrava o valor antigo depois de salvar.
+
+## 2.4.0 · média · 2026-12-21
+Lançar e importar em Finanças
+- Lançamentos pelo app e pela conversa, e a importação da fatura do cartão.
+
+## 2.3.0 · média · 2026-12-21
+Finanças
+- Os gastos e recebimentos por mês e por categoria, e as parcelas.
+
+## 2.2.1 · pequena · 2026-12-21
+- Correções depois das primeiras mensagens reais no WhatsApp.
+
+## 2.2.0 · média · 2026-12-21
+WhatsApp
+- O My Brain responde pelo número da casa, por texto e por áudio, e avisa dos lembretes.
+
+## 2.1.1 · pequena · 2026-12-20
+- Correções depois do primeiro teste real.
+
+## 2.1.0 · média · 2026-12-20
+O cérebro
+- Registrar e perguntar numa conversa, com registros e lembretes.
+
+## 2.0.0 · grande · 2026-12-20
+O My Brain refeito do zero
+- Um app novo, mais simples, no lugar do anterior.
