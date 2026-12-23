@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { findSubcategories, inOrder, isTaken, usedWords } from "./subcategories.ts";
+import { findSubcategories, inOrder, isTaken, matchSubcategory, usedWords } from "./subcategories.ts";
 
 const all = ["Outros", "Tecidos", "Água", "Bebida", "Agulhas"].map((name, i) => ({ id: String(i), name }));
 
@@ -34,6 +34,12 @@ test("a name is taken as the database compares it: capitals and outer spaces do 
   assert.equal(isTaken(all, " bebida "), true);
   assert.equal(isTaken(all, "agua"), false);
   assert.equal(isTaken(all, "bebida", "3"), false);
+});
+
+test("a name that a person says finds its subcategory, the one with the same accents first", () => {
+  assert.equal(matchSubcategory(all, "agua")?.name, "Água");
+  assert.equal(matchSubcategory([...all, { id: "9", name: "Agua" }], "AGUA")?.id, "9");
+  assert.equal(matchSubcategory(all, "água mineral"), null);
 });
 
 test("how many transactions have it, in words", () => {

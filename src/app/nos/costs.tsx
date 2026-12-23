@@ -1,28 +1,48 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatMoney } from "@/lib/finance";
-import { type Purchase, type Spend, datedDay, daysBefore, eachText, paidText, purchaseCount, purchaseDay, readPurchases, readSpend, toCome } from "@/lib/trip-costs";
+import { type Purchase, type Spend, datedDay, daysBefore, eachText, paidText, purchaseCount, purchaseDay, readBreakdown, readPurchases, readSpend, readSubcategories, toCome } from "@/lib/trip-costs";
+import { NO_SUBCATEGORY } from "@/lib/subcategories";
 import type { Trip } from "@/lib/trips";
+import { AmountRow, lineAmount } from "@/components/amount-row";
 import { Badge } from "@/components/badge";
 import { TwoPartBar } from "@/components/bar";
 import { Block, Empty, Row, Rows } from "@/components/block";
+import { fitted } from "../financas/figures";
 import { AddPurchases, TakeOut } from "./add-purchases";
 
-/** "Custos": what the trip cost, its purchases, and the way to give it one that its dates do not say. */
+/** "Custos": what the trip cost and what on, its purchases, and the way to give it one that its dates do not say. */
 export async function Costs({ db, t, trips }: { db: SupabaseClient; t: Trip; trips: Trip[] }) {
-  const [spent, purchases, addable] = await Promise.all([readSpend(db), readPurchases(db, t.trip_id), readPurchases(db, t.trip_id, true)]);
+  const mine = readPurchases(db, t.trip_id);
+  const [spent, purchases, addable, breakdown, subcategories] = await Promise.all([
+    readSpend(db),
+    mine,
+    readPurchases(db, t.trip_id, true),
+    readBreakdown(db, t.trip_id),
+    mine.then((all) => readSubcategories(db, all)),
+  ]);
+  const largest = Math.max(...breakdown.map((r) => r.total), 0);
   const titles = new Map(trips.map((x) => [x.trip_id, x.title]));
   const cost = spent.get(t.trip_id);
   const byHand = purchases.some((p) => p.how === "linked");
   return (
     <>
       {cost ? <Figure cost={cost} /> : null}
+      {breakdown.length > 0 ? (
+        <Block title="Com o quê">
+          <ul>
+            {breakdown.map((r) => (
+              <AmountRow key={r.label} name={r.label || NO_SUBCATEGORY} amount={formatMoney(r.total)} value={r.total} largest={largest} under={purchaseCount(r.items)} />
+            ))}
+          </ul>
+        </Block>
+      ) : null}
       <Block title="Compras da viagem" count={cost ? purchaseCount(cost.purchases) : undefined}>
         {purchases.length === 0 ? (
           <Empty>Nenhuma compra nesta viagem ainda.</Empty>
         ) : (
           <Rows label="Compras da viagem">
             {purchases.map((p) => (
-              <Line key={p.transaction_id} p={p} t={t} slot={byHand} />
+              <Line key={p.transaction_id} p={p} t={t} subcategory={subcategories.get(p.transaction_id)} slot={byHand} />
             ))}
           </Rows>
         )}
@@ -51,14 +71,18 @@ function Figure({ cost }: { cost: Spend }) {
   const rest = toCome(cost);
   const part = (value: number, words: string, side = "") => (
     <p className={`flex min-w-0 flex-col ${side}`}>
-      <span className="font-bold">{formatMoney(value)}</span>
+      <span className={`font-bold whitespace-nowrap ${lineAmount}`}>{formatMoney(value)}</span>
       <span className="text-meta text-muted">{words}</span>
     </p>
   );
   return (
     <Block>
       <h2 className="text-label text-muted">Custo da viagem</h2>
-      <p className="font-display text-[min(2.5rem,11vw)] leading-[1.1] font-extrabold">{formatMoney(cost.total)}</p>
+      <p className="@container">
+        <span style={fitted(formatMoney(cost.total), 2.5)} className="font-display leading-[1.1] font-extrabold whitespace-nowrap">
+          {formatMoney(cost.total)}
+        </span>
+      </p>
       {rest > 0 ? <TwoPartBar done={cost.paid} rest={rest} /> : null}
       <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
         {part(cost.paid, "já venceram")}
@@ -69,7 +93,7 @@ function Figure({ cost }: { cost: Spend }) {
 }
 
 /** One purchase. `slot`: some have an "x" at their end, so all keep its room and the amounts stay in one column. */
-function Line({ p, t, slot }: { p: Purchase; t: Trip; slot: boolean }) {
+function Line({ p, t, subcategory, slot }: { p: Purchase; t: Trip; subcategory?: string; slot: boolean }) {
   const each = eachText(p);
   return (
     <Row
@@ -77,13 +101,13 @@ function Line({ p, t, slot }: { p: Purchase; t: Trip; slot: boolean }) {
       title={<span className="block min-[22.5rem]:truncate">{p.description}</span>}
       trail={
         <>
-          <span className="font-bold">{formatMoney(p.total)}</span>
+          <span className={`font-bold whitespace-nowrap ${lineAmount}`}>{formatMoney(p.total)}</span>
           {p.how === "linked" ? <TakeOut trip={t.trip_id} id={p.transaction_id} title={p.description} /> : slot ? <span className="w-8" /> : null}
         </>
       }
     >
       <span className="text-meta text-muted">
-        {[purchaseDay(p.first_on, t), each].filter(Boolean).join(" · ")}
+        {[purchaseDay(p.first_on, t), subcategory, each].filter(Boolean).join(" · ")}
         {each ? (
           <>
             {" · "}

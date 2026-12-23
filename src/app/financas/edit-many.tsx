@@ -10,17 +10,18 @@ import { Icon } from "@/components/icons";
 import { Notice } from "@/components/notice";
 import { Sheet } from "@/components/sheet";
 import { WorkButton } from "@/components/submit-button";
-import { type Card, type Summary, launched, thousands } from "@/lib/bulk";
-import { formatMoney, signedMoney } from "@/lib/finance";
-import { type MoneyKind, PAYMENT_METHODS } from "@/lib/vocab";
+import { type Card, type Summary, launched, offeredOf, thousands } from "@/lib/bulk";
+import { type Category, categoriesOf, formatMoney, signedMoney } from "@/lib/finance";
+import { PAYMENT_METHODS } from "@/lib/vocab";
 import { type Before, type Checked, type Ticked, changeMany, checkMany } from "./many-actions";
 import { PAYERS } from "./payer-field";
+import { SubcategoryField } from "./subcategory-field";
 
 type Props = {
   at: string;
   ids: string[];
   summary: Summary;
-  categories: Record<MoneyKind, Record<string, string>>;
+  categories: Category[];
   /** What was chosen is no longer all there. */
   changed: () => void;
   done: (count: number, before: Before) => void;
@@ -46,8 +47,8 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
   const close = useCloseSheet();
   const say = useSay();
   /** What is typed in each field, ticked or not, so that going back finds it. */
-  const [values, setValues] = useState({ category: "", description: "", method: "", payer: "" });
-  const [on, setOn] = useState({ category: false, description: false, method: false, payer: false });
+  const [values, setValues] = useState({ category: "", subcategory: "", description: "", method: "", payer: "" });
+  const [on, setOn] = useState({ category: false, subcategory: false, description: false, method: false, payer: false });
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const top = useRef<HTMLDivElement>(null);
@@ -69,7 +70,7 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
 
   type Name = keyof typeof values;
   const names = Object.keys(values) as Name[];
-  const good: Record<Name, boolean> = { category: values.category !== "", description: values.description.trim() !== "", method: values.method !== "", payer: true };
+  const good: Record<Name, boolean> = { category: values.category !== "", subcategory: true, description: values.description.trim() !== "", method: values.method !== "", payer: true };
   const ready = names.some((k) => on[k]) && names.every((k) => !on[k] || good[k]);
 
   const stopped = (answer: { changed: true } | { error: string }) => {
@@ -102,12 +103,23 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
   };
 
   const { only, instalments } = summary;
+  /** The category whose subcategories are offered, as it is with "Categoria" ticked or not; what was chosen of another is let go. */
+  const offered = (ticked = on.category, picked = values.category) => offeredOf(categories, summary, ticked, picked);
+  const of = offered();
+  const setCategory = (ticked: boolean, picked: string) => {
+    const same = offered(ticked, picked)?.id === of?.id;
+    setOn({ ...on, category: ticked, subcategory: same && on.subcategory });
+    setValues({ ...values, category: picked, subcategory: same ? values.subcategory : "" });
+  };
+  const tick = (name: Name, label: string, change: (ticked: boolean) => void) => (
+    <label className="flex min-h-11 items-center gap-3">
+      <input type="checkbox" checked={on[name]} onChange={(e) => change(e.target.checked)} className="size-5 shrink-0" />
+      <span className="min-w-0">{label}</span>
+    </label>
+  );
   const field = (name: Name, label: string, control: (props: { id: string; disabled: boolean; "aria-label": string }) => React.ReactNode, under?: string) => (
     <div className="flex flex-col gap-1">
-      <label className="flex min-h-11 items-center gap-3">
-        <input type="checkbox" checked={on[name]} onChange={(e) => setOn({ ...on, [name]: e.target.checked })} className="size-5 shrink-0" />
-        <span className="min-w-0">{label}</span>
-      </label>
+      {tick(name, label, (ticked) => (name === "category" ? setCategory(ticked, values.category) : setOn({ ...on, [name]: ticked })))}
       {control({ id: name, disabled: !on[name], "aria-label": `${label}: o novo valor` })}
       {under && on[name] ? <p className="text-meta text-muted">{under}</p> : null}
     </div>
@@ -135,14 +147,25 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
         <p>Marque o que quer mudar. O resto fica como está.</p>
         {only ? (
           field("category", "Categoria", (p) => (
-            <select {...p} value={values.category} onChange={type("category")} className={`${lineClass} ${off}`}>
+            <select {...p} value={values.category} onChange={(e) => setCategory(on.category, e.target.value)} className={`${lineClass} ${off}`}>
               <option value="">Escolha</option>
-              {options(categories[only])}
+              {options(Object.fromEntries(categoriesOf(categories, only).map((c) => [c.id, c.name])))}
             </select>
           ))
         ) : (
           <p className="text-muted">Despesas e receitas juntas não trocam de categoria.</p>
         )}
+        {of ? (
+          <div className="flex flex-col gap-1">
+            {tick("subcategory", "Subcategoria", (ticked) => setOn({ ...on, subcategory: ticked }))}
+            {on.subcategory ? (
+              <>
+                <SubcategoryField key={of.id} category={of} value={values.subcategory} onChange={(id) => setValues((now) => ({ ...now, subcategory: id }))} legend={`Subcategoria de ${of.name}`} />
+                <p className="text-meta text-muted">Vazia, tira a subcategoria.</p>
+              </>
+            ) : null}
+          </div>
+        ) : null}
         {field("description", "Descrição", (p) => (
           <input {...p} value={values.description} onChange={type("description")} maxLength={300} autoComplete="off" className={`${inputClass} ${off}`} />
         ))}

@@ -5,9 +5,8 @@ import { button } from "@/components/button";
 import { Fold } from "@/components/disclosure";
 import { LinkPending } from "@/components/link-pending";
 import { MANY, launched, thousands } from "@/lib/bulk";
-import { type Category, type Filters, allRows, categoriesOf, details, listRows, withInstallments } from "@/lib/finance";
+import { type Category, type Filters, allRows, details, listRows, withInstallments } from "@/lib/finance";
 import { addDays, isDate } from "@/lib/time";
-import type { MoneyKind } from "@/lib/vocab";
 import { editTransaction } from "../edit-transaction";
 import { gather } from "../filters";
 import { Selection } from "../selection";
@@ -56,7 +55,6 @@ export async function ListView({ db, categories, filters, later, count: counting
     : count > MANY
       ? `Mostrando os ${MANY} mais recentes de ${thousands(count)}. Busque ou filtre para chegar aos outros.`
       : `${count === 0 ? "Nenhum lançamento" : launched(count)} ${among || "neste período"}`;
-  const activeOf = (k: MoneyKind) => Object.fromEntries(categoriesOf(categories, k).map((c) => [c.id, c.name]));
   const nothing = (
     <Empty>
       {among
@@ -88,7 +86,7 @@ export async function ListView({ db, categories, filters, later, count: counting
           year={year}
           about={about}
           offer={gathered && page.rows.length > 0 ? page.rows.length : null}
-          categories={{ expense: activeOf("expense"), income: activeOf("income") }}
+          categories={categories}
           empty={nothing}
         />
       ) : (

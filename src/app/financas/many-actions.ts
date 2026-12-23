@@ -2,8 +2,9 @@
 
 import { refresh } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { type Changes, type Chosen, MANY, type Summary, isInstalment, review, summary } from "@/lib/bulk";
+import { type Changes, type Chosen, MANY, type Summary, isInstalment, offeredOf, review, summary } from "@/lib/bulk";
 import { readCategories } from "@/lib/finance";
+import { NONE } from "@/lib/subcategories";
 import { requireSession } from "@/lib/session";
 import { isId } from "@/lib/text";
 import { shortDay, todayLocal } from "@/lib/time";
@@ -11,9 +12,9 @@ import { PAYMENT_METHOD_KEYS, oneOf } from "@/lib/vocab";
 import { gather, readFilters } from "./filters";
 
 /** What was ticked in the sheet, as it was typed. */
-export type Ticked = { category?: string; description?: string; method?: string; payer?: string };
+export type Ticked = { category?: string; subcategory?: string; description?: string; method?: string; payer?: string };
 /** What `transactions_bulk_set` gave back: how each one was, which `transactions_bulk_restore` puts back. */
-export type Before = { id: string; category_id: string; description: string; payment_method: string | null; bank: string | null; counterparty: string | null }[];
+export type Before = { id: string; category_id: string; subcategory_id: string | null; description: string; payment_method: string | null; bank: string | null; counterparty: string | null }[];
 /** `changed`: what was chosen is no longer all there, and nothing was changed. */
 type Stopped = { changed: true } | { error: string };
 
@@ -54,10 +55,17 @@ export async function openMany(at: string, ids: string[]): Promise<{ summary: Su
 async function changesOf(db: SupabaseClient, ticked: Ticked, rows: Chosen[]): Promise<Changes | { error: string }> {
   const only = rows.every((r) => r.kind === rows[0].kind) ? rows[0].kind : null;
   const changes: Changes = {};
+  const categories = ticked.category !== undefined || ticked.subcategory !== undefined ? await readCategories(db) : [];
   if (ticked.category !== undefined) {
-    const category = (await readCategories(db)).find((c) => c.id === ticked.category && c.kind === only && c.is_active);
+    const category = categories.find((c) => c.id === ticked.category && c.kind === only && c.is_active);
     if (!category) return { error: "Escolha a categoria." };
     changes.category = { id: category.id, name: category.name };
+  }
+  if (ticked.subcategory !== undefined) {
+    const of = offeredOf(categories, summary(rows), ticked.category !== undefined, ticked.category ?? "");
+    const subcategory = ticked.subcategory === "" ? NONE : of?.subcategories.find((s) => s.id === ticked.subcategory);
+    if (!of || !subcategory) return { error: "Escolha a subcategoria." };
+    changes.subcategory = subcategory;
   }
   if (ticked.description !== undefined) {
     const description = String(ticked.description).trim();
@@ -91,7 +99,7 @@ export async function checkMany(at: string, ids: string[], ticked: Ticked) {
         summary: summary(rows),
         review: review(rows, changes),
         changes,
-        rows: rows.map((r) => ({ id: r.id, day: shortDay(r.occurred_on, today.slice(0, 4)), description: r.description, category: r.category, kind: r.kind, amount: r.amount })),
+        rows: rows.map((r) => ({ id: r.id, day: shortDay(r.occurred_on, today.slice(0, 4)), description: r.description, category: [r.category, r.subcategory].filter(Boolean).join(" · "), kind: r.kind, amount: r.amount })),
       };
     }
   } catch (error) {
@@ -109,6 +117,7 @@ export async function changeMany(ids: string[], expected: number, changes: Chang
   if (!areIds(ids)) return FAILED;
   const patch = {
     ...(changes.category ? { category_id: changes.category.id } : {}),
+    ...(changes.subcategory ? { subcategory_id: changes.subcategory.name ? changes.subcategory.id : "" } : {}),
     ...(changes.description !== undefined ? { description: changes.description } : {}),
     ...(changes.method !== undefined ? { payment_method: changes.method } : {}),
     ...(changes.payer !== undefined ? { counterparty: changes.payer } : {}),

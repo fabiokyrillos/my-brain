@@ -16,6 +16,7 @@ import {
   shiftMonth,
   NO_PAYER,
 } from "./finance.ts";
+import { NONE, NO_SUBCATEGORY, type Subcategory } from "./subcategories.ts";
 import { MONEY_KIND_KEYS, type MoneyKind, PAYMENT_METHOD_KEYS, type PaymentMethod, oneOf } from "./vocab.ts";
 
 // The tabs of Finanças: what their addresses say, and where an address of before leads. Only "Lançamentos" has filters
@@ -34,13 +35,15 @@ export const address = (path: string, params: Record<string, string>) => {
 // The views of "Lançamentos" (`visao`), and what "Agrupado" groups by (`por`).
 export const VIEWS = { lista: "Lista", meses: "Mês a mês", grupos: "Agrupado" } as const;
 export type View = keyof typeof VIEWS;
-export const GROUPS = { quem: "De quem", categoria: "Categoria", descricao: "Descrição" } as const;
+export const GROUPS = { quem: "De quem", categoria: "Categoria", subcategoria: "Subcategoria", descricao: "Descrição" } as const;
 export type Group = keyof typeof GROUPS;
 
 /** What "Lançamentos" is asked for, beside the period: any of the filters. */
 export type Asked = {
   kind: MoneyKind | null;
   category: Category | null;
+  /** One of that category, or `NONE` for what has none. */
+  subcategory: Subcategory | null;
   /** Who paid, "" for the incomes with no payer: only of incomes. */
   payer: string | null;
   /** The whole description, as it is written. */
@@ -55,9 +58,11 @@ export function readAsked(param: (name: string) => string, categories: Category[
   const tipo = oneOf(MONEY_KIND_KEYS, word("tipo"));
   const payer = tipo === "expense" ? null : readPayer(word("de"));
   const kind = tipo ?? (payer === "" ? "income" : null);
+  const category = categories.find((c) => c.id === word("categoria") && (!kind || c.kind === kind)) ?? null;
   return {
     kind,
-    category: categories.find((c) => c.id === word("categoria") && (!kind || c.kind === kind)) ?? null,
+    category,
+    subcategory: (category && [...category.subcategories, NONE].find((s) => s.id === word("subcategoria"))) ?? null,
     payer,
     // Looked for as it is written, its spaces too.
     description: param("descricao") || null,
@@ -68,7 +73,7 @@ export function readAsked(param: (name: string) => string, categories: Category[
 
 /** The same, as an address writes it. */
 export function askedParams(a: Partial<Asked>): Record<string, string> {
-  const all = { tipo: a.kind, categoria: a.category?.id, de: payerParam(a.payer), descricao: a.description, forma: a.method, q: a.query };
+  const all = { tipo: a.kind, categoria: a.category?.id, subcategoria: a.subcategory?.id, de: payerParam(a.payer), descricao: a.description, forma: a.method, q: a.query };
   return Object.fromEntries(Object.entries(all).filter((p): p is [string, string] => Boolean(p[1])));
 }
 
@@ -90,7 +95,9 @@ export function chipsOf(a: Asked): { of: keyof Asked; label: string; without: As
   return [
     // "Sem pagador" is of the incomes only, and leaves with them.
     ...chip("kind", a.kind && { expense: "Despesas", income: "Receitas" }[a.kind], { payer: a.payer || null }),
-    ...chip("category", a.category && `Categoria: ${a.category.name}`),
+    // So does a subcategory with its category.
+    ...chip("category", a.category && `Categoria: ${a.category.name}`, { subcategory: null }),
+    ...chip("subcategory", a.subcategory && (a.subcategory.name ? `Subcategoria: ${a.subcategory.name}` : NO_SUBCATEGORY)),
     ...chip("payer", a.payer === "" ? NO_PAYER : a.payer && `De: ${a.payer}`),
     ...chip("description", a.description),
     ...chip("method", a.method && methodLabel(a.method)),
@@ -157,11 +164,12 @@ export const partOf = (month: string, p: Period): Period => {
   return { from: whole.from > p.from ? whole.from : p.from, to: whole.to < p.to ? whole.to : p.to };
 };
 
-/** What "Agrupado" can still group by, the first one shown: a thing already chosen has only itself, and only an income has who paid it. */
+/** What "Agrupado" can still group by, the first one shown: a thing already chosen has only itself, only an income has who paid it, and a category is seen by what it was spent on when it has subcategories. */
 export function groupsOf(a: Asked): Group[] {
   const left: [Group, unknown][] = [["categoria", a.category], ["descricao", a.description]];
   const all: typeof left = kindOf(a) === "income" ? [["quem", a.payer], left[1], left[0]] : left;
-  return all.filter(([, chosen]) => chosen === null).map(([group]) => group);
+  const within: Group[] = a.category && a.category.subcategories.length > 0 && !a.subcategory ? ["subcategoria"] : [];
+  return [...within, ...all.filter(([, chosen]) => chosen === null).map(([group]) => group)];
 }
 
 /** Where a press on a row of "Agrupado" leads: only that row, and its kind, grouped by the next thing; or the list, when nothing is left to group by. */

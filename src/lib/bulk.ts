@@ -1,4 +1,5 @@
-import { type Transaction, formatMoney, methodLabel, signedMoney, sum } from "./finance.ts";
+import { type Category, type Transaction, formatMoney, methodLabel, signedMoney, sum } from "./finance.ts";
+import { NO_SUBCATEGORY, type Subcategory } from "./subcategories.ts";
 import { counted } from "./text.ts";
 import { longDay } from "./time.ts";
 import type { MoneyKind, PaymentMethod } from "./vocab.ts";
@@ -36,7 +37,7 @@ function daysOf(rows: Pick<Chosen, "occurred_on">[]) {
 /** An instalment of a purchase, whether or not its plan is known. */
 export const isInstalment = (r: Pick<Chosen, "installment_plan_id" | "installment_number">) => Boolean(r.installment_plan_id || r.installment_number);
 
-export type Summary = { count: number; kinds: string; days: string; spent: string | null; received: string | null; only: MoneyKind | null; instalments: number };
+export type Summary = { count: number; kinds: string; days: string; spent: string | null; received: string | null; only: MoneyKind | null; /** The one category of all of them. */ category: string | null; instalments: number };
 
 /** What is chosen: how many of each kind, their dates and their amounts. `only`: the kind of all of them, when it is one. */
 export function summary(rows: Chosen[]): Summary {
@@ -47,12 +48,17 @@ export function summary(rows: Chosen[]): Summary {
     days: daysOf(rows),
     ...amountsOf(rows),
     only: expenses === 0 ? "income" : incomes === 0 ? "expense" : null,
+    category: rows.every((r) => r.category === rows[0].category && r.kind === rows[0].kind) ? rows[0].category : null,
     instalments: rows.filter(isInstalment).length,
   };
 }
 
-/** What is to change, only the things ticked; an empty text takes the payer, or the method of an income, away. */
-export type Changes = { category?: { id: string; name: string }; description?: string; method?: PaymentMethod | ""; payer?: string };
+/** The category whose subcategories the sheet offers: the new one when "Categoria" is ticked, once it is chosen, or else the one that all have. */
+export const offeredOf = <T extends Pick<Category, "id" | "name" | "kind">>(all: T[], s: Pick<Summary, "only" | "category">, ticked: boolean, picked: string) =>
+  all.find((c) => c.kind === s.only && (ticked ? c.id === picked : c.name === s.category)) ?? null;
+
+/** What is to change, only the things ticked; an empty text takes the payer, the subcategory or the method of an income away. */
+export type Changes = { category?: { id: string; name: string }; subcategory?: Subcategory; description?: string; method?: PaymentMethod | ""; payer?: string };
 
 const VALUES = 6;
 const NO_METHOD = "Sem forma de pagamento";
@@ -83,7 +89,14 @@ function card(name: string, values: string[], to: string, note: string | null = 
 /** What the checking step shows. `nothing`: every one of them is already as it would be. */
 export function review(rows: Chosen[], changes: Changes): { cards: Card[]; instalments: string | null; nothing: boolean } {
   const found: ReturnType<typeof card>[] = [];
-  if (changes.category) found.push(card("Categoria", rows.map((r) => r.category), changes.category.name));
+  if (changes.category) {
+    // A subcategory is of its category, and leaves with it.
+    const { name } = changes.category;
+    const leaving = changes.subcategory ? 0 : rows.filter((r) => r.subcategory && r.category !== name).length;
+    const note = leaving === 0 ? null : rows.length === 1 ? "A subcategoria sai junto." : `A subcategoria de ${thousands(leaving)} deles sai junto.`;
+    found.push(card("Categoria", rows.map((r) => r.category), name, note));
+  }
+  if (changes.subcategory) found.push(card("Subcategoria", rows.map((r) => r.subcategory ?? NO_SUBCATEGORY), changes.subcategory.name || NO_SUBCATEGORY));
   if (changes.description !== undefined) found.push(card("Descrição", rows.map((r) => r.description), changes.description));
   if (changes.method !== undefined) {
     // The bank is of the card only, and leaves with it.

@@ -486,3 +486,9 @@ One line per decision, newest last.
 - 2026-12-23: In the table of a computer the subcategory stands under the category, in its cell, where a long one has room for all its words.
 - 2026-12-23: "Subcategorias" counts every transaction that has each, those still to come too, and says "Já existe" for a name the category has, in the place of answering as if it were made.
 - 2026-12-23: "Outra categoria" has a button with a word, "Criar", as its two fields are a form and not the last line of a list.
+- 2026-12-23: In an address the subcategory is its id (`subcategoria`), with `(nenhuma)` for what has none, so that a link still leads to it after it is renamed; without its category it asks for nothing.
+- 2026-12-23: In "Filtrar" the select says "Subcategoria: todas", as "De quem: todos" does, since "Todas" alone, with no label in sight, would not say of what.
+- 2026-12-23: In the sheet of many the field of the subcategory is there only while its box is ticked, and lets go of what was chosen, and of the tick, when the category whose choices it shows is another.
+- 2026-12-23: "Toque em “Sem subcategoria”…" takes the place of "Toque em uma linha…" under the rows, not one more line.
+- 2026-12-23: The totals tool takes a subcategory, as a filter or a group, only with its category: two categories may have one of the same name, and adding them up would say nothing. The list tool has the same filter, as it has all the others.
+- 2026-12-23: The subcategory that a purchase of a trip says is read from its transactions by the rule of `trip_breakdown`, the first that an instalment has, and not from the figure's function, which has only the sums.

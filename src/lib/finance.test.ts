@@ -28,7 +28,7 @@ import {
   orderPlans,
   payerChoices,
   payerParam,
-  payersLast,
+  noneLast,
   periodParams,
   periodState,
   periodWords,
@@ -217,8 +217,8 @@ test("the categories, from the largest rise to the largest fall", () => {
 
 test("who paid: the ones with no name last, whatever their amount, the others as they came", () => {
   const rows = [{ label: "", total: 900, items: 2 }, { label: "Fonte", total: 50, items: 1 }, { label: "Outra", total: 7, items: 1 }];
-  assert.deepEqual(payersLast(rows).map((r) => r.label), ["Fonte", "Outra", ""]);
-  assert.deepEqual(payersLast([]), []);
+  assert.deepEqual(noneLast(rows).map((r) => r.label), ["Fonte", "Outra", ""]);
+  assert.deepEqual(noneLast([]), []);
 });
 
 test("who paid in an address, and back; the incomes with no payer too", () => {

@@ -95,7 +95,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   ]);
 
   const options = (k: MoneyKind) =>
-    categoriesOf(categories, k, (c) => kept.has(c.id) || c.id === asked.category?.id).map((c) => ({ id: c.id, name: c.is_active ? c.name : `${c.name} (inativa)` }));
+    categoriesOf(categories, k, (c) => kept.has(c.id) || c.id === asked.category?.id).map((c) => ({ id: c.id, name: c.is_active ? c.name : `${c.name} (inativa)`, subcategories: c.subcategories }));
   const until = still.some((t) => t.items > 0) ? ", até hoje" : "";
   const { months: whole, empty } = countedMonths(inMonths, period.to < today ? period.to : today);
   const inHowMany = long && state !== "ahead" && whole.length > 0 ? ` · ${whole.length - empty.length} de ${counted(whole.length, "mês", "meses")}` : "";
@@ -111,7 +111,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           ))}
           <SearchBar value={asked.query ?? ""} label="Buscar na descrição ou em quem pagou" active={chips.length}>
             <div className={pairClass}>
-              <KindAndCategory kind={asked.kind} category={asked.category?.id ?? null} payer={payerParam(asked.payer)} options={{ expense: options("expense"), income: options("income") }} payers={payerChoices(names, asked.payer)} />
+              <KindAndCategory kind={asked.kind} category={asked.category?.id ?? null} subcategory={asked.subcategory?.id ?? null} payer={payerParam(asked.payer)} options={{ expense: options("expense"), income: options("income") }} payers={payerChoices(names, asked.payer)} />
               <Select live name="forma" label="Forma de pagamento" options={PAYMENT_METHODS} value={asked.method} empty="Todas as formas" />
             </div>
             <div>

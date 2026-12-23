@@ -4,7 +4,8 @@ O que mudou em cada versão, da mais nova para a mais antiga. As regras do núme
 
 ## 3.3.0 · média · 2026-12-23
 Subcategorias
-- Um lançamento pode ter subcategoria (em Viagens: Hospedagem, Passagens...). Dá para escolher ou escrever uma nova ao lançar e ao editar.
+- Um lançamento pode ter subcategoria (em Viagens: Hospedagem, Passagens...). Dá para escolher ou escrever uma nova ao lançar, ao editar e em lote.
+- Em Lançamentos, "Agrupado" mostra com o que a categoria foi gasta, e "Sem subcategoria" leva ao que falta classificar. Em cada viagem, "Com o quê".
 - Em "Conta e mais", dá para renomear, apagar e criar subcategorias de qualquer categoria.
 
 ## 3.2.0 · média · 2026-12-23
