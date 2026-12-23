@@ -1,7 +1,7 @@
 // The statement parser and the sorting into four kinds, on invented files. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { COLUMNS, StatementError, centsToAmount, kindOf, parseCsv, parseStatement } from "./statement.ts";
+import { COLUMNS, INVOICE_COLUMNS, StatementError, centsToAmount, isInvoice, kindOf, parseCsv, parseStatement, tally } from "./statement.ts";
 
 const HEADER = COLUMNS.join(",");
 type Cells = Partial<Record<(typeof COLUMNS)[number], string>>;
@@ -22,6 +22,9 @@ const BASE: Cells = {
 };
 const line = (cells: Cells = {}) => COLUMNS.map((c) => ({ ...BASE, ...cells })[c] ?? "").join(",");
 const file = (...rows: string[]) => [HEADER, ...rows].join("\n") + "\n";
+/** The second form: the same columns and, at the end, the total and the closing day. */
+const row15 = (total = "310.45", closed = "2026-11-28", cells: Cells = {}) => `${line(cells)},${total},${closed}`;
+const file15 = (...rows: string[]) => [`${HEADER},${INVOICE_COLUMNS.join(",")}`, ...rows].join("\n") + "\n";
 const fails = (text: string, message: RegExp) =>
   assert.throws(() => parseStatement(text), (e: unknown) => e instanceof StatementError && message.test(e.message));
 
@@ -49,6 +52,52 @@ test("CRLF line ends and a BOM are read", () => {
 test("a wrong header is refused", () => {
   fails(file(line()).replace("occurred_on,", "date,"), /^Linha 1: o cabeçalho/);
   fails(HEADER.replace(",reason", "") + "\n" + line() + "\n", /^Linha 1/);
+});
+
+test("both forms of the header are read; any other is refused, naming both", () => {
+  const old = parseStatement(file(line()));
+  assert.deepEqual([old.invoiceTotal, old.invoiceClosedOn], [null, null]);
+  const now = parseStatement(file15(row15(), row15()));
+  assert.deepEqual([now.invoiceTotal, now.invoiceClosedOn, now.rows.length], ["310.45", "2026-11-28", 2]);
+  const both = /^Linha 1: o cabeçalho não é o esperado \(occurred_on, .*, reason; ou estas e, no fim, invoice_total, invoice_closed_on\)/;
+  fails(`${HEADER},invoice_total\n${line()},310.45\n`, both);
+  fails(`${HEADER},invoice_closed_on,invoice_total\n${row15()}\n`, both);
+  fails(`${HEADER},${INVOICE_COLUMNS.join(",")},more\n${row15()},x\n`, both);
+});
+
+test("a row with the columns of the other form is refused", () => {
+  fails(file15(row15(), line()), /^Linha 3: tem 13 colunas, e não 15/);
+  fails(file(line(), row15()), /^Linha 3: tem 15 colunas, e não 13/);
+  fails(file15(`${line()},310.45`), /^Linha 2: tem 14 colunas, e não 15/);
+});
+
+test("the total of the invoice: the same on every row, in cents, not negative", () => {
+  fails(file15(row15(), row15(), row15("310.46")), /^Linha 4: o total da fatura muda de 310\.45 para 310\.46/);
+  fails(file15(row15("-310.45")), /^Linha 2: o total da fatura "-310\.45" é negativo/);
+  fails(file15(row15('"1.310,45"')), /^Linha 2: o total da fatura "1\.310,45" não é um número/);
+  fails(file15(row15("")), /^Linha 2: o total da fatura "" não é um número/);
+  assert.equal(parseStatement(file15(row15("0.00"))).invoiceTotal, "0.00");
+});
+
+test("the closing day: the same on every row, a real date, not after the due date", () => {
+  fails(file15(row15(), row15("310.45", "2026-11-27")), /^Linha 3: o fechamento muda de 2026-11-28 para 2026-11-27/);
+  fails(file15(row15("310.45", "2026-11-31")), /^Linha 2: o fechamento "2026-11-31" não é uma data/);
+  fails(file15(row15("310.45", "")), /^Linha 2: o fechamento "" não é uma data/);
+  fails(file15(row15("310.45", "2026-12-11")), /^Linha 2: o fechamento 2026-12-11 é depois do vencimento 2026-12-10/);
+  assert.equal(parseStatement(file15(row15("310.45", "2026-12-10"))).invoiceClosedOn, "2026-12-10");
+});
+
+test("what comes back from the browser: both values, or neither", () => {
+  assert.ok(isInvoice(null, null, "2026-12-10"));
+  assert.ok(isInvoice("310.45", "2026-12-10", "2026-12-10"));
+  for (const [total, closed] of [["310.45", null], [null, "2026-11-28"], ["-1.00", "2026-11-28"], ["310,45", "2026-11-28"], ["310.45", "2026-12-11"], [310.45, "2026-11-28"], [undefined, undefined]]) {
+    assert.equal(isInvoice(total, closed, "2026-12-10"), false);
+  }
+});
+
+test("rows are added up in cents", () => {
+  assert.deepEqual(tally([{ cents: 10 }, { cents: 20 }, { cents: -5 }]), { count: 3, amount: 0.25 });
+  assert.deepEqual(tally([]), { count: 0, amount: 0 });
 });
 
 test("a varying bank or due date is refused, naming the line", () => {

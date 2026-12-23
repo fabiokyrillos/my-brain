@@ -9,6 +9,9 @@ import { button } from "@/components/button";
 import Link from "next/link";
 import { Fragment, useActionState, useState, useTransition } from "react";
 import { formatMoney, monthLabel, shiftMonth, shortDate } from "@/lib/finance";
+import { tally } from "@/lib/statement";
+import { counted } from "@/lib/text";
+import { longDay } from "@/lib/time";
 import { inputClass } from "@/components/fields";
 import {
   applyStatement,
@@ -64,8 +67,8 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
 
   const chosen = launchable.filter((r) => ticked.has(r.line));
   const uncategorised = chosen.filter((r) => !category.get(r.line)).length;
-  // Display only: the ticked rows' sum, in cents.
-  const sum = chosen.reduce((s, r) => s + r.cents, 0) / 100;
+  // Display only: the ticked rows' sum.
+  const sum = tally(chosen).amount;
   const earlier = new Set(preview.earlierMissing.map((r) => r.line));
 
   const toggle = (line: number) =>
@@ -89,7 +92,14 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
         statement_text: r.statementText || null,
       }));
       setResult(
-        await applyStatement({ bank: preview.bank, invoiceDueOn: preview.invoiceDueOn, fileName: preview.fileName, rows }),
+        await applyStatement({
+          bank: preview.bank,
+          invoiceDueOn: preview.invoiceDueOn,
+          invoiceTotal: preview.invoiceTotal,
+          invoiceClosedOn: preview.invoiceClosedOn,
+          fileName: preview.fileName,
+          rows,
+        }),
       );
     });
 
@@ -126,9 +136,17 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-2">
         <p>
-          <strong>{preview.bank}</strong> · vence em {shortDate(preview.invoiceDueOn)} de {preview.invoiceDueOn.slice(0, 4)} ·{" "}
-          {preview.rowCount} {preview.rowCount === 1 ? "linha" : "linhas"} no arquivo
+          <strong>{preview.bank}</strong>
+          {preview.invoiceClosedOn ? ` · fechou em ${longDay(preview.invoiceClosedOn, preview.invoiceDueOn.slice(0, 4))}` : ""} · vence em{" "}
+          {longDay(preview.invoiceDueOn, "none")} · {counted(preview.rowCount, "linha", "linhas")} no arquivo
         </p>
+        {preview.invoiceTotal === null ? (
+          <Notice kind="warning">
+            Este arquivo não traz o total da fatura. Para ele entrar no que sai da conta, gere o CSV de novo com a skill atualizada.
+          </Notice>
+        ) : (
+          <InvoiceTotal total={preview.invoiceTotal} preview={preview} chosen={chosen} />
+        )}
         {preview.importedBefore ? (
           <Notice kind="warning">
             Esta fatura já foi importada antes, em {preview.importedBefore}.
@@ -232,6 +250,30 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
         </WorkButton>
       </ActionStrip>
     </div>
+  );
+}
+
+/** What the invoice asks to be paid, and what of the file goes in and stays out, to compare with the paper: the app does not judge whether they add up to it. */
+function InvoiceTotal({ total, preview, chosen }: { total: string; preview: Preview; chosen: PreviewRow[] }) {
+  const going = new Set(chosen.map((r) => r.line));
+  const of = (rows: PreviewRow[], one: string, many: string) => {
+    const { count, amount } = tally(rows);
+    // An amount stays in one line.
+    return count > 0 ? `${counted(count, one, many)}, ${formatMoney(amount).replace(" ", "\u00a0")}` : null;
+  };
+  const out = [
+    of([...preview.earlierFound, ...preview.duplicates.filter((r) => !going.has(r.line))], "já lançada antes", "já lançadas antes"),
+    of(preview.ignored.filter((r) => r.credit), "crédito", "créditos"),
+    of([...preview.toLaunch, ...preview.earlierMissing, ...preview.ignored.filter((r) => !r.credit)].filter((r) => !going.has(r.line)), "outra linha", "outras linhas"),
+  ].filter(Boolean);
+  return (
+    <Block>
+      <h2 className="text-label text-muted">Total da fatura</h2>
+      <p className="font-display text-[min(2.5rem,11vw)] leading-[1.1] font-extrabold">{formatMoney(Number(total))}</p>
+      <p className="text-meta text-muted">
+        Deste arquivo, {of(chosen, "linha vai ser lançada", "linhas vão ser lançadas") ?? "nada vai ser lançado"}.{out.length > 0 ? ` Ficam de fora: ${out.join("; ")}.` : ""}
+      </p>
+    </Block>
   );
 }
 

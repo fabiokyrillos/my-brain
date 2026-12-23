@@ -1,12 +1,18 @@
 // The short dates of the lists, and when a thing leaves them for "Pendências". Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { daysBetween, dueWords, inMonth, isFirstOfMorning, isStale, lastTime, shortDay, shortMonth } from "./time.ts";
+import { daysBetween, dueWords, inMonth, isFirstOfMorning, isStale, lastTime, longDay, shortDay, shortMonth } from "./time.ts";
 
 test("a short date, with the year only when it is another one", () => {
   assert.equal(shortDay("2031-01-22"), "22 jan");
   assert.equal(shortDay("2031-05-02", "2031"), "2 mai");
   assert.equal(shortDay("2032-05-12", "2031"), "12 mai 2032");
+});
+
+test("a day in full, with the year only when it is another one", () => {
+  assert.equal(longDay("2031-01-22", "2031"), "22 de janeiro");
+  assert.equal(longDay("2030-12-28", "2031"), "28 de dezembro de 2030");
+  assert.equal(longDay("2031-05-02", "none"), "2 de maio de 2031");
 });
 
 test("the last time of something: the day this year, the month before it", () => {

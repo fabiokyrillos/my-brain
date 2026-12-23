@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/session";
-import { formatDateTime } from "@/lib/time";
-import { readCategories, shortDate } from "@/lib/finance";
+import { formatDateTime, longDay } from "@/lib/time";
+import { formatMoney, readCategories } from "@/lib/finance";
 import { BackLink } from "@/components/back-link";
 import { Page, PageHead } from "@/components/page";
 import { Block, Empty, Row, Rows } from "@/components/block";
@@ -15,6 +15,7 @@ type Import = {
   id: string;
   bank: string;
   invoice_due_on: string;
+  invoice_total: number | null;
   file_name: string | null;
   created_at: string;
   members: { display_name: string } | null;
@@ -26,7 +27,7 @@ export default async function ImportPage() {
     readCategories(db),
     db
       .from("statement_imports")
-      .select("id, bank, invoice_due_on, file_name, created_at, members(display_name)")
+      .select("id, bank, invoice_due_on, invoice_total, file_name, created_at, members(display_name)")
       .order("created_at", { ascending: false })
       .limit(12),
   ]);
@@ -56,13 +57,18 @@ export default async function ImportPage() {
           {imports.map((i, n) => (
             <Row
               key={i.id}
-              title={`${i.bank} · vence em ${shortDate(i.invoice_due_on)} de ${i.invoice_due_on.slice(0, 4)}`}
+              title={
+                <>
+                  {i.bank} · vence em {longDay(i.invoice_due_on, "none")} ·{" "}
+                  {i.invoice_total === null ? "sem o total da fatura" : <span className="whitespace-nowrap">{formatMoney(Number(i.invoice_total))}</span>}
+                </>
+              }
               meta={[formatDateTime(i.created_at, tz), i.members?.display_name && `por ${i.members.display_name}`, `${counts[n]} ${counts[n] === 1 ? "lançamento" : "lançamentos"}`, i.file_name]
                 .filter(Boolean)
                 .join(" · ")}
               opens={{
                 look: "more",
-                label: `Mais opções: ${i.bank}, vence em ${shortDate(i.invoice_due_on)}`,
+                label: `Mais opções: ${i.bank}, vence em ${longDay(i.invoice_due_on)}`,
                 form: (
                   <DeleteForm
                     action={undoImport}

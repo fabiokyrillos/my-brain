@@ -2,6 +2,10 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 2.24.0 · média · 2026-12-23
+A importação guarda o total da fatura
+- Ao importar uma fatura, o app guarda e mostra o total a pagar e o dia em que ela fechou.
+
 ## 2.23.0 · média · 2026-12-23
 Quanto custou cada viagem
 - Cada viagem ganhou a aba "Custos", com o total, o que já venceu e as compras.

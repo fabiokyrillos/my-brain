@@ -142,6 +142,10 @@ const monthOnly = (date: string) => new Intl.DateTimeFormat("pt-BR", { month: "s
 /** "2026-12-20" → "20 dez"; "20 dez 2025" when the year is not `year`. */
 export const shortDay = (date: string, year = date.slice(0, 4)) => `${Number(date.slice(8, 10))} ${monthOnly(date)}${date.startsWith(year) ? "" : ` ${date.slice(0, 4)}`}`;
 
+/** "2026-12-20" → "20 de dezembro"; "20 de dezembro de 2025" when the year is not `year`. */
+export const longDay = (date: string, year = date.slice(0, 4)) =>
+  `${new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))}${date.startsWith(year) ? "" : ` de ${date.slice(0, 4)}`}`;
+
 /** "2025-11-20" → "nov 2025". */
 export const shortMonth = (date: string) => `${monthOnly(date)} ${date.slice(0, 4)}`;
 
