@@ -1,5 +1,5 @@
 import { counted, fold } from "./text.ts";
-import { daysBetween, localParts, shortDay } from "./time.ts";
+import { daysBetween, localParts, relativeDay, shortDay } from "./time.ts";
 import { AREAS, AREA_KEYS, type Area } from "./vocab.ts";
 
 /** The words of the records ("Registros"), and how their list is put together: by time, by area, by person. Tested in entries.test.ts. */
@@ -25,6 +25,9 @@ export function said(source: string, at: string, timeZone: string, today: string
 
 /** On its card: "seg, 14 dez", with the year when it is not this one. */
 export const cardDay = (date: string, today: string) => `${format(date, { weekday: "short" }).replace(".", "")}, ${shortDay(date, today.slice(0, 4))}`;
+
+/** On Hoje, in a row: "hoje", "ontem", "amanhã", then "14 dez", with the year when it is not this one. */
+export const nearDay = (date: string, today: string) => (Math.abs(daysBetween(date, today)) <= 1 ? relativeDay(date, today) : shortDay(date, today.slice(0, 4)));
 
 /** The part of the list that a local day is in. A week starts on Monday; what it has no more of is in its month. */
 export function groupOf(date: string, today: string): { key: string; name: string } {

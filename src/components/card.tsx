@@ -1,4 +1,7 @@
 import Link from "next/link";
+import type { Release } from "@/lib/releases";
+import { shortDay } from "@/lib/time";
+import { Badge } from "./badge";
 import { Icon, type IconName } from "./icons";
 import { LinkPending } from "./link-pending";
 
@@ -30,6 +33,13 @@ export function Card({ href, picture, title, lines, badge }: { href: string; pic
   );
 }
 
+/** The icon of a kind in a tile, at the left of a card or of a row. `on`: what it stands on, so that the tile shows. */
+export const IconTile = ({ icon, on = "surface" }: { icon: IconName; on?: "white" | "surface" }) => (
+  <span className={`grid size-10 shrink-0 place-items-center self-start rounded-field ${on === "white" ? "bg-surface" : "bg-white"}`}>
+    <Icon name={icon} />
+  </span>
+);
+
 /**
  * The same for what is known by its words (a record): on the grey of a block, the icon of its kind (`icon`) in a tile, the
  * title in two lines at most, a line of facts, `foot` when there is more to say, and a chevron. `here`: it is the one open
@@ -40,9 +50,7 @@ export function WordCard({ href, icon, title, line, foot, here = false }: { href
     <li
       className={`relative flex min-w-0 flex-wrap items-center gap-3 overflow-hidden rounded-block border p-3 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ink ${here ? "border-ink bg-white pl-4 before:absolute before:inset-y-0 before:left-0 before:w-1.5 before:bg-accent" : "border-transparent bg-surface"}`}
     >
-      <span className={`grid size-10 shrink-0 place-items-center self-start rounded-field ${here ? "bg-surface" : "bg-white"}`}>
-        <Icon name={icon} />
-      </span>
+      <IconTile icon={icon} on={here ? "white" : "surface"} />
       <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1 wrap-anywhere">
         <h3 className="line-clamp-2 text-body font-semibold text-ink">
           <Link href={href} scroll={false} aria-current={here ? "true" : undefined} className="outline-none after:absolute after:inset-0">
@@ -54,6 +62,26 @@ export function WordCard({ href, icon, title, line, foot, here = false }: { href
         {foot ? <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-muted">{foot}</div> : null}
       </div>
       <Icon name="right" size={18} className="ml-auto shrink-0 text-muted" />
+    </li>
+  );
+}
+
+/** A version of the app, to read: its number, how big it is and its day, then its name and what changed. `current`: the one in use. */
+export function VersionCard({ version, size, date, name, lines, current }: Release & { current: boolean }) {
+  return (
+    <li className="flex min-w-0 flex-col gap-2 rounded-block bg-surface p-4 wrap-anywhere">
+      <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1">
+        <h2>{version}</h2>
+        <Badge look="line">{size}</Badge>
+        {current ? <Badge look="accent">atual</Badge> : null}
+        <span className="ml-auto text-meta text-muted">{`${shortDay(date)} ${date.slice(0, 4)}`}</span>
+      </div>
+      {name ? <p className="font-bold">{name}</p> : null}
+      <ul className="flex list-disc flex-col gap-1 pl-5">
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
     </li>
   );
 }

@@ -1,7 +1,7 @@
 // The words of the records, on invented days. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { areasOf, cardDay, groupOf, groups, happened, listed, peopleOf, said } from "./entries.ts";
+import { areasOf, cardDay, groupOf, groups, happened, listed, nearDay, peopleOf, said } from "./entries.ts";
 import { addDays } from "./time.ts";
 
 const RECIFE = "America/Recife";
@@ -17,6 +17,10 @@ test("where and when it was said", () => {
   assert.equal(said("whatsapp", "2031-01-01T02:30:00Z", RECIFE, "2030-12-31"), "pelo WhatsApp · 31 dez, 23:30");
   assert.equal(said("app", "2030-03-04T12:05:00Z", RECIFE, "2031-01-01"), "pela conversa do app · 4 mar 2030, 09:05");
   assert.equal(said("import", "2030-03-04T12:05:00Z", RECIFE, "2031-01-01"), "importado");
+});
+
+test("the day of a record in a row of Hoje", () => {
+  assert.deepEqual(["2031-01-01", "2030-12-31", "2031-01-02", "2030-12-30", "2031-01-03"].map((d) => nearDay(d, "2031-01-01")), ["hoje", "ontem", "amanhã", "30 dez 2030", "3 jan"]);
 });
 
 const name = (date: string, today: string) => groupOf(date, today).name;

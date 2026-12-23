@@ -7,6 +7,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { Page, PageHead } from "@/components/page";
 import { SubmitButton } from "@/components/submit-button";
+import { VersionLink } from "@/components/version";
 
 export const metadata: Metadata = { title: "Conta · My Brain" };
 
@@ -36,6 +37,7 @@ export default async function MorePage() {
       <form action={signOut}>
         <SubmitButton waiting="Saindo…">Sair</SubmitButton>
       </form>
+      <VersionLink className="self-start lg:hidden" />
     </Page>
   );
 }

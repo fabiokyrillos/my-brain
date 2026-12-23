@@ -156,7 +156,7 @@ export function Rows({ label, children }: { label?: string; children: React.Reac
  * then an amount or a control. `href` makes the whole line a link. `edit`: the dialog that edits it, opened by a pencil at
  * its end, or by the whole line. `opens`: what opens under the line, by a "⋯" or, for one field, a pencil. `roomy`: the
  * row of the lists of Nós, with more air, each line of `meta` cut at the edge (not on a very narrow screen or with large
- * text), and a chevron when it leads somewhere. `picture`: a square of 48 px in the place of `lead`; `out`: `href` is a
+ * text), and a chevron when it leads somewhere. `picture`: a square of 48 px, or an `IconTile`, in the place of `lead`; `out`: `href` is a
  * file, or a page of another site, and opens in a new tab.
  */
 export function Row({

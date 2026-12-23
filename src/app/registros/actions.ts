@@ -43,6 +43,8 @@ export async function updateEntry(_: string | null, formData: FormData): Promise
 export async function deleteEntry(list: string, _: string | null, formData: FormData): Promise<string | null> {
   const { supabase } = await requireSession();
   if (!(await removeEntry(supabase, String(formData.get("id") ?? "")))) return "Não consegui excluir o registro. Tente de novo.";
+  // Or the browser's "back" would show Hoje as it was, with the record in it.
+  refresh();
   redirect(`/registros${list ? `?${new URLSearchParams(String(list))}` : ""}`);
 }
 

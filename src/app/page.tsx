@@ -12,7 +12,9 @@ import { Columns } from "@/components/columns";
 import { Icon } from "@/components/icons";
 import { Page, RootButtons } from "@/components/page";
 import { Tick } from "@/components/tick";
+import { NewsLine } from "@/components/version";
 import { Board } from "./board";
+import { Latest, readLatest } from "./registros/latest";
 import { TalkRow } from "./talk-row";
 
 /** How far "Próximos dias" looks, and how many rows it has at most. */
@@ -26,7 +28,7 @@ export default async function TodayPage() {
   const today = todayLocal(tz);
   const now = new Date().getTime();
 
-  const [reminders, chores, turns, dates, board, ticked] = await Promise.all([openReminders(db), activeChores(db), readTurns(db), readDates(db), readBoard(db), readTicked(db, DONE_SHOWN)]);
+  const [reminders, chores, turns, dates, board, ticked, entries] = await Promise.all([openReminders(db), activeChores(db), readTurns(db), readDates(db), readBoard(db), readTicked(db, DONE_SHOWN), readLatest(db)]);
 
   const timed = reminders.filter((r) => !isOld(r, tz)).map((r) => ({ ...r, ...localParts(r.due_at, tz) }));
   const due = {
@@ -73,6 +75,8 @@ export default async function TodayPage() {
         </p>
       </header>
 
+      <NewsLine />
+
       <Columns
         left={
           <>
@@ -115,6 +119,7 @@ export default async function TodayPage() {
         right={
           <>
             <Board open={board.map(shown)} ticked={ticked.notes.map(shown)} tickedCount={ticked.count} max={NOTE_MAX} />
+            <Latest entries={entries} timezone={tz} />
             <TalkRow example={EXAMPLE} />
           </>
         }

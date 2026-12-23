@@ -9,6 +9,7 @@ import { Icon, type IconName, Spinner } from "./icons";
 import { LinkPending } from "./link-pending";
 import { useTalk } from "./shell";
 import { SubmitButton } from "./submit-button";
+import { VersionLink } from "./version";
 import { counted } from "@/lib/text";
 
 /** `rail`: only beside the page on a computer; the bar at the foot of a phone has the other four, and the conversation in their middle. */
@@ -113,6 +114,7 @@ export function Nav({ member }: { member: React.ReactNode }) {
             Sair
           </SubmitButton>
         </form>
+        <VersionLink className="px-3 max-lg:hidden" />
       </nav>
     </>
   );
