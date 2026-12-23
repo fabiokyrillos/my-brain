@@ -445,3 +445,4 @@ One line per decision, newest last.
 - 2026-12-23: A tab that is a page keeps the focus when it is pressed with the keyboard, as the views of one page did.
 - 2026-12-23: The tab and the segment in use are not fetched ahead: they lead to where the person is, and the browser kept that request open.
 - 2026-12-23: With large text, an amount at the end of a row of "Análise" and "Futuro" stops growing where it would pass the edge, as in the other tabs.
+- 2026-12-23: When a change of many leaves the list with nothing, "Selecionar" goes, and the focus passes to the heading of the list.
