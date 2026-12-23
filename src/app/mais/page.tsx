@@ -46,10 +46,13 @@ function Go({ href, icon, title, meta }: { href: string; icon: IconName; title: 
   return (
     <li>
       <Link href={href} className="relative flex min-h-13 items-center gap-3 py-1">
-        <Icon name={icon} />
-        <span className="flex min-w-0 flex-1 flex-col">
-          {title}
-          {meta ? <span className="text-meta text-muted">{meta}</span> : null}
+        {/* With large text a long word goes under the icon, where the line is whole, and never under the arrow. */}
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+          <Icon name={icon} />
+          <span className="flex max-w-full min-w-min flex-1 basis-0 flex-col wrap-break-word">
+            {title}
+            {meta ? <span className="text-meta text-muted">{meta}</span> : null}
+          </span>
         </span>
         <Icon name="right" size={18} className="text-muted" />
         <LinkPending />

@@ -360,3 +360,9 @@ One line per decision, newest last.
 - 2026-12-23: "Desfazer" after adding takes back only what that press gave. A purchase taken from a trip on whose days it was made stays there by its date, and the page says that.
 - 2026-12-23: With large text on a small screen the foot of the sheet has no "Cancelar": the list needs the room, and "Fechar" does the same.
 - 2026-12-23: The conversation reads what a trip cost with one tool (`trip_costs`) that answers in words made from `trip_spend`; it neither gives nor takes a purchase.
+- 2026-12-23: An appointment stated with its day gets its reminder at once ("Sim", the owner), by `set_reminder` with `because` "appointment"; the server refuses it without the entry it is of, for a moment that has passed, for something to pay, and for an entry that has one already.
+- 2026-12-23: Undoing the entry of an appointment leaves its reminder, and the other way round: each has its own "Desfazer".
+- 2026-12-23: An appointment of today said without an hour, after 09:00, gets no reminder: that moment has passed.
+- 2026-12-23: `due_text` ("14/01 às 10:00") has the year only for a reminder twelve months away or more.
+- 2026-12-23: In "Conta e mais" the words of a row go under its icon when the longest one does not fit beside it; the arrow keeps its place.
+- 2026-12-23: A file that outlives its record when it is still being sent at the instant of the deletion is accepted as it is.

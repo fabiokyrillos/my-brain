@@ -125,6 +125,13 @@ export function spokenWhen(value: string | Date, timeZone: string, withTime = tr
   return shown;
 }
 
+/** The day and hour of a reminder in a sentence: "14/01 às 10:00", with the year when it is twelve months away or more. */
+export function dueWords(date: string, time: string, today: string) {
+  const [year, month, day] = date.split("-");
+  const far = date >= `${Number(today.slice(0, 4)) + 1}${today.slice(4)}`;
+  return `${day}/${month}${far ? `/${year}` : ""} às ${time}`;
+}
+
 /** Today in words: "terça-feira, 22 de dezembro". */
 export function todayWords(timeZone: string) {
   return new Intl.DateTimeFormat("pt-BR", { timeZone, weekday: "long", day: "numeric", month: "long" }).format(new Date());

@@ -2,7 +2,7 @@ import "server-only";
 import type OpenAI from "openai";
 import { backfillEmbeddings, confirmSuggestion, dismissSuggestion, embedEntry, setEntryPeople } from "@/lib/data";
 import { embed, toVector } from "@/lib/ai/openai";
-import { addDays, isDate, localParts, spokenWhen, startOfDay, todayLocal, zonedInstant } from "@/lib/time";
+import { addDays, dueWords, isDate, localParts, spokenWhen, startOfDay, todayLocal, zonedInstant } from "@/lib/time";
 import {
   AREA_KEYS,
   BANKS,
@@ -10,6 +10,7 @@ import {
   MONEY_KIND_KEYS,
   PAYMENT_METHOD_KEYS,
   RECURRENCE_KEYS,
+  isBill,
   isCardInstalment,
   isNamedPerson,
   oneOf,
@@ -48,6 +49,20 @@ const reminderParams = {
     recurrence: { type: "string", enum: RECURRENCE_KEYS },
     visibility,
     entry_id: nullable({ type: "string", description: "Id of an entry saved in this turn that this reminder follows from." }),
+  },
+};
+
+/** `set_reminder` also says why: what was only stated never becomes a reminder by the way of what was asked for. */
+const setReminderParams = {
+  ...reminderParams,
+  required: [...reminderParams.required, "because"],
+  properties: {
+    ...reminderParams.properties,
+    because: {
+      type: "string",
+      enum: ["asked", "appointment"],
+      description: "asked: the person asked to be reminded. appointment: they stated something they will go to or do on a day still to come, and you have just saved it with save_entry; then entry_id is that entry.",
+    },
   },
 };
 
@@ -177,7 +192,7 @@ const TOOLS: OpenAI.Responses.FunctionTool[] = [
         summary: { type: "string", description: "One short sentence in Portuguese, third person free." },
         kind: { type: "string", enum: KIND_KEYS },
         area: nullable({ type: "string", enum: AREA_KEYS }),
-        date: { ...date, description: "Local date when it happened (YYYY-MM-DD), resolved against today." },
+        date: { ...date, description: "Local date when it happened, or when it will, for an appointment (YYYY-MM-DD), resolved against today." },
         time,
         visibility,
         people: {
@@ -209,12 +224,12 @@ const TOOLS: OpenAI.Responses.FunctionTool[] = [
   ),
   tool(
     "set_reminder",
-    "Create a reminder the person explicitly asked for. Created at once. When the whole message is the request to be reminded, this is the only call: save no entry.",
-    reminderParams,
+    "Create a reminder at once: one the person asked for (because asked; when the whole message is that request, this is the only call: save no entry), or that of an appointment with its day (because appointment: a doctor's appointment, a meeting, an exam), after save_entry, one for each. The person can undo it: never ask first.",
+    setReminderParams,
   ),
   tool(
     "suggest_reminder",
-    "Propose a reminder implied by a note with a future date, when the person did not ask for one. The person confirms or dismisses it.",
+    "Propose a reminder for what only implies a date (\"tenho que voltar em seis meses\", \"preciso renovar o seguro em março\"). The person confirms or dismisses it. Not for an appointment with its day: that is set_reminder.",
     reminderParams,
   ),
   tool("list_reminders", "List open reminders by due date.", {
@@ -352,13 +367,27 @@ function reminderRow(turn: Turn, a: Args) {
   } as const;
 }
 
+/** What keeps an appointment that was only stated from getting a reminder: one for each entry of this turn, still to come. */
+async function appointmentProblem(turn: Turn, row: { title: string; notes: string | null; due_at: string; entry_id: string | null }) {
+  if (isBill(`${row.title} ${row.notes ?? ""}`)) return "A payment is not an appointment: no reminder is created. Say only that the entry was saved.";
+  if (!row.entry_id) return "Save the appointment with save_entry first, then call this again with that entry's id.";
+  if (Date.parse(row.due_at) <= Date.now()) return "That moment has passed: no reminder is created. Say only that the entry was saved.";
+  const { data } = await turn.db.from("reminders").select("id").eq("entry_id", row.entry_id).limit(1);
+  return data?.length ? "This entry already has its reminder: nothing more was created." : null;
+}
+
 async function setReminder(turn: Turn, a: Args) {
-  const r = reminderRow(turn, a);
+  const appointment = a.because === "appointment";
+  // With one entry saved there is no doubt which it is.
+  const r = reminderRow(turn, appointment && !turn.saved.includes(String(a.entry_id)) && turn.saved.length === 1 ? { ...a, entry_id: turn.saved[0] } : a);
   if ("error" in r) return r;
+  const problem = appointment ? await appointmentProblem(turn, r.row) : null;
+  if (problem) return { error: problem };
   const { data, error } = await turn.db.from("reminders").insert(r.row).select("id, due_at").single();
   if (error || !data) return { error: "Could not create the reminder." };
   turn.reminders.push(data.id);
-  return { created: true, id: data.id, due: due(data.due_at, turn.timezone) };
+  const at = localParts(data.due_at, turn.timezone);
+  return { created: true, id: data.id, due: due(data.due_at, turn.timezone), due_text: dueWords(at.date, at.time, todayLocal(turn.timezone)) };
 }
 
 async function suggestReminder(turn: Turn, a: Args) {
