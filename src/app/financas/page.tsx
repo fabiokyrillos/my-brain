@@ -1,5 +1,5 @@
 import { Notice } from "@/components/notice";
-import { Block, DayMonth, Empty, Row, Rows } from "@/components/block";
+import { Block, Empty, Row, Rows } from "@/components/block";
 import { ButtonIcon, button } from "@/components/button";
 import { MoneyTabs } from "../views";
 import Link from "next/link";
@@ -7,13 +7,11 @@ import type { Metadata } from "next";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSession } from "@/lib/session";
 import { counted } from "@/lib/text";
-import { addDays, isDate, shortDay, todayLocal } from "@/lib/time";
+import { addDays, isDate, todayLocal } from "@/lib/time";
 import {
   BANKS,
-  MONEY_KIND_KEYS,
   type MoneyKind,
   PAYMENT_METHODS,
-  PAYMENT_METHOD_KEYS,
   oneOf,
 } from "@/lib/vocab";
 import {
@@ -53,7 +51,6 @@ import {
   payerNames,
   payers,
   periodParams,
-  periodState,
   plans,
   readCategories,
   readCompleteUntil,
@@ -72,7 +69,7 @@ import { ColumnChart } from "@/components/column-chart";
 import { Columns } from "@/components/columns";
 import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
-import { type Edit, EditDialog } from "@/components/edit-dialog";
+import type { Edit } from "@/components/edit-dialog";
 import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
@@ -80,9 +77,13 @@ import { NoticeForm } from "@/components/notice-form";
 import { PeriodPicker } from "@/components/period-picker";
 import { Segments } from "@/components/tabs";
 import { Field, Select, inputClass, lineClass, pairClass, sideClass } from "@/components/fields";
+import { MANY, launched, thousands } from "@/lib/bulk";
+import { eachKind, gather, readFilters } from "./filters";
 import { KindAndCategory } from "./kind-category";
 import { CompleteNotice } from "./complete-until";
 import { PayerField, PayerNames } from "./payer-field";
+import { Selection } from "./selection";
+import { type Line, SELECT, Transactions } from "./transactions";
 import { deletePlan, deleteTransaction, setRecurringActive, updateTransaction } from "./actions";
 
 export const metadata: Metadata = { title: "Finanças · My Brain" };
@@ -93,6 +94,8 @@ const PAGE = 40;
 const CHART_MONTHS = 24;
 /** The months ahead that Parcelamentos draws; the ones after them are in its table. */
 const CHART_AHEAD = 12;
+/** Of the address: the list of Período is there to choose from. */
+const CHOOSING = "selecao";
 const VIEWS = { periodo: "Período", parcelas: "Parcelamentos", recorrencias: "Recorrências" } as const;
 
 /** Builds a link to this page, keeping the given parameters and dropping empty ones. */
@@ -111,7 +114,8 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
 
   return (
     <Page
-      strip={
+      // The selection has a bar of its own there.
+      strip={view === "periodo" && param(CHOOSING) === "1" ? undefined : (
         <div className="flex flex-wrap gap-2 *:grow *:px-4">
           <Link href="/financas/importar" className={button.secondary}>
             Importar fatura
@@ -121,7 +125,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
             Lançar
           </Link>
         </div>
-      }
+      )}
     >
       <PageHead title="Finanças" root>
         <div className="flex flex-wrap gap-3 max-lg:hidden">
@@ -158,35 +162,25 @@ async function PeriodView({
   today: string;
   param: (k: string) => string;
 }) {
-  const state = periodState(period, today);
-  const ahead = state === "ahead";
-  const method = oneOf(PAYMENT_METHOD_KEYS, param("forma"));
-  const query = param("q") || null;
-  const cursor = isDate(param("ate")) && param("ate") >= period.from && param("ate") <= period.to ? param("ate") : null;
+  /** The list is there to choose from: whole, with no pages and no dialogs. */
+  const choosing = param(CHOOSING) === "1";
+  const cursor = isDate(param("ate")) && param("ate") >= period.from && param("ate") <= period.to && !choosing ? param("ate") : null;
 
   const [categories, kept, complete, invoice] = await Promise.all([readCategories(db), inactiveIn(db, period), readCompleteUntil(db), lastInvoice(db)]);
-  const asked = oneOf(MONEY_KIND_KEYS, param("tipo"));
-  const category = categories.find((c) => c.id === param("categoria") && (!asked || c.kind === asked)) ?? null;
-  // Two kinds may have a category of the same name: the one chosen is of its own kind.
-  const kind = asked ?? category?.kind ?? null;
+  const { state, asked, method, query, category, kind, whole, filters, later } = readFilters(param, today, categories);
+  const ahead = state === "ahead";
   const options = (k: MoneyKind) =>
     categoriesOf(categories, k, (c) => kept.has(c.id) || c.id === category?.id).map((c) => ({ id: c.id, name: c.is_active ? c.name : `${c.name} (inativa)` }));
 
-  // A period still to come is read with what is already launched for it; any other stops at today.
-  const whole: Filters = { ...period, kind: null, category: null, method: null, query: null, includeFuture: ahead };
-  const filters: Filters = { ...whole, kind, category: category?.name ?? null, method, query };
   const filtered = Boolean(kind || method || query);
-  /** What a period that holds today still has after it. */
-  const later = { from: addDays(today, 1), includeFuture: true };
-  const hasLater = state === "current" && period.to > today;
 
   const month = monthOf(period);
   /** What a whole month is compared with. */
   const others = month ? comparisons(month, today, complete) : [];
   const touched = monthsOf(period);
   const drawn = touched.slice(-CHART_MONTHS);
-  const each = (f: Filters) => Promise.all((f.kind ? [f.kind] : MONEY_KIND_KEYS).map(async (k) => ({ kind: k, ...(await total(db, { ...f, kind: k })) })));
-  const full = async (rows: Awaited<ReturnType<typeof listRows>>) => {
+  const full = async (rows: Awaited<ReturnType<typeof listRows>>): Promise<Line[]> => {
+    if (choosing) return withInstallments(db, rows);
     const [transactions, extra] = await Promise.all([withInstallments(db, rows), details(db, rows.map((r) => r.id))]);
     return transactions.map((t) => ({ ...t, edit: editTransaction(t, categories, extra.get(t.id)) }));
   };
@@ -199,16 +193,19 @@ async function PeriodView({
     totals(db, { ...whole, kind: "expense" }, "category"),
     ahead ? Promise.resolve([]) : payers(db, period),
     payerNames(db),
-    periodPage(db, filters, cursor).then(async ({ rows, next }) => ({ rows: await full(rows), next })),
-    filtered ? each(filters) : Promise.resolve([]),
-    hasLater ? each({ ...whole, ...later }) : Promise.resolve([]),
-    hasLater && !cursor ? allRows(db, { ...filters, ...later }).then(full) : Promise.resolve([]),
+    choosing
+      ? gather(db, { ...filters, to: period.to }).then(async ({ rows, short }) => ({ rows: await full(rows.slice(0, MANY)), next: null, short }))
+      : periodPage(db, filters, cursor).then(async ({ rows, next }) => ({ rows: await full(rows), next, short: false })),
+    filtered ? eachKind(db, filters) : Promise.resolve([]),
+    later ? eachKind(db, { ...whole, ...later }) : Promise.resolve([]),
+    later && !cursor ? allRows(db, { ...filters, ...later }).then(full) : Promise.resolve([]),
     Promise.all(others.map((o) => (o.known ? Promise.all((["expense", "income"] as const).map((k) => total(db, { ...whole, ...o.period, kind: k }))) : null))),
   ]);
   const largest = Math.max(...byCategory.map((c) => c.total), 0);
   const dates = periodParams(period);
   const picked = Object.fromEntries(Object.entries({ tipo: asked, forma: method, categoria: category?.id, q: query }).filter((e): e is [string, string] => Boolean(e[1])));
   const keep = { ...dates, ...picked };
+  const choose: Record<string, string> = choosing ? { [CHOOSING]: "1" } : {};
   const count = filtered ? filteredTotals.reduce((n, t) => n + t.items, 0) : spent.items + received.items;
   const year = period.from.slice(0, 4) === period.to.slice(0, 4) ? undefined : today.slice(0, 4);
   // The last category is not worth a line that stands for it.
@@ -257,9 +254,28 @@ async function PeriodView({
   // Received first, as in the totals of the period; a kind that has nothing has no figure.
   const found = filteredTotals.filter((t) => t.items > 0).sort((a, b) => (a.kind < b.kind ? 1 : -1));
   const active = [asked, method, category, query].filter(Boolean).length;
+  const among = query && active === 1 ? "com esta busca" : "com estes filtros";
   const isAhead = (m: string) => m > today.slice(0, 7);
   const chartTotals = (label: string, of: MonthTotals[]) => ({ label, values: [sum(of.map((c) => c.received)), sum(of.map((c) => c.spent))] as [number, number] });
   const [until, after] = [(columns ?? []).filter((c) => !isAhead(c.month)), (columns ?? []).filter((c) => isAhead(c.month))];
+
+  // Of the selection: whether every one is there to be chosen, and the line that says how many they are.
+  const gathered = !page.short && (count > MANY ? page.rows.length === MANY : page.rows.length === count);
+  const about = !gathered
+    ? "Não consegui reunir todos os lançamentos. Diminua o período ou busque algo."
+    : count > MANY
+      ? `Mostrando os ${MANY} mais recentes de ${thousands(count)}. Busque ou filtre para chegar aos outros.`
+      : `${count === 0 ? "Nenhum lançamento" : launched(count)} ${active > 0 ? among : "neste período"}`;
+  const activeOf = (k: MoneyKind) => Object.fromEntries(categoriesOf(categories, k).map((c) => [c.id, c.name]));
+  const nothing = (
+    <Empty>
+      {filtered
+        ? `Nenhum lançamento com estes filtros${laterRows.length > 0 ? " até hoje" : ""}. Mude ou limpe os filtros.`
+        : laterRows.length > 0
+          ? "Nenhum lançamento até hoje neste período."
+          : "Nenhum lançamento neste período. Comece em “Lançar”."}
+    </Empty>
+  );
 
   const list = month ? "flex flex-col wide:grid wide:grid-cols-2 wide:gap-x-8" : "flex flex-col";
   const compared = (kind: "expense" | "income", after: number) =>
@@ -288,7 +304,7 @@ async function PeriodView({
           className={month ? "col-span-full" : ""}
         />
       </dl>
-      {hasLater ? (
+      {later ? (
         <div className="flex flex-col gap-1 text-meta text-muted">
           <p>Os totais contam só até hoje.</p>
           {laterTotals
@@ -343,7 +359,7 @@ async function PeriodView({
   return (
     <>
       <PayerNames names={names} />
-      <PeriodPicker path="/financas" period={period} today={today} months={months.map((m) => m.month)} keep={picked} />
+      <PeriodPicker path="/financas" period={period} today={today} months={months.map((m) => m.month)} keep={{ ...picked, ...choose }} />
       {ahead ? (
         <Notice kind="warning">
           {month ? "Este mês ainda não chegou. Aqui está o que já foi lançado para ele, como as parcelas." : "Este período ainda não chegou. Aqui está o que já foi lançado para ele, como as parcelas."}
@@ -409,13 +425,12 @@ async function PeriodView({
         <Block
           key={`${period.from} ${period.to}`}
           title="Lançamentos"
-          count={launched(count)}
           opens={{
             label: active > 0 ? `Filtrar (${active})` : "Filtrar",
             wide: true,
             form: (
               <LiveForm path="/financas" submit="Filtrar" className="flex flex-col gap-3 wide:grid wide:max-w-none! wide:grid-cols-[repeat(3,minmax(0,1fr))_auto] wide:items-center broad:grid-cols-[minmax(0,1fr)_repeat(3,12rem)_auto]">
-                {Object.entries(dates).map(([name, value]) => (
+                {Object.entries({ ...dates, ...choose }).map(([name, value]) => (
                   <input key={name} type="hidden" name={name} value={value} />
                 ))}
                 <SearchField name="q" value={query ?? ""} label="Buscar na descrição ou em quem pagou" className="wide:col-span-full broad:col-auto" />
@@ -424,7 +439,7 @@ async function PeriodView({
                 </div>
                 <Select live name="forma" label="Forma de pagamento" options={PAYMENT_METHODS} value={method} empty="Todas as formas" />
                 <div>
-                  <ClearLink href={href(dates)} />
+                  <ClearLink href={href({ ...dates, ...choose })} />
                 </div>
               </LiveForm>
             ),
@@ -436,7 +451,7 @@ async function PeriodView({
                 {found.map((t) => (
                   <Figure
                     key={t.kind}
-                    label={`${t.kind === "expense" ? "Gasto" : "Recebido"} ${query && active === 1 ? "com esta busca" : "com estes filtros"}, ${inPeriod(period)}${laterRows.length > 0 ? ", até hoje" : ""}`}
+                    label={`${t.kind === "expense" ? "Gasto" : "Recebido"} ${among}, ${inPeriod(period)}${laterRows.length > 0 ? ", até hoje" : ""}`}
                     value={t.kind === "expense" ? formatMoney(t.total) : signedMoney(t.total)}
                     tone={t.kind === "expense" ? "" : "text-positive"}
                     beside={`em ${launched(t.items)}`}
@@ -444,21 +459,36 @@ async function PeriodView({
                 ))}
               </Figures>
             ) : null}
-            {laterRows.length > 0 ? (
-              <Fold list label={laterRows.length === 1 ? "Ver o lançamento por vir" : `Ver os ${laterRows.length} lançamentos por vir`}>
-                <Transactions rows={laterRows} year={year} later />
-              </Fold>
+            {choosing || count > 0 || laterRows.length > 0 ? (
+              <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4">
+                <p className="min-w-0 flex-1 basis-24 text-label text-muted">{choosing ? "Escolha os que quer mudar." : launched(count)}</p>
+                <Link id={SELECT} href={href(choosing ? keep : { ...keep, [CHOOSING]: "1" })} replace={choosing} scroll={false} className={`ml-auto ${button.text}`}>
+                  {choosing ? "Sair da seleção" : "Selecionar"}
+                  <LinkPending />
+                </Link>
+              </div>
             ) : null}
-            {page.rows.length === 0 ? (
-              <Empty>
-                {filtered
-                  ? `Nenhum lançamento com estes filtros${laterRows.length > 0 ? " até hoje" : ""}. Mude ou limpe os filtros.`
-                  : laterRows.length > 0
-                    ? "Nenhum lançamento até hoje neste período."
-                    : "Nenhum lançamento neste período. Comece em “Lançar”."}
-              </Empty>
+            {choosing ? (
+              <Selection
+                key={JSON.stringify(keep)}
+                at={new URLSearchParams(keep).toString()}
+                rows={page.rows}
+                later={laterRows}
+                year={year}
+                about={about}
+                offer={gathered && page.rows.length > 0 ? page.rows.length : null}
+                categories={{ expense: activeOf("expense"), income: activeOf("income") }}
+                empty={nothing}
+              />
             ) : (
-              <Transactions rows={page.rows} year={year} />
+              <>
+                {laterRows.length > 0 ? (
+                  <Fold list label={laterRows.length === 1 ? "Ver o lançamento por vir" : `Ver os ${laterRows.length} lançamentos por vir`}>
+                    <Transactions rows={laterRows} year={year} later />
+                  </Fold>
+                ) : null}
+                {page.rows.length === 0 ? nothing : <Transactions rows={page.rows} year={year} />}
+              </>
             )}
             {cursor || page.next ? (
               <div className="flex justify-between">
@@ -479,71 +509,6 @@ async function PeriodView({
           </Results>
         </Block>
       </LiveSearch>
-    </>
-  );
-}
-
-const launched = (n: number) => counted(n, "lançamento", "lançamentos");
-
-/** Who paid an income; an expense has nobody. */
-const payerOf = (t: Transaction) => (t.kind === "income" ? t.counterparty?.trim() || null : null);
-
-const cell = "py-2 pr-4 first:pl-2 last:pr-2";
-const HEADS = { Data: "w-[12%]", Descrição: "", Categoria: "w-[17%]", Forma: "w-[17%]", Parcela: "w-[12%]", Valor: "w-[16%] text-right" };
-
-/**
- * Transactions: rows on a phone, a table on a computer; both open the same dialog. `later`: they are still to come, and
- * say so. `year`: the one that a date need not name, when the period has more than one.
- */
-function Transactions({ rows, year, later = false }: { rows: (Transaction & { edit: ReturnType<typeof editTransaction> })[]; year?: string; later?: boolean }) {
-  const amount = (t: Transaction) => (t.kind === "income" ? signedMoney(t.amount) : formatMoney(t.amount));
-  return (
-    <>
-      <div className="wide:hidden">
-        <Rows>
-          {rows.map((t) => (
-            <Row
-              key={t.id}
-              lead={<DayMonth date={t.occurred_on} />}
-              title={t.description}
-              meta={[later && "por vir", t.category, payerOf(t) && `de ${payerOf(t)}`, t.payment_method && methodLabel(t.payment_method), t.installment].filter(Boolean).join(" · ")}
-              trail={<span className={`text-[min(1rem,6.5vw)] font-bold whitespace-nowrap ${t.kind === "income" ? "text-positive" : ""}`}>{amount(t)}</span>}
-              edit={t.edit}
-            />
-          ))}
-        </Rows>
-      </div>
-      <table className="w-full table-fixed text-left narrow:hidden">
-        <thead>
-          <tr className="border-b border-line">
-            {Object.entries(HEADS).map(([name, look]) => (
-              <th key={name} scope="col" className={`${cell} text-label text-muted ${look}`}>
-                {name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {rows.map((t) => (
-            <tr key={t.id} className="relative h-12 focus-within:bg-white hover:bg-white">
-              <td className={`${cell} whitespace-nowrap text-muted`}>{shortDay(t.occurred_on, year)}</td>
-              <td className={cell}>
-                <span className="flex items-baseline gap-2 [&>button]:min-w-0">
-                  <EditDialog {...t.edit}>
-                    <span className="block truncate font-bold">{t.description}</span>
-                  </EditDialog>
-                  {later ? <span className="shrink-0 text-meta text-muted">por vir</span> : null}
-                </span>
-                {payerOf(t) ? <span className="block truncate text-meta text-muted">de {payerOf(t)}</span> : null}
-              </td>
-              <td className={`${cell} truncate`}>{t.category}</td>
-              <td className={`${cell} truncate`}>{methodLabel(t.payment_method)}</td>
-              <td className={`${cell} truncate text-muted`}>{t.installment}</td>
-              <td className={`${cell} text-right font-bold whitespace-nowrap tabular-nums ${t.kind === "income" ? "text-positive" : ""}`}>{amount(t)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </>
   );
 }

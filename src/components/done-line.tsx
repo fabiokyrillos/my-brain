@@ -68,6 +68,8 @@ export function Frame({ className, strip, children }: { className: string; strip
     keep(null);
     setLast({ said, address });
   };
+  // What an action left for this address, when it is another one of the page that is already here.
+  if (last.address !== address && kept?.address === address) setLast(kept);
   const said = last.address === address ? last.said : null;
 
   useEffect(() => {
