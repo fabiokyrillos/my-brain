@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
-import { EXAMPLES, type LastTalk, type Talk, type TalkPage, askTalk, titleOf } from "@/lib/talk";
+import { EXAMPLES, type LastTalk, type Talk, type TalkPage, askTalk, titleOf, withoutBold } from "@/lib/talk";
 import { counted } from "@/lib/text";
 import { Badge } from "./badge";
 import { Row, Rows } from "./block";
 import { ButtonIcon, button, pill } from "./button";
 import { OFFLINE } from "./done-line";
 import { Icon, Spinner } from "./icons";
-import { Bubble, Messages } from "./messages";
+import { Messages, whenSaid } from "./messages";
 import { Notice } from "./notice";
 import type { Place, Sending } from "./shell";
 import { WorkButton } from "./submit-button";
@@ -25,6 +25,9 @@ type Props = {
   /** What was said in it; null while it is read, and in a new one. */
   talk: Talk | null;
   failed: boolean;
+  /** When the message was sent whose answer was still under way in `talk`. */
+  asked: number | null;
+  timezone: string;
   /** The message on its way in this conversation. */
   sending: Sending | null;
   last: LastTalk | null;
@@ -50,7 +53,7 @@ type Props = {
  * The open conversation: a head, what was said, and the field at the foot; or the list of all of them. One `<dialog>` for both screens: a modal sheet on a
  * phone, a panel at the right on a computer. Its place, size and motion are in `globals.css`, under `[data-talk]`.
  */
-export function TalkPanel({ ref, first, mode, ready, place, talk, failed, sending, last, unseen, list, setList, turnTo, retry, error, draft, example, type, fill, send, close, leave }: Props) {
+export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked, timezone, sending, last, unseen, list, setList, turnTo, retry, error, draft, example, type, fill, send, close, leave }: Props) {
   const box = useRef<HTMLDialogElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -92,6 +95,14 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, sendin
     };
   }, [mode]);
 
+  // What was sent shows at once, until the server's own copy of it is here.
+  const arrived = sending !== null && talk?.messages.findLast((m) => m.role === "user" && m.content === sending.text);
+  const sent = sending && (!arrived || arrived.id === sending.after) ? sending : null;
+  const pending = sending !== null || Boolean(talk?.waiting);
+  const latest = talk?.messages.at(-1);
+  /** When the message was sent whose answer is not here: a page read meanwhile may bring it before the answer to the send does. */
+  const underWay = sending ? (sent || latest?.role === "user" ? sending.at : null) : talk?.waiting ? asked : null;
+
   /** Where the list was last put by code: once the person scrolls away from there, an answer does not move it. */
   const placed = useRef(0);
   /** The last thing the person said at the top, and its answer under it. */
@@ -99,20 +110,24 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, sendin
     const list = scroller.current;
     if (!list) return;
     const last = [...list.querySelectorAll<HTMLElement>("[data-sent]")].at(-1);
-    list.scrollTop = last ? last.offsetTop - 12 : list.scrollHeight;
+    if (last) {
+      const over = last.previousElementSibling;
+      const time = over instanceof HTMLElement && !over.matches("[data-sent], [data-answer]") ? over : last;
+      // One longer than half of what is in view leaves the other half to its answer.
+      const top = Math.max(time.offsetTop - 12, last.offsetTop + last.offsetHeight - list.clientHeight / 2);
+      // The room of the answer is there before it: when it comes, nothing moves.
+      if (pending) list.style.setProperty("--answer-from", `${top}px`);
+      list.scrollTop = top;
+    } else list.scrollTop = list.scrollHeight;
     placed.current = list.scrollTop;
   };
 
-  // What was sent shows at once, until the server's own copy of it is here.
-  const arrived = sending !== null && talk?.messages.findLast((m) => m.role === "user" && m.content === sending.text);
-  const waitingBubble = sending && (!arrived || arrived.id === sending.after) ? sending.text : null;
-  const pending = sending !== null || Boolean(talk?.waiting);
-  const latest = talk?.messages.at(-1);
   const unanswered = !pending && latest?.role === "user";
 
   // Another conversation starts at its own end.
   useLayoutEffect(() => {
     placed.current = 0;
+    scroller.current?.style.removeProperty("--answer-from");
   }, [place.key, list]);
   const step = `${place.key} ${sending ? "sending" : ""} ${latest?.id ?? ""}`;
   useLayoutEffect(() => {
@@ -124,6 +139,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, sendin
   }, [step, list]);
   useLayoutEffect(() => {
     if (shown) settle();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when it comes into view, and not with every message
   }, [shown]);
 
   // While the keyboard comes and goes, the newest stays in view.
@@ -147,13 +163,30 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, sendin
   const answer = talk?.messages.findLast((m) => m.role === "assistant");
   const read = ready && (place.id === null || talk !== null);
   const [heard, setHeard] = useState<{ key: number; id: string | undefined; say: string } | null>(null);
-  if (read && (heard?.key !== place.key || heard.id !== answer?.id)) setHeard({ key: place.key, id: answer?.id, say: heard?.key === place.key && shown && !list ? (answer?.content ?? "") : "" });
+  if (read && (heard?.key !== place.key || heard.id !== answer?.id)) setHeard({ key: place.key, id: answer?.id, say: heard?.key === place.key && shown && !list ? withoutBold(answer?.content ?? "") : "" });
 
-  useLayoutEffect(() => {
+  // The field is as tall as what is in it, and scrolls only from its highest size on: with the screen scaled, its height is
+  // a fraction of a pixel off, which would be enough for a scroll bar.
+  const fit = useCallback(() => {
+    const box = field.current;
+    if (!box) return;
+    box.style.overflowY = "hidden";
+    box.style.height = "auto";
+    box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
+    if (box.scrollHeight > box.clientHeight + 1) box.style.overflowY = "auto";
+  }, []);
+  useLayoutEffect(fit, [fit, draft, shown, list]);
+  useEffect(() => {
     if (!field.current) return;
-    field.current.style.height = "auto";
-    field.current.style.height = `${field.current.scrollHeight + 2}px`;
-  }, [draft, shown, list]);
+    let width = field.current.clientWidth;
+    const watch = new ResizeObserver(([{ target }]) => {
+      if (target.clientWidth === width) return;
+      fit();
+      width = target.clientWidth;
+    });
+    watch.observe(field.current);
+    return () => watch.disconnect();
+  }, [fit, list]);
 
   useImperativeHandle(ref, () => ({
     aim(to) {
@@ -168,6 +201,8 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, sendin
 
   const way = { leave, replace: mode === "sheet" };
   const fresh = ready && place.id === null && !sending;
+  /** When the last message was, and how many there are. */
+  const [lately, many] = [sent ? sent.at : latest?.at, (talk?.count ?? 0) + (sent ? 1 : 0)];
   const title = talk?.title ?? (sending ? titleOf(sending.text) : place.id ? "Conversa" : "Nova conversa");
   const elsewhere = unseen.some((u) => u.conversation !== place.id);
   // With large text on a narrow phone the three of them leave room for the title.
@@ -196,9 +231,22 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, sendin
           <Icon name={list ? "left" : "list"} />
           {elsewhere && !list ? <Dot className="absolute top-1 right-1" /> : null}
         </button>
-        <h2 id={id} className="min-w-0 flex-1 truncate">
-          {list ? "Conversas" : title}
-        </h2>
+        {list ? (
+          <h2 id={id} className="min-w-0 flex-1">
+            Conversas
+          </h2>
+        ) : (
+          <div className="min-w-0 flex-1">
+            <h2 id={id} className="line-clamp-3 text-body leading-tight">
+              {title}
+            </h2>
+            {lately ? (
+              <p className="text-meta text-muted">
+                {whenSaid(lately, timezone)} · {counted(many, "mensagem", "mensagens")}
+              </p>
+            ) : null}
+          </div>
+        )}
         {list ? null : (
           <button type="button" aria-label="Nova conversa" title="Nova conversa" onClick={() => turnTo(null)} className={round}>
             <Icon name="plus" />
@@ -217,12 +265,13 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, sendin
         tabIndex={-1}
         className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-3 -outline-offset-2"
       >
+        <div aria-hidden className="pointer-events-none absolute top-(--answer-from,0px) left-0 h-full w-px" />
         {list ? (
           <Talks here={place.id} unseen={unseen} version={`${last?.id} ${last?.answer?.id} ${last?.waiting}`} turnTo={turnTo} />
         ) : (
           <>
             {talk?.more ? <p className="pb-3 text-meta text-muted">As mensagens mais antigas desta conversa não aparecem aqui.</p> : null}
-            {!ready || (place.id && !talk && !failed && !waitingBubble) ? <p className="text-muted">Carregando a conversa…</p> : null}
+            {!ready || (place.id && !talk && !failed && !sent) ? <p className="text-muted">Carregando a conversa…</p> : null}
             {place.id && !talk && failed ? (
               <div className="flex flex-col items-start gap-3">
                 <Notice kind="danger" role="alert">
@@ -233,17 +282,15 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, sendin
                 </WorkButton>
               </div>
             ) : null}
-            {fresh ? <Fresh last={last} typed={draft !== "" && draft !== example} fill={fill} turnTo={turnTo} /> : null}
-            <Messages messages={talk?.messages ?? []} way={way}>
-              {waitingBubble ? <Bubble>{waitingBubble}</Bubble> : null}
-            </Messages>
+            {fresh ? <Fresh typed={draft !== "" && draft !== example} fill={fill} /> : null}
+            <Messages messages={talk?.messages ?? []} sent={sent} asked={underWay} timezone={timezone} way={way} />
             {unanswered ? <p className="pt-3 text-meta text-muted">A resposta não chegou. Se precisar, envie de novo.</p> : null}
           </>
         )}
-        <p role="status" className={pending && !list ? "pt-3 text-label text-muted" : "sr-only"}>
-          {pending ? "Pensando…" : null}
-        </p>
       </div>
+      <p role="status" className="sr-only">
+        {pending ? "Pensando" : null}
+      </p>
       <p aria-live="polite" className="sr-only">
         {heard?.say}
       </p>
@@ -292,7 +339,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, sendin
               {pending ? <Spinner /> : <Icon name="up" stroke={2.6} />}
             </button>
           </div>
-          <p className="text-meta text-muted max-lg:hidden">Enter envia. Shift + Enter quebra a linha.</p>
+          <p className="hidden text-meta text-muted lg:pointer-fine:block">Enter envia. Shift + Enter quebra a linha.</p>
         </form>
       )}
     </dialog>
@@ -302,8 +349,8 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, sendin
 /** An answer that was not seen. */
 const Dot = ({ className = "" }: { className?: string }) => <span aria-hidden className={`size-3 rounded-full bg-accent ring-2 ring-white ${className}`} />;
 
-/** A conversation that has not begun: how to begin, near the field, and the way back to the one before. */
-function Fresh({ last, typed, fill, turnTo }: { last: LastTalk | null; typed: boolean; fill: (text: string) => void; turnTo: (id: string) => void }) {
+/** A conversation that has not begun: how to begin, near the field. */
+function Fresh({ typed, fill }: { typed: boolean; fill: (text: string) => void }) {
   return (
     <div className="mt-auto flex flex-col gap-3">
       <p className="font-display text-title">O que você quer guardar ou saber?</p>
@@ -319,13 +366,6 @@ function Fresh({ last, typed, fill, turnTo }: { last: LastTalk | null; typed: bo
           ))}
         </ul>
       )}
-      {last ? (
-        <div className="border-t border-line">
-          <Rows label="Conversa anterior">
-            <Row lead={<Icon name="talk" />} title="Continuar a anterior" meta={last.title} roomy onPress={() => turnTo(last.id)} trail={<Icon name="right" size={18} className="text-muted" />} />
-          </Rows>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -375,7 +415,7 @@ function Talks({ here, unseen, version, turnTo }: { here: string | null; unseen:
                   key={t.id}
                   roomy
                   onPress={() => turnTo(t.id)}
-                  title={<span className="block truncate">{t.title}</span>}
+                  title={t.title}
                   meta={`${t.time} · ${counted(t.count, "mensagem", "mensagens")}`}
                   trail={
                     <span className="flex items-center gap-2">

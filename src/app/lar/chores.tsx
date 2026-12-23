@@ -7,11 +7,11 @@ import { EditDialog } from "@/components/edit-dialog";
 import { CheckField, Field, Select, inputClass, pairClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
+import { StillRow } from "@/components/still-row";
 import { Segments } from "@/components/tabs";
 import { Tick, Ticked } from "@/components/tick";
 import type { Session } from "@/lib/session";
 import { activeChores } from "@/lib/pending";
-import { counted } from "@/lib/text";
 import { DEFAULT_TIMEZONE, addDays, isStale, relativeDay, startOfDay } from "@/lib/time";
 import {
   type Chore,
@@ -81,7 +81,7 @@ export async function ChoresView({ session, all, year }: { session: Session; all
   );
 
   const active = everything.filter((c) => c.is_active);
-  // What stands still for too long is behind the bell.
+  // What stands still for too long is behind the bell: here, only how many.
   const still = active.filter((c) => isStale(c.days_until)).length;
   const now = active.filter((c) => c.days_until <= 0 && !isStale(c.days_until));
   const soon = active.filter((c) => c.days_until > 0 && c.days_until <= AHEAD);
@@ -95,80 +95,71 @@ export async function ChoresView({ session, all, year }: { session: Session; all
   };
 
   return (
-    <>
-      <Columns
-        mixed
-        left={
-          <>
-            <div className="narrow:order-1">
-              <Block title="Agora" opens={{ label: "Nova tarefa", form: <NewChore members={members} /> }}>
-                {now.length === 0 ? <Empty>{everything.length === 0 ? "Nenhuma tarefa ainda. Crie a primeira em “Nova tarefa”." : "Nada para agora."}</Empty> : null}
+    <Columns
+      mixed
+      left={
+        <>
+          <div className="narrow:order-1">
+            <Block title="Agora" opens={{ label: "Nova tarefa", form: <NewChore members={members} /> }}>
+              {now.length === 0 ? <Empty>{everything.length === 0 ? "Nenhuma tarefa ainda. Crie a primeira em “Nova tarefa”." : "Nada para agora."}</Empty> : null}
+              <Rows>
+                {now.map((c) => (
+                  <ChoreRow
+                    key={c.chore_id}
+                    c={c}
+                    house={house}
+                    ticks
+                    meta={[c.status === "late" ? <Late key="state">{choreState(c.days_until)}</Late> : <b key="state" className="text-ink">hoje</b>, turnText(turns.get(c.chore_id))]}
+                  />
+                ))}
+              </Rows>
+              <StillRow count={still} />
+            </Block>
+          </div>
+          <div className="narrow:order-3">
+            <Block title={`Próximos ${AHEAD} dias`}>
+              {soon.length === 0 ? <Empty>Nada nos próximos {AHEAD} dias.</Empty> : null}
+              <Rows>
+                {soon.map((c) => (
+                  <ChoreRow key={c.chore_id} c={c} house={house} lead={<DayMonth date={c.next_due_on} />} meta={[turnText(turns.get(c.chore_id))]} />
+                ))}
+              </Rows>
+              {soon.length > 0 ? (
+                <p className="text-meta text-muted">“Vez de” e “costuma ser” vêm do histórico de quem fez. Para fixar, edite a tarefa e escolha quem faz.</p>
+              ) : null}
+            </Block>
+          </div>
+          <div className="narrow:order-4">
+            <Block>
+              <Fold label={later.length > 0 ? `Todas as tarefas (${later.length})` : "Todas as tarefas"} open={all} list>
+                {later.length === 0 && inactive.length === 0 ? <Empty>Nenhuma outra tarefa ativa.</Empty> : null}
                 <Rows>
-                  {now.map((c) => (
-                    <ChoreRow
-                      key={c.chore_id}
-                      c={c}
-                      house={house}
-                      ticks
-                      meta={[c.status === "late" ? <Late key="state">{choreState(c.days_until)}</Late> : <b key="state" className="text-ink">hoje</b>, turnText(turns.get(c.chore_id))]}
-                    />
+                  {later.map((c) => (
+                    <ChoreRow key={c.chore_id} c={c} house={house} ticks meta={[dayText(c.next_due_on), everyText(c.every_days), turnText(turns.get(c.chore_id))]} />
+                  ))}
+                  {inactive.map((c) => (
+                    <ChoreRow key={c.chore_id} c={c} house={house} meta={["inativa", everyText(c.every_days)]} />
                   ))}
                 </Rows>
-              </Block>
-            </div>
-            <div className="narrow:order-3">
-              <Block title={`Próximos ${AHEAD} dias`}>
-                {soon.length === 0 ? <Empty>Nada nos próximos {AHEAD} dias.</Empty> : null}
-                <Rows>
-                  {soon.map((c) => (
-                    <ChoreRow key={c.chore_id} c={c} house={house} lead={<DayMonth date={c.next_due_on} />} meta={[turnText(turns.get(c.chore_id))]} />
-                  ))}
-                </Rows>
-                {soon.length > 0 ? (
-                  <p className="text-meta text-muted">“Vez de” e “costuma ser” vêm do histórico de quem fez. Para fixar, edite a tarefa e escolha quem faz.</p>
-                ) : null}
-              </Block>
-            </div>
-            <div className="narrow:order-4">
-              <Block>
-                <Fold label={later.length > 0 ? `Todas as tarefas (${later.length})` : "Todas as tarefas"} open={all} list>
-                  {later.length === 0 && inactive.length === 0 ? <Empty>Nenhuma outra tarefa ativa.</Empty> : null}
-                  <Rows>
-                    {later.map((c) => (
-                      <ChoreRow key={c.chore_id} c={c} house={house} ticks meta={[dayText(c.next_due_on), everyText(c.every_days), turnText(turns.get(c.chore_id))]} />
-                    ))}
-                    {inactive.map((c) => (
-                      <ChoreRow key={c.chore_id} c={c} house={house} meta={["inativa", everyText(c.every_days)]} />
-                    ))}
-                  </Rows>
-                  <Link href={address({ all: !all })} scroll={false} className={button.text}>
-                    {all ? "Só as ativas" : "Ver inativas"}
-                  </Link>
-                </Fold>
-              </Block>
-            </div>
-          </>
-        }
-        right={
-          <>
-            <div className="narrow:order-2">
-              <Division period={period} href={(p) => address({ year: p === "year" })} shares={shares} byChore={byChore} />
-            </div>
-            <div className="narrow:order-5">
-              <Recent history={history} undoable={new Set(undoable.map((r) => r.id))} today={today} />
-            </div>
-          </>
-        }
-      />
-      {still > 0 ? (
-        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 text-muted">
-          <span>{counted(still, "tarefa parada", "tarefas paradas")} há mais de 15 dias</span>
-          <Link href="/pendencias" className={button.text}>
-            Rever
-          </Link>
-        </div>
-      ) : null}
-    </>
+                <Link href={address({ all: !all })} scroll={false} className={button.text}>
+                  {all ? "Só as ativas" : "Ver inativas"}
+                </Link>
+              </Fold>
+            </Block>
+          </div>
+        </>
+      }
+      right={
+        <>
+          <div className="narrow:order-2">
+            <Division period={period} href={(p) => address({ year: p === "year" })} shares={shares} byChore={byChore} />
+          </div>
+          <div className="narrow:order-5">
+            <Recent history={history} undoable={new Set(undoable.map((r) => r.id))} today={today} />
+          </div>
+        </>
+      }
+    />
   );
 }
 

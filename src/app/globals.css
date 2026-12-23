@@ -78,6 +78,9 @@
   --radius-field: 12px;
   --radius-card: 16px;
   --radius-block: 24px;
+  /* What is said in the conversation, and the corner of who said it. */
+  --radius-bubble: 18px;
+  --radius-tail: 4px;
 
   --shadow-paper: 0 1px 2px rgb(27 27 31 / 0.1), 0 6px 18px rgb(27 27 31 / 0.12);
 
@@ -89,6 +92,18 @@
     from {
       opacity: 0;
       translate: var(--from) 0;
+    }
+  }
+  /* The dots of an answer under way, one after the other. */
+  --animate-dot: dot 1.2s ease-in-out infinite;
+  @keyframes dot {
+    0%,
+    60%,
+    100% {
+      opacity: 0.3;
+    }
+    30% {
+      opacity: 1;
     }
   }
 }

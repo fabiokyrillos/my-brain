@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { type Answer, type LastTalk, MESSAGE_MAX, OPEN_COOKIE, OPEN_FOR, type Reading, type Talk, askTalk, openCookie, readOpenCookie, stillOpen } from "@/lib/talk";
+import { DEFAULT_TIMEZONE } from "@/lib/time";
 import { OFFLINE } from "./done-line";
 import { TalkPanel } from "./talk-panel";
 
@@ -27,8 +28,8 @@ type How = {
 type Unseen = Answer & { conversation: string };
 /** What the panel shows. `key`: one for each time a conversation is opened, as a new one has no id until it is stored. */
 export type Place = { key: number; id: string | null };
-/** A message on its way. `after`: the person's message before it. */
-export type Sending = { key: number; conversation: string | null; text: string; after: string | null };
+/** A message on its way. `after`: the person's message before it; `at`: when it was sent. */
+export type Sending = { key: number; conversation: string | null; text: string; after: string | null; at: number };
 
 type Shell = {
   open: (how: How) => void;
@@ -116,13 +117,22 @@ const withSeen = (marks: Marks, conversation: string): Marks => ({
 });
 
 const lastSaid = (talk: Talk | null | undefined) => talk?.messages.findLast((m) => m.role === "user") ?? null;
+/** Counted once for each message: the server's clock is not this one, and each reading takes its own time to come. */
+function stillAsked(talk: Talk, had: Held["asked"]): Held["asked"] {
+  const said = talk.waiting ? lastSaid(talk) : null;
+  if (!said) return null;
+  return had?.id === said.id ? had : { id: said.id, at: Date.now() - Math.max(0, talk.at - Date.parse(said.at)) };
+}
 
 type Held = {
   /** Null until the server's first reading. */
   member: string | null;
+  timezone: string;
   place: Place;
   /** The open conversation, once it was read. */
   talk: Talk | null;
+  /** The message in it whose answer was still under way when it was read, and when that one was sent, by this clock. */
+  asked: { id: string; at: number } | null;
   /** It could not be read. */
   failed: boolean;
   last: LastTalk | null;
@@ -132,7 +142,7 @@ type Held = {
   sends: Sending[];
   marks: Marks;
 };
-const NOTHING: Held = { member: null, place: { key: 0, id: null }, talk: null, failed: false, last: null, lastAt: 0, lastHere: 0, sends: [], marks: { seen: [], unseen: [] } };
+const NOTHING: Held = { member: null, timezone: DEFAULT_TIMEZONE, place: { key: 0, id: null }, talk: null, asked: null, failed: false, last: null, lastAt: 0, lastHere: 0, sends: [], marks: { seen: [], unseen: [] } };
 /** The message on its way in what the panel shows. */
 const sendingIn = ({ sends, place }: Held) => sends.find((s) => s.key === place.key || (s.conversation !== null && s.conversation === place.id)) ?? null;
 
@@ -204,13 +214,14 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
         hold({
           ...NOTHING,
           member: next.member,
+          timezone: next.timezone,
           place: { key: ++keys.current, id: next.open?.id ?? null },
           marks: keptMarks(next.member) ?? { seen: next.last?.answer ? [next.last.answer.id] : [], unseen: [] },
         });
         setDraft((typed) => typed || keptDraft(next.member));
       }
       const { place, talk, lastAt, marks } = held.current;
-      if (next.open && next.open.id === place.id && !(talk?.id === place.id && talk.at > next.open.at)) hold({ talk: next.open, failed: false });
+      if (next.open && next.open.id === place.id && !(talk?.id === place.id && talk.at > next.open.at)) hold({ talk: next.open, asked: stillAsked(next.open, held.current.asked), failed: false });
       if (next.at >= lastAt) hold({ last: next.last, lastAt: next.at, lastHere: Date.now(), marks: next.last ? withAnswer(marks, next.last.id, next.last.answer) : marks });
     },
     [hold, stay],
@@ -314,7 +325,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     const { member, place, talk, last, sends } = held.current;
     if (!text || !member || (place.id && !talk) || sendingIn(held.current)) return;
     if (text.length > MESSAGE_MAX) return setError(`Mensagem longa demais (até ${MESSAGE_MAX.toLocaleString("pt-BR")} caracteres).`);
-    const mine: Sending = { key: place.key, conversation: place.id, text, after: lastSaid(talk)?.id ?? null };
+    const mine: Sending = { key: place.key, conversation: place.id, text, after: lastSaid(talk)?.id ?? null, at: Date.now() };
     hold({ sends: [...sends, mine] });
     stay(place.id);
     setError(null);
@@ -549,6 +560,8 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
             place={place}
             talk={talk}
             failed={state.failed}
+            asked={state.asked?.at ?? null}
+            timezone={state.timezone}
             sending={sending}
             last={last}
             unseen={waitingToBeSeen}

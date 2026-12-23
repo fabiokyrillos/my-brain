@@ -13,7 +13,7 @@ export function TalkRow({ example }: { example: string }) {
         <Icon name="talk" size={24} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-semibold">{last ? "Retomar a conversa" : "Começar uma conversa"}</span>
-          <span className={`text-meta text-muted ${last ? "truncate" : ""}`}>{last ? last.title : `Por exemplo: “${example}”.`}</span>
+          <span className="text-meta text-muted">{last ? last.title : `Por exemplo: “${example}”.`}</span>
         </span>
         <Icon name="right" size={18} className="text-muted" />
       </button>
