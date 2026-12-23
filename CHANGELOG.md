@@ -2,6 +2,10 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 2.23.0 · média · 2026-12-23
+Só as contas da casa
+- Só as contas de vocês dois leem o que está no app.
+
 ## 2.22.0 · média · 2026-12-23
 Versões à vista e Registros no Hoje
 - O app mostra em que versão está, e a página "Novidades" conta o que mudou em cada uma.

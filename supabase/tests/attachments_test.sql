@@ -95,7 +95,7 @@ select is((select count(*) from moved), 1::bigint, 'inbox: its sender moves it t
 
 -- A signed-in user who is not a member, and nobody at all.
 select pg_temp.sign_in('dead');
-select unalike(pg_temp.seen(), '%e1/%', 'signed in and no member: no file of a private record');
+select is(pg_temp.seen(), '', 'signed in and no member: no file, not even of the household''s record');
 reset role;
 set local role anon;
 select is(pg_temp.seen(), '', 'not signed in: no file');

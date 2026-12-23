@@ -349,3 +349,5 @@ One line per decision, newest last.
 - 2026-12-23: The oldest entry of the changelog is measured from 0.0.0, so that the first one is "grande".
 - 2026-12-23: The examples of "Como ler o número" are versions that exist, one of each size, with the number that moved in bold and underlined.
 - 2026-12-23: Deleting a record clears what the browser keeps of the pages seen: its "back" showed Hoje with the deleted record still in the new block.
+- 2026-12-23: Phase 12: its SQL was applied to the hosted project by the owner before the phase; the repository only holds the file. Only the accounts of the house read `members`, `people`, `entries`, `reminders`, `conversations` and `pending_actions` (`is_member()`), as was already so for every other table.
+- 2026-12-23: Nothing in the app counted on the old rule, so an account that is not a member gets no page of its own: it sees every page empty, and the conversation refuses its message.
