@@ -161,12 +161,16 @@ function CardOf({ c, way }: { c: Card; way: Way }) {
   );
   return (
     <div className="w-full rounded-card border border-line bg-white py-1 pr-3 pl-4 text-meta">
-      <NoticeForm action={UNDO[c.undo]} className="flex flex-wrap items-center justify-between gap-x-3" submit={<SubmitButton kind="text">Desfazer</SubmitButton>}>
-        {Object.entries(c.fields).map(([name, value]) => (
-          <input key={name} type="hidden" name={name} value={value} />
-        ))}
-        {words}
-      </NoticeForm>
+      {c.undo ? (
+        <NoticeForm action={UNDO[c.undo]} className="flex flex-wrap items-center justify-between gap-x-3" submit={<SubmitButton kind="text">Desfazer</SubmitButton>}>
+          {Object.entries(c.fields).map(([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ))}
+          {words}
+        </NoticeForm>
+      ) : (
+        <div className="flex min-h-11 items-center">{words}</div>
+      )}
     </div>
   );
 }

@@ -21,7 +21,7 @@
   --color-line: #d9dce3; /* dividers, bar tracks, skeletons */
   --color-control: #767b8a; /* borders of inputs and of unselected tabs */
   --color-accent: #ffd23f; /* where the person is or should look; never text on white */
-  --color-note: #fff1b8; /* the cards of the board, the papers of the moments, and the date that is today; nothing else */
+  --color-note: #fff1b8; /* the cards of the board, the papers of the moments, the date that is today, and a record as it was written; nothing else */
   --color-positive: #0b5c40; /* money in */
   --color-positive-tint: #d7f5e6;
   --color-warning: #9a3412; /* a notice to read */

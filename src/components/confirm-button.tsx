@@ -15,6 +15,7 @@ export function ConfirmButton({
   onConfirm,
   pending = false,
   onArm,
+  bin,
   className = "",
 }: {
   label?: string;
@@ -23,11 +24,14 @@ export function ConfirmButton({
   pending?: boolean;
   /** Told when the first press waits for the second, and when it no longer does. */
   onArm?: (armed: boolean) => void;
+  /** At the end of a row: only the bin until the first press, with this name. */
+  bin?: string;
   className?: string;
 }) {
   const [armed, setArmed] = useState(false);
   const { pending: sending } = useFormStatus();
   const busy = onConfirm ? pending : sending;
+  const bare = bin !== undefined && !busy && !armed;
   const arm = (on: boolean) => {
     setArmed(on);
     onArm?.(on);
@@ -64,10 +68,11 @@ export function ConfirmButton({
         e.stopPropagation();
         arm(false);
       }}
-      className={`${button.text} cursor-pointer text-left text-danger ${className}`}
+      aria-label={bare ? bin : undefined}
+      className={`${bare ? "grid size-11 place-items-center rounded-full" : `${button.text} text-left`} cursor-pointer text-danger ${className}`}
     >
-      {busy ? <Spinner size={16} /> : <Icon name="bin" size={18} />}
-      <span className="min-w-0">{busy ? "Excluindo…" : armed ? confirmLabel : label}</span>
+      {busy ? <Spinner size={16} /> : <Icon name="bin" size={bare ? 20 : 18} />}
+      {bare ? null : <span className="min-w-0">{busy ? "Excluindo…" : armed ? confirmLabel : label}</span>}
     </button>
   );
 }

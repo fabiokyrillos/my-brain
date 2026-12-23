@@ -4,7 +4,7 @@ import { button } from "@/components/button";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmButton } from "@/components/confirm-button";
-import { download, shrink } from "./shrink";
+import { download, shrink } from "@/lib/shrink";
 import { oldPhotoBytes, oldPhotoOriginal, reduceOldPhoto, removeUnopened } from "./tip-actions";
 
 /** "closed": an old address that did not open, neither from the browser nor from the server. */

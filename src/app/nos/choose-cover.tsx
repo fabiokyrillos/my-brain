@@ -13,7 +13,7 @@ import { Picture } from "@/components/picture";
 import { Sheet, useCloseSheet } from "@/components/sheet";
 import { PHOTO_STAND, type StandIn } from "@/components/stand";
 import { WorkButton } from "@/components/submit-button";
-import { COVER_THUMB_SIDE, download, shrink } from "./shrink";
+import { COVER_THUMB_SIDE, download, shrink } from "@/lib/shrink";
 import { chooseCoverPhoto, coverPhotos, removeCover, searchCover, sendCover } from "./tip-actions";
 
 /** "Escolher capa": the control, and the dialog with the three ways. `has`: there is a cover to take away. */
@@ -52,7 +52,7 @@ type Busy = string | "wiki" | "use" | "file" | null;
 
 /** Makes the cover and its small copy here, then sends them. What to tell the person, or null when it was saved. */
 async function send(city: string, file: Blob, from?: Candidate): Promise<string | null> {
-  const copies = await shrink(file, COVER_THUMB_SIDE);
+  const copies = await shrink(file, { thumbSide: COVER_THUMB_SIDE });
   if (!copies) return "Este navegador não conseguiu ler a foto (talvez no formato HEIC). Escolha em JPEG ou PNG.";
   const form = new FormData();
   form.set("city", city);

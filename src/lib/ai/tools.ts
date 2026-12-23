@@ -15,6 +15,8 @@ import {
   oneOf,
   visibilityOf,
 } from "@/lib/vocab";
+import { undoRecord } from "@/lib/entry-files";
+import { HAS_FILES } from "@/lib/files";
 import * as finance from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, type HouseKey, type Removed, addItem, undoHouse } from "@/lib/house";
 import { holdPhotos } from "@/lib/inbox";
@@ -439,6 +441,24 @@ async function undoHouseOf(turn: Turn, data: Saved["data"]) {
   return { undone, notes };
 }
 
+/** Deletes the records that a message saved; one that has files by now stays, as undoing never deletes a file. */
+async function undoEntries(turn: Turn, ids: string[]) {
+  const { data } = ids.length ? await turn.db.from("entries").select("id, summary").in("id", ids) : { data: [] };
+  const gone: (string | null)[] = [];
+  const notes: string[] = [];
+  let kept = 0;
+  for (const e of data ?? []) {
+    const done = await undoRecord(turn.db, e.id);
+    if (done === "undone") gone.push(e.summary);
+    else if (done === "failed") notes.push(`The entry "${e.summary ?? ""}" could not be removed now.`);
+    else {
+      kept++;
+      notes.push(`The entry "${e.summary ?? ""}" was not removed, because it has files. Say exactly: "${HAS_FILES}"`);
+    }
+  }
+  return { gone, notes, kept };
+}
+
 async function undoLast(turn: Turn) {
   const { data } = await turn.db
     .from("messages")
@@ -455,7 +475,7 @@ async function undoLast(turn: Turn) {
   const transactionIds = last.data?.transactions ?? [];
   const planIds = last.data?.plans ?? [];
   const [entries, reminders, transactions, plans] = await Promise.all([
-    entryIds.length ? turn.db.from("entries").delete().in("id", entryIds).select("summary") : { data: [] },
+    undoEntries(turn, entryIds),
     reminderIds.length ? turn.db.from("reminders").delete().in("id", reminderIds).select("title") : { data: [] },
     transactionIds.length ? turn.db.from("transactions").delete().in("id", transactionIds).select("description") : { data: [] },
     planIds.length ? turn.db.from("installment_plans").select("id, description").in("id", planIds) : { data: [] },
@@ -476,17 +496,19 @@ async function undoLast(turn: Turn) {
     const what = await undoUs(turn.db, done);
     if (what) us.push(what);
   }
-  await turn.db.from("messages").update({ data: { ...last.data, undone: true } }).eq("id", last.id);
+  // While a record that stays is all that the message saved, asking again gets the same answer.
+  if (entries.kept === 0 || created(last.data) > entries.kept) await turn.db.from("messages").update({ data: { ...last.data, undone: true } }).eq("id", last.id);
   const removed = {
-    entries: (entries.data ?? []).map((e) => e.summary),
+    entries: entries.gone,
     reminders: (reminders.data ?? []).map((r) => r.title),
     transactions: (transactions.data ?? []).map((t) => t.description),
     instalment_purchases: (plans.data ?? []).map((p) => p.description),
     ...house.undone,
     moments_places_trips_tips_and_board: us,
   };
-  const notes = house.notes.length ? { notes: house.notes } : {};
-  if (Object.values(removed).every((v) => v.length === 0)) return { undone: false, note: "It was already removed.", ...notes };
+  const said = [...entries.notes, ...house.notes];
+  const notes = said.length ? { notes: said } : {};
+  if (Object.values(removed).every((v) => v.length === 0)) return { undone: false, ...(entries.kept ? {} : { note: "It was already removed." }), ...notes };
   return { undone: true, ...removed, ...notes };
 }
 

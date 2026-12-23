@@ -2,7 +2,7 @@ import "server-only";
 import sharp from "sharp";
 
 /**
- * The only file that uses `sharp`: it makes on the server what the browser makes for the app (src/app/nos/shrink.ts),
+ * The only file that uses `sharp`: it makes on the server what the browser makes for the app (src/lib/shrink.ts),
  * for a photo that came through WhatsApp. Imported by the WhatsApp door alone, so that no other function carries it.
  */
 

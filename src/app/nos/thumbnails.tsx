@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { button } from "@/components/button";
 import { counted } from "@/lib/text";
 import { photoToShrink, sendThumb } from "./actions";
-import { download, shrink } from "./shrink";
+import { download, shrink } from "@/lib/shrink";
 
 /** Makes the small copy of one photo here, then sends it. False when the photo still has none. */
 async function make(id: string) {

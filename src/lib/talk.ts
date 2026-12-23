@@ -4,8 +4,8 @@
 export type Undo = "entry" | "reminder" | "transaction" | "plan" | "house" | "us" | "removed";
 
 export type Card =
-  /** What the assistant did, in one line, with "Desfazer". `fields`: what the action needs to find it. */
-  | { is: "done"; text: string; href?: string; undo: Undo; fields: Record<string, string | number> }
+  /** What the assistant did, in one line, with "Desfazer", unless `undo` is null. `fields`: what the action needs to find it. */
+  | { is: "done"; text: string; href?: string; undo: Undo | null; fields: Record<string, string | number> }
   /** What is left of it once it was undone. */
   | { is: "gone"; text: string }
   /** A reminder it proposes, waiting for the person's word. */
