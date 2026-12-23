@@ -1,14 +1,17 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MANY } from "@/lib/bulk";
-import { type Category, type Filters, listRows, periodState, readPeriod, total } from "@/lib/finance";
+import { type Category, type Filters, listRows, periodState, readPayer, readPeriod, total } from "@/lib/finance";
 import { addDays } from "@/lib/time";
 import { MONEY_KIND_KEYS, PAYMENT_METHOD_KEYS, oneOf } from "@/lib/vocab";
 
-/** What the address of Finanças says: a period, a kind, a category, a method and a search. */
+/** What the address of Finanças says: a period, a kind, who paid, a category, a method and a search. */
 export function readFilters(param: (name: string) => string, today: string, categories: Category[]) {
   const period = readPeriod(param, today);
   const state = periodState(period, today);
-  const asked = oneOf(MONEY_KIND_KEYS, param("tipo"));
+  const tipo = oneOf(MONEY_KIND_KEYS, param("tipo"));
+  // An expense has nobody who paid it; and "nobody" alone would be every expense, so it is asked of the incomes.
+  const payer = tipo === "expense" ? null : readPayer(param("de"));
+  const asked = tipo ?? (payer === "" ? "income" : null);
   const method = oneOf(PAYMENT_METHOD_KEYS, param("forma"));
   const query = param("q") || null;
   const category = categories.find((c) => c.id === param("categoria") && (!asked || c.kind === asked)) ?? null;
@@ -20,12 +23,13 @@ export function readFilters(param: (name: string) => string, today: string, cate
     period,
     state,
     asked,
+    payer,
     method,
     query,
     category,
     kind,
     whole,
-    filters: { ...whole, kind, category: category?.name ?? null, method, query } as Filters,
+    filters: { ...whole, kind, category: category?.name ?? null, method, query, payer } as Filters,
     /** What a period that holds today still has after it; null for any other. */
     later: state === "current" && period.to > today ? { from: addDays(today, 1), includeFuture: true } : null,
   };

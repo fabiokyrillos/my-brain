@@ -48,7 +48,9 @@ import {
   monthsOf,
   orderPlans,
   paidOf,
+  payerChoices,
   payerNames,
+  payerParam,
   payers,
   periodParams,
   plans,
@@ -167,12 +169,12 @@ async function PeriodView({
   const cursor = isDate(param("ate")) && param("ate") >= period.from && param("ate") <= period.to && !choosing ? param("ate") : null;
 
   const [categories, kept, complete, invoice] = await Promise.all([readCategories(db), inactiveIn(db, period), readCompleteUntil(db), lastInvoice(db)]);
-  const { state, asked, method, query, category, kind, whole, filters, later } = readFilters(param, today, categories);
+  const { state, asked, payer, method, query, category, kind, whole, filters, later } = readFilters(param, today, categories);
   const ahead = state === "ahead";
   const options = (k: MoneyKind) =>
     categoriesOf(categories, k, (c) => kept.has(c.id) || c.id === category?.id).map((c) => ({ id: c.id, name: c.is_active ? c.name : `${c.name} (inativa)` }));
 
-  const filtered = Boolean(kind || method || query);
+  const filtered = Boolean(kind || payer !== null || method || query);
 
   const month = monthOf(period);
   /** What a whole month is compared with. */
@@ -203,7 +205,7 @@ async function PeriodView({
   ]);
   const largest = Math.max(...byCategory.map((c) => c.total), 0);
   const dates = periodParams(period);
-  const picked = Object.fromEntries(Object.entries({ tipo: asked, forma: method, categoria: category?.id, q: query }).filter((e): e is [string, string] => Boolean(e[1])));
+  const picked = Object.fromEntries(Object.entries({ tipo: asked, de: payerParam(payer), forma: method, categoria: category?.id, q: query }).filter((e): e is [string, string] => Boolean(e[1])));
   const keep = { ...dates, ...picked };
   const choose: Record<string, string> = choosing ? { [CHOOSING]: "1" } : {};
   const count = filtered ? filteredTotals.reduce((n, t) => n + t.items, 0) : spent.items + received.items;
@@ -253,7 +255,7 @@ async function PeriodView({
 
   // Received first, as in the totals of the period; a kind that has nothing has no figure.
   const found = filteredTotals.filter((t) => t.items > 0).sort((a, b) => (a.kind < b.kind ? 1 : -1));
-  const active = [asked, method, category, query].filter(Boolean).length;
+  const active = [asked, payerParam(payer), method, category, query].filter(Boolean).length;
   const among = query && active === 1 ? "com esta busca" : "com estes filtros";
   const isAhead = (m: string) => m > today.slice(0, 7);
   const chartTotals = (label: string, of: MonthTotals[]) => ({ label, values: [sum(of.map((c) => c.received)), sum(of.map((c) => c.spent))] as [number, number] });
@@ -429,13 +431,13 @@ async function PeriodView({
             label: active > 0 ? `Filtrar (${active})` : "Filtrar",
             wide: true,
             form: (
-              <LiveForm path="/financas" submit="Filtrar" className="flex flex-col gap-3 wide:grid wide:max-w-none! wide:grid-cols-[repeat(3,minmax(0,1fr))_auto] wide:items-center broad:grid-cols-[minmax(0,1fr)_repeat(3,12rem)_auto]">
+              <LiveForm path="/financas" submit="Filtrar" className="flex flex-col gap-3 wide:max-w-none! wide:flex-row wide:flex-wrap wide:items-center wide:[&_select]:w-auto wide:[&_select]:flex-[1_1_12.5rem]">
                 {Object.entries({ ...dates, ...choose }).map(([name, value]) => (
                   <input key={name} type="hidden" name={name} value={value} />
                 ))}
-                <SearchField name="q" value={query ?? ""} label="Buscar na descrição ou em quem pagou" className="wide:col-span-full broad:col-auto" />
+                <SearchField name="q" value={query ?? ""} label="Buscar na descrição ou em quem pagou" className="wide:basis-full" />
                 <div className={`${pairClass} wide:contents`}>
-                  <KindAndCategory kind={asked} category={category?.id ?? null} options={{ expense: options("expense"), income: options("income") }} />
+                  <KindAndCategory kind={asked} category={category?.id ?? null} payer={payerParam(payer)} options={{ expense: options("expense"), income: options("income") }} payers={payerChoices(names, payer)} />
                 </div>
                 <Select live name="forma" label="Forma de pagamento" options={PAYMENT_METHODS} value={method} empty="Todas as formas" />
                 <div>

@@ -18,6 +18,7 @@ import {
 } from "@/lib/vocab";
 import { undoRecord } from "@/lib/entry-files";
 import { HAS_FILES } from "@/lib/files";
+import { countedMonths } from "@/lib/explore";
 import * as finance from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, type HouseKey, type Removed, addItem, undoHouse } from "@/lib/house";
 import { holdPhotos } from "@/lib/inbox";
@@ -72,6 +73,10 @@ const moneyFilters = {
   query: nullable({
     type: "string",
     description: "A word to find in the description (mercado, gasolina, restaurante, a shop's name) when it is not a category name.",
+  }),
+  counterparty: nullable({
+    type: "string",
+    description: "income only: the payer's whole name, as in the labels of the group counterparty; an empty text for the incomes with no payer. Null for any payer.",
   }),
   include_future: { type: "boolean", description: "True only for questions about the future (instalments still to come)." },
 };
@@ -578,9 +583,11 @@ const money = (value: number) => ({ amount: value, amount_text: finance.formatMo
 const day = (d: string, timezone: string) => when(zonedInstant(d, "12:00", timezone).toISOString(), timezone);
 
 /** The filters shared by the finance tools, checked; a category is matched by name, never guessed. */
-function moneyFiltersOf(turn: Turn, a: Args) {
+async function moneyFiltersOf(turn: Turn, a: Args) {
   if (!isDate(a.from) || !isDate(a.to)) return { error: "A period needs from and to as YYYY-MM-DD." } as const;
-  const kind = oneOf(MONEY_KIND_KEYS, a.kind);
+  const payer = typeof a.counterparty !== "string" ? null : a.counterparty.trim() === NO_PAYER ? "" : a.counterparty.trim();
+  if (payer !== null && a.kind && a.kind !== "income") return { error: "Who paid is known only of incomes: call again with kind income." } as const;
+  const kind = payer === null ? oneOf(MONEY_KIND_KEYS, a.kind) : "income";
   const asked = str(a.category, 80);
   let category: string | null = null;
   if (asked) {
@@ -594,6 +601,17 @@ function moneyFiltersOf(turn: Turn, a: Args) {
     }
     category = match.name;
   }
+  let payerName: string | null = null;
+  if (payer) {
+    const names = await finance.payerNames(turn.db);
+    payerName = names.find((name) => finance.samePayer(name, payer)) ?? null;
+    if (!payerName) {
+      return {
+        error: `No payer is named "${payer}", so there is no figure. These are the payers: call again with the whole name of the one that is clearly meant, or ask the person which one; never guess.`,
+        payers: names,
+      } as const;
+    }
+  }
   const filters: finance.Filters = {
     from: a.from,
     to: a.to,
@@ -601,6 +619,7 @@ function moneyFiltersOf(turn: Turn, a: Args) {
     category,
     method: oneOf(PAYMENT_METHOD_KEYS, a.method),
     query: str(a.query, 80),
+    payer: payerName ?? payer,
     includeFuture: a.include_future === true,
   };
   const notes: string[] = [];
@@ -608,13 +627,16 @@ function moneyFiltersOf(turn: Turn, a: Args) {
     notes.push(`The records are complete only until the end of ${finance.monthLabel(turn.completeUntil.slice(0, 7))}: figures of any later month are partial. Repeat this in one short line.`);
   }
   if (!filters.includeFuture && a.to > todayLocal(turn.timezone)) notes.push("Totals stop at today.");
-  if (filters.query) notes.push(`Searched the descriptions for "${filters.query}": say so in the reply.`);
+  // A search also looks at who paid, which only an income has.
+  if (filters.query) notes.push(a.kind === "expense" ? `Searched the descriptions for "${filters.query}": say so in the reply.` : `Searched for "${filters.query}" na descrição ou em quem pagou: say so in the reply, with those words.`);
+  if (payer !== null) notes.push(payer ? `Only the incomes "de ${payerName}": say so in the reply.` : `Only the incomes "${NO_PAYER}": say so in the reply.`);
   return {
     filters,
     shared: {
       period: { from: day(a.from, turn.timezone), to: day(a.to, turn.timezone) },
       ...(category ? { category } : {}),
       ...(filters.method ? { method: finance.methodLabel(filters.method) } : {}),
+      ...(payer !== null ? { counterparty: payerName ?? NO_PAYER } : {}),
       ...(notes.length ? { notes } : {}),
     },
   } as const;
@@ -707,8 +729,16 @@ async function addTransaction(turn: Turn, a: Args) {
 
 const GROUP_ROWS = 15;
 
+/** The months of a period until today, those with nothing too; when they are more than an answer has room for, only from the first that has something. */
+function everyMonthOf(rows: finance.TotalRow[], { from, to, includeFuture }: finance.Filters, today: string) {
+  if (rows.length === 0 || !from || !to) return rows;
+  const until = includeFuture || to < today ? to : today;
+  const whole = finance.monthsOf({ from, to: until });
+  return (whole.length > GROUP_ROWS ? countedMonths(rows, until).months : whole).map((label) => rows.find((r) => r.label === label) ?? { label, total: 0, items: 0 });
+}
+
 async function financeTotals(turn: Turn, a: Args) {
-  const checked = moneyFiltersOf(turn, a);
+  const checked = await moneyFiltersOf(turn, a);
   if ("error" in checked) return checked;
   const { filters, shared } = checked;
   turn.totalled.push(finance.monthOf({ from: a.from as string, to: a.to as string }));
@@ -733,7 +763,9 @@ async function financeTotals(turn: Turn, a: Args) {
   const result = { ...shared, kind, total: { ...money(overall.total), items: overall.items } };
   if (!group) return result;
 
-  const rows = await finance.totals(turn.db, { ...filters, kind }, group);
+  const found = await finance.totals(turn.db, { ...filters, kind }, group);
+  // Of one payer, the month in which nothing came is part of the answer.
+  const rows = group === "month" && filters.payer != null ? everyMonthOf(found, filters, todayLocal(turn.timezone)) : found;
   return {
     ...result,
     group,
@@ -741,6 +773,7 @@ async function financeTotals(turn: Turn, a: Args) {
     rows: rows.slice(0, GROUP_ROWS).map((r) => ({
       label: group === "month" ? finance.monthLabel(r.label) : group === "method" ? finance.methodLabel(r.label) : r.label || NO_PAYER,
       ...money(r.total),
+      ...(r.items === 0 ? { amount_text: "nada recebido" } : {}),
       items: r.items,
     })),
     ...(rows.length > GROUP_ROWS ? { rows_left_out: rows.length - GROUP_ROWS } : {}),
@@ -748,7 +781,7 @@ async function financeTotals(turn: Turn, a: Args) {
 }
 
 async function financeList(turn: Turn, a: Args) {
-  const checked = moneyFiltersOf(turn, a);
+  const checked = await moneyFiltersOf(turn, a);
   if ("error" in checked) return checked;
   const limit = typeof a.limit === "number" ? Math.min(Math.max(Math.trunc(a.limit), 1), 30) : 10;
   const rows = await finance.list(turn.db, checked.filters, limit);
