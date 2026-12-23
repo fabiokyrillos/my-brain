@@ -95,10 +95,16 @@ export function monthsAfter(date: string, n: number) {
 /** The months until which a transaction of this date may be repeated: the twelve after it. */
 export const repeatMonths = (date: string) => Array.from({ length: 12 }, (_, i) => shiftMonth(date.slice(0, 7), i + 1));
 
-/** The days of a transaction repeated every month until one of those, its own the first; null when it is none of them. */
-export function repeatDays(date: string, until: string) {
+/** Whether a date is the last day of its month: a transaction repeated from it keeps to the last day of each. */
+export const isMonthEnd = (date: string) => date === monthRange(date.slice(0, 7)).to;
+
+/**
+ * A transaction repeated every month until one of those: how many there are, its own the first, and whether each falls on
+ * the last day of its month; null when it is none of them.
+ */
+export function repetition(date: string, until: string) {
   const last = repeatMonths(date).indexOf(until);
-  return last < 0 ? null : Array.from({ length: last + 2 }, (_, n) => monthsAfter(date, n));
+  return last < 0 ? null : { times: last + 2, monthEnd: isMonthEnd(date) };
 }
 
 // Periods. A calendar month is written `mes=YYYY-MM` in the address, any other period `inicio` and `fim`, two dates; the
@@ -244,10 +250,22 @@ const args = (f: Filters) => ({
 export type TotalRow = { label: string; total: number; items: number };
 
 /** `finance_totals`: one kind (expense unless given), grouped one way. */
-export async function totals(db: SupabaseClient, f: Filters, group: "category" | "month" | "method" | "description" | "total") {
+export async function totals(db: SupabaseClient, f: Filters, group: "category" | "month" | "method" | "description" | "counterparty" | "total") {
   const { data, error } = await db.rpc("finance_totals", { ...args(f), p_kind: f.kind ?? "expense", p_group: group });
   if (error) throw new Error(`finance_totals failed: ${error.message}`);
   return ((data ?? []) as TotalRow[]).map((r) => ({ ...r, total: Number(r.total), items: Number(r.items) }));
+}
+
+/** Who paid in a period, from the one that paid most, whatever the capitals of the name; the incomes with no payer (an empty label) come last. */
+export async function payers(db: SupabaseClient, p: Period) {
+  return payersLast(await totals(db, { ...ALL, ...p, kind: "income" }, "counterparty"));
+}
+export const payersLast = (rows: TotalRow[]) => [...rows.filter((r) => r.label), ...rows.filter((r) => !r.label)];
+
+/** The names already used for who paid, of any day: what a field suggests. */
+export async function payerNames(db: SupabaseClient) {
+  const rows = await totals(db, { ...ALL, kind: "income", includeFuture: true }, "counterparty");
+  return rows.map((r) => r.label).filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
 }
 
 /** What was left of the money received, or what was missing, in words and never by the sign alone. */
@@ -568,7 +586,7 @@ export type NewTransaction = {
   counterparty: string | null;
 };
 
-/** Every money write of the form and the conversation goes through `add_transaction`; it raises on bad input. */
+/** One transaction of the form or the conversation, or a purchase in instalments, through `add_transaction`; it raises on bad input. */
 export async function addTransaction(db: SupabaseClient, t: NewTransaction): Promise<Added[]> {
   const card = t.kind === "expense" && t.method === "credit_card";
   const { data, error } = await db.rpc("add_transaction", {
@@ -590,23 +608,26 @@ export async function addTransaction(db: SupabaseClient, t: NewTransaction): Pro
     .sort((a, b) => (a.number ?? 1) - (b.number ?? 1));
 }
 
-/**
- * The same transaction on several days, all or none: when one is refused, the ones before it are removed again. `left`:
- * how many could not be, and are still there.
- */
-export async function addOnDays(db: SupabaseClient, t: Omit<NewTransaction, "date">, days: string[]): Promise<{ added: Added[] } | { error: string; left: number }> {
-  const added: Added[] = [];
-  try {
-    for (const date of days) added.push(...(await addTransaction(db, { ...t, date })));
-    return { added };
-  } catch (error) {
-    let left = added.length;
-    for (let tries = 0; left > 0 && tries < 3; tries++) {
-      const gone = await db.from("transactions").delete().in("id", added.map((r) => r.transaction_id));
-      if (!gone.error) left = 0;
-    }
-    return { error: error instanceof Error ? error.message : String(error), left };
-  }
+/** The same transaction in each of several months, all or none, through `add_transaction_monthly`; the ids of what it created. */
+export async function addMonthly(
+  db: SupabaseClient,
+  t: Omit<NewTransaction, "installments" | "amountIsTotal" | "source">,
+  { times, monthEnd }: { times: number; monthEnd: boolean },
+): Promise<string[]> {
+  const { data, error } = await db.rpc("add_transaction_monthly", {
+    p_times: times,
+    p_month_end: monthEnd,
+    p_kind: t.kind,
+    p_occurred_on: t.date,
+    p_description: t.description,
+    p_amount: t.amount,
+    p_category_id: t.categoryId,
+    p_payment_method: t.method,
+    p_bank: t.kind === "expense" && t.method === "credit_card" ? t.bank : null,
+    p_counterparty: t.counterparty,
+  });
+  if (error) throw new Error(`add_transaction_monthly failed: ${error.message}`);
+  return (data as { transaction_id: string }[]).map((r) => r.transaction_id);
 }
 
 /** What a copy takes from a transaction, "Duplicar"; null when there is nothing to copy: gone, an instalment or a refund. */
@@ -614,7 +635,7 @@ export async function readForCopy(db: SupabaseClient, id: string) {
   if (!isId(id)) return null;
   const { data } = await db
     .from("transactions")
-    .select("id, kind, occurred_on, description, amount, category_id, payment_method, bank")
+    .select("id, kind, occurred_on, description, amount, category_id, payment_method, bank, counterparty")
     .eq("id", id)
     .is("installment_plan_id", null)
     .is("installment_number", null)

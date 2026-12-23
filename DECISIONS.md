@@ -392,3 +392,11 @@ One line per decision, newest last.
 - 2026-12-23: "Já comprometido nos próximos meses" starts with the next month: what is left of the current one is in Período. It counts every expense launched ahead, as before, and says apart the ones that are not instalments ("em 4 parcelas e 1 outro lançamento"), which a repetition now makes common. Análise keeps its twelve months from tomorrow.
 - 2026-12-23: With "Ver encerradas", "Termina antes" puts the finished purchases after the open ones, the last to end first; before, the whole list was from the latest to the soonest end. Equal ones go by their end, their name and their id.
 - 2026-12-23: `ColumnChart` with one series has no legend and no scale: the amount stands over the chosen column. It is the same component, not a second kind of chart.
+- 2026-12-23: Phase 15: its SQL was applied to the hosted project by the owner before the phase; the repository only holds the file. Who paid is the text of an income, with no table and no page of its own; two spellings that differ only in capitals are one payer for the sums.
+- 2026-12-23: The months of a repetition are saved by `add_transaction_monthly`, one database transaction; the path that saved them one by one and deleted on a failure is gone.
+- 2026-12-23: A repetition from the last day of a month keeps to the last day of each, whatever that day is: from 30 April it goes to 31 May. This takes the place of the rule of Phase 14 that kept the day of the form.
+- 2026-12-23: "Duplicar" brings "De quem", which Phase 14 left out.
+- 2026-12-23: "De quem veio" counts only until today, as the received figure beside it, and is not there for a period all still to come. The "7" of "Ver os 7 pagadores" counts who has a name; "Sem pagador" is not one of them.
+- 2026-12-23: Pressing a payer searches the name, as the filters do, so it also lists an income whose description, or whose longer payer's name, holds it; the figure above the list is that of the search.
+- 2026-12-23: A row with no payment method no longer ends with "—" on the phone; the table of the computer keeps it.
+- 2026-12-23: The assistant's group `counterparty` is refused for expenses, which have no payer; the empty label reaches it already as "sem pagador informado".
