@@ -4,11 +4,13 @@ import { type Category, type Details, type Transaction, categoriesOf, formatMone
 import { BANKS, PAYMENT_METHODS } from "@/lib/vocab";
 import { deleteTransaction, updateTransaction } from "./actions";
 import { PayerField } from "./payer-field";
+import { CategoryFields } from "./subcategory-field";
 
 /** The dialog of one transaction; for an instalment, of that row only. */
 export function editTransaction(t: Transaction, categories: Category[], extra: Details | undefined): Edit & { name: string; look: "line" } {
-  const options = Object.fromEntries(categoriesOf(categories, t.kind, (c) => c.name === t.category).map((c) => [c.id, c.is_active ? c.name : `${c.name} (inativa)`]));
-  const current = categories.find((c) => c.kind === t.kind && c.name === t.category)?.id ?? null;
+  const options = categoriesOf(categories, t.kind, (c) => c.name === t.category).map((c) => ({ id: c.id, name: c.is_active ? c.name : `${c.name} (inativa)`, subcategories: c.subcategories }));
+  const current = categories.find((c) => c.kind === t.kind && c.name === t.category);
+  const subcategory = current?.subcategories.find((s) => s.name === t.subcategory)?.id ?? "";
   const bank = extra?.bank ?? null;
   const banks = Object.fromEntries([...BANKS, ...(bank && !(BANKS as readonly string[]).includes(bank) ? [bank] : [])].map((b) => [b, b]));
   const imported = extra?.statement_imports;
@@ -48,14 +50,12 @@ export function editTransaction(t: Transaction, categories: Category[], extra: D
             <input type="date" name="occurred_on" defaultValue={t.occurred_on} required className={lineClass} />
           </Field>
         </div>
-        <div className={sideClass}>
-          <Field label="Categoria">
-            <Select name="category_id" options={options} value={current} />
-          </Field>
+        {/* Mounted again when what is saved changes, as a Select is. */}
+        <CategoryFields key={`${current?.id}|${subcategory}`} options={options} value={current?.id ?? ""} subcategory={subcategory}>
           <Field label="Forma de pagamento">
             <Select name="payment_method" options={PAYMENT_METHODS} value={t.payment_method} empty={t.kind === "income" ? "—" : undefined} />
           </Field>
-        </div>
+        </CategoryFields>
         {t.kind === "expense" && t.payment_method === "credit_card" ? (
           <Field label="Banco do cartão">
             <Select name="bank" options={banks} value={bank} empty="—" />

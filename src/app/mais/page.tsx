@@ -44,6 +44,7 @@ export default async function MorePage() {
               </CompleteUntil>
             </Words>
           </li>
+          <Go href="/mais/subcategorias" icon="list" title="Subcategorias" />
           <Go href="/nos?ver=viagens&lista=cidades" icon="city" title="Cidades e dicas" />
           <Go href="/nos?ver=lugares&lista=mapa" icon="pin" title="Mapa de lugares" />
         </ul>

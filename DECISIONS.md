@@ -478,3 +478,11 @@ One line per decision, newest last.
 - 2026-12-23: "Mês a mês" with one series because only one kind has something says nothing of what was left: with one side missing, it would be the same figure again.
 - 2026-12-23: With large text on a narrow phone, the name of a dialog and the small buttons at its foot stop growing, so that a name of 60 characters leaves room for the fields.
 - 2026-12-23: The two buttons of the question before discarding stay in one line each, also with text at 200%.
+- 2026-12-23: The chooser of the categories of a tip became one component (`Chooser`), which the subcategory uses for one choice: the chosen one apart, above the others, and pressing another takes its place.
+- 2026-12-23: In the dialog of a transaction the subcategory stands under "Categoria" and "Forma de pagamento", which share a line, so that its pills have the whole width; in the form it is right under "Categoria".
+- 2026-12-23: "Pedagio" finds "Pedágio" and does not offer to create it, though the database would take both: accents are ignored by the field, as in the tips, and not by the key.
+- 2026-12-23: While a subcategory is being made the form is not sent, so that a quick "Salvar" does not leave it out.
+- 2026-12-23: A field with no name that is empty does not count as a change of its form, so that showing "Buscar ou criar" and leaving asks nothing.
+- 2026-12-23: In the table of a computer the subcategory stands under the category, in its cell, where a long one has room for all its words.
+- 2026-12-23: "Subcategorias" counts every transaction that has each, those still to come too, and says "Já existe" for a name the category has, in the place of answering as if it were made.
+- 2026-12-23: "Outra categoria" has a button with a word, "Criar", as its two fields are a form and not the last line of a list.

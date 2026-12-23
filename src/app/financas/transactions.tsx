@@ -34,7 +34,7 @@ const PhoneLine = memo(function PhoneLine({ t, year, later, on = false, toggle }
     <Row
       lead={toggle ? <Ring t={t} on={on} toggle={toggle} /> : <DayMonth date={t.occurred_on} />}
       title={t.description}
-      meta={[toggle && shortDay(t.occurred_on, year), later && "por vir", t.category, payerOf(t) && `de ${payerOf(t)}`, t.payment_method && methodLabel(t.payment_method), t.installment].filter(Boolean).join(" · ")}
+      meta={[toggle && shortDay(t.occurred_on, year), later && "por vir", t.category, t.subcategory, payerOf(t) && `de ${payerOf(t)}`, t.payment_method && methodLabel(t.payment_method), t.installment].filter(Boolean).join(" · ")}
       trail={<span className={`text-[min(1rem,6vw)] font-bold whitespace-nowrap ${tone(t)}`}>{amountOf(t)}</span>}
       edit={t.edit}
     />
@@ -59,7 +59,10 @@ const TableLine = memo(function TableLine({ t, year, later, on = false, toggle }
         </span>
         {payer ? <span className="block truncate text-meta text-muted">de {payer}</span> : null}
       </td>
-      <td className={`${cell} truncate`}>{t.category}</td>
+      <td className={cell}>
+        <span className="block truncate">{t.category}</span>
+        {t.subcategory ? <span className="block text-meta wrap-anywhere text-muted">{t.subcategory}</span> : null}
+      </td>
       <td className={`${cell} truncate`}>{methodLabel(t.payment_method)}</td>
       <td className={`${cell} truncate text-muted`}>{t.installment}</td>
       <td className={`${cell} text-right font-bold whitespace-nowrap tabular-nums ${tone(t)}`}>{amountOf(t)}</td>

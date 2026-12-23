@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.3.0 · média · 2026-12-23
+Subcategorias
+- Um lançamento pode ter subcategoria (em Viagens: Hospedagem, Passagens...). Dá para escolher ou escrever uma nova ao lançar e ao editar.
+- Em "Conta e mais", dá para renomear, apagar e criar subcategorias de qualquer categoria.
+
 ## 3.2.0 · média · 2026-12-23
 Todo mês com valores
 - Em Futuro, "Todo mês" mostra quanto custa cada coisa (o valor fixo ou a média), se já foi paga neste mês e se faltou em algum. No alto, quanto tudo custa em um mês médio.
