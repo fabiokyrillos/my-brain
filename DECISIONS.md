@@ -370,3 +370,6 @@ One line per decision, newest last.
 - 2026-12-23: The statement CSV has two forms, thirteen columns and fifteen; in the second, an empty total or closing day is refused like any other fault. A file of the first form is imported with a notice, never blocked.
 - 2026-12-23: The line under "Total da fatura" follows what is ticked, and also counts what is neither launched, nor launched before, nor a credit ("outra linha"), so that every row of the file is in it; the app does not say whether they add up to the total.
 - 2026-12-23: "Vence em" and "fechou em" have the month in full in the import; the closing day has its year only when it is not that of the due date.
+- 2026-12-23: "Adicionar compras" also lists the purchases that another trip has only by its dates, each with that trip's name; the choice of the days does not touch them, as they are of the days of the other trip, but the search does. One given by hand to another trip is not listed.
+- 2026-12-23: An appointment of today said without an hour, after 09:00, still gets no reminder, and the assistant now says so ("é hoje, então não criei lembrete"): the server answers the tool with those words.
+- 2026-12-23: The button of the conversation in the bar of a phone is 48 px with normal text and grows with it only as far as its fifth of the bar.

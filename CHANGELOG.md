@@ -5,6 +5,8 @@ O que mudou em cada versão, da mais nova para a mais antiga. As regras do núme
 ## 2.24.0 · média · 2026-12-23
 A importação guarda o total da fatura
 - Ao importar uma fatura, o app guarda e mostra o total a pagar e o dia em que ela fechou.
+- Em "Adicionar compras", dá para trazer uma compra que outra viagem pegou pelas datas.
+- A barra do celular não se sobrepõe mais com letra grande.
 
 ## 2.23.0 · média · 2026-12-23
 Quanto custou cada viagem
