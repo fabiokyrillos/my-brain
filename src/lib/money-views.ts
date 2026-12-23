@@ -1,0 +1,121 @@
+import {
+  type Category,
+  type Period,
+  methodLabel,
+  monthOf,
+  monthRange,
+  payerParam,
+  periodParams,
+  readPayer,
+  readPeriod,
+  shiftMonth,
+  NO_PAYER,
+} from "./finance.ts";
+import { MONEY_KIND_KEYS, type MoneyKind, PAYMENT_METHOD_KEYS, type PaymentMethod, oneOf } from "./vocab.ts";
+
+// The tabs of Finanças: what their addresses say, and where an address of before leads. Only "Lançamentos" has filters
+// and a list; its three views show the same transactions. No amount is worked out here.
+
+export const TABS = { mes: "/financas", lancamentos: "/financas/lancamentos", futuro: "/financas/futuro", analise: "/financas/analise" } as const;
+export type MoneyTab = keyof typeof TABS;
+export const LIST = TABS.lancamentos;
+
+/** An address with its parameters, without the empty ones. */
+export const address = (path: string, params: Record<string, string>) => {
+  const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value)).toString();
+  return query ? `${path}?${query}` : path;
+};
+
+// The views of "Lançamentos" (`visao`), and what "Agrupado" groups by (`por`).
+export const VIEWS = { lista: "Lista", meses: "Mês a mês", grupos: "Agrupado" } as const;
+export type View = keyof typeof VIEWS;
+export const GROUPS = { quem: "De quem", categoria: "Categoria", descricao: "Descrição" } as const;
+export type Group = keyof typeof GROUPS;
+
+/** What "Lançamentos" is asked for, beside the period: any of the filters. */
+export type Asked = {
+  kind: MoneyKind | null;
+  category: Category | null;
+  /** Who paid, "" for the incomes with no payer: only of incomes. */
+  payer: string | null;
+  /** The whole description, as it is written. */
+  description: string | null;
+  method: PaymentMethod | null;
+  query: string | null;
+};
+export const NOTHING: Asked = { kind: null, category: null, payer: null, description: null, method: null, query: null };
+
+/** What an address asks for. An expense has nobody who paid it; and "nobody" alone would be every expense, so it is asked of the incomes. */
+export function readAsked(param: (name: string) => string, categories: Category[]): Asked {
+  const word = (name: string) => param(name).trim();
+  const tipo = oneOf(MONEY_KIND_KEYS, word("tipo"));
+  const payer = tipo === "expense" ? null : readPayer(word("de"));
+  const kind = tipo ?? (payer === "" ? "income" : null);
+  return {
+    kind,
+    category: categories.find((c) => c.id === word("categoria") && (!kind || c.kind === kind)) ?? null,
+    payer,
+    // Looked for as it is written, its spaces too.
+    description: param("descricao") || null,
+    method: oneOf(PAYMENT_METHOD_KEYS, word("forma")),
+    query: word("q") || null,
+  };
+}
+
+/** The same, as an address writes it. */
+export function askedParams(a: Partial<Asked>): Record<string, string> {
+  const all = { tipo: a.kind, categoria: a.category?.id, de: payerParam(a.payer), descricao: a.description, forma: a.method, q: a.query };
+  return Object.fromEntries(Object.entries(all).filter((p): p is [string, string] => Boolean(p[1])));
+}
+
+/** The one kind of what is asked for: the one that was chosen, or that of a category or of a payer; null when both are there. */
+export const kindOf = (a: Asked) => a.kind ?? a.category?.kind ?? (a.payer !== null ? "income" : null);
+
+/** The way to "Lançamentos": a period, what is asked for, and one of its views. */
+export function listHref(p: Period, a: Partial<Asked> = {}, view: View = "lista", by?: Group) {
+  return address(LIST, { ...periodParams(inView(view, p)), ...askedParams(a), visao: view === "lista" ? "" : view, por: by ?? "" });
+}
+
+/** The chips after that of the period, one for each filter: its words, and what is asked for without it. The search has its field. */
+export function chipsOf(a: Asked): { of: keyof Asked; label: string; without: Asked }[] {
+  const chip = (of: keyof Asked, label: string | null, more: Partial<Asked> = {}) => (label ? [{ of, label, without: { ...a, [of]: null, ...more } }] : []);
+  return [
+    // "Sem pagador" is of the incomes only, and leaves with them.
+    ...chip("kind", a.kind && { expense: "Despesas", income: "Receitas" }[a.kind], { payer: a.payer || null }),
+    ...chip("category", a.category && `Categoria: ${a.category.name}`),
+    ...chip("payer", a.payer === "" ? NO_PAYER : a.payer && `De: ${a.payer}`),
+    ...chip("description", a.description),
+    ...chip("method", a.method && methodLabel(a.method)),
+  ];
+}
+
+/** "Mês a mês": what is inside one month says nothing month by month, so it becomes the twelve that end with it. */
+export function inView(view: View, p: Period): Period {
+  const [first, last] = [p.from.slice(0, 7), p.to.slice(0, 7)];
+  return view === "meses" && first === last ? { from: `${shiftMonth(last, -11)}-01`, to: monthRange(last).to } : p;
+}
+
+const PERIOD = ["mes", "inicio", "fim"];
+
+/**
+ * Where a tab leads from another one: the period goes along. "Mês" takes only a month: that of the address, when what it
+ * shows is one.
+ */
+export function tabHref(tab: MoneyTab, param: (name: string) => string) {
+  if (tab !== "mes") return address(TABS[tab], Object.fromEntries(PERIOD.map((name) => [name, param(name)])));
+  const month = param("visao") === "meses" ? null : monthOf(readPeriod(param, "2000-01-01", { from: "", to: "" }));
+  return address(TABS.mes, month ? { mes: month } : {});
+}
+
+/** What only a list has: before version 3 the page of the month had one. */
+const OF_A_LIST = ["q", "tipo", "categoria", "forma", "de", "descricao", "selecao", "ate"];
+
+/** Where an address of Finanças of before version 3 leads now, with all that it asks for; null for one that is still right. */
+export function movedTo(path: string, params: URLSearchParams): string | null {
+  const param = (name: string) => params.get(name)?.trim() ?? "";
+  const rest = Object.fromEntries([...params].filter(([name]) => name !== "ver"));
+  if (path !== TABS.mes) return null;
+  if (["parcelas", "recorrencias"].includes(param("ver"))) return address(TABS.futuro, rest);
+  const month = monthOf(readPeriod(param, "2000-01-01"));
+  return !month || OF_A_LIST.some(param) ? address(LIST, rest) : null;
+}

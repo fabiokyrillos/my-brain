@@ -34,4 +34,26 @@ export function Figure({ label, value, tone = "", beside, children }: { label: s
   );
 }
 
+/**
+ * The figures of what is chosen, above all that follows them: one, or two side by side, each in one line whatever its
+ * length, with what it is made of under it.
+ */
+export function Totals({ figures }: { figures: { label: string; value: string; tone?: string; beside: string }[] }) {
+  // Side by side, they are of one size: that of the longest.
+  const longest = figures.reduce((a, f) => (f.value.length > a.length ? f.value : a), "");
+  return (
+    <section aria-label="Total" className="rounded-block bg-surface p-4">
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] items-end gap-x-4 gap-y-3">
+        {figures.map((f) => (
+          <div key={f.label} className="@container min-w-0">
+            <dt className="text-label text-muted">{f.label}</dt>
+            <dd style={fitted(longest, 2.5)} className={`${figure} ${f.tone ?? ""}`}>{f.value}</dd>
+            <dd className="text-label text-muted">{f.beside}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 export const figure = "font-display leading-[1.1] font-extrabold whitespace-nowrap";

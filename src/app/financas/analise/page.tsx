@@ -1,22 +1,18 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { BackLink } from "@/components/back-link";
 import { Block, Empty, Late, Row, Rows } from "@/components/block";
-import { button } from "@/components/button";
 import { ColumnChart, type ChartView } from "@/components/column-chart";
 import { Columns } from "@/components/columns";
 import { Fold } from "@/components/disclosure";
 import { Field, Select } from "@/components/fields";
 import { Icon } from "@/components/icons";
 import { LiveForm, LiveSearch, Results } from "@/components/live-form";
-import { Page, PageHead } from "@/components/page";
 import {
   type MonthTotals,
   type Moved,
+  type Category,
   type TotalRow,
   changeWords,
-  committed,
   comparedMonths,
   difference,
   everyMonth,
@@ -32,6 +28,7 @@ import {
   monthSpan,
   moreOrLess,
   percentText,
+  readCategories,
   readCompleteUntil,
   signedMoney,
   spanWords,
@@ -40,10 +37,11 @@ import {
   whatMoved,
   yearRange,
 } from "@/lib/finance";
+import { TABS, address, listHref } from "@/lib/money-views";
 import { requireSession } from "@/lib/session";
 import { todayLocal } from "@/lib/time";
 import { CompleteNotice } from "../complete-until";
-import { MonthAmounts } from "../month-amounts";
+import { MoneyPage } from "../money-page";
 
 export const metadata: Metadata = { title: "Análise · My Brain" };
 
@@ -59,25 +57,29 @@ export default async function AnalysisPage({ searchParams }: { searchParams: Sea
   const today = todayLocal(tz);
   const year = readYear(sp.ano) ?? Number(today.slice(0, 4));
   const other = readYear(sp.com) ?? year - 1;
+  /** The period of the tab it was opened from: this page has no use for it, and the way back does. */
+  const period = Object.fromEntries(["mes", "inicio", "fim"].flatMap((k) => (typeof sp[k] === "string" && sp[k] ? [[k, sp[k]]] : [])));
   // A year says nothing beside itself: the address, and the fields that follow it, go to the year before.
-  if (other === year) redirect(`/financas/analise?ano=${year}&com=${year - 1}`);
+  if (other === year) redirect(address(TABS.analise, { ano: String(year), com: String(year - 1), ...period }));
 
   const complete = await readCompleteUntil(db);
   const { count, cut } = comparedMonths(year, other, today, complete);
-  const categories = (y: number): Promise<TotalRow[]> =>
+  const byCategory = (y: number): Promise<TotalRow[]> =>
     count === 0
       ? Promise.resolve([])
       : totals(db, { from: yearRange(y).from, to: monthRange(`${y}-${String(count).padStart(2, "0")}`).to, kind: "expense", category: null, method: null, query: null }, "category");
-  const [every, before, after, ahead, invoice] = await Promise.all([everyMonth(db), categories(other), categories(year), count ? committed(db, today) : [], lastInvoice(db)]);
+  const [every, before, after, categories, invoice] = await Promise.all([everyMonth(db), byCategory(other), byCategory(year), readCategories(db), lastInvoice(db)]);
 
   const years = [...new Set([...every.map((m) => Number(m.month.slice(0, 4))), year, other])].sort();
   const options = (list: number[]) => Object.fromEntries(list.map((y) => [y, String(y)]));
 
   return (
-    <Page>
-      <PageHead title="Análise" back={<BackLink href="/financas">Finanças</BackLink>} />
+    <MoneyPage>
       <LiveSearch>
-        <LiveForm path="/financas/analise" submit="Comparar" className="max-w-2xl">
+        <LiveForm path={TABS.analise} submit="Comparar" className="max-w-2xl">
+          {Object.entries(period).map(([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ))}
           <div className="grid grid-cols-2 gap-3">
             <Field label="Ano">
               <Select live name="ano" options={options(years)} value={String(year)} />
@@ -98,21 +100,21 @@ export default async function AnalysisPage({ searchParams }: { searchParams: Sea
               Ainda não há um mês completo para comparar {year} com {other}. Escolha outro ano.
             </Empty>
           ) : (
-            <Comparison every={every} year={year} other={other} count={count} moved={whatMoved(before, after)} ahead={ahead} today={today} complete={complete} />
+            <Comparison every={every} year={year} other={other} count={count} moved={whatMoved(before, after)} categories={categories} today={today} complete={complete} />
           )}
         </Results>
       </LiveSearch>
-    </Page>
+    </MoneyPage>
   );
 }
 
-function Comparison({ every, year, other, count, moved, ahead, today, complete }: {
+function Comparison({ every, year, other, count, moved, categories, today, complete }: {
   every: MonthTotals[];
   year: number;
   other: number;
   count: number;
   moved: Moved[];
-  ahead: TotalRow[];
+  categories: Category[];
   today: string;
   complete: string;
 }) {
@@ -144,19 +146,6 @@ function Comparison({ every, year, other, count, moved, ahead, today, complete }
           <div className="narrow:order-4">
             <Forecast every={every} today={today} complete={complete} />
           </div>
-          <div className="narrow:order-5">
-            <Block
-              title="Já comprometido em parcelas"
-              action={
-                <Link href="/financas?ver=parcelas" className={button.text}>
-                  Parcelamentos
-                </Link>
-              }
-            >
-              {ahead.length === 0 ? <Empty>Nada lançado para os próximos meses.</Empty> : null}
-              <MonthAmounts months={ahead} />
-            </Block>
-          </div>
         </>
       }
       right={
@@ -167,7 +156,7 @@ function Comparison({ every, year, other, count, moved, ahead, today, complete }
             </Block>
           </div>
           <div className="narrow:order-3">
-            <Block title={`Onde mudou, ${span}`}>{missing ? <Empty>{missing}</Empty> : <Changes moved={moved} year={year} />}</Block>
+            <Block title={`Onde mudou, ${span}`}>{missing ? <Empty>{missing}</Empty> : <Changes moved={moved} year={year} categories={categories} />}</Block>
           </div>
         </>
       }
@@ -225,23 +214,28 @@ function Months({ every, now, then, year, other }: { every: MonthTotals[]; now: 
   return (
     <ColumnChart
       key={`${year} ${other}`}
-      months={now.map(({ month }) => ({ month, name: monthName(month), open: { month, href: `/financas?mes=${month}` } }))}
+      months={now.map(({ month }) => ({ month, name: monthName(month), open: { month, href: `${TABS.mes}?mes=${month}` } }))}
       views={[view("Gasto", (m) => m.spent), view("Recebido", (m) => m.received), view("Sobra", (m) => difference(m.received, m.spent), true)]}
     />
   );
 }
 
-function Changes({ moved, year }: { moved: Moved[]; year: number }) {
+/** Each row opens its category in "Lançamentos", month by month in that year. */
+function Changes({ moved, year, categories }: { moved: Moved[]; year: number; categories: Category[] }) {
   if (moved.length === 0) return <Empty>Nenhuma despesa nestes meses, nos dois anos.</Empty>;
   const few = moved.length > 6 ? 5 : moved.length;
   const row = (m: Moved) => (
     <Row
       key={m.label}
       title={m.label}
+      href={listHref(yearRange(year), { kind: "expense", category: categories.find((c) => c.kind === "expense" && c.name === m.label) }, "meses")}
       meta={uncut(`${formatMoney(m.before ?? 0)} → ${formatMoney(m.after ?? 0)}`)}
       trail={
         <span className="flex flex-col items-end">
-          <span className="font-bold whitespace-nowrap">{signedMoney(m.value)}</span>
+          <span className="flex items-center gap-1 font-bold whitespace-nowrap">
+            {signedMoney(m.value)}
+            <Icon name="right" size={18} className="text-muted" />
+          </span>
           <span className="flex items-center gap-1 text-meta text-muted">
             {m.value === 0 || (m.percent === null && m.before !== null) ? null : <Icon name="up" size={14} stroke={2.4} className={m.value < 0 ? "rotate-180" : ""} />}
             {m.before === null ? (
@@ -265,7 +259,7 @@ function Changes({ moved, year }: { moved: Moved[]; year: number }) {
     <>
       <Rows>{moved.slice(0, few).map(row)}</Rows>
       {moved.length > few ? (
-        <Fold label={`Ver as ${moved.length} categorias`}>
+        <Fold list label={`Ver as ${moved.length} categorias`}>
           <Rows>{moved.slice(few).map(row)}</Rows>
         </Fold>
       ) : null}

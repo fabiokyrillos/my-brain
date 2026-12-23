@@ -28,15 +28,19 @@ const cell = "justify-center px-1!";
 
 /**
  * The period a page is about, between two arrows, and the panel that its name opens in place: any month in two presses,
- * a whole year, the last twelve months, or two dates. The address says the period; `keep` is what else it says.
+ * a whole year, the last twelve months, or two dates. The address says the period; `keep` is what else it says. `only`:
+ * the page is about a month, and no other period is offered. `beside`: the period is the first chip of a line, without
+ * arrows, and the chips of the filters come after it.
  */
-export function PeriodPicker({ path, period, today, months, keep }: {
+export function PeriodPicker({ path, period, today, months, keep = {}, only, beside }: {
   path: string;
   period: Period;
   today: string;
   /** The months that have any row, ones still to come too. */
   months: string[];
-  keep: Record<string, string>;
+  keep?: Record<string, string>;
+  only?: "month";
+  beside?: React.ReactNode;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -51,6 +55,7 @@ export function PeriodPicker({ path, period, today, months, keep }: {
   const shown = `${period.from} ${period.to}`;
   const month = monthOf(period);
   const words = periodWords(period);
+  const choose = only ? "Escolher o mês" : "Escolher o período";
 
   const close = () => {
     if (box.current?.contains(document.activeElement)) toggle.current?.focus();
@@ -88,6 +93,21 @@ export function PeriodPicker({ path, period, today, months, keep }: {
     ["Últimos 12 meses", lastTwelve(today)],
   ];
 
+  const name = (look: string) => (
+    <button
+      ref={toggle}
+      type="button"
+      aria-expanded={open}
+      aria-controls={open ? id : undefined}
+      aria-label={`${choose}, ${words}`}
+      onClick={toggleOpen}
+      className={`inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 ${look}`}
+    >
+      <span className={month ? "first-letter:uppercase" : ""}>{words}</span>
+      <Icon name="down" size={16} className={open ? "rotate-180" : ""} />
+    </button>
+  );
+
   return (
     <div
       className="flex flex-col gap-3"
@@ -98,27 +118,22 @@ export function PeriodPicker({ path, period, today, months, keep }: {
         setOpen(false);
       }}
     >
-      <div className="flex items-center justify-between gap-2 wide:justify-start wide:gap-4">
-        {back ? <Step href={href(back)} label={size[0]} icon="left" /> : null}
-        <h2 className={`min-w-0 text-center ${back ? "wide:min-w-52" : "narrow:flex-1"}`}>
-          <button
-            ref={toggle}
-            type="button"
-            aria-expanded={open}
-            aria-controls={open ? id : undefined}
-            aria-label={`Escolher o período, ${words}`}
-            onClick={toggleOpen}
-            className="inline-flex min-h-11 max-w-full cursor-pointer items-center justify-center gap-2"
-          >
-            <span className={month ? "first-letter:uppercase" : ""}>{words}</span>
-            <Icon name="down" size={16} className={open ? "rotate-180" : ""} />
-          </button>
-        </h2>
-        {next ? <Step href={href(next)} label={size[1]} icon="right" /> : null}
-      </div>
+      {beside === undefined ? (
+        <div className="flex items-center justify-between gap-2 wide:justify-start">
+          {back ? <Step href={href(back)} label={size[0]} icon="left" /> : null}
+          {/* The longest month and its year stay in one line, whatever the size of the text. */}
+          <h2 className="@container min-w-0 flex-1 text-center wide:w-60 wide:flex-none">{name(only ? "justify-center text-[min(1.25rem,(100cqw-1.75rem)/9.6)] whitespace-nowrap" : "justify-center")}</h2>
+          {next ? <Step href={href(next)} label={size[1]} icon="right" /> : null}
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {name(`${pill(false)} border-ink!`)}
+          {beside}
+        </div>
+      )}
 
       {open ? (
-        <div ref={box} id={id} role="group" aria-label="Escolher o período" className="flex flex-col gap-5 rounded-block bg-surface p-4 wide:grid wide:grid-cols-2 wide:gap-x-8">
+        <div ref={box} id={id} role="group" aria-label={choose} className={`flex flex-col gap-5 rounded-block bg-surface p-4 ${only ? "wide:max-w-md" : "wide:grid wide:grid-cols-2 wide:gap-x-8"}`}>
           <div className="flex flex-col gap-5">
             <div role="group" aria-labelledby={`${id}-year`} className="flex flex-col gap-2">
               <p id={`${id}-year`} className="text-label">Ano</p>
@@ -154,50 +169,56 @@ export function PeriodPicker({ path, period, today, months, keep }: {
               </div>
             </div>
           </div>
-          <div className="flex flex-col gap-5">
-            <div className="flex flex-wrap gap-2">
-              {shortcuts.map(([label, p]) => (
-                <Link key={label} {...to(p)} aria-current={`${p.from} ${p.to}` === shown ? "true" : undefined} className={`${pill(`${p.from} ${p.to}` === shown)} max-w-full`}>
-                  {label}
-                  <LinkPending />
-                </Link>
-              ))}
+          {only ? (
+            <button type="button" onClick={close} className={`self-start ${button.text}`}>
+              Fechar
+            </button>
+          ) : (
+            <div className="flex flex-col gap-5">
+              <div className="flex flex-wrap gap-2">
+                {shortcuts.map(([label, p]) => (
+                  <Link key={label} {...to(p)} aria-current={`${p.from} ${p.to}` === shown ? "true" : undefined} className={`${pill(`${p.from} ${p.to}` === shown)} max-w-full`}>
+                    {label}
+                    <LinkPending />
+                  </Link>
+                ))}
+              </div>
+              <form
+                key={shown}
+                noValidate
+                className="flex flex-col gap-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const data = new FormData(e.currentTarget);
+                  const own = { from: String(data.get("inicio")), to: String(data.get("fim")) };
+                  const wrong = !isDay(own.from) || !isDay(own.to) ? "Preencha as duas datas." : own.to < own.from ? "“Até” não pode ser antes de “De”." : null;
+                  setRefused(wrong);
+                  if (wrong) return;
+                  if (`${own.from} ${own.to}` === shown) return close();
+                  start(() => router.push(href(own), { scroll: false }));
+                }}
+              >
+                <p className="text-label">Período personalizado</p>
+                <div className={pairClass}>
+                  <Field label="De">
+                    <input type="date" name="inicio" defaultValue={period.from} className={inputClass} />
+                  </Field>
+                  <Field label="Até">
+                    <input type="date" name="fim" defaultValue={period.to} className={inputClass} />
+                  </Field>
+                </div>
+                {refused ? <Notice kind="danger" role="alert">{refused}</Notice> : null}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <button type="button" onClick={close} className={button.text}>
+                    Fechar
+                  </button>
+                  <button type="submit" aria-disabled={pending} className={button.secondary}>
+                    Aplicar
+                  </button>
+                </div>
+              </form>
             </div>
-            <form
-              key={shown}
-              noValidate
-              className="flex flex-col gap-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const data = new FormData(e.currentTarget);
-                const own = { from: String(data.get("inicio")), to: String(data.get("fim")) };
-                const wrong = !isDay(own.from) || !isDay(own.to) ? "Preencha as duas datas." : own.to < own.from ? "“Até” não pode ser antes de “De”." : null;
-                setRefused(wrong);
-                if (wrong) return;
-                if (`${own.from} ${own.to}` === shown) return close();
-                start(() => router.push(href(own), { scroll: false }));
-              }}
-            >
-              <p className="text-label">Período personalizado</p>
-              <div className={pairClass}>
-                <Field label="De">
-                  <input type="date" name="inicio" defaultValue={period.from} className={inputClass} />
-                </Field>
-                <Field label="Até">
-                  <input type="date" name="fim" defaultValue={period.to} className={inputClass} />
-                </Field>
-              </div>
-              {refused ? <Notice kind="danger" role="alert">{refused}</Notice> : null}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <button type="button" onClick={close} className={button.text}>
-                  Fechar
-                </button>
-                <button type="submit" aria-disabled={pending} className={button.secondary}>
-                  Aplicar
-                </button>
-              </div>
-            </form>
-          </div>
+          )}
         </div>
       ) : null}
     </div>

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { FocusRing } from "@/components/focus-ring";
@@ -10,8 +10,26 @@ import { readOpenTalk } from "@/lib/conversation";
 import { memberName } from "@/lib/session";
 import "./globals.css";
 
-const display = Bricolage_Grotesque({ subsets: ["latin"], weight: ["700", "800"], variable: "--font-bricolage" });
-const text = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-dm-sans" });
+// The files are in the repository (src/app/fonts/README.md), so that a build asks nothing from outside. The letters of
+// other languages ("ř", "ł") are in a file of their own, which a page asks for only when it has one.
+const display = localFont({ src: "./fonts/BricolageGrotesque-latin.woff2", weight: "700 800", variable: "--font-bricolage" });
+const text = localFont({ src: "./fonts/DMSans-latin.woff2", weight: "400 700", variable: "--font-dm-sans" });
+const displayMore = localFont({
+  src: "./fonts/BricolageGrotesque-latin-ext.woff2",
+  weight: "700 800",
+  variable: "--font-bricolage-more",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+0100-0130, U+0132-0151, U+0154-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF" }],
+});
+const textMore = localFont({
+  src: "./fonts/DMSans-latin-ext.woff2",
+  weight: "400 700",
+  variable: "--font-dm-sans-more",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+0100-0130, U+0132-0151, U+0154-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF" }],
+});
 
 export const metadata: Metadata = {
   title: "My Brain",
@@ -26,7 +44,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // Whether this computer keeps the conversation open beside the page.
   const docked = (await cookies()).get("conversa")?.value === "1";
   return (
-    <html lang="pt-BR" className={`${display.variable} ${text.variable}`}>
+    <html lang="pt-BR" className={[display, text, displayMore, textMore].map((f) => f.variable).join(" ")}>
       <body className="min-h-dvh antialiased">
         <ShellProvider docked={docked}>
           <Nav

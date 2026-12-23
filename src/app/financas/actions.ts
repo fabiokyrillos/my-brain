@@ -4,11 +4,12 @@ import { refresh } from "next/cache";
 import { requireSession } from "@/lib/session";
 import { isDate, todayLocal } from "@/lib/time";
 import { addMonthly, addTransaction, isDay, monthRange, parseAmount, repetition } from "@/lib/finance";
+import { listHref } from "@/lib/money-views";
 import { isId } from "@/lib/text";
 import { MONEY_KIND_KEYS, PAYMENT_METHOD_KEYS, oneOf } from "@/lib/vocab";
 import type { Values } from "./novo/new-form";
 
-/** What was launched: the page of its first month, what that page says, and what "Desfazer" removes there. */
+/** What was launched: "Lançamentos" on its first month, what that page says, and what "Desfazer" removes there. */
 type Launched = { to: string; text: string; ids: string[]; plan: string | null };
 
 export type NewState = { error: string | null; values: Values; tries: number; launched?: Launched };
@@ -80,7 +81,7 @@ export async function createTransaction(prev: NewState, formData: FormData): Pro
     return fail(every ? "Não consegui salvar todos os meses, e nenhum foi lançado. Tente de novo." : "Não consegui salvar. Confira o valor e tente de novo.");
   }
   const launched: Launched = {
-    to: `/financas?mes=${values.date.slice(0, 7)}`,
+    to: listHref(monthRange(values.date.slice(0, 7))),
     text: every ? `${ids.length} lançamentos de ${values.description}` : `Lançado: ${values.description}`,
     ids,
     plan,
@@ -121,7 +122,7 @@ export async function moveCompleteUntil(month: string, from?: string): Promise<{
   return { before: String(now.records_complete_until).slice(0, 7) };
 }
 
-/** Recorrências: the switch between active and inactive. */
+/** "Todo mês": the switch between active and inactive. */
 export async function setRecurringActive(_: string | null, formData: FormData): Promise<string | null> {
   const { supabase } = await requireSession();
   const { error } = await supabase
@@ -132,7 +133,7 @@ export async function setRecurringActive(_: string | null, formData: FormData): 
   return error ? "Não consegui mudar a recorrência. Tente de novo." : null;
 }
 
-/** Parcelamentos: "Apagar parcelamento" deletes every instalment, past and future, and the plan. */
+/** "Compras parceladas": "Apagar parcelamento" deletes every instalment, past and future, and the plan. */
 export async function deletePlan(_: string | null, formData: FormData): Promise<string | null> {
   const { supabase } = await requireSession();
   const { error } = await supabase.rpc("delete_installment_plan", { p_plan_id: String(formData.get("id") ?? "") });

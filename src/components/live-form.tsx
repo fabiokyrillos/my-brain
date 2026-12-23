@@ -160,9 +160,10 @@ export function SearchField({ name, value, label, placeholder = label, from = 1,
 
 /**
  * The search of a list: its field, and at the right a round button that opens the filters (`children`) under it. `active`:
- * how many are in use. Closed, they are still part of the form.
+ * how many are in use. Closed, they are still part of the form. With no `placeholder`, the label is written above the
+ * field: for words that a phone has no room for inside it.
  */
-export function SearchBar({ value, label, placeholder, active, children }: { value: string; label: string; placeholder: string; active: number; children: React.ReactNode }) {
+export function SearchBar({ value, label, placeholder, active, children }: { value: string; label: string; placeholder?: string; active: number; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const id = useId();
@@ -176,8 +177,13 @@ export function SearchBar({ value, label, placeholder, active, children }: { val
         toggle.current?.focus();
       }}
     >
-      <div className="flex items-center gap-2">
-        <SearchField round name="q" value={value} label={label} placeholder={placeholder} className="flex-1" />
+      <div className="flex flex-wrap items-center gap-2">
+        {placeholder ? null : (
+          <span aria-hidden className="-mb-1 basis-full text-label">
+            {label}
+          </span>
+        )}
+        <SearchField round name="q" value={value} label={label} placeholder={placeholder ?? ""} className="flex-1" />
         <button
           ref={toggle}
           type="button"

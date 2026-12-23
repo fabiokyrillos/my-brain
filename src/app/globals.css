@@ -109,8 +109,8 @@
 }
 
 @theme inline {
-  --font-sans: "Flags", var(--font-dm-sans), system-ui, sans-serif;
-  --font-display: "Flags", var(--font-bricolage), var(--font-dm-sans), system-ui, sans-serif;
+  --font-sans: "Flags", var(--font-dm-sans-more), var(--font-dm-sans), system-ui, sans-serif;
+  --font-display: "Flags", var(--font-bricolage-more), var(--font-bricolage), var(--font-dm-sans), system-ui, sans-serif;
 }
 
 /* The room that the navigation takes: at the foot of a phone, beside the page from 1024 px. */

@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.0.0 · grande · 2026-12-23
+Finanças reorganizada
+- Finanças agora tem quatro abas: Mês, Lançamentos, Futuro e Análise. Nada saiu, cada coisa fica em um lugar só.
+- Mês mostra como o mês está indo. A lista, a busca, os filtros e a edição em lote ficam em Lançamentos.
+- Parcelamentos e recorrências ficam juntos em Futuro. "Lançar" e "Importar fatura" estão no rodapé das quatro abas.
+
 ## 2.27.0 · média · 2026-12-23
 Explorar
 - "Explorar", em Finanças: um pagador, uma descrição, uma categoria ou uma busca, sozinhos ou juntos, mês a mês, em gráfico e em tabela, com o aviso do mês em que não entrou nada.

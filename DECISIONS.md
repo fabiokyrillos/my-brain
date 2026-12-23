@@ -426,3 +426,11 @@ One line per decision, newest last.
 - 2026-12-23: The arrow of a payer in "De quem veio" stands after its amount, as it leads to another page; the rows of "Por categoria" and those inside "Explorar" have none, as they only narrow the page they are in.
 - 2026-12-23: "Ver mês a mês" is not shown in a period all still to come, nor while choosing several: "Explorar" stops at today, and leaving would lose the selection.
 - 2026-12-23: "Explorar" beside "Análise" takes the period along by the same rule as the other ways, and nothing of the filters: "Ver mês a mês", under the figure, is the one that takes them.
+- 2026-12-23: Finanças has four tabs, each a route of its own ("Mês" is `/financas`); only "Lançamentos" has filters and a list, and a new question is a view of it, never a new page.
+- 2026-12-23: The addresses of before are redirected in `src/proxy.ts` by one pure function (`movedTo`), with all that they ask for; `selecao`, `ate` and `descricao` on `/financas`, which the prompt does not name, also lead to "Lançamentos", as only a list has them.
+- 2026-12-23: The period goes along through the four tabs, also those that do not use it, so that the way back finds the same month.
+- 2026-12-23: In "Lançamentos" the kind is the one chosen, or that of the category, or incomes when there is a payer; taking the chip of the kind away takes "Sem pagador" too, which alone would be every expense.
+- 2026-12-23: The search has no chip: its field, always in sight, says it. Its words stand above the field, as a phone has no room for them inside it.
+- 2026-12-23: After "Lançar" and after an import the way leads to "Lançamentos" on the month of what was launched.
+- 2026-12-23: "Previsão" does not speak of the instalments, so it has no link to "Futuro".
+- 2026-12-23: DM Sans and Bricolage Grotesque are the files that Google Fonts serves, latin and latin-ext apart, in `src/app/fonts/` with their licence: a build asks nothing from outside, and the second file loads only for a letter that needs it.
