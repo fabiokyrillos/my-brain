@@ -219,7 +219,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
 
       {preview.ignored.length > 0 ? (
         <Block>
-          <Fold label={`Ignorados (${preview.ignored.length})`}>
+          <Fold label={`Ignorados (${preview.ignored.length})`} less="Esconder os ignorados">
             <Rows>
               {preview.ignored.map((r) => (
                 <Row

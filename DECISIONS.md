@@ -467,3 +467,12 @@ One line per decision, newest last.
 - 2026-12-23: "Lançar agora" brings no amount when the last one of a fixed cost was a refund.
 - 2026-12-23: The dialog of a recurring cost opens with the keyboard on "Ver mês a mês", so that a phone shows the figures and not its keys.
 - 2026-12-23: The two names of one recurring cost are compared as the database compares a name with a description: capitals and the spaces around it do not count, accents do.
+- 2026-12-23: A form counts as changed when what its fields say differs from what they said when it was opened or last saved, so one put back as it was asks nothing.
+- 2026-12-23: The question before discarding is asked too by a link inside the dialog ("Duplicar", "Ver mês a mês", "Lançar agora"), by "Pausar", and by the photo before and after in the large view of a tip: each would lose what was typed. "Apagar" keeps its two presses alone.
+- 2026-12-23: The large view of a photo has a field, its caption, so it is left as a dialog with a form: a press outside closes it, and it asks only when the caption was changed. The jar, "Rever o ano" and the conversation, which keeps its draft, are left as before.
+- 2026-12-23: A press that began inside a dialog and ended outside, as a selection of text dragged too far, does not leave it.
+- 2026-12-23: When the browser closes a dialog by itself, as "Voltar" of a phone may, a dialog with something changed comes back with the question.
+- 2026-12-23: The search inside "Adicionar compras" is no change: only what was chosen there would be lost.
+- 2026-12-23: The control of an open fold: "Ver menos" for the rest of a list, "Esconder …" for "Ver …", "Fechar" for a form, and words of its own for the others. A label with no pair does not pass the type check.
+- 2026-12-23: In "Lançamentos" with no kind chosen, a kind whose transactions are all still to come has no figure, as the figures stop at today; "Mês a mês" draws it, as it draws the months ahead.
+- 2026-12-23: "Mês a mês" with one series because only one kind has something says nothing of what was left: with one side missing, it would be the same figure again.

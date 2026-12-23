@@ -4,12 +4,13 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { counted, fold } from "@/lib/text";
 import { Empty, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
+import { LeaveButton, useCloseSheet } from "@/components/dialog";
 import { OFFLINE, useSay } from "@/components/done-line";
 import { Icon } from "@/components/icons";
 import { useLeave } from "@/components/leave";
 import { SearchField } from "@/components/live-form";
 import { Notice } from "@/components/notice";
-import { Sheet, useCloseSheet } from "@/components/sheet";
+import { Sheet } from "@/components/sheet";
 import { WorkButton } from "@/components/submit-button";
 import { SegmentButtons } from "@/components/tabs";
 import { TickButton } from "@/components/tick";
@@ -137,7 +138,7 @@ function Choose({ trip, before, purchases }: { trip: string; before: Days; purch
   );
   return (
     <>
-      <div className="flex min-h-0 shrink basis-[34rem] flex-col gap-3 overflow-y-auto overscroll-contain px-4 pt-1 pb-4">
+      <div data-unsaved={picked.length > 0 ? "" : undefined} className="flex min-h-0 shrink basis-[34rem] flex-col gap-3 overflow-y-auto overscroll-contain px-4 pt-1 pb-4">
         <p className="text-label text-muted">
           Compras de “Viagens” que ainda não são de nenhuma viagem{others.length > 0 ? " e, depois delas, as que outra viagem tem só pelas datas" : ""}.
         </p>
@@ -174,9 +175,7 @@ function Choose({ trip, before, purchases }: { trip: string; before: Days; purch
           </p>
           <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4">
             {/* With large text on a small screen the list needs its room: "Fechar", at the top, does the same. */}
-            <button type="button" onClick={close} className={`${button.text} cursor-pointer [@media(max-height:24rem)]:hidden`}>
-              Cancelar
-            </button>
+            <LeaveButton className={`${button.text} cursor-pointer [@media(max-height:24rem)]:hidden`}>Cancelar</LeaveButton>
             <WorkButton kind="primary" pending={pending} disabled={picked.length === 0} onClick={add} className="cursor-pointer disabled:cursor-default">
               Adicionar à viagem
             </WorkButton>

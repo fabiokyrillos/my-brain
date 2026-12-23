@@ -45,7 +45,7 @@ export default async function NewsPage() {
         <div className="flex flex-col gap-2.5">
           {cards(RELEASES.slice(0, SHOWN))}
           {RELEASES.length > SHOWN ? (
-            <Fold list label="Versões anteriores">
+            <Fold list label="Versões anteriores" less="Esconder as versões anteriores">
               {cards(RELEASES.slice(SHOWN))}
             </Fold>
           ) : null}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { startTransition, useRef, useState } from "react";
 import { button } from "./button";
 import { ConfirmButton } from "./confirm-button";
+import { LeaveButton, useCloseSheet, useLeaveSheet } from "./dialog";
 import { type Removal, formOf, idForm } from "./delete-form";
 import { Saved, useSaved } from "./disclosure";
 import { type Done, useSay } from "./done-line";
@@ -12,7 +13,7 @@ import { useLeave } from "./leave";
 import { LinkPending } from "./link-pending";
 import { Notice } from "./notice";
 import { NoticeForm, type NoticeAction, useNoticeAction } from "./notice-form";
-import { Sheet, useCloseSheet } from "./sheet";
+import { Sheet } from "./sheet";
 import { SubmitButton, WorkButton } from "./submit-button";
 
 type Turn = { action: NoticeAction; label: string; said: string; values: Record<string, string> };
@@ -104,7 +105,7 @@ function EditForm({ action, fields, about, note, save, remove, turn, copy, saved
         saved(done);
       }}
     >
-      <NoticeForm action={action} className="flex min-h-0 flex-1 flex-col px-4 *:[[role=alert]]:mb-3 *:[[role=alert]]:shrink-0" submit={<Foot cancel={close} save={save} remove={remove} turn={turn} copy={copy} />}>
+      <NoticeForm action={action} className="flex min-h-0 flex-1 flex-col px-4 *:[[role=alert]]:mb-3 *:[[role=alert]]:shrink-0" submit={<Foot save={save} remove={remove} turn={turn} copy={copy} />}>
         <div className="-mx-4 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pt-1 pb-4">
           {about}
           {fields}
@@ -117,7 +118,8 @@ function EditForm({ action, fields, about, note, save, remove, turn, copy, saved
 
 const nothing: NoticeAction = async () => null;
 
-function Foot({ cancel, save = "Salvar", remove, turn, copy }: { cancel: () => void; save?: string; remove?: Removal; turn?: Turn; copy?: string }) {
+function Foot({ save = "Salvar", remove, turn, copy }: { save?: string; remove?: Removal; turn?: Turn; copy?: string }) {
+  const leave = useLeaveSheet();
   const [armed, setArmed] = useState(false);
   const [gone, run, pending] = useNoticeAction(remove?.action ?? nothing, remove?.said ?? "Excluído.");
   const [turned, runTurn, turning] = useNoticeAction(turn?.action ?? nothing, turn?.said ?? "Salvo.");
@@ -143,7 +145,7 @@ function Foot({ cancel, save = "Salvar", remove, turn, copy }: { cancel: () => v
           </Link>
         ) : null}
         {turn ? (
-          <WorkButton kind="text" pending={turning} onClick={() => startTransition(() => runTurn(formOf(turn.values)))} className="cursor-pointer">
+          <WorkButton kind="text" pending={turning} onClick={() => leave(() => startTransition(() => runTurn(formOf(turn.values))))} className="cursor-pointer">
             {turn.label}
           </WorkButton>
         ) : null}
@@ -158,9 +160,7 @@ function Foot({ cancel, save = "Salvar", remove, turn, copy }: { cancel: () => v
           />
         ) : null}
         <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4">
-          <button type="button" onClick={cancel} className={`${button.text} cursor-pointer`}>
-            Cancelar
-          </button>
+          <LeaveButton className={`${button.text} cursor-pointer`}>Cancelar</LeaveButton>
           <SubmitButton kind="primary">{save}</SubmitButton>
         </div>
       </div>

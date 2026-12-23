@@ -90,7 +90,7 @@ export function DatesView({ dates }: { dates: HouseDate[] }) {
             ) : null}
             {past.length > 0 ? (
               <Block>
-                <Fold label={`Já passaram (${past.length})`} list>
+                <Fold label={`Já passaram (${past.length})`} less="Esconder as que já passaram" list>
                   <Rows>
                     {past.map((d) => (
                       <Row key={d.date_id} quiet title={d.title} meta={dateText(d)} edit={editing(d)} />

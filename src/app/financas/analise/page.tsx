@@ -265,7 +265,7 @@ function Changes({ moved, year, categories }: { moved: Moved[]; year: number; ca
     <>
       <Rows>{moved.slice(0, few).map(row)}</Rows>
       {moved.length > few ? (
-        <Fold list label={`Ver as ${moved.length} categorias`}>
+        <Fold list rest label={`Ver as ${moved.length} categorias`}>
           <Rows>{moved.slice(few).map(row)}</Rows>
         </Fold>
       ) : null}

@@ -259,7 +259,7 @@ export function Regions({ kind, page, visited: saved, options, today }: { kind: 
                   ) : null}
                   {kind === "country" && g.left.length > 0 ? (
                     // The key closes it again when the search or the continent is left.
-                    <Fold key={searching ? "search" : g === only ? "only" : "rest"} list open={searching || g === only} label={searching ? "Ainda não fomos" : `Ainda não fomos ${g.left.length}`}>
+                    <Fold key={searching ? "search" : g === only ? "only" : "rest"} list open={searching || g === only} label={searching ? "Ainda não fomos" : `Ainda não fomos ${g.left.length}`} less="Esconder onde não fomos">
                       <Rows label={`${g.name}: ainda não fomos`}>{g.left.map(toGo)}</Rows>
                     </Fold>
                   ) : null}

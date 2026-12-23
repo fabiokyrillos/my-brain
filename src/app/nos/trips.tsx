@@ -435,7 +435,7 @@ async function Items({ db, t, others }: { db: SupabaseClient; t: Trip; others: T
     <Block title="Checklist">
       <Checklist trip={t.trip_id} groups={byGroup(items)} done={t.checklist_done} total={t.checklist_total} />
       {sources.length > 0 ? (
-        <Fold label="Copiar de outra viagem">
+        <Fold label="Copiar de outra viagem" less="Fechar">
           <CopyChecklist trip={t.trip_id} sources={sources} />
         </Fold>
       ) : null}

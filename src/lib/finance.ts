@@ -451,8 +451,8 @@ export async function everyMonth(db: SupabaseClient): Promise<MonthTotals[]> {
   return [...new Set([...out.keys(), ...back.keys()])].sort().map((month) => ({ month, spent: out.get(month) ?? 0, received: back.get(month) ?? 0 }));
 }
 
-/** The totals of both kinds in each month of a period, and how many transactions they are; a month without rows is zero. A month after the current one holds what is already launched for it. */
-export async function byMonth(db: SupabaseClient, f: Filters & Period, today: string): Promise<(MonthTotals & { items: number })[]> {
+/** The totals of both kinds in each month of a period, and how many transactions each is; a month without rows is zero. A month after the current one holds what is already launched for it. */
+export async function byMonth(db: SupabaseClient, f: Filters & Period, today: string): Promise<(MonthTotals & { items: Record<MoneyKind, number> })[]> {
   const read = (range: Period, includeFuture: boolean) =>
     range.from > range.to
       ? Promise.resolve([[], []] as TotalRow[][])
@@ -465,7 +465,7 @@ export async function byMonth(db: SupabaseClient, f: Filters & Period, today: st
   const of = (kind: 0 | 1, month: string) => parts.flatMap((part) => part[kind]).find((r) => r.label === month) ?? { total: 0, items: 0 };
   return monthsOf(f).map((month) => {
     const [spent, received] = [of(0, month), of(1, month)];
-    return { month, spent: spent.total, received: received.total, items: spent.items + received.items };
+    return { month, spent: spent.total, received: received.total, items: { expense: spent.items, income: received.items } };
   });
 }
 

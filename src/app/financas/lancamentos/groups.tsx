@@ -52,7 +52,7 @@ export async function GroupsView({ db, asked, kind, filters, by, period, categor
       <Block key={k} title={income ? "Recebido" : "Gasto"}>
         <ul>{shown.slice(0, FIRST).map(line)}</ul>
         {shown.length > FIRST ? (
-          <Fold list label={`Ver ${EVERY[by].replace("N", thousands(named.length))}`}>
+          <Fold list rest label={`Ver ${EVERY[by].replace("N", thousands(named.length))}`}>
             <ul>{shown.slice(FIRST).map(line)}</ul>
             {named.length > AT_MOST ? <p className="pt-2 text-meta text-muted">e mais {thousands(named.length - AT_MOST)}</p> : null}
           </Fold>

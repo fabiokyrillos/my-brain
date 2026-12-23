@@ -160,7 +160,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
                     </span>
                     <span className={`shrink-0 ${lineAmount}`}>{formatMoney(restTotal)}</span>
                   </p>
-                  <Fold list label={`Ver as ${byCategory.length} categorias`}>
+                  <Fold list rest label={`Ver as ${byCategory.length} categorias`}>
                     <ul>{rest.map(categoryLine)}</ul>
                   </Fold>
                 </div>
@@ -170,7 +170,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
               <Block title="De quem veio" count={<span className="text-[min(0.875rem,5.25vw)] whitespace-nowrap">{signedMoney(received.total)}</span>}>
                 <ul>{byPayer.slice(0, firstPayers).map(payerLine)}</ul>
                 {byPayer.length > firstPayers ? (
-                  <Fold list label={`Ver os ${payersNamed} pagadores`}>
+                  <Fold list rest label={`Ver os ${payersNamed} pagadores`}>
                     <ul>{byPayer.slice(firstPayers).map(payerLine)}</ul>
                   </Fold>
                 ) : null}

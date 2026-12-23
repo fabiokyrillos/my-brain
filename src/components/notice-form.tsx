@@ -5,6 +5,7 @@ import { Fragment, useActionState, useLayoutEffect, useRef } from "react";
 import { useSaved } from "./disclosure";
 import { type Done, OFFLINE } from "./done-line";
 import { Notice } from "./notice";
+import { settle } from "./unsaved";
 
 /**
  * What an action answers: nothing, a line for the person, or an object that may carry one as `error`, or, as `done`, what
@@ -62,6 +63,11 @@ export function NoticeForm({
 }) {
   const [state, run] = useNoticeAction(action, said);
   const form = useRef<HTMLFormElement>(null);
+  /** The person has been in it since it was opened or last saved. */
+  const touched = useRef(false);
+  const touch = () => {
+    touched.current = true;
+  };
 
   useLayoutEffect(() => {
     if (!state.typed || !form.current) return;
@@ -77,8 +83,16 @@ export function NoticeForm({
     }
   }, [state]);
 
+  // What it says while nobody has been in it is what is saved, also when that comes again with other values.
+  useLayoutEffect(() => {
+    if (!state.notice) touched.current = false;
+  }, [state]);
+  useLayoutEffect(() => {
+    if (form.current && !touched.current) settle(form.current);
+  });
+
   return (
-    <form ref={form} action={run} className={className}>
+    <form ref={form} action={run} onInputCapture={touch} onPointerDownCapture={touch} onKeyDownCapture={touch} className={className}>
       <Fragment key={state.saves}>{children}</Fragment>
       {state.notice ? (
         <Notice kind="danger" role="alert">

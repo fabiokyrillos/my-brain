@@ -6,6 +6,8 @@ O que mudou em cada versão, da mais nova para a mais antiga. As regras do núme
 Todo mês com valores
 - Em Futuro, "Todo mês" mostra quanto custa cada coisa (o valor fixo ou a média), se já foi paga neste mês e se faltou em algum. No alto, quanto tudo custa em um mês médio.
 - Tocar em uma recorrência abre os detalhes: ver mês a mês, lançar agora, editar, pausar ou apagar. Dá para criar uma nova.
+- Clicar fora de uma edição fecha; se você mudou algo, o app pergunta antes de descartar.
+- Uma lista aberta passa a dizer "Ver menos", e um total sem nenhum lançamento deixa de aparecer.
 
 ## 3.1.0 · média · 2026-12-23
 Viagens em abas e dicas mais rápidas

@@ -45,7 +45,7 @@ export function AllCosts({ trips, spent, loose, order, page }: { trips: Trip[]; 
         {rows.length > 1 ? <Segments stay label="Ordem das viagens" tabs={COST_ORDER_KEYS.map((o) => ({ href: tripsHref("custos", o), label: COST_ORDERS[o], active: o === order }))} /> : null}
         <ul>{rows.slice(0, FIRST).map(line)}</ul>
         {rows.length > FIRST ? (
-          <Fold list label={`Ver as ${rows.length} viagens`}>
+          <Fold list rest label={`Ver as ${rows.length} viagens`}>
             <ul>{rows.slice(FIRST).map(line)}</ul>
           </Fold>
         ) : null}
@@ -53,7 +53,7 @@ export function AllCosts({ trips, spent, loose, order, page }: { trips: Trip[]; 
       {without.length > 0 ? (
         <div className="text-meta text-muted">
           <p>{withoutCostWords(without.length)}</p>
-          <Fold list label="Ver quais">
+          <Fold list label="Ver quais" less="Esconder">
             <ul aria-label="Viagens sem compras">
               {without.map((t) => (
                 <li key={t.trip_id}>
