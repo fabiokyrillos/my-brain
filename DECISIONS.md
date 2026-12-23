@@ -330,3 +330,12 @@ One line per decision, newest last.
 - 2026-12-23: The hour of a record is left out when it is 12:00, which is what is stored for one told without an hour.
 - 2026-12-23: The kinds of a record have an icon each, all ink on white; no kind or area has a colour.
 - 2026-12-23: "Tirar foto" on a record is not offered from the width of a computer up; on a visit it stays everywhere, as before.
+- 2026-12-23: A record said to happen on a day still to come is in "Mais adiante", above "Hoje"; the week starts on Monday, and what is before it is in its month, even when that is this one.
+- 2026-12-23: The count of a group is of all it has in the list, on every page of it, so a month cut by "Mais antigos" shows the same number twice.
+- 2026-12-23: The counts of the areas, of the groups and of the whole list come from one read of three columns, a thousand rows at a time; a page is read apart, with its people and its number of files.
+- 2026-12-23: While something is searched the chips of the areas have no number, as a search ends at fifty.
+- 2026-12-23: "Mais antigos" starts after the last record shown, by its time and its id, so that records of the same instant are neither repeated nor lost.
+- 2026-12-23: The same person written down by both members is one name in "Pessoa", and it finds the records of both.
+- 2026-12-23: On a computer a filter or a search leaves the open record where it is; an "x" closes it, as the way back is of the phone.
+- 2026-12-23: "Registrar", the four beginnings and "Perguntar na conversa" start a new conversation; what was being typed is never replaced.
+- 2026-12-23: Before the first record there is no search, no chip and no "Registrar": only the invitation, with the one main button of the page.

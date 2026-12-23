@@ -195,8 +195,13 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
       const answers = scroller.current?.querySelectorAll<HTMLElement>("[data-answer]");
       if (to === "read") (answers?.[answers.length - 1] ?? scroller.current)?.focus({ preventScroll: true });
       else {
-        field.current?.focus();
-        if (field.current?.value && field.current.value === field.current.dataset.example) field.current.select();
+        const box = field.current;
+        box?.focus();
+        if (!box?.value || box.value !== box.dataset.example) return;
+        // Of a sentence with a gap ("Pedi a … que …"), the gap; of any other example, all of it.
+        const gap = box.value.indexOf("…");
+        if (gap < 0) box.select();
+        else box.setSelectionRange(gap, gap + 1);
       }
     },
   }));

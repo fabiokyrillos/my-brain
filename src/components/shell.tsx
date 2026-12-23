@@ -22,6 +22,8 @@ type How = {
   from?: HTMLElement | null;
   /** The conversation to open. Without it, see `choose`. */
   conversation?: string;
+  /** A new one, whichever was in use. */
+  fresh?: boolean;
 };
 
 /** An answer that arrived and was not seen, and the conversation it is in. */
@@ -398,18 +400,20 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     document.cookie = `conversa=${open ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
   };
 
-  const open = useCallback(({ to, text, from, conversation }: How) => {
+  const open = useCallback(({ to, text, from, conversation, fresh }: How) => {
     opener.current = from ?? (document.activeElement as HTMLElement | null);
     const had = now.current.shown;
     // An answer that was not seen opens its own conversation; so does one on its way. The panel that is open stays as it is.
-    const asked = conversation ?? (to === "read" || !had ? held.current.marks.unseen.at(-1)?.conversation : undefined);
+    const asked = conversation ?? (!fresh && (to === "read" || !had) ? held.current.marks.unseen.at(-1)?.conversation : undefined);
     // At once, inside the press: a phone only brings its keyboard for a field that takes the focus there.
     flushSync(() => {
       setList(false);
       if (asked) go(asked);
+      else if (fresh) begin();
       else if (!had) choose();
       if (text) {
-        setDraft((typed) => typed || text);
+        // In the place of an example that nobody touched, and never of what the person typed.
+        setDraft((typed) => (typed && typed !== example ? typed : text));
         setExample(text);
       }
       if (matchMedia(WIDE).matches) remember(true);
@@ -420,7 +424,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
       entry.current = location.href;
     }
     panel.current?.aim(to);
-  }, [go, choose]);
+  }, [go, choose, begin, example]);
 
   /** Inside the panel: another conversation, a new one, or an example in the field. */
   const turnTo = useCallback(
@@ -594,10 +598,10 @@ function Address({ moved }: { moved: (path: string, asked: boolean) => (() => vo
 }
 
 /** A control that opens the conversation from inside a page. */
-export function OpenTalk({ to, text, conversation, className, children }: { to: How["to"]; text?: string; conversation?: string; className: string; children: React.ReactNode }) {
+export function OpenTalk({ to, text, conversation, fresh, label, className, children }: { to: How["to"]; text?: string; conversation?: string; fresh?: boolean; label?: string; className: string; children: React.ReactNode }) {
   const { open } = useTalk();
   return (
-    <button type="button" aria-haspopup="dialog" onClick={(e) => open({ to, text, conversation, from: e.currentTarget })} className={`cursor-pointer ${className}`}>
+    <button type="button" aria-haspopup="dialog" aria-label={label} onClick={(e) => open({ to, text, conversation, fresh, from: e.currentTarget })} className={`cursor-pointer ${className}`}>
       {children}
     </button>
   );

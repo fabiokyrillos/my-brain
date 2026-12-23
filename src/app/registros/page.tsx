@@ -1,144 +1,137 @@
-import { BackLink } from "@/components/back-link";
-import { Block, Empty, Row, Rows } from "@/components/block";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { escapeLike } from "@/lib/finance";
+import { peopleOf } from "@/lib/entries";
 import { requireSession } from "@/lib/session";
 import { isId } from "@/lib/text";
-import { addDays, formatDateTime, isDate, startOfDay } from "@/lib/time";
 import { AREAS, AREA_KEYS, KINDS, KIND_KEYS, oneOf } from "@/lib/vocab";
-import { Record } from "./record";
-import { Page, PageHead } from "@/components/page";
+import { BackLink } from "@/components/back-link";
+import { ButtonIcon, button } from "@/components/button";
 import { ClearLink } from "@/components/clear-link";
-import { Fold } from "@/components/disclosure";
-import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
+import { Disclosure } from "@/components/disclosure";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
+import { Icon } from "@/components/icons";
+import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
+import { Page, PageHead } from "@/components/page";
+import { OpenTalk } from "@/components/shell";
+import { Chips } from "@/components/tabs";
+import { Beside } from "./beside";
+import { First } from "./first";
+import { type Asked, List, type Mark, howMany, readList } from "./list";
+import { Record as OneRecord } from "./record";
 
 export const metadata: Metadata = { title: "Registros · My Brain" };
 
-type Entry = {
-  id: string;
-  owner_id: string;
-  visibility: string;
-  occurred_at: string;
-  kind: string;
-  area: string | null;
-  summary: string | null;
-  raw_text: string;
-};
-
-const COLUMNS = "id, owner_id, visibility, occurred_at, kind, area, summary, raw_text";
-const SHOWN = 50;
-
 type Search = Promise<Record<string, string | string[] | undefined>>;
+
+/** "Mais antigos" keeps the last record of the page before: `<instant>~<id>`. */
+function markIn(value: string): Mark | null {
+  const [at, id] = value.split("~");
+  return /^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:\d{2})$/.test(at) && isId(id ?? "") ? { at, id } : null;
+}
 
 export default async function EntriesPage({ searchParams }: { searchParams: Search }) {
   const session = await requireSession();
-  const { supabase: db, timezone: tz } = session;
   const sp = await searchParams;
   const param = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim() : "");
-  const q = param("q");
-  const from = param("from");
-  const to = param("to");
-  const area = oneOf(AREA_KEYS, param("area"));
-  const kind = oneOf(KIND_KEYS, param("kind"));
-  const person = isId(param("person")) ? param("person") : null;
-
-  const list = new URLSearchParams(Object.entries({ q, from, to, area: area ?? "", kind: kind ?? "", person: person ?? "" }).filter(([, v]) => v));
-  if (param("id")) {
-    return (
-      <Page>
-        <Record session={session} id={param("id")} list={list.toString()} />
-      </Page>
-    );
-  }
-
-  const since = isDate(from) ? startOfDay(from, tz).toISOString() : null;
-  const before = isDate(to) ? startOfDay(addDays(to, 1), tz).toISOString() : null;
-  const read = db.rpc("search_entries", { p_query: q || null, p_from: since, p_to: before, p_area: area, p_kind: kind, p_person_id: person, p_limit: SHOWN });
-  // `search_entries` finds whole words. While one is being typed, the entries that hold its letters come after those.
-  const holding = () => {
-    const part = JSON.stringify(`%${escapeLike(q)}%`);
-    let query = db.from("entries").select(person ? `${COLUMNS}, entry_people!inner()` : COLUMNS).or(`summary.ilike.${part},raw_text.ilike.${part}`);
-    if (since) query = query.gte("occurred_at", since);
-    if (before) query = query.lt("occurred_at", before);
-    if (area) query = query.eq("area", area);
-    if (kind) query = query.eq("kind", kind);
-    if (person) query = query.eq("entry_people.person_id", person);
-    return query.order("occurred_at", { ascending: false }).limit(SHOWN);
+  const { data: known } = await session.supabase.from("people").select("id, name, entry_people!inner()").limit(1000);
+  const people = peopleOf(known ?? []);
+  const person = people.find((p) => p.ids.includes(param("person"))) ?? null;
+  const asked: Asked = {
+    q: param("q"),
+    from: param("from"),
+    to: param("to"),
+    area: oneOf(AREA_KEYS, param("area")),
+    kind: oneOf(KIND_KEYS, param("kind")),
+    // One that is not there any more finds nothing, and not everything.
+    people: person?.ids ?? (isId(param("person")) ? [param("person")] : null),
+    before: param("q") ? null : markIn(param("ate")),
   };
-  const [{ data: found }, { data: held }, { data: members }] = await Promise.all([
-    read,
-    q ? holding() : { data: [] },
-    db.from("members").select("id, display_name"),
-  ]);
-  const byWord = (found ?? []) as Entry[];
-  const entries = [...byWord, ...((held ?? []) as unknown as Entry[]).filter((e) => !byWord.some((w) => w.id === e.id))].slice(0, SHOWN);
-  const memberName = new Map((members ?? []).map((m) => [m.id as string, m.display_name as string]));
+  const { q, from, to, area, kind } = asked;
+  const open = param("id") || null;
 
-  const filters = [from, to, area, kind, person].filter(Boolean).length;
+  const filters = Object.entries({ q, from, to, area: area ?? "", kind: kind ?? "", person: asked.people?.[0] ?? "" });
+  /** The list with something changed: "" takes it away. Another area, or another record, starts at its first page. */
+  const href = (change: Record<string, string>) => {
+    const next = new URLSearchParams(Object.entries({ ...Object.fromEntries(filters), ...change }).filter(([, v]) => v));
+    return next.size > 0 ? `/registros?${next}` : "/registros";
+  };
+  const ate = asked.before ? param("ate") : "";
+  if (person && param("person") !== person.ids[0]) redirect(href({ ate, id: open ?? "" }));
+
+  const read = await readList(session, asked);
+  const inFilter = [from, to, kind, asked.people].filter(Boolean).length;
+  const filtered = inFilter > 0 || area !== null;
+  const none = !q && !filtered && read.many === 0;
+  // The one in use is there even when the other filters leave nothing in it.
+  const areas = area && !read.areas.some((a) => a.area === area) ? [...read.areas, { area, count: 0 }] : read.areas;
+  const keep = { id: open ?? "" };
+
+  const list = (
+    <>
+      {none ? (
+        <First />
+      ) : (
+        <LiveSearch>
+          <LiveForm path="/registros" className="flex min-w-0 flex-col gap-3">
+            {open ? <input type="hidden" name="id" value={open} /> : null}
+            {area ? <input type="hidden" name="area" value={area} /> : null}
+            <div className="flex items-center gap-2">
+              <SearchField name="q" value={q} label="Buscar nos registros" className="flex-1" />
+              <OpenTalk to="write" fresh label="Registrar na conversa" className="grid size-12 shrink-0 place-items-center rounded-full bg-ink text-accent lg:hidden">
+                <Icon name="plus" stroke={2.6} />
+              </OpenTalk>
+            </div>
+            <Chips
+              ask
+              label="Áreas"
+              chips={[
+                { href: href({ area: "", ...keep }), label: "Tudo", active: !area, count: q ? undefined : read.many },
+                ...areas.map((a) => ({ href: href({ area: a.area, ...keep }), label: AREAS[a.area], active: a.area === area, count: q ? undefined : a.count })),
+              ]}
+            />
+            <Disclosure look="text" label={inFilter > 0 ? `Filtrar (${inFilter})` : "Filtrar"} head={<p className="text-label text-muted">{howMany(read, asked, person?.name ?? null)}</p>}>
+              <div className="flex flex-col gap-3 rounded-block bg-surface p-4">
+                <div className={pairClass}>
+                  <Field label="De">
+                    <input type="date" name="from" defaultValue={from} className={inputClass} />
+                  </Field>
+                  <Field label="Até">
+                    <input type="date" name="to" defaultValue={to} className={inputClass} />
+                  </Field>
+                  <Field label="Tipo">
+                    <Select live name="kind" options={KINDS} value={kind} empty="Todos os tipos" />
+                  </Field>
+                  <Field label="Pessoa">
+                    <Select live name="person" options={Object.fromEntries(people.map((p) => [p.ids[0], p.name]))} value={asked.people?.[0] ?? null} empty="Todas as pessoas" />
+                  </Field>
+                </div>
+                <div>
+                  <ClearLink href={href({ from: "", to: "", kind: "", person: "", ...keep })} />
+                </div>
+              </div>
+            </Disclosure>
+          </LiveForm>
+          <Results className="flex min-w-0 flex-col gap-6">
+            <List session={session} read={read} asked={asked} open={open} filtered={filtered} href={href} />
+          </Results>
+        </LiveSearch>
+      )}
+    </>
+  );
 
   return (
     <Page>
-      <PageHead title="Registros" back={<BackLink href="/mais" className="lg:hidden">Conta e mais</BackLink>} />
-
-      <LiveSearch>
-        <LiveForm path="/registros" className="flex flex-col gap-1">
-          {person ? <input type="hidden" name="person" value={person} /> : null}
-          <SearchField name="q" value={q} label="Buscar nos registros" />
-          <Fold label={filters > 0 ? `Filtrar (${filters})` : "Filtrar"}>
-            <div className="flex flex-col gap-3 rounded-block bg-surface p-4">
-              <div className={pairClass}>
-                <Field label="De">
-                  <input type="date" name="from" defaultValue={from} className={inputClass} />
-                </Field>
-                <Field label="Até">
-                  <input type="date" name="to" defaultValue={to} className={inputClass} />
-                </Field>
-                <Field label="Área">
-                  <Select live name="area" options={AREAS} value={area} empty="Todas as áreas" />
-                </Field>
-                <Field label="Tipo">
-                  <Select live name="kind" options={KINDS} value={kind} empty="Todos os tipos" />
-                </Field>
-              </div>
-              <div>
-                <ClearLink href="/registros" />
-              </div>
-            </div>
-          </Fold>
-        </LiveForm>
-
-        <Results>
-          <Block>
-            {entries.length === 0 ? (
-              <Empty>
-                {q || filters > 0 ? "Nenhum registro encontrado. Tente outras palavras ou limpe os filtros." : "Nenhum registro ainda. O que você escrever na conversa fica guardado aqui."}
-              </Empty>
-            ) : null}
-            <Rows>
-              {entries.map((e) => {
-                const mine = e.owner_id === session.userId;
-                return (
-                  <Row
-                    key={e.id}
-                    title={e.summary ?? e.raw_text.slice(0, 140)}
-                    meta={[
-                      formatDateTime(e.occurred_at, tz),
-                      KINDS[e.kind as keyof typeof KINDS] ?? e.kind,
-                      e.area ? (AREAS[e.area as keyof typeof AREAS] ?? e.area) : null,
-                      e.visibility === "household" ? "Nosso" : null,
-                      mine ? null : `por ${memberName.get(e.owner_id) ?? "outra pessoa"}`,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                    href={`/registros?${new URLSearchParams([...list, ["id", e.id]])}`}
-                  />
-                );
-              })}
-            </Rows>
-          </Block>
-        </Results>
-      </LiveSearch>
+      <div className={open ? "narrow:hidden" : "contents"}>
+        <PageHead title="Registros" back={<BackLink href="/mais" className="lg:hidden">Conta e mais</BackLink>}>
+          {none ? null : (
+            <OpenTalk to="write" fresh className={`${button.primary} max-lg:hidden`}>
+              <ButtonIcon name="plus" />
+              Registrar
+            </OpenTalk>
+          )}
+        </PageHead>
+      </div>
+      <Beside open={open} list={list} record={open ? <OneRecord session={session} id={open} list={href({ ate }).split("?")[1] ?? ""} /> : null} />
     </Page>
   );
 }

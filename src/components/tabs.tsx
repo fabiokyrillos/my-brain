@@ -62,19 +62,25 @@ export function Segments({ label, tabs, stay = false }: { label: string; tabs: T
 /**
  * The groups of what a page shows, as a legend and a filter at once: pills with the colour of each (`mark`), its name and
  * how many it holds. A press changes only the address, which the page reads by itself: nothing is asked of the server,
- * and "Voltar" undoes it. In one line that scrolls sideways, or in as many as it takes on a computer.
+ * and "Voltar" undoes it. In one line that scrolls sideways, or in as many as it takes on a computer. `ask`: a list that
+ * only the server has whole: each is a link, and they stay in one line everywhere.
  */
-export function Chips({ label, chips }: { label: string; chips: (Tab & { count: number; mark?: React.ReactNode })[] }) {
+export function Chips({ label, chips, ask = false }: { label: string; chips: (Tab & { count?: number; mark?: React.ReactNode })[]; ask?: boolean }) {
   return (
-    <nav ref={useInView(chips)} aria-label={label} className="relative -mx-(--gutter) flex shrink-0 gap-2 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none] wide:mx-0 wide:flex-wrap wide:px-0">
+    <nav
+      ref={useInView(chips)}
+      aria-label={label}
+      className={`relative -mx-(--gutter) flex shrink-0 gap-2 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none] ${ask ? "wide:-mx-1 wide:px-1 pointer-fine:[scrollbar-width:thin]" : "wide:mx-0 wide:flex-wrap wide:px-0"}`}
+    >
       {chips.map((c) => (
         <Link
           key={c.label}
           href={c.href}
           prefetch={false}
+          scroll={ask ? false : undefined}
           aria-current={c.active ? "true" : undefined}
           onClick={(e) => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            if (ask || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             e.preventDefault();
             if (!c.active) window.history.pushState(null, "", c.href);
           }}
@@ -82,7 +88,8 @@ export function Chips({ label, chips }: { label: string; chips: (Tab & { count: 
         >
           {c.mark}
           {c.label}
-          <span className={c.active ? "" : "text-muted"}>{c.count}</span>
+          {c.count ? <span className={c.active ? "" : "text-muted"}>{c.count}</span> : null}
+          {ask ? <LinkPending /> : null}
         </Link>
       ))}
     </nav>
