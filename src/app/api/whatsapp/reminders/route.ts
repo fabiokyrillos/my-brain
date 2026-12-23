@@ -4,7 +4,7 @@ import { whatsappConversation } from "@/lib/conversation";
 import { type Notice, morningMessage } from "@/lib/house";
 import { dropOld } from "@/lib/inbox";
 import { doorMembers, openMemberSession, systemClient } from "@/lib/supabase/system";
-import { spokenWhen } from "@/lib/time";
+import { isFirstOfMorning, spokenWhen } from "@/lib/time";
 import { answer, authorized, type Send } from "@/lib/whatsapp";
 
 export const maxDuration = 60;
@@ -68,8 +68,8 @@ async function tidyInbox() {
 export async function POST(request: Request) {
   if (!authorized(request)) return new Response(null, { status: 401 });
 
-  // Once the answer is out: what was claimed is not sent again, so nothing may hold it.
-  after(tidyInbox);
+  // Once a day, and once the answer is out: what was claimed is not sent again, so nothing may hold it.
+  if (isFirstOfMorning(new Date())) after(tidyInbox);
   const db = systemClient();
   const { data, error } = await db.rpc("claim_due_reminders", { p_limit: 20 });
   if (error) console.error("claim_due_reminders failed", error.message);

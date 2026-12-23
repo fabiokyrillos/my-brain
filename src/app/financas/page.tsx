@@ -22,11 +22,14 @@ import {
   type Filters,
   type MonthTotals,
   type Period,
+  type TotalRow,
   type Transaction,
   allRows,
   byMonth,
   categoriesOf,
   committed,
+  comparedWords,
+  comparisons,
   details,
   difference,
   everyMonth,
@@ -164,6 +167,9 @@ async function PeriodView({
   const later = { from: addDays(today, 1), includeFuture: true };
   const hasLater = state === "current" && period.to > today;
 
+  const month = monthOf(period);
+  /** What a whole month is compared with. */
+  const others = month ? comparisons(month, today) : [];
   const touched = monthsOf(period);
   const drawn = touched.slice(-CHART_MONTHS);
   const each = (f: Filters) => Promise.all((f.kind ? [f.kind] : MONEY_KIND_KEYS).map(async (k) => ({ kind: k, ...(await total(db, { ...f, kind: k })) })));
@@ -172,7 +178,7 @@ async function PeriodView({
     return transactions.map((t) => ({ ...t, edit: editTransaction(t, categories, extra.get(t.id)) }));
   };
 
-  const [months, columns, spent, received, byCategory, page, filteredTotals, laterTotals, laterRows] = await Promise.all([
+  const [months, columns, spent, received, byCategory, page, filteredTotals, laterTotals, laterRows, otherTotals] = await Promise.all([
     everyMonth(db),
     touched.length > 1 ? byMonth(db, { from: drawn.length < touched.length ? monthRange(drawn[0]).from : period.from, to: period.to }, today) : null,
     total(db, { ...whole, kind: "expense" }),
@@ -182,9 +188,9 @@ async function PeriodView({
     filtered ? each(filters) : Promise.resolve([]),
     hasLater ? each({ ...whole, ...later }) : Promise.resolve([]),
     hasLater && !cursor ? allRows(db, { ...filters, ...later }).then(full) : Promise.resolve([]),
+    Promise.all(others.map((o) => (o.known ? Promise.all((["expense", "income"] as const).map((k) => total(db, { ...whole, ...o.period, kind: k }))) : null))),
   ]);
   const largest = Math.max(...byCategory.map((c) => c.total), 0);
-  const month = monthOf(period);
   const dates = periodParams(period);
   const picked = Object.fromEntries(Object.entries({ tipo: asked, forma: method, categoria: category?.id, q: query }).filter((e): e is [string, string] => Boolean(e[1])));
   const keep = { ...dates, ...picked };
@@ -193,7 +199,7 @@ async function PeriodView({
   // The last category is not worth a line that stands for it.
   const few = byCategory.length > 6 ? 5 : byCategory.length;
   const rest = byCategory.slice(few);
-  const others = sum(rest.map((c) => c.total));
+  const restTotal = sum(rest.map((c) => c.total));
   const categoryLine = (c: { label: string; total: number }) => (
     <li key={c.label} className="relative py-1.5">
       <div className="flex min-h-8 flex-wrap items-center gap-x-3">
@@ -217,6 +223,73 @@ async function PeriodView({
   const chartTotals = (label: string, of: MonthTotals[]) => ({ label, values: [sum(of.map((c) => c.received)), sum(of.map((c) => c.spent))] as [number, number] });
   const [until, after] = [(columns ?? []).filter((c) => !isAhead(c.month)), (columns ?? []).filter((c) => isAhead(c.month))];
 
+  const list = month ? "flex flex-col wide:grid wide:grid-cols-2 wide:gap-x-8" : "flex flex-col";
+  const compared = (kind: "expense" | "income", after: number) =>
+    others.map((o, i) => <Compared key={o.words} kind={kind} other={o} before={otherTotals[i]?.[kind === "expense" ? 0 : 1] ?? null} after={after} />);
+  const totalsBlock = (
+    <section aria-label="Totais do período" className="flex flex-col gap-3 rounded-block bg-surface p-4">
+      {/* The two figures of a month stand side by side, never three in a row, where each has room for what it is compared with. */}
+      <dl className={`grid gap-3 ${month ? "grid-cols-[repeat(auto-fit,minmax(min(100%,max(16rem,50%-1rem)),1fr))] gap-x-8" : "grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] sm:grid-cols-2"}`}>
+        <div className={month ? "min-w-0" : "col-span-full"}>
+          <dt className="text-label text-muted">{`${ahead ? "Gasto já lançado para o" : "Gasto no"} ${month ? "mês" : "período"}`}</dt>
+          <dd className={figure}>{formatMoney(spent.total)}</dd>
+          {compared("expense", spent.total)}
+        </div>
+        {month ? (
+          <div className="min-w-0">
+            <dt className="text-label text-muted">{ahead ? "Recebido já lançado" : "Recebido"}</dt>
+            <dd className={`${figure} text-positive`}>{signedMoney(received.total)}</dd>
+            {compared("income", received.total)}
+          </div>
+        ) : (
+          <Tile label={ahead ? "Recebido já lançado" : "Recebido"} value={signedMoney(received.total)} tone="text-positive" />
+        )}
+        <Tile
+          label={ahead ? "Lançamentos" : "Diferença"}
+          value={ahead ? String(spent.items + received.items) : formatMoney(difference(received.total, spent.total))}
+          className={month ? "col-span-full" : ""}
+        />
+      </dl>
+      {hasLater ? (
+        <div className="flex flex-col gap-1 text-meta text-muted">
+          <p>Os totais contam só até hoje.</p>
+          {laterTotals
+            .filter((t) => t.items > 0)
+            .map((t) => (
+              <p key={t.kind}>
+                {t.kind === "expense" ? "Ainda por vir neste período: " : "Ainda por receber neste período: "}
+                <span className="font-bold whitespace-nowrap text-ink">{formatMoney(t.total)}</span> em {launched(t.items)}.
+              </p>
+            ))}
+        </div>
+      ) : null}
+      <Link href="/financas/analise" className={`self-start lg:hidden ${button.text}`}>
+        <Icon name="chart" size={18} />
+        Análise
+      </Link>
+    </section>
+  );
+  const byCategoryBlock = (
+    <Block title="Por categoria">
+      {byCategory.length === 0 ? <Empty>Nenhuma despesa neste período. O que você lançar aparece aqui, somado por categoria.</Empty> : null}
+      <ul className={list}>{byCategory.slice(0, few).map(categoryLine)}</ul>
+      {rest.length > 0 ? (
+        <div className="group">
+          <p className="flex min-h-11 flex-wrap items-center gap-x-3 text-muted group-has-open:hidden">
+            <span className="flex-1 basis-24">
+              Outras {rest.length} categorias
+              <Share part={restTotal} whole={spent.total} />
+            </span>
+            <span className="shrink-0">{formatMoney(restTotal)}</span>
+          </p>
+          <Fold label={`Ver as ${byCategory.length} categorias`}>
+            <ul className={list}>{rest.map(categoryLine)}</ul>
+          </Fold>
+        </div>
+      ) : null}
+    </Block>
+  );
+
   return (
     <>
       <PeriodPicker path="/financas" period={period} today={today} months={months.map((m) => m.month)} keep={picked} />
@@ -228,91 +301,52 @@ async function PeriodView({
         <Notice kind="warning">Registros completos só até {monthLabel(RECORDS_COMPLETE_UNTIL.slice(0, 7))}.</Notice>
       ) : null}
 
-      <Columns
-        left={
-          <>
-            <section aria-label="Totais do período" className="flex flex-col gap-3 rounded-block bg-surface p-4">
-              <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3 sm:grid-cols-2">
-                <div className="col-span-full">
-                  <dt className="text-label text-muted">{`${ahead ? "Gasto já lançado para o" : "Gasto no"} ${month ? "mês" : "período"}`}</dt>
-                  <dd className="font-display text-[min(2.5rem,11vw)] leading-[1.1] font-extrabold">{formatMoney(spent.total)}</dd>
-                </div>
-                <Tile label={ahead ? "Recebido já lançado" : "Recebido"} value={signedMoney(received.total)} tone="text-positive" />
-                {ahead ? <Tile label="Lançamentos" value={String(spent.items + received.items)} /> : <Tile label="Diferença" value={formatMoney(difference(received.total, spent.total))} />}
-              </dl>
-              {hasLater ? (
-                <div className="flex flex-col gap-1 text-meta text-muted">
-                  <p>Os totais contam só até hoje.</p>
-                  {laterTotals
-                    .filter((t) => t.items > 0)
-                    .map((t) => (
-                      <p key={t.kind}>
-                        {t.kind === "expense" ? "Ainda por vir neste período: " : "Ainda por receber neste período: "}
-                        <span className="font-bold whitespace-nowrap text-ink">{formatMoney(t.total)}</span> em {launched(t.items)}.
-                      </p>
-                    ))}
-                </div>
+      {month ? (
+        <>
+          {totalsBlock}
+          {byCategoryBlock}
+        </>
+      ) : (
+        <Columns
+          left={
+            <>
+              {totalsBlock}
+              {columns ? (
+                <Block title="Recebido e gasto por mês">
+                  {drawn.length < touched.length ? <p className="text-meta text-muted">Os últimos {CHART_MONTHS} meses do período.</p> : null}
+                  {columns.some((c) => c.received || c.spent) ? (
+                    <ColumnChart
+                      key={`${period.from} ${period.to}`}
+                      start={Math.max(columns.findLastIndex((c) => !isAhead(c.month)), 0)}
+                      months={columns.map(({ month: m }) => ({
+                        month: m,
+                        name: monthLabel(m),
+                        open: { month: m, href: href({ mes: m, ...picked }) },
+                        partial: !isAhead(m) && isPartial(monthRange(m).to),
+                        ahead: isAhead(m),
+                      }))}
+                      views={[
+                        {
+                          label: "Recebido e gasto",
+                          series: ["Recebido", "Gasto"],
+                          columns: columns.map((c) => ({ values: [c.received, c.spent], result: isAhead(c.month) ? undefined : leftOver(c.received, c.spent) })),
+                          totals: [
+                            ...(until.length > 0 ? [chartTotals(after.length > 0 ? "Total até hoje" : "Total", until)] : []),
+                            ...(after.length > 0 ? [chartTotals("Já lançado, por vir", after)] : []),
+                          ],
+                        },
+                      ]}
+                    />
+                  ) : (
+                    <Empty>{ahead ? "Nada lançado para este período." : "Nada recebido nem gasto neste período, até hoje."}</Empty>
+                  )}
+                </Block>
               ) : null}
-              <Link href="/financas/analise" className={`self-start lg:hidden ${button.text}`}>
-                <Icon name="chart" size={18} />
-                Análise
-              </Link>
-            </section>
-
-            {columns ? (
-              <Block title="Recebido e gasto por mês">
-                {drawn.length < touched.length ? <p className="text-meta text-muted">Os últimos {CHART_MONTHS} meses do período.</p> : null}
-                {columns.some((c) => c.received || c.spent) ? (
-                  <ColumnChart
-                    key={`${period.from} ${period.to}`}
-                    start={Math.max(columns.findLastIndex((c) => !isAhead(c.month)), 0)}
-                    months={columns.map(({ month: m }) => ({
-                      month: m,
-                      name: monthLabel(m),
-                      open: { month: m, href: href({ mes: m, ...picked }) },
-                      partial: !isAhead(m) && isPartial(monthRange(m).to),
-                      ahead: isAhead(m),
-                    }))}
-                    views={[
-                      {
-                        label: "Recebido e gasto",
-                        series: ["Recebido", "Gasto"],
-                        columns: columns.map((c) => ({ values: [c.received, c.spent], result: isAhead(c.month) ? undefined : leftOver(c.received, c.spent) })),
-                        totals: [
-                          ...(until.length > 0 ? [chartTotals(after.length > 0 ? "Total até hoje" : "Total", until)] : []),
-                          ...(after.length > 0 ? [chartTotals("Já lançado, por vir", after)] : []),
-                        ],
-                      },
-                    ]}
-                  />
-                ) : (
-                  <Empty>{ahead ? "Nada lançado para este período." : "Nada recebido nem gasto neste período, até hoje."}</Empty>
-                )}
-              </Block>
-            ) : null}
-          </>
-        }
-        right={
-          <Block title="Por categoria">
-            {byCategory.length === 0 ? <Empty>Nenhuma despesa neste período. O que você lançar aparece aqui, somado por categoria.</Empty> : null}
-            <ul className="flex flex-col">{byCategory.slice(0, few).map(categoryLine)}</ul>
-            {rest.length > 0 ? (
-              <div className="group">
-                <p className="flex min-h-11 flex-wrap items-center gap-x-3 text-muted group-has-open:hidden">
-                  <span className="flex-1 basis-24">
-                    Outras {rest.length} categorias
-                    <Share part={others} whole={spent.total} />
-                  </span>
-                  <span className="shrink-0">{formatMoney(others)}</span>
-                </p>
-                <Fold label={`Ver as ${byCategory.length} categorias`}>
-                  <ul className="flex flex-col">{rest.map(categoryLine)}</ul>
-                </Fold>
-              </div>
-            ) : null}
-          </Block>
-        }
-      />
+            </>
+          }
+          right={byCategoryBlock}
+        />
+      )}
 
       <LiveSearch>
         <Block
@@ -467,13 +501,38 @@ async function periodPage(db: SupabaseClient, f: Filters, cursor: string | null)
   return { rows: await listRows(db, { ...f, from: oldest, to: oldest }, 100), next: f.from && before >= f.from ? before : null };
 }
 
-function Tile({ label, value, tone = "" }: { label: string; value: string; tone?: string }) {
+function Tile({ label, value, tone = "", className = "" }: { label: string; value: string; tone?: string; className?: string }) {
   return (
-    <div className="min-w-0 rounded-card bg-white p-3">
+    <div className={`min-w-0 rounded-card bg-white p-3 ${className}`}>
       <dt className="text-label text-muted">{label}</dt>
       {/* Six figures do not fit half a phone at the size of five; and large text stays inside the tile. */}
       <dd className={`font-display text-heading whitespace-nowrap ${value.length > 13 ? "narrow:text-[min(1rem,6.5cqw)]" : "narrow:text-[min(1.25rem,8cqw)]"} ${tone}`}>{value}</dd>
     </div>
+  );
+}
+
+const figure = "font-display text-[min(2.5rem,11vw)] leading-[1.1] font-extrabold";
+
+/** One line under a figure of a month: how it stands to the same figure of another period. `before`: null when it was not read. */
+function Compared({ kind, other, before, after }: { kind: "expense" | "income"; other: ReturnType<typeof comparisons>[number]; before: TotalRow | null; after: number }) {
+  const said = before && before.items > 0 ? comparedWords(before.total, after, other.name) : null;
+  // Spending less and receiving more are good; the arrow and the words say it too.
+  const tone = !said || said.way === "same" ? "" : (said.way === "less") === (kind === "expense") ? "text-positive" : "text-warning";
+  return (
+    <dd className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 text-meta">
+      {said ? (
+        <span className={`flex items-center gap-1 font-bold ${tone}`}>
+          <Icon name="up" size={16} stroke={2.6} className={{ more: "", less: "rotate-180", same: "rotate-90" }[said.way]} />
+          {said.text}
+        </span>
+      ) : (
+        <span className="text-muted">sem comparação · {other.known ? "sem registros" : "registros incompletos"}</span>
+      )}
+      <span className="text-muted">
+        {other.words}
+        {said && before ? ` · ${formatMoney(before.total)}` : ""}
+      </span>
+    </dd>
   );
 }
 

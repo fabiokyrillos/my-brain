@@ -265,6 +265,41 @@ export function moreOrLess(before: number, after: number) {
   return value === 0 ? "igual" : `${formatMoney(Math.abs(value))} ${value > 0 ? "a mais" : "a menos"}`;
 }
 
+/**
+ * What a whole calendar month is compared with: the month before it and the same month a year before. While the month is
+ * under way, only its days until today count, and the same days of the other one. `known`: both are inside the complete
+ * records. `words`: the other's name, with its days when they are not all of them. Nothing for a month not begun.
+ */
+export function comparisons(month: string, today: string, until = RECORDS_COMPLETE_UNTIL) {
+  const { from, to } = monthRange(month);
+  if (from > today) return [];
+  const running = today <= to;
+  return [-1, -12].map((n) => {
+    const other = shiftMonth(month, n);
+    const whole = monthRange(other);
+    const day = running ? Math.min(Number(today.slice(8)), Number(whole.to.slice(8))) : 0;
+    const name = other.slice(0, 4) === month.slice(0, 4) ? monthName(other) : monthLabel(other);
+    return {
+      period: { from: whole.from, to: running ? `${other}-${String(day).padStart(2, "0")}` : whole.to },
+      known: (running ? today : to) <= until,
+      name,
+      words: running ? `${day === 1 ? "1º" : `1 a ${day}`} de ${name}` : name,
+    };
+  });
+}
+
+/**
+ * How a month's total stands to another's, `before`: "12% a mais", "5% a menos", "igual a …" when it rounds to no
+ * difference, "mais de 10 vezes" when a percentage would say nothing. Null when there is nothing to compare with.
+ */
+export function comparedWords(before: number, after: number, name: string) {
+  const { value, percent } = change(before, after);
+  if (percent === null) return null;
+  if (percent === 0) return { way: "same" as const, text: `igual a ${name}` };
+  if (value < 0) return { way: "less" as const, text: `${percent}% a menos` };
+  return { way: "more" as const, text: percent > 999 ? "mais de 10 vezes" : `${percent}% a mais` };
+}
+
 export type Moved = { label: string; before: number | null; after: number | null; value: number; percent: number | null };
 
 /** The categories of two periods, from the largest rise to the largest fall; null where one has no row of it. */

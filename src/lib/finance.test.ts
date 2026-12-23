@@ -7,6 +7,8 @@ import {
   change,
   changeWords,
   comparedMonths,
+  comparedWords,
+  comparisons,
   firstMonths,
   forecast,
   lastTwelve,
@@ -173,4 +175,53 @@ test("the categories to choose from: of one kind, active or kept, by name", () =
   assert.deepEqual(categoriesOf(all, "expense").map((x) => x.id), ["2", "4", "1"]);
   assert.deepEqual(categoriesOf(all, "expense", (x) => x.id === "5").map((x) => x.id), ["2", "5", "4", "1"]);
   assert.deepEqual(categoriesOf(all, "income").map((x) => x.id), ["3"]);
+});
+
+test("a month against another: more, less, the same, and what has no percentage", () => {
+  const words = (before: number, after: number) => comparedWords(before, after, "março");
+  assert.deepEqual(words(200, 250), { way: "more", text: "25% a mais" });
+  assert.deepEqual(words(200, 150), { way: "less", text: "25% a menos" });
+  assert.deepEqual(words(200, 0), { way: "less", text: "100% a menos" });
+  assert.deepEqual(words(0.1, 0.3), { way: "more", text: "200% a mais" });
+  // The same value, and less than half a point away from it, either way.
+  for (const after of [200, 200.99, 199.01]) assert.deepEqual(words(200, after), { way: "same", text: "igual a março" });
+  // Half a point rounds up.
+  assert.equal(words(200, 201)?.text, "1% a mais");
+  assert.equal(words(300, 400)?.text, "33% a mais");
+  assert.equal(words(300, 500)?.text, "67% a mais");
+  // Nothing to compare with.
+  assert.equal(words(0, 50), null);
+  assert.equal(words(0, 0), null);
+  // So small a base that the percentage passes 999%.
+  assert.equal(words(10, 109.9)?.text, "999% a mais");
+  assert.deepEqual(words(10, 110), { way: "more", text: "mais de 10 vezes" });
+  assert.equal(words(0.01, 5000)?.text, "mais de 10 vezes");
+});
+
+test("what a month is compared with: whole when it is over, day for day while it is under way", () => {
+  const until = "2031-12-31";
+  const of = (month: string, today: string, records = until) => comparisons(month, today, records).map((c) => [c.period.from, c.period.to, c.words, c.known]);
+  assert.deepEqual(of("2031-05", "2031-08-20"), [
+    ["2031-04-01", "2031-04-30", "abril", true],
+    ["2030-05-01", "2030-05-31", "maio de 2030", true],
+  ]);
+  assert.deepEqual(of("2031-08", "2031-08-20"), [
+    ["2031-07-01", "2031-07-20", "1 a 20 de julho", true],
+    ["2030-08-01", "2030-08-20", "1 a 20 de agosto de 2030", true],
+  ]);
+  // January names the year of the month before it, and the first day is one day.
+  assert.deepEqual(of("2031-01", "2031-01-01"), [
+    ["2030-12-01", "2030-12-01", "1º de dezembro de 2030", true],
+    ["2030-01-01", "2030-01-01", "1º de janeiro de 2030", true],
+  ]);
+  // A shorter month has fewer days.
+  assert.deepEqual(of("2031-03", "2031-03-31")[0], ["2031-02-01", "2031-02-28", "1 a 28 de fevereiro", true]);
+  // On its last day a month is still under way; the day after, it is over.
+  assert.equal(of("2031-04", "2031-04-30")[0][2], "1 a 30 de março");
+  assert.equal(of("2031-04", "2031-05-01")[0][2], "março");
+  assert.deepEqual(of("2031-09", "2031-08-31"), []);
+  // The records must be whole for the month itself.
+  assert.deepEqual(of("2031-06", "2031-08-20", "2031-06-30").map((c) => c[3]), [true, true]);
+  assert.deepEqual(of("2031-07", "2031-08-20", "2031-06-30").map((c) => c[3]), [false, false]);
+  assert.deepEqual(of("2031-08", "2031-08-20", "2031-08-19").map((c) => c[3]), [false, false]);
 });

@@ -1,7 +1,7 @@
 // The short dates of the lists, and when a thing leaves them for "Pendências". Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { daysBetween, inMonth, isStale, lastTime, shortDay, shortMonth } from "./time.ts";
+import { daysBetween, inMonth, isFirstOfMorning, isStale, lastTime, shortDay, shortMonth } from "./time.ts";
 
 test("a short date, with the year only when it is another one", () => {
   assert.equal(shortDay("2031-01-22"), "22 jan");
@@ -26,4 +26,11 @@ test("sixteen days late is standing still, fifteen is not", () => {
   assert.equal(isStale(daysBetween("2031-03-16", "2031-03-01")), false);
   assert.equal(isStale(0), false);
   assert.equal(isStale(16), false);
+});
+
+test("of the runs of a day, every five minutes, one is the first of the morning", () => {
+  const first = (start: string) => Array.from({ length: 288 }, (_, i) => new Date(Date.parse(start) + i * 300_000)).filter(isFirstOfMorning).map((d) => d.toISOString());
+  // 08:00 in Recife is 11:00 in UTC.
+  assert.deepEqual(first("2031-05-04T00:00:02Z"), ["2031-05-04T11:00:02.000Z"]);
+  assert.deepEqual(first("2031-05-04T00:03:59Z"), ["2031-05-04T11:03:59.000Z"]);
 });
