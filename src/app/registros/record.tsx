@@ -98,16 +98,16 @@ export async function Record({ session, id, list }: { session: Session; id: stri
         <div className="flex flex-wrap items-center justify-between gap-x-3">
           {back}
           <div className="flex items-center gap-2 wide:grow wide:justify-end">
-          <EditDialog
-            look="button"
-            title="Editar registro"
-            action={updateEntry}
-            fields={<EntryFields e={e} tz={tz} people={people.map((p) => p.name)} />}
-            remove={{ action: deleteEntry.bind(null, list), id: e.id, also: goesWith(files.length) }}
-          >
-            Editar
-          </EditDialog>
-          {close}
+            <EditDialog
+              look="button"
+              title="Editar registro"
+              action={updateEntry}
+              fields={<EntryFields e={e} tz={tz} people={people.map((p) => p.name)} />}
+              remove={{ action: deleteEntry.bind(null, list), id: e.id, also: goesWith(files.length) }}
+            >
+              Editar
+            </EditDialog>
+            {close}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
