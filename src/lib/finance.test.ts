@@ -73,6 +73,14 @@ test("an address that cannot be opens the current month", () => {
   assert.deepEqual(read({ inicio: "2031-02-30", fim: "2031-03-01" }), now);
 });
 
+test("a page may start with another period: an address without one, or with one that cannot be, gives that", () => {
+  const twelve = lastTwelve("2031-05-10");
+  const read = (params: Record<string, string>) => readPeriod((k) => params[k] ?? "", "2031-05-10", twelve);
+  assert.deepEqual(read({}), twelve);
+  assert.deepEqual(read({ mes: "2031-13" }), twelve);
+  assert.deepEqual(read({ mes: "2031-02" }), { from: "2031-02-01", to: "2031-02-28" });
+});
+
 test("the arrows move by a month or a year, and by nothing else", () => {
   assert.deepEqual(shiftPeriod(monthRange("2031-01"), -1), monthRange("2030-12"));
   assert.deepEqual(shiftPeriod(yearRange(2031), 1), yearRange(2032));
