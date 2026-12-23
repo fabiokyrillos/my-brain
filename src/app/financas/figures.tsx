@@ -20,8 +20,8 @@ export const Figures = ({ children }: { children: React.ReactNode }) => (
   <dl className="@container grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-x-8 gap-y-3 pb-1">{children}</dl>
 );
 
-/** What an amount is, the amount, and `beside` it what it is made of. It is never cut: a long one is smaller where there is little room. */
-export function Figure({ label, value, tone = "", beside }: { label: string; value: string; tone?: string; beside: string }) {
+/** What an amount is, the amount, and `beside` it what it is made of; `children`: a link about it, under both. It is never cut: a long one is smaller where there is little room. */
+export function Figure({ label, value, tone = "", beside, children }: { label: string; value: string; tone?: string; beside: string; children?: React.ReactNode }) {
   return (
     <div className="min-w-0">
       <dt className="text-label text-muted">{label}</dt>
@@ -29,6 +29,7 @@ export function Figure({ label, value, tone = "", beside }: { label: string; val
         <span className={`font-display leading-[1.1] font-extrabold whitespace-nowrap ${value.length > 12 ? "text-[min(2.5rem,9.5cqw)]" : "text-[min(2.5rem,13cqw)]"} ${tone}`}>{value}</span>
         <span className="text-label text-muted">{beside}</span>
       </dd>
+      {children ? <dd>{children}</dd> : null}
     </div>
   );
 }
