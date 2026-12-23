@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/session";
 import { isDate, longDay, todayLocal } from "@/lib/time";
-import { categoriesOf, monthsAfter, readCategories, readForCopy } from "@/lib/finance";
+import { categoriesOf, monthsAfter, payerNames, readCategories, readForCopy } from "@/lib/finance";
 import { BANKS, MONEY_KIND_KEYS, PAYMENT_METHOD_KEYS, oneOf } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
 import { Page, PageHead } from "@/components/page";
@@ -20,7 +20,7 @@ export default async function NewTransactionPage({ searchParams }: { searchParam
   const sp = await searchParams;
   const param = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim() : "");
   const today = todayLocal(timezone);
-  const [every, original] = await Promise.all([readCategories(db), readForCopy(db, param("copia"))]);
+  const [every, original, payers] = await Promise.all([readCategories(db), readForCopy(db, param("copia")), payerNames(db)]);
   // An inactive category may only stay where it already is, and in a copy of it.
   const categories = MONEY_KIND_KEYS.flatMap((k) => categoriesOf(every, k, (c) => c.id === original?.category_id));
 
@@ -36,6 +36,7 @@ export default async function NewTransactionPage({ searchParams }: { searchParam
         categoryId: original.category_id,
         method: original.payment_method ?? "",
         bank: original.bank ?? "",
+        counterparty: original.kind === "income" ? (original.counterparty ?? "") : "",
       }
     : {
         ...blank,
@@ -60,6 +61,7 @@ export default async function NewTransactionPage({ searchParams }: { searchParam
         key={original?.id}
         values={values}
         categories={categories.map((c) => ({ id: c.id, kind: c.kind, name: c.is_active ? c.name : `${c.name} (inativa)` }))}
+        payers={payers}
       />
     </Page>
   );

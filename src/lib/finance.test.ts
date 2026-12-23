@@ -25,12 +25,13 @@ import {
   monthsOf,
   moreOrLess,
   orderPlans,
+  payersLast,
   periodParams,
   periodState,
   periodWords,
   readPeriod,
-  repeatDays,
   repeatMonths,
+  repetition,
   roundAbove,
   share,
   shareText,
@@ -120,13 +121,20 @@ test("the same day a month later, or the last one of a shorter month", () => {
   assert.equal(monthsAfter("2032-02-29", 12), "2033-02-28");
 });
 
-test("the days of a repetition: each from the first one's day, across a year too", () => {
-  assert.deepEqual(repeatDays("2031-10-31", "2032-03"), ["2031-10-31", "2031-11-30", "2031-12-31", "2032-01-31", "2032-02-29", "2032-03-31"]);
-  assert.deepEqual(repeatDays("2031-05-07", "2031-06"), ["2031-05-07", "2031-06-07"]);
-  assert.equal(repeatDays("2031-05-07", "2032-05")?.length, 13);
+test("a repetition: how many months, and whether on the last day of each", () => {
+  assert.deepEqual(repetition("2031-05-07", "2031-06"), { times: 2, monthEnd: false });
+  assert.deepEqual(repetition("2031-05-07", "2032-05"), { times: 13, monthEnd: false });
+  // From the last day of a month, long or short, each falls on the last day of its own.
+  assert.deepEqual(repetition("2031-10-31", "2032-03"), { times: 6, monthEnd: true });
+  assert.deepEqual(repetition("2031-04-30", "2031-06"), { times: 3, monthEnd: true });
+  assert.deepEqual(repetition("2031-05-30", "2031-06"), { times: 2, monthEnd: false });
+  // The 28th of February is the last day but in a leap year.
+  assert.deepEqual(repetition("2031-02-28", "2031-03"), { times: 2, monthEnd: true });
+  assert.deepEqual(repetition("2032-02-28", "2032-03"), { times: 2, monthEnd: false });
+  assert.deepEqual(repetition("2032-02-29", "2032-03"), { times: 2, monthEnd: true });
   assert.equal(repeatMonths("2031-05-07").at(-1), "2032-05");
   // Its own month, one before it, one too far away, and what is no month.
-  for (const until of ["2031-05", "2031-04", "2032-06", "", "x"]) assert.equal(repeatDays("2031-05-07", until), null);
+  for (const until of ["2031-05", "2031-04", "2032-06", "", "x"]) assert.equal(repetition("2031-05-07", until), null);
 });
 
 test("shares and signs", () => {
@@ -193,6 +201,12 @@ test("the categories, from the largest rise to the largest fall", () => {
   const moved = whatMoved(rows({ a: 100, b: 50, gone: 80 }), rows({ a: 110, b: 20, fresh: 30 }));
   assert.deepEqual(moved.map((m) => [m.label, m.value, m.percent]), [["fresh", 30, null], ["a", 10, 10], ["b", -30, 60], ["gone", -80, 100]]);
   assert.deepEqual([moved[0].before, moved[3].after], [null, null]);
+});
+
+test("who paid: the ones with no name last, whatever their amount, the others as they came", () => {
+  const rows = [{ label: "", total: 900, items: 2 }, { label: "Fonte", total: 50, items: 1 }, { label: "Outra", total: 7, items: 1 }];
+  assert.deepEqual(payersLast(rows).map((r) => r.label), ["Fonte", "Outra", ""]);
+  assert.deepEqual(payersLast([]), []);
 });
 
 test("the median", () => {

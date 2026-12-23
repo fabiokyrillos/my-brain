@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSession } from "@/lib/session";
+import { counted } from "@/lib/text";
 import { addDays, isDate, shortDay, todayLocal } from "@/lib/time";
 import {
   BANKS,
@@ -49,6 +50,8 @@ import {
   monthsOf,
   orderPlans,
   paidOf,
+  payerNames,
+  payers,
   periodParams,
   periodState,
   plans,
@@ -79,6 +82,7 @@ import { Segments } from "@/components/tabs";
 import { Field, Select, inputClass, lineClass, pairClass, sideClass } from "@/components/fields";
 import { KindAndCategory } from "./kind-category";
 import { CompleteNotice } from "./complete-until";
+import { PayerField, PayerNames } from "./payer-field";
 import { deletePlan, deleteTransaction, setRecurringActive, updateTransaction } from "./actions";
 
 export const metadata: Metadata = { title: "Finanças · My Brain" };
@@ -187,12 +191,14 @@ async function PeriodView({
     return transactions.map((t) => ({ ...t, edit: editTransaction(t, categories, extra.get(t.id)) }));
   };
 
-  const [months, columns, spent, received, byCategory, page, filteredTotals, laterTotals, laterRows, otherTotals] = await Promise.all([
+  const [months, columns, spent, received, byCategory, byPayer, names, page, filteredTotals, laterTotals, laterRows, otherTotals] = await Promise.all([
     everyMonth(db),
     touched.length > 1 ? byMonth(db, { from: drawn.length < touched.length ? monthRange(drawn[0]).from : period.from, to: period.to }, today) : null,
     total(db, { ...whole, kind: "expense" }),
     total(db, { ...whole, kind: "income" }),
     totals(db, { ...whole, kind: "expense" }, "category"),
+    ahead ? Promise.resolve([]) : payers(db, period),
+    payerNames(db),
     periodPage(db, filters, cursor).then(async ({ rows, next }) => ({ rows: await full(rows), next })),
     filtered ? each(filters) : Promise.resolve([]),
     hasLater ? each({ ...whole, ...later }) : Promise.resolve([]),
@@ -221,9 +227,30 @@ async function PeriodView({
         </span>
         <span className="shrink-0 font-bold">{formatMoney(c.total)}</span>
       </div>
-      <div aria-hidden className="h-1.5 rounded-full bg-line">
-        <div className="h-1.5 rounded-full bg-ink" style={{ width: `${largest > 0 ? Math.max((c.total / largest) * 100, 0) : 0}%` }} />
+      <Length value={c.total} largest={largest} />
+    </li>
+  );
+  // The first four who paid, then all the others behind a control; the incomes with no payer are not one of them.
+  const named = byPayer.filter((p) => p.label).length;
+  const firstPayers = named > 4 ? 4 : byPayer.length;
+  const mostPaid = Math.max(...byPayer.map((p) => p.total), 0);
+  const payerLine = (p: TotalRow) => (
+    <li key={p.label} className="relative py-1.5">
+      <div className="flex min-h-8 flex-wrap items-center gap-x-3">
+        <span className="min-w-0 flex-1 basis-24 wrap-anywhere">
+          {p.label ? (
+            <Link href={href({ ...dates, tipo: "income", q: p.label })} className="after:absolute after:inset-0">
+              {p.label}
+              <LinkPending />
+            </Link>
+          ) : (
+            "Sem pagador"
+          )}
+        </span>
+        <span className="ml-auto shrink-0 font-bold text-positive">{signedMoney(p.total)}</span>
       </div>
+      <Length value={p.total} largest={mostPaid} />
+      <p className="pt-1 text-meta text-muted">{counted(p.items, "recebimento", "recebimentos")}</p>
     </li>
   );
 
@@ -301,8 +328,21 @@ async function PeriodView({
     </Block>
   );
 
+  const byPayerBlock =
+    byPayer.length > 0 ? (
+      <Block title="De quem veio" count={signedMoney(received.total)}>
+        <ul className={list}>{byPayer.slice(0, firstPayers).map(payerLine)}</ul>
+        {byPayer.length > firstPayers ? (
+          <Fold list label={`Ver os ${named} pagadores`}>
+            <ul className={list}>{byPayer.slice(firstPayers).map(payerLine)}</ul>
+          </Fold>
+        ) : null}
+      </Block>
+    ) : null;
+
   return (
     <>
+      <PayerNames names={names} />
       <PeriodPicker path="/financas" period={period} today={today} months={months.map((m) => m.month)} keep={picked} />
       {ahead ? (
         <Notice kind="warning">
@@ -316,6 +356,7 @@ async function PeriodView({
         <>
           {totalsBlock}
           {byCategoryBlock}
+          {byPayerBlock}
         </>
       ) : (
         <Columns
@@ -355,7 +396,12 @@ async function PeriodView({
               ) : null}
             </>
           }
-          right={byCategoryBlock}
+          right={
+            <>
+              {byCategoryBlock}
+              {byPayerBlock}
+            </>
+          }
         />
       )}
 
@@ -372,7 +418,7 @@ async function PeriodView({
                 {Object.entries(dates).map(([name, value]) => (
                   <input key={name} type="hidden" name={name} value={value} />
                 ))}
-                <SearchField name="q" value={query ?? ""} label="Buscar na descrição" className="wide:col-span-full broad:col-auto" />
+                <SearchField name="q" value={query ?? ""} label="Buscar na descrição ou em quem pagou" className="wide:col-span-full broad:col-auto" />
                 <div className={`${pairClass} wide:contents`}>
                   <KindAndCategory kind={asked} category={category?.id ?? null} options={{ expense: options("expense"), income: options("income") }} />
                 </div>
@@ -437,7 +483,10 @@ async function PeriodView({
   );
 }
 
-const launched = (n: number) => `${n} ${n === 1 ? "lançamento" : "lançamentos"}`;
+const launched = (n: number) => counted(n, "lançamento", "lançamentos");
+
+/** Who paid an income; an expense has nobody. */
+const payerOf = (t: Transaction) => (t.kind === "income" ? t.counterparty?.trim() || null : null);
 
 const cell = "py-2 pr-4 first:pl-2 last:pr-2";
 const HEADS = { Data: "w-[12%]", Descrição: "", Categoria: "w-[17%]", Forma: "w-[17%]", Parcela: "w-[12%]", Valor: "w-[16%] text-right" };
@@ -457,7 +506,7 @@ function Transactions({ rows, year, later = false }: { rows: (Transaction & { ed
               key={t.id}
               lead={<DayMonth date={t.occurred_on} />}
               title={t.description}
-              meta={[later && "por vir", t.category, methodLabel(t.payment_method), t.installment].filter(Boolean).join(" · ")}
+              meta={[later && "por vir", t.category, payerOf(t) && `de ${payerOf(t)}`, t.payment_method && methodLabel(t.payment_method), t.installment].filter(Boolean).join(" · ")}
               trail={<span className={`text-[min(1rem,6.5vw)] font-bold whitespace-nowrap ${t.kind === "income" ? "text-positive" : ""}`}>{amount(t)}</span>}
               edit={t.edit}
             />
@@ -485,6 +534,7 @@ function Transactions({ rows, year, later = false }: { rows: (Transaction & { ed
                   </EditDialog>
                   {later ? <span className="shrink-0 text-meta text-muted">por vir</span> : null}
                 </span>
+                {payerOf(t) ? <span className="block truncate text-meta text-muted">de {payerOf(t)}</span> : null}
               </td>
               <td className={`${cell} truncate`}>{t.category}</td>
               <td className={`${cell} truncate`}>{methodLabel(t.payment_method)}</td>
@@ -497,6 +547,13 @@ function Transactions({ rows, year, later = false }: { rows: (Transaction & { ed
     </>
   );
 }
+
+/** The bar under a line of a list of amounts: its length against the largest of them. */
+const Length = ({ value, largest }: { value: number; largest: number }) => (
+  <div aria-hidden className="h-1.5 rounded-full bg-line">
+    <div className="h-1.5 rounded-full bg-ink" style={{ width: `${largest > 0 ? Math.max((value / largest) * 100, 0) : 0}%` }} />
+  </div>
+);
 
 /** How much of the period's spending a category is. */
 function Share({ part, whole }: { part: number; whole: number }) {
@@ -580,7 +637,6 @@ function editTransaction(t: Transaction, categories: Category[], extra: Details 
   const banks = Object.fromEntries([...BANKS, ...(bank && !(BANKS as readonly string[]).includes(bank) ? [bank] : [])].map((b) => [b, b]));
   const imported = extra?.statement_imports;
   const about = [
-    t.counterparty && `De: ${t.counterparty}`,
     extra?.statement_text && `Na fatura: ${extra.statement_text}`,
     imported &&
       `Importado da fatura ${imported.bank} com vencimento em ${shortDate(imported.invoice_due_on)} de ${imported.invoice_due_on.slice(0, 4)}${imported.file_name ? ` (${imported.file_name})` : ""}`,
@@ -629,6 +685,7 @@ function editTransaction(t: Transaction, categories: Category[], extra: Details 
             <Select name="bank" options={banks} value={bank} empty="—" />
           </Field>
         ) : null}
+        {t.kind === "income" ? <PayerField value={t.counterparty ?? ""} /> : null}
       </>
     ),
   };

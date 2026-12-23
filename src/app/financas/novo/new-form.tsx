@@ -8,7 +8,8 @@ import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useState } from "react";
 import { sayOn } from "@/components/done-line";
 import { Field, inputClass, lineClass, pairClass } from "@/components/fields";
-import { monthLabel, repeatMonths } from "@/lib/finance";
+import { PayerField } from "../payer-field";
+import { isMonthEnd, monthLabel, repeatMonths } from "@/lib/finance";
 import { isDate } from "@/lib/time";
 import { BANKS, MONEY_KINDS, PAYMENT_METHODS, type MoneyKind } from "@/lib/vocab";
 import { createTransaction, removeLaunched, type NewState } from "../actions";
@@ -30,7 +31,7 @@ export type Values = {
 
 type Option = { id: string; kind: MoneyKind; name: string };
 
-export function NewTransactionForm({ values, categories }: { values: Values; categories: Option[] }) {
+export function NewTransactionForm({ values, categories, payers }: { values: Values; categories: Option[]; payers: string[] }) {
   const router = useRouter();
   // What was launched is said, and undone, on the page that it leads to.
   const launch = async (prev: NewState, formData: FormData) => {
@@ -44,7 +45,7 @@ export function NewTransactionForm({ values, categories }: { values: Values; cat
   };
   const [state, action, pending] = useActionState(launch, { error: null, values, tries: 0 } as NewState);
   // After a refused send the form comes back with what was typed (React resets a form after its action).
-  return <Form key={state.tries} state={state} action={action} pending={pending || Boolean(state.launched)} categories={categories} />;
+  return <Form key={state.tries} state={state} action={action} pending={pending || Boolean(state.launched)} categories={categories} payers={payers} />;
 }
 
 function Form({
@@ -52,12 +53,14 @@ function Form({
   action,
   pending,
   categories,
+  payers,
 }: {
   state: NewState;
   action: (formData: FormData) => void;
   /** Being saved, or saved and on the way to its month: the form is not sent twice. */
   pending: boolean;
   categories: Option[];
+  payers: string[];
 }) {
   const v = state.values;
   const [kind, setKind] = useState<MoneyKind>(v.kind);
@@ -67,6 +70,7 @@ function Form({
   const [repeat, setRepeat] = useState(v.repeat);
   const card = kind === "expense" && method === "credit_card";
   const months = isDate(date) ? repeatMonths(date) : [];
+  const until = months.includes(repeat) ? repeat : "";
   // The bank of the original stays in its copy, even when it is not one of the list.
   const banks = [...BANKS, ...(v.bank && !(BANKS as readonly string[]).includes(v.bank) ? [v.bank] : [])];
 
@@ -107,7 +111,7 @@ function Form({
         </Field>
         {card && split ? null : (
           <Field label="Repetir todo mês até">
-            <select name="repeat" value={months.includes(repeat) ? repeat : ""} onChange={(e) => setRepeat(e.target.value)} className={lineClass}>
+            <select name="repeat" value={until} onChange={(e) => setRepeat(e.target.value)} className={lineClass}>
               <option value="">Só este</option>
               {months.map((m) => (
                 <option key={m} value={m}>
@@ -115,6 +119,7 @@ function Form({
                 </option>
               ))}
             </select>
+            {until && isMonthEnd(date) ? <span className="text-meta text-muted">Cai no último dia de cada mês.</span> : null}
           </Field>
         )}
         <Field label="Categoria">
@@ -142,9 +147,7 @@ function Form({
       </div>
 
       {kind === "income" ? (
-        <Field label="De quem (opcional)">
-          <input name="counterparty" defaultValue={v.counterparty} maxLength={120} className={inputClass} />
-        </Field>
+        <PayerField value={v.counterparty} names={payers} />
       ) : null}
 
       {card ? (

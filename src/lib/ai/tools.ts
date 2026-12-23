@@ -98,6 +98,9 @@ function habits(categories: finance.Category[]) {
     .join("; ");
 }
 
+/** What the incomes with no payer are called in a reply. */
+const NO_PAYER = "sem pagador informado";
+
 /** The finance tools; their description lists the categories as they are in the table now. */
 function financeTools(categories: finance.Category[]) {
   const names = (kind: string) =>
@@ -141,7 +144,7 @@ function financeTools(categories: finance.Category[]) {
         properties: {
           from: { ...date, description: "First local date included (YYYY-MM-DD)." },
           to: { ...date, description: "Last local date included (YYYY-MM-DD)." },
-          group: { type: "string", enum: ["total", "category", "month", "method", "description"] },
+          group: { type: "string", enum: ["total", "category", "month", "method", "description", "counterparty"], description: `counterparty: income only: who paid; the empty label ("${NO_PAYER}") is the incomes with no payer.` },
           kind: { type: "string", enum: [...MONEY_KIND_KEYS, "balance"] },
           ...moneyFilters,
         },
@@ -724,7 +727,8 @@ async function financeTotals(turn: Turn, a: Args) {
   }
 
   const kind = filters.kind ?? "expense";
-  const group = oneOf(["category", "month", "method", "description"] as const, a.group);
+  const group = oneOf(["category", "month", "method", "description", "counterparty"] as const, a.group);
+  if (group === "counterparty" && kind !== "income") return { error: "Who paid is known only of incomes: call again with kind income." };
   const overall = await finance.total(turn.db, { ...filters, kind });
   const result = { ...shared, kind, total: { ...money(overall.total), items: overall.items } };
   if (!group) return result;
@@ -735,7 +739,7 @@ async function financeTotals(turn: Turn, a: Args) {
     group,
     groups: rows.length,
     rows: rows.slice(0, GROUP_ROWS).map((r) => ({
-      label: group === "month" ? finance.monthLabel(r.label) : group === "method" ? finance.methodLabel(r.label) : r.label,
+      label: group === "month" ? finance.monthLabel(r.label) : group === "method" ? finance.methodLabel(r.label) : r.label || NO_PAYER,
       ...money(r.total),
       items: r.items,
     })),

@@ -2,8 +2,8 @@
 
 import { refresh } from "next/cache";
 import { requireSession } from "@/lib/session";
-import { isDate, longDay, todayLocal } from "@/lib/time";
-import { addOnDays, isDay, monthRange, parseAmount, repeatDays } from "@/lib/finance";
+import { isDate, todayLocal } from "@/lib/time";
+import { addMonthly, addTransaction, isDay, monthRange, parseAmount, repetition } from "@/lib/finance";
 import { isId } from "@/lib/text";
 import { MONEY_KIND_KEYS, PAYMENT_METHOD_KEYS, oneOf } from "@/lib/vocab";
 import type { Values } from "./novo/new-form";
@@ -14,8 +14,8 @@ type Launched = { to: string; text: string; ids: string[]; plan: string | null }
 export type NewState = { error: string | null; values: Values; tries: number; launched?: Launched };
 
 /**
- * "Novo lançamento": one transaction, the same one every month until the month that was chosen, or a card purchase in
- * instalments, through add_transaction.
+ * "Novo lançamento": one transaction or a card purchase in instalments, through add_transaction, or the same one every
+ * month until the month that was chosen, through add_transaction_monthly, all or none.
  */
 export async function createTransaction(prev: NewState, formData: FormData): Promise<NewState> {
   const { supabase } = await requireSession();
@@ -46,8 +46,8 @@ export async function createTransaction(prev: NewState, formData: FormData): Pro
   if (installments !== null && !(Number.isInteger(installments) && installments >= 2 && installments <= 48)) {
     return fail("Parcelado: de 2 a 48 vezes.");
   }
-  const days = values.repeat && installments === null ? repeatDays(values.date, values.repeat) : [values.date];
-  if (!days) return fail("Repetir todo mês: escolha um dos doze meses depois da data.");
+  const every = values.repeat && installments === null ? repetition(values.date, values.repeat) : null;
+  if (values.repeat && installments === null && !every) return fail("Repetir todo mês: escolha um dos doze meses depois da data.");
   const { data: category } = await supabase
     .from("categories")
     .select("id")
@@ -56,32 +56,34 @@ export async function createTransaction(prev: NewState, formData: FormData): Pro
     .maybeSingle();
   if (!category) return fail("Escolha a categoria.");
 
-  const saved = await addOnDays(
-    supabase,
-    {
-      kind: values.kind,
-      description: values.description,
-      amount,
-      categoryId: category.id,
-      method,
-      installments,
-      amountIsTotal: values.amountIsTotal,
-      source: "app",
-      bank: card ? values.bank || null : null,
-      counterparty: values.kind === "income" ? values.counterparty || null : null,
-    },
-    days,
-  );
-  if ("error" in saved) {
-    console.error("createTransaction failed", saved.error);
-    if (saved.left > 0) return fail(`Não consegui salvar todos os meses, nem apagar o que já tinha entrado: confira em Finanças ${days.slice(0, saved.left).map((d) => longDay(d)).join(", ")}.`);
-    return fail(days.length > 1 ? "Não consegui salvar todos os meses, e nenhum foi lançado. Tente de novo." : "Não consegui salvar. Confira o valor e tente de novo.");
+  const given = {
+    kind: values.kind,
+    date: values.date,
+    description: values.description,
+    amount,
+    categoryId: category.id as string,
+    method,
+    bank: card ? values.bank || null : null,
+    counterparty: values.kind === "income" ? values.counterparty || null : null,
+  };
+  let ids: string[];
+  let plan: string | null = null;
+  try {
+    if (every) ids = await addMonthly(supabase, given, every);
+    else {
+      const added = await addTransaction(supabase, { ...given, installments, amountIsTotal: values.amountIsTotal, source: "app" });
+      ids = added.map((r) => r.transaction_id);
+      plan = added[0]?.plan_id ?? null;
+    }
+  } catch (error) {
+    console.error("createTransaction failed", error instanceof Error ? error.message : error);
+    return fail(every ? "Não consegui salvar todos os meses, e nenhum foi lançado. Tente de novo." : "Não consegui salvar. Confira o valor e tente de novo.");
   }
   const launched: Launched = {
     to: `/financas?mes=${values.date.slice(0, 7)}`,
-    text: days.length > 1 ? `${days.length} lançamentos de ${values.description}` : `Lançado: ${values.description}`,
-    ids: saved.added.map((r) => r.transaction_id),
-    plan: saved.added[0]?.plan_id ?? null,
+    text: every ? `${ids.length} lançamentos de ${values.description}` : `Lançado: ${values.description}`,
+    ids,
+    plan,
   };
   // The form keeps what was typed until that page is there.
   return { error: null, values, tries: prev.tries + 1, launched };
@@ -165,9 +167,12 @@ export async function updateTransaction(_: string | null, formData: FormData): P
   if (!category) return "Escolha a categoria.";
   if (row.kind === "expense" && !method) return "Escolha a forma de pagamento.";
 
+  // Who paid is of an income only; emptied, there is none.
+  const payer = row.kind === "income" && formData.has("counterparty") ? { counterparty: String(formData.get("counterparty")).trim().slice(0, 120).trim() || null } : {};
+
   const { error } = await supabase
     .from("transactions")
-    .update({ occurred_on: occurredOn, description, amount, category_id: category.id, payment_method: method, bank })
+    .update({ occurred_on: occurredOn, description, amount, category_id: category.id, payment_method: method, bank, ...payer })
     .eq("id", id);
   refresh();
   return error ? "Não consegui salvar o lançamento. Tente de novo." : null;
