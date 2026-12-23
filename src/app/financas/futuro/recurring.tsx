@@ -29,6 +29,7 @@ export async function RecurringBlock({ db }: { db: SupabaseClient }) {
   const active = rows.filter((r) => r.is_active);
   const paused = rows.filter((r) => !r.is_active);
   const average = formatMoney(totals.monthly_average);
+  const paid = paidNow(totals, today);
   const line = (r: Recurring) => <CostRow key={r.id} r={r} today={today} categories={categories} />;
   return (
     <Block
@@ -53,7 +54,15 @@ export async function RecurringBlock({ db }: { db: SupabaseClient }) {
               <span className="text-label text-muted">em um mês médio</span>
             </p>
           ) : null}
-          <p className="text-label text-muted">{paidNow(totals, today)}</p>
+          <p className="text-label text-muted">
+            {paid.said}
+            {paid.amount ? (
+              <>
+                {" · "}
+                <span className="text-[min(0.875rem,6vw)] whitespace-nowrap">{paid.amount}</span>
+              </>
+            ) : null}
+          </p>
         </div>
       ) : rows.length > 0 ? (
         <Empty>Todas estão pausadas.</Empty>
@@ -138,7 +147,7 @@ function About({ r, today }: { r: Recurring; today: string }) {
         {said}
         {missed ? <span className="text-warning"> {missed}</span> : null}
       </p>
-      <div className="flex flex-wrap gap-2 *:relative *:grow *:px-4!">
+      <div className="flex flex-wrap gap-2 *:relative *:grow *:px-[min(1rem,2.5vw)]!">
         <Link data-focus href={monthsHref(r, today)} className={button.secondary}>
           Ver mês a mês
           <LinkPending />

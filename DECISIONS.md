@@ -476,3 +476,5 @@ One line per decision, newest last.
 - 2026-12-23: The control of an open fold: "Ver menos" for the rest of a list, "Esconder …" for "Ver …", "Fechar" for a form, and words of its own for the others. A label with no pair does not pass the type check.
 - 2026-12-23: In "Lançamentos" with no kind chosen, a kind whose transactions are all still to come has no figure, as the figures stop at today; "Mês a mês" draws it, as it draws the months ahead.
 - 2026-12-23: "Mês a mês" with one series because only one kind has something says nothing of what was left: with one side missing, it would be the same figure again.
+- 2026-12-23: With large text on a narrow phone, the name of a dialog and the small buttons at its foot stop growing, so that a name of 60 characters leaves room for the fields.
+- 2026-12-23: The two buttons of the question before discarding stay in one line each, also with text at 200%.

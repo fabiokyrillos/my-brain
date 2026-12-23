@@ -48,9 +48,11 @@ export async function recurringTotals(db: SupabaseClient): Promise<RecurringTota
 export const AMOUNT_KINDS = { fixed: "Fixo", variable: "Variável" } as const;
 export type AmountKind = keyof typeof AMOUNT_KINDS;
 
-/** How many of the active ones are paid in the current month, and what that adds up to: the amount only when there is one. */
-export const paidNow = (t: RecurringTotals, today: string) =>
-  `${t.paid_this_month} de ${t.active} já ${t.active === 1 ? "paga" : "pagas"} em ${monthName(today)}${t.paid_this_month > 0 ? ` · ${formatMoney(t.this_month)}` : ""}`;
+/** How many of the active ones are paid in the current month, and what that adds up to: null when none is. */
+export const paidNow = (t: RecurringTotals, today: string) => ({
+  said: `${t.paid_this_month} de ${t.active} já ${t.active === 1 ? "paga" : "pagas"} em ${monthName(today)}`,
+  amount: t.paid_this_month > 0 ? formatMoney(t.this_month) : null,
+});
 
 /** The category, the day or "no cartão", and the way to pay. With no day and another way to pay, the way alone: it is not on the card. */
 export function whatOf(r: Pick<Recurring, "category" | "due_day" | "payment_method">) {
