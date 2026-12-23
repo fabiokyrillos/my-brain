@@ -5,14 +5,14 @@ export type Undo = "entry" | "reminder" | "transaction" | "plan" | "house" | "us
 
 export type Card =
   /** What the assistant did, in one line, with "Desfazer", unless `undo` is null. `fields`: what the action needs to find it. */
-  | { is: "done"; text: string; href?: string; undo: Undo | null; fields: Record<string, string | number> }
+  | { is: "done"; text: string; href?: string; undo: Undo | null; fields: Record<string, string | number>; files?: number }
   /** What is left of it once it was undone. */
   | { is: "gone"; text: string }
   /** A reminder it proposes, waiting for the person's word. */
   | { is: "ask"; id: string; title: string; when: string };
 
 /** `at`: when it was said. `page`: where the figures of an answer are, when they are those of one page of the app. */
-export type Shown = { id: string; role: "user" | "assistant"; content: string; at: string; cards: Card[]; sources: { id: string; text: string }[]; page: { text: string; href: string } | null };
+export type Shown = { id: string; role: "user" | "assistant"; content: string; at: string; cards: Card[]; sources: { id: string; text: string; files: number }[]; page: { text: string; href: string } | null };
 
 /** One conversation, whole. */
 export type Talk = {

@@ -339,3 +339,6 @@ One line per decision, newest last.
 - 2026-12-23: On a computer a filter or a search leaves the open record where it is; an "x" closes it, as the way back is of the phone.
 - 2026-12-23: "Registrar", the four beginnings and "Perguntar na conversa" start a new conversation; what was being typed is never replaced.
 - 2026-12-23: Before the first record there is no search, no chip and no "Registrar": only the invitation, with the one main button of the page.
+- 2026-12-23: The notice of an answer that was not seen stands above the line of what was just done, and no longer takes its place (Phase 10 report): the "Desfazer" does not move and stays for as long as it would have.
+- 2026-12-23: `search_entries` keeps its SQL: the number of files of what it found is a second read, and only the number goes to the model.
+- 2026-12-23: The paperclip and the number of files of a card or a source of the conversation are inside its link, which leads to the record.

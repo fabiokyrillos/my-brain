@@ -1,3 +1,6 @@
+import { counted } from "@/lib/text";
+import { Icon } from "./icons";
+
 const LOOKS = {
   /** What matters: a rating, what is left to do. */
   strong: "h-7 bg-white px-2.5 font-bold",
@@ -19,3 +22,13 @@ const LOOKS = {
 export function Badge({ look = "strong", children }: { look?: keyof typeof LOOKS; children: React.ReactNode }) {
   return <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full text-label ${look === "ink" ? "" : "whitespace-nowrap"} ${LOOKS[look]}`}>{look === "name" ? <span className="truncate">{children}</span> : children}</span>;
 }
+
+/** How many files a record has: a paperclip and the number. Nothing for none. */
+export const FileCount = ({ n }: { n: number }) =>
+  n > 0 ? (
+    <span className="inline-flex shrink-0 items-center gap-1 text-muted">
+      <Icon name="clip" size={14} />
+      <span aria-hidden>{n}</span>
+      <span className="sr-only">{counted(n, "anexo", "anexos")}</span>
+    </span>
+  ) : null;
