@@ -57,6 +57,9 @@ export function isCardInstalment(text: string) {
   return /cart[aã]o/.test(t) && /(parcela|presta[cç][aã]o|fatura)/.test(t);
 }
 
+/** Something to pay by instalments or by invoice, of a card or not: never a reminder that nobody asked for. */
+export const isBill = (text: string) => /(parcela|presta[cç][aã]o|fatura|boleto)/i.test(text);
+
 /** Groups and roles that are not people: `people` holds proper names of individuals only. */
 const NOT_PEOPLE = new Set(
   (
