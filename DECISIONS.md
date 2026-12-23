@@ -318,3 +318,4 @@ One line per decision, newest last.
 - 2026-12-23: The line of a comparison that cannot be made still names the other month, or two lines would say the same thing.
 - 2026-12-23: On its last day a month still counts as under way; a shorter month is compared with all of its days ("1 a 28 de fevereiro").
 - 2026-12-23: A kind with no record in the other month ("Recebido" where nothing came in) reads "sem registros", as a month with nothing at all does.
+- 2026-12-23: Whether the panel is open follows the server only in the first HTML: when a renewed page brought the older cookie, a panel just closed opened again by itself (since phase 8A).
