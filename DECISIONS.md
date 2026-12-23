@@ -446,3 +446,8 @@ One line per decision, newest last.
 - 2026-12-23: The tab and the segment in use are not fetched ahead: they lead to where the person is, and the browser kept that request open.
 - 2026-12-23: With large text, an amount at the end of a row of "Análise" and "Futuro" stops growing where it would pass the edge, as in the other tabs.
 - 2026-12-23: When a change of many leaves the list with nothing, "Selecionar" goes, and the focus passes to the heading of the list.
+- 2026-12-23: "Viagens" has four views in the address (`visao`), as segments; with no view asked for, it opens on "Próximas" when a trip is on, ahead or without a date, else on "Feitas", also when there is no trip at all.
+- 2026-12-23: The way back from a trip leads to the view it is in, "Próximas" or "Feitas", and from its tab "Custos" to "Custos": who compares the trips goes on from where they were. "Onde já estivemos" goes back to "Mapa".
+- 2026-12-23: In "Custos" a trip without a date has "sem data" and no mark: nobody has said whether it is still to come.
+- 2026-12-23: Two trips of one cost stand by their dates, the later first; two of one day, the dearer first. With a single trip there is no order to choose.
+- 2026-12-23: The row with a bar (`AmountRow`) moved from Finanças to `src/components/`, as the trips have it too, with a line under the name.

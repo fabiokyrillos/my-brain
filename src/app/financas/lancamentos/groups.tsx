@@ -6,7 +6,7 @@ import { launched, thousands } from "@/lib/bulk";
 import { type Category, type Filters, NO_PAYER, type Period, type TotalRow, formatMoney, payersLast, signedMoney, totals } from "@/lib/finance";
 import { type Asked, GROUPS, type Group, groupsOf, listHref, pressed } from "@/lib/money-views";
 import { MONEY_KIND_KEYS, type MoneyKind } from "@/lib/vocab";
-import { AmountRow } from "../amount-row";
+import { AmountRow } from "@/components/amount-row";
 
 const FIRST = 8;
 const AT_MOST = 50;

@@ -10,8 +10,8 @@ export function Cards({ one = false, children }: { one?: boolean; children: Reac
   return <ul className={one ? "flex flex-col gap-2.5" : "grid gap-3 @min-[46rem]/page:grid-cols-2 @min-[63rem]/page:grid-cols-3"}>{children}</ul>;
 }
 
-/** One of them, a link as a whole: the picture (88 px) at the left, the name, and a line of facts for each of `lines`. */
-export function Card({ href, picture, title, lines, badge }: { href: string; picture: React.ReactNode; title: string; lines: (string | null | undefined | false)[]; badge?: React.ReactNode }) {
+/** One of them, a link as a whole: the picture (88 px) at the left, the name, a line of facts for each of `lines`, and an `amount` as the last of them. */
+export function Card({ href, picture, title, lines, amount, badge }: { href: string; picture: React.ReactNode; title: string; lines: (string | null | undefined | false)[]; amount?: string; badge?: React.ReactNode }) {
   return (
     <li className="relative flex min-w-0 flex-wrap items-start gap-3 rounded-card border border-line bg-white p-2">
       {picture}
@@ -27,6 +27,7 @@ export function Card({ href, picture, title, lines, badge }: { href: string; pic
             {line}
           </p>
         ))}
+        {amount ? <p className="text-[min(0.875rem,6vw)] font-bold whitespace-nowrap">{amount}</p> : null}
         {badge}
       </div>
     </li>
