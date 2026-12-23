@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 2.24.1 · pequena · 2026-12-23
+- Duas faturas do mesmo banco com o mesmo vencimento, de cartões diferentes, não são mais tratadas como a mesma.
+- Cada importação mostra o final dos cartões.
+- Com letra grande, a conferência da fatura mostra a descrição e o valor de cada compra por inteiro.
+
 ## 2.24.0 · média · 2026-12-23
 A importação guarda o total da fatura
 - Ao importar uma fatura, o app guarda e mostra o total a pagar e o dia em que ela fechou.

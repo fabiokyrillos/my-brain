@@ -1,7 +1,7 @@
 // The statement parser and the sorting into four kinds, on invented files. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { COLUMNS, INVOICE_COLUMNS, StatementError, centsToAmount, isInvoice, kindOf, parseCsv, parseStatement, tally } from "./statement.ts";
+import { COLUMNS, INVOICE_COLUMNS, StatementError, cardsOf, centsToAmount, earlierImport, finals, isInvoice, kindOf, otherInvoice, parseCsv, parseStatement, tally } from "./statement.ts";
 
 const HEADER = COLUMNS.join(",");
 type Cells = Partial<Record<(typeof COLUMNS)[number], string>>;
@@ -160,4 +160,47 @@ test("cents and amounts", () => {
   assert.equal(centsToAmount(5), "0.05");
   assert.equal(centsToAmount(-2500), "-25.00");
   assert.deepEqual(parseCsv("a,b\n\n"), [{ line: 1, fields: ["a", "b"] }]);
+});
+
+test("the cards of a statement: each once, in ascending order, none for a row without one", () => {
+  const rows = parseStatement(file(line({ card_last4: "8080" }), line({ card_last4: "" }), line({ card_last4: "0042" }), line({ card_last4: "8080" }))).rows;
+  assert.deepEqual(cardsOf(rows.map((r) => r.cardLast4)), ["0042", "8080"]);
+  assert.deepEqual(cardsOf([null, null]), []);
+});
+
+test("the cards in words", () => {
+  assert.equal(finals([]), "");
+  assert.equal(finals(["0042"]), "final 0042");
+  assert.equal(finals(["0042", "8080"]), "finais 0042 e 8080");
+  assert.equal(finals(["0042", "7311", "8080"]), "finais 0042, 7311 e 8080");
+});
+
+test("a statement was imported before only when an import shares a card with it, or when one of them has none", () => {
+  const imported = (...cards: string[]) => ({ cards });
+  const other = imported("0042", "7311");
+  assert.equal(earlierImport(["8080"], []), null);
+  assert.deepEqual(earlierImport(["8080"], [other]), { same: null, others: [other] });
+  assert.equal(earlierImport(["7311", "8080", "9393"], [other])?.same, other);
+  assert.equal(earlierImport([], [other])?.same, other);
+  const bare = imported();
+  assert.equal(earlierImport(["8080"], [bare])?.same, bare);
+  assert.equal(earlierImport([], [bare])?.same, bare);
+  // The one of the same card is found behind a newer one of another card; of two, the first given is taken.
+  const own = imported("8080");
+  assert.equal(earlierImport(["8080"], [other, own, imported("8080")])?.same, own);
+});
+
+test("the sentence about the other invoices of the bank with the same due date", () => {
+  assert.equal(
+    otherInvoice("Banco Exemplo", [["7311", "0042"]], ["8080"]),
+    "Outra fatura do Banco Exemplo com este vencimento já foi importada, dos cartões de final 0042 e 7311. Esta é do final 8080.",
+  );
+  assert.equal(
+    otherInvoice("Banco Exemplo", [["0042"]], ["7311", "8080"]),
+    "Outra fatura do Banco Exemplo com este vencimento já foi importada, do cartão de final 0042. Esta é dos finais 7311 e 8080.",
+  );
+  assert.equal(
+    otherInvoice("Banco Exemplo", [["7311"], ["0042"]], ["8080"]),
+    "Outras 2 faturas do Banco Exemplo com este vencimento já foram importadas, dos cartões de final 0042 e 7311. Esta é do final 8080.",
+  );
 });

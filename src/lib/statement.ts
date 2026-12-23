@@ -243,6 +243,32 @@ export function kindOf(row: StatementRow): Kind {
   return "ignored";
 }
 
+/** The last four digits of the cards in a statement: each once, in ascending order; a row may have none. */
+export const cardsOf = (cards: (string | null)[]) => [...new Set(cards.filter((c) => c !== null))].sort();
+
+const listed = (cards: string[]) => new Intl.ListFormat("pt-BR").format(cards);
+
+/** The cards of a statement in words: "final …" for one, "finais …, … e …" for several, "" for none. */
+export const finals = (cards: string[]) => (cards.length === 0 ? "" : `${cards.length === 1 ? "final" : "finais"} ${listed(cards)}`);
+
+/**
+ * What the imports already made of a statement's bank and due date say of it. `same`: the first of them that is this
+ * statement, because the two share a card, or because one of them has no card to tell them apart. Without one, `others`
+ * are statements of other cards. Null when there is no import at all.
+ */
+export function earlierImport<T extends { cards: string[] }>(cards: string[], imports: T[]): { same: T | null; others: T[] } | null {
+  if (imports.length === 0) return null;
+  const same = imports.find((i) => i.cards.length === 0 || cards.length === 0 || i.cards.some((c) => cards.includes(c)));
+  return same ? { same, others: [] } : { same: null, others: imports };
+}
+
+/** The sentence for a statement of cards that none of the imports of its bank and due date has. `others`: the cards of each. */
+export function otherInvoice(bank: string, others: string[][], cards: string[]) {
+  const theirs = cardsOf(others.flat());
+  const imported = others.length === 1 ? `Outra fatura do ${bank} com este vencimento já foi importada` : `Outras ${others.length} faturas do ${bank} com este vencimento já foram importadas`;
+  return `${imported}, ${theirs.length === 1 ? "do cartão" : "dos cartões"} de final ${listed(theirs)}. Esta é ${cards.length === 1 ? "do" : "dos"} ${finals(cards)}.`;
+}
+
 /** The `YYYY-MM` month `n` months after the month of a `YYYY-MM-DD` date. */
 export function monthAfter(date: string, n: number) {
   const [y, m] = date.split("-").map(Number);

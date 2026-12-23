@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/session";
 import { formatDateTime, longDay } from "@/lib/time";
-import { formatMoney, readCategories } from "@/lib/finance";
+import { formatMoney, readCategories, readImported } from "@/lib/finance";
+import { finals } from "@/lib/statement";
 import { BackLink } from "@/components/back-link";
 import { Page, PageHead } from "@/components/page";
 import { Block, Empty, Row, Rows } from "@/components/block";
@@ -32,10 +33,10 @@ export default async function ImportPage() {
       .limit(12),
   ]);
   const imports = (data ?? []) as unknown as Import[];
-  const counts = await Promise.all(
+  const held = await Promise.all(
     imports.map(async (i) => {
-      const { count } = await db.from("transactions").select("id", { count: "exact", head: true }).eq("import_id", i.id);
-      return count ?? 0;
+      const { count, cards } = (await readImported(db, i.id)) ?? { count: 0, cards: [] };
+      return { name: [i.bank, finals(cards)].filter(Boolean).join(" · "), launched: `${count} ${count === 1 ? "lançamento" : "lançamentos"}` };
     }),
   );
   const options = categories
@@ -59,23 +60,23 @@ export default async function ImportPage() {
               key={i.id}
               title={
                 <>
-                  {i.bank} · vence em {longDay(i.invoice_due_on, "none")} ·{" "}
+                  {held[n].name} · vence em {longDay(i.invoice_due_on, "none")} ·{" "}
                   {i.invoice_total === null ? "sem o total da fatura" : <span className="whitespace-nowrap">{formatMoney(Number(i.invoice_total))}</span>}
                 </>
               }
-              meta={[formatDateTime(i.created_at, tz), i.members?.display_name && `por ${i.members.display_name}`, `${counts[n]} ${counts[n] === 1 ? "lançamento" : "lançamentos"}`, i.file_name]
+              meta={[formatDateTime(i.created_at, tz), i.members?.display_name && `por ${i.members.display_name}`, held[n].launched, i.file_name]
                 .filter(Boolean)
                 .join(" · ")}
               opens={{
                 look: "more",
-                label: `Mais opções: ${i.bank}, vence em ${longDay(i.invoice_due_on)}`,
+                label: `Mais opções: ${held[n].name}, vence em ${longDay(i.invoice_due_on)}`,
                 form: (
                   <DeleteForm
                     action={undoImport}
                     id={i.id}
                     label="Desfazer importação"
                     confirmLabel="Confirmar e desfazer"
-                    also={`Apaga ${counts[n]} ${counts[n] === 1 ? "lançamento" : "lançamentos"}.`}
+                    also={`Apaga ${held[n].launched}.`}
                     said="Importação desfeita."
                   />
                 ),
