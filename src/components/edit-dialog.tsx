@@ -117,6 +117,8 @@ function EditForm({ action, fields, about, note, save, remove, turn, copy, saved
 }
 
 const nothing: NoticeAction = async () => null;
+/** With large text the foot keeps to two lines on a narrow phone, so that the fields have their room. */
+const small = "cursor-pointer text-[min(var(--text-label),6vw)]!";
 
 function Foot({ save = "Salvar", remove, turn, copy }: { save?: string; remove?: Removal; turn?: Turn; copy?: string }) {
   const leave = useLeaveSheet();
@@ -131,7 +133,7 @@ function Foot({ save = "Salvar", remove, turn, copy }: { save?: string; remove?:
           {notice}
         </Notice>
       ) : null}
-      <div className="-mx-4 flex shrink-0 flex-wrap items-center gap-x-4 border-t border-line px-4 py-3">
+      <div className="-mx-4 flex shrink-0 flex-wrap items-center gap-x-[min(1rem,4vw)] border-t border-line px-4 py-3 [&_:is(a,button)]:min-h-[min(2.75rem,14vw)]">
         {remove ? (
           <p role="status" className="basis-full pb-1 text-meta text-muted empty:hidden">
             {armed ? remove.also : null}
@@ -145,7 +147,7 @@ function Foot({ save = "Salvar", remove, turn, copy }: { save?: string; remove?:
           </Link>
         ) : null}
         {turn ? (
-          <WorkButton kind="text" pending={turning} onClick={() => leave(() => startTransition(() => runTurn(formOf(turn.values))))} className="cursor-pointer">
+          <WorkButton kind="text" pending={turning} onClick={() => leave(() => startTransition(() => runTurn(formOf(turn.values))))} className={small}>
             {turn.label}
           </WorkButton>
         ) : null}
@@ -156,11 +158,11 @@ function Foot({ save = "Salvar", remove, turn, copy }: { save?: string; remove?:
             pending={pending}
             onArm={setArmed}
             onConfirm={() => startTransition(() => run(idForm(remove.id)))}
-            className="min-w-0 flex-1 basis-22"
+            className={`min-w-0 flex-1 basis-[min(5.5rem,28vw)] ${small}`}
           />
         ) : null}
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4">
-          <LeaveButton className={`${button.text} cursor-pointer`}>Cancelar</LeaveButton>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-[min(1rem,4vw)]">
+          <LeaveButton className={`${button.text} ${small}`}>Cancelar</LeaveButton>
           <SubmitButton kind="primary">{save}</SubmitButton>
         </div>
       </div>

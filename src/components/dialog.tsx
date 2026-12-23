@@ -20,6 +20,9 @@ export function LeaveButton({ then, ...rest }: Omit<React.ComponentProps<"button
   return <button type="button" onClick={() => leave(then)} {...rest} />;
 }
 
+/** The name of a dialog: with large text it stops growing where a long one would leave no room for what is under it. */
+export const dialogTitle = "text-[min(var(--text-heading),7vw)] leading-[1.2]";
+
 /** Whether a press is on the ground around the box: that is of the dialog's own element, as the room inside its edges is. */
 function outside(e: React.MouseEvent<HTMLDialogElement>) {
   if (e.target !== e.currentTarget) return false;
@@ -151,14 +154,16 @@ function Discard({ answer }: { answer: (discard: boolean) => void }) {
         e.stopPropagation();
         if (outside(e)) say(false);
       }}
-      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-block bg-white p-4 text-left text-body font-medium whitespace-normal text-ink backdrop:bg-ink/50"
+      className="m-auto max-h-[90dvh] w-[calc(100%-min(2rem,8vw))] max-w-sm overflow-y-auto rounded-block bg-white p-[min(1rem,5vw)] text-left text-body font-medium whitespace-normal text-ink backdrop:bg-ink/50"
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <h2 id={id}>Descartar as alterações?</h2>
+          <h2 id={id} className={dialogTitle}>
+            Descartar as alterações?
+          </h2>
           <p id={`${id}-why`}>O que você mudou ainda não foi salvo.</p>
         </div>
-        <div className="flex flex-wrap gap-2 *:grow *:cursor-pointer">
+        <div className="flex flex-wrap gap-2 *:grow *:cursor-pointer *:text-[min(1rem,6.5vw)]">
           <button type="button" autoFocus onClick={() => say(false)} className={button.primary}>
             Continuar editando
           </button>

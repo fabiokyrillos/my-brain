@@ -23,9 +23,9 @@ const one = (more: Partial<Recurring> = {}): Recurring => ({
 });
 
 test("the head: how many are paid, and the amount only when there is one", () => {
-  assert.equal(paidNow({ active: 7, monthly_average: 900, paid_this_month: 2, this_month: 1250.4 }, TODAY), "2 de 7 já pagas em maio · R$ 1.250,40");
-  assert.equal(paidNow({ active: 7, monthly_average: 900, paid_this_month: 0, this_month: 0 }, TODAY), "0 de 7 já pagas em maio");
-  assert.equal(paidNow({ active: 1, monthly_average: 900, paid_this_month: 1, this_month: 10 }, TODAY), "1 de 1 já paga em maio · R$ 10,00");
+  assert.deepEqual(paidNow({ active: 7, monthly_average: 900, paid_this_month: 2, this_month: 1250.4 }, TODAY), { said: "2 de 7 já pagas em maio", amount: "R$ 1.250,40" });
+  assert.deepEqual(paidNow({ active: 7, monthly_average: 900, paid_this_month: 0, this_month: 0 }, TODAY), { said: "0 de 7 já pagas em maio", amount: null });
+  assert.deepEqual(paidNow({ active: 1, monthly_average: 900, paid_this_month: 1, this_month: 10 }, TODAY), { said: "1 de 1 já paga em maio", amount: "R$ 10,00" });
 });
 
 test("the second line of a row: the day or the card, and the way to pay when it is not the card", () => {
