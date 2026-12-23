@@ -19,6 +19,8 @@ export const COLUMNS = [
   "action",
   "reason",
 ] as const;
+/** What the owner's tool writes after them since phase 13, the same on every row; the files made before have only `COLUMNS`. */
+export const INVOICE_COLUMNS = ["invoice_total", "invoice_closed_on"] as const;
 
 export const MAX_BYTES = 300 * 1024;
 export const MAX_ROWS = 500;
@@ -44,7 +46,14 @@ export type StatementRow = {
   reason: string;
 };
 
-export type Statement = { bank: string; invoiceDueOn: string; rows: StatementRow[] };
+export type Statement = {
+  bank: string;
+  invoiceDueOn: string;
+  /** "1234.56", what the invoice asks to be paid, and the last day of purchases in it; both null in a file of the first form. */
+  invoiceTotal: string | null;
+  invoiceClosedOn: string | null;
+  rows: StatementRow[];
+};
 
 export type Kind = "purchase" | "earlier" | "credit" | "ignored";
 
@@ -126,6 +135,17 @@ export function parseCsv(text: string): { line: number; fields: string[] }[] {
   return records.filter((r) => !(r.fields.length === 1 && r.fields[0].trim() === ""));
 }
 
+/** Whether a total and a closing day can be of an invoice that is due on `dueOn`: both, or neither. */
+export function isInvoice(total: unknown, closedOn: unknown, dueOn: string) {
+  if (total === null && closedOn === null) return true;
+  if (typeof total !== "string" || typeof closedOn !== "string") return false;
+  const cents = parseCents(total);
+  return cents !== null && cents >= 0 && isIsoDate(closedOn) && closedOn <= dueOn;
+}
+
+/** How many rows, and what they add up to, made in cents. */
+export const tally = (rows: { cents: number }[]) => ({ count: rows.length, amount: rows.reduce((s, r) => s + r.cents, 0) / 100 });
+
 const int = (v: string) => (/^\d{1,3}$/.test(v) ? Number(v) : null);
 
 /** Reads and checks a whole statement file; throws a StatementError naming the first problem and its line. */
@@ -135,20 +155,22 @@ export function parseStatement(text: string): Statement {
   if (records.length === 0) throw new StatementError("O arquivo está vazio.");
 
   const header = records[0].fields.map((h) => h.trim());
-  if (header.length !== COLUMNS.length || header.some((h, i) => h !== COLUMNS[i])) {
-    throw new StatementError(`Linha 1: o cabeçalho não é o esperado (${COLUMNS.join(", ")}).`);
+  const columns = [COLUMNS, [...COLUMNS, ...INVOICE_COLUMNS]].find((form) => header.length === form.length && form.every((c, i) => header[i] === c));
+  if (!columns) {
+    throw new StatementError(`Linha 1: o cabeçalho não é o esperado (${COLUMNS.join(", ")}; ou estas e, no fim, ${INVOICE_COLUMNS.join(", ")}).`);
   }
+  const withInvoice = columns.length > COLUMNS.length;
   const body = records.slice(1);
   if (body.length === 0) throw new StatementError("O arquivo não tem linhas depois do cabeçalho.");
   if (body.length > MAX_ROWS) throw new StatementError(`O arquivo tem mais de ${MAX_ROWS} linhas.`);
 
-  const first = { bank: "", due: "" };
+  const first = { bank: "", due: "", total: "", closed: "" };
   const rows = body.map(({ line, fields }) => {
     const fail = (what: string): never => {
       throw new StatementError(`Linha ${line}: ${what}`);
     };
-    if (fields.length !== COLUMNS.length) fail(`tem ${fields.length} colunas, e não ${COLUMNS.length}.`);
-    const f = Object.fromEntries(COLUMNS.map((c, i) => [c, fields[i].trim()])) as Record<(typeof COLUMNS)[number], string>;
+    if (fields.length !== columns.length) fail(`tem ${fields.length} colunas, e não ${columns.length}.`);
+    const f = Object.fromEntries(columns.map((c, i) => [c, fields[i].trim()])) as Record<(typeof COLUMNS)[number] | (typeof INVOICE_COLUMNS)[number], string>;
 
     if (!isIsoDate(f.occurred_on)) fail(`a data "${f.occurred_on}" não é uma data AAAA-MM-DD.`);
     if (!isIsoDate(f.invoice_due_on)) fail(`o vencimento "${f.invoice_due_on}" não é uma data AAAA-MM-DD.`);
@@ -161,6 +183,18 @@ export function parseStatement(text: string): Statement {
     first.due ||= f.invoice_due_on;
     if (f.bank !== first.bank) fail(`o banco muda de "${first.bank}" para "${f.bank}".`);
     if (f.invoice_due_on !== first.due) fail(`o vencimento muda de ${first.due} para ${f.invoice_due_on}.`);
+
+    if (withInvoice) {
+      const total = parseCents(f.invoice_total);
+      if (total === null) fail(`o total da fatura "${f.invoice_total}" não é um número com ponto e dois decimais.`);
+      if (f.invoice_total.startsWith("-")) fail(`o total da fatura "${f.invoice_total}" é negativo.`);
+      if (!isIsoDate(f.invoice_closed_on)) fail(`o fechamento "${f.invoice_closed_on}" não é uma data AAAA-MM-DD.`);
+      if (f.invoice_closed_on > f.invoice_due_on) fail(`o fechamento ${f.invoice_closed_on} é depois do vencimento ${f.invoice_due_on}.`);
+      first.total ||= f.invoice_total;
+      first.closed ||= f.invoice_closed_on;
+      if (f.invoice_total !== first.total) fail(`o total da fatura muda de ${first.total} para ${f.invoice_total}.`);
+      if (f.invoice_closed_on !== first.closed) fail(`o fechamento muda de ${first.closed} para ${f.invoice_closed_on}.`);
+    }
 
     if (Boolean(f.installment_number) !== Boolean(f.installments)) {
       fail("só um dos dois campos de parcela está preenchido.");
@@ -195,7 +229,7 @@ export function parseStatement(text: string): Statement {
       reason: f.reason.slice(0, 200),
     } satisfies StatementRow;
   });
-  return { bank: first.bank, invoiceDueOn: first.due, rows };
+  return { bank: first.bank, invoiceDueOn: first.due, invoiceTotal: first.total || null, invoiceClosedOn: first.closed || null, rows };
 }
 
 /**

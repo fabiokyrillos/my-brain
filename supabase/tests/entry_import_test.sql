@@ -1,7 +1,7 @@
--- Entering money (migration 20261221052416_phase3b_entry_import.sql), on invented rows.
+-- Entering money (migrations 20261221052416_phase3b_entry_import.sql and 20261223125543_phase13_invoice.sql), on invented rows.
 -- Run against the local stack: npx supabase test db
 begin;
-select plan(27);
+select plan(36);
 
 insert into public.categories (id, kind, name) values
   ('00000000-0000-0000-0000-0000000000c1', 'expense', 'Compras Teste'),
@@ -120,6 +120,49 @@ select results_eq(
   $$select card_last4, statement_text from public.transactions where import_id = (select id from imp) and description = 'Mercado Exemplo'$$,
   $$values ('1234', 'MERCADO EXEMPLO 20/11')$$,
   'apply: card and statement text kept; an empty card is null');
+
+select results_eq(
+  $$select invoice_total, invoice_closed_on from public.statement_imports where id = (select id from imp)$$,
+  $$values (null::numeric, null::date)$$,
+  'apply with four arguments: no total and no closing day');
+
+-- The same with six arguments: what the invoice asks to be paid, and the day it closed.
+create temp table imp6 on commit drop as
+  select public.statement_import_apply('Banco Exemplo', '2027-01-10', 'seis.csv', jsonb_build_array(
+    jsonb_build_object('occurred_on', '2026-12-05', 'description', 'Seis Argumentos', 'amount', '12.00',
+      'category_id', '00000000-0000-0000-0000-0000000000c1')), 310.45, '2027-01-10') as id;
+select results_eq(
+  $$select bank, invoice_due_on, file_name, invoice_total, invoice_closed_on from public.statement_imports where id = (select id from imp6)$$,
+  $$values ('Banco Exemplo', '2027-01-10'::date, 'seis.csv', 310.45::numeric, '2027-01-10'::date)$$,
+  'apply with six arguments: both are kept; it may close on the day it is due');
+select results_eq(
+  $$select count(*), sum(amount) from public.transactions where import_id = (select id from imp6)$$,
+  $$values (1::bigint, 12.00::numeric)$$,
+  'the total of the invoice launches nothing');
+select is(
+  (select count(*) from pg_proc where proname = 'statement_import_apply'), 1::bigint, 'one statement_import_apply, not two');
+
+-- The two checks of the table, by a plain write and through the function, which then leaves nothing.
+select throws_ok(
+  $$insert into public.statement_imports (bank, invoice_due_on, invoice_total) values ('X', '2026-12-10', -0.01)$$,
+  '23514', null, 'refused: a negative total');
+select throws_ok(
+  $$insert into public.statement_imports (bank, invoice_due_on, invoice_closed_on) values ('X', '2026-12-10', '2026-12-11')$$,
+  '23514', null, 'refused: closed after it is due');
+select throws_ok(
+  $$select public.statement_import_apply('Banco Exemplo', '2026-12-10', 'g.csv', jsonb_build_array(
+      jsonb_build_object('occurred_on', '2026-11-21', 'description', 'Fica Fora', 'amount', '10.00',
+        'category_id', '00000000-0000-0000-0000-0000000000c1')), -1)$$,
+  '23514', null, 'apply refuses a negative total');
+select throws_ok(
+  $$select public.statement_import_apply('Banco Exemplo', '2026-12-10', 'g.csv', jsonb_build_array(
+      jsonb_build_object('occurred_on', '2026-11-21', 'description', 'Fica Fora', 'amount', '10.00',
+        'category_id', '00000000-0000-0000-0000-0000000000c1')), 1, '2026-12-11')$$,
+  '23514', null, 'apply refuses a closing day after the due date');
+select is(
+  (select count(*) from public.transactions where description = 'Fica Fora') +
+  (select count(*) from public.statement_imports where file_name = 'g.csv'),
+  0::bigint, 'and leaves nothing behind');
 
 -- All or nothing: the second row has a category of the other kind.
 select throws_ok(

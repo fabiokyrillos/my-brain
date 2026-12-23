@@ -366,3 +366,7 @@ One line per decision, newest last.
 - 2026-12-23: `due_text` ("14/01 às 10:00") has the year only for a reminder twelve months away or more.
 - 2026-12-23: In "Conta e mais" the words of a row go under its icon when the longest one does not fit beside it; the arrow keeps its place.
 - 2026-12-23: A file that outlives its record when it is still being sent at the instant of the deletion is accepted as it is.
+- 2026-12-23: Phase 13: its SQL was applied to the hosted project by the owner before the phase; the repository only holds the file. An import keeps what the invoice asks to be paid and the day it closed; the amounts of an import stay in the totals of Finanças by the day of each purchase, and the total of the invoice is in none of them.
+- 2026-12-23: The statement CSV has two forms, thirteen columns and fifteen; in the second, an empty total or closing day is refused like any other fault. A file of the first form is imported with a notice, never blocked.
+- 2026-12-23: The line under "Total da fatura" follows what is ticked, and also counts what is neither launched, nor launched before, nor a credit ("outra linha"), so that every row of the file is in it; the app does not say whether they add up to the total.
+- 2026-12-23: "Vence em" and "fechou em" have the month in full in the import; the closing day has its year only when it is not that of the due date.

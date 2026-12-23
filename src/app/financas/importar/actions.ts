@@ -12,6 +12,7 @@ import {
   MAX_STATEMENT_TEXT,
   StatementError,
   centsToAmount,
+  isInvoice,
   isIsoDate,
   kindOf,
   parseCents,
@@ -45,6 +46,9 @@ export type Preview = {
   fileName: string;
   bank: string;
   invoiceDueOn: string;
+  /** "1234.56" and the closing day; both null when the file is of the form without them. */
+  invoiceTotal: string | null;
+  invoiceClosedOn: string | null;
   rowCount: number;
   /** When this bank and due date were imported before, when that was. */
   importedBefore: string | null;
@@ -140,6 +144,8 @@ export async function previewStatement(_prev: PreviewState, formData: FormData):
       fileName: file.name.slice(0, 200),
       bank: statement.bank,
       invoiceDueOn: statement.invoiceDueOn,
+      invoiceTotal: statement.invoiceTotal,
+      invoiceClosedOn: statement.invoiceClosedOn,
       rowCount: statement.rows.length,
       importedBefore: before.data ? formatDateTime(before.data.created_at, timezone) : null,
       toLaunch: of((k) => k.kind === "purchase" && is(k.row.line, "new")),
@@ -160,7 +166,7 @@ export type ApplyRow = {
   card_last4: string | null;
   statement_text: string | null;
 };
-export type ApplyInput = { bank: string; invoiceDueOn: string; fileName: string; rows: ApplyRow[] };
+export type ApplyInput = { bank: string; invoiceDueOn: string; invoiceTotal: string | null; invoiceClosedOn: string | null; fileName: string; rows: ApplyRow[] };
 export type ApplyResult = { error: string } | { count: number; month: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -174,6 +180,7 @@ export async function applyStatement(input: ApplyInput): Promise<ApplyResult> {
   const bank = text(input?.bank, MAX_BANK);
   const fileName = text(input?.fileName, 200) ?? "";
   if (!bank || !isIsoDate(String(input?.invoiceDueOn)) || !Array.isArray(input?.rows)) return refused;
+  if (!isInvoice(input.invoiceTotal, input.invoiceClosedOn, input.invoiceDueOn)) return refused;
   if (input.rows.length === 0) return { error: "Nenhuma linha marcada." };
   if (input.rows.length > MAX_ROWS) return refused;
 
@@ -215,6 +222,8 @@ export async function applyStatement(input: ApplyInput): Promise<ApplyResult> {
     p_invoice_due_on: input.invoiceDueOn,
     p_file_name: fileName,
     p_rows: rows,
+    p_invoice_total: input.invoiceTotal,
+    p_invoice_closed_on: input.invoiceClosedOn,
   });
   if (error || typeof id !== "string") {
     console.error("statement_import_apply failed", error?.message);
