@@ -312,3 +312,9 @@ One line per decision, newest last.
 - 2026-12-23: The jar has its own line with "Desfazer" for the last paper taken out, as it covers the page's; when it closes, the page goes on with it. Undoing gives the paper the time it had gone in.
 - 2026-12-23: "Tirar um papel" can give the same paper twice only when it is the single one still folded.
 - 2026-12-23: The papers in the jar go from the oldest to the newest, as in "Rever o ano"; an opened one takes both columns and the folded ones after it fill the gap.
+- 2026-12-23: The first run of the reminders from 08:00 is told by the clock (08:00 to 08:04 in Recife, one run every five minutes), with nothing stored; a day whose run is missed is cleaned the next day.
+- 2026-12-23: A photo that waited for more than 24 hours is no longer read, though its file may stay until the next morning: it does not go on a visit told later, as before.
+- 2026-12-23: On a whole month the totals take the full width of Finanças, above the categories, so that "Gasto no mês" and "Recebido" stand side by side, each with its two lines; any other period keeps its two columns.
+- 2026-12-23: The line of a comparison that cannot be made still names the other month, or two lines would say the same thing.
+- 2026-12-23: On its last day a month still counts as under way; a shorter month is compared with all of its days ("1 a 28 de fevereiro").
+- 2026-12-23: A kind with no record in the other month ("Recebido" where nothing came in) reads "sem registros", as a month with nothing at all does.

@@ -25,8 +25,12 @@ export async function keepWaiting(db: Db, memberId: string, name: string, photo:
   return !error;
 }
 
-/** The member's photos that are waiting, oldest first. */
-export async function readWaiting(db: Db, memberId: string): Promise<Waiting[]> {
+const isOld = (w: Waiting, now: number) => now - w.at > WAITS_FOR;
+
+/** The member's photos that are waiting, oldest first; not one that waited for more than a day, which is only yet to be removed. */
+export const readWaiting = async (db: Db, memberId: string) => (await readInbox(db, memberId)).filter((w) => !isOld(w, Date.now()));
+
+async function readInbox(db: Db, memberId: string): Promise<Waiting[]> {
   const { data, error } = await db.storage.from(BUCKET).list(`inbox/${memberId}`, { limit: 1000 });
   if (error) throw new Error("could not read the waiting photos");
   return data
@@ -50,7 +54,7 @@ export async function dropOld(db: Db, now: number) {
   const { data, error } = await db.storage.from(BUCKET).list("inbox", { limit: 1000 });
   if (error) throw new Error("could not read the inbox");
   const folders = data.filter((f) => !f.id).map((f) => f.name);
-  const old = await Promise.all(folders.map(async (memberId) => (await readWaiting(db, memberId)).filter((w) => now - w.at > WAITS_FOR).map((w) => ({ bucket: BUCKET, path: pathOf(memberId, w.name) }))));
+  const old = await Promise.all(folders.map(async (memberId) => (await readInbox(db, memberId)).filter((w) => isOld(w, now)).map((w) => ({ bucket: BUCKET, path: pathOf(memberId, w.name) }))));
   await removeFiles(db, old.flat());
 }
 

@@ -23,6 +23,12 @@ export function localParts(date: Date | string, timeZone: string) {
   return { date: d, time };
 }
 
+/** Whether this is the first run after 08:00, in the house's time, of what runs every five minutes. */
+export function isFirstOfMorning(now: Date) {
+  const { time } = localParts(now, DEFAULT_TIMEZONE);
+  return time >= "08:00" && time < "08:05";
+}
+
 export function todayLocal(timeZone: string) {
   return localParts(new Date(), timeZone).date;
 }
