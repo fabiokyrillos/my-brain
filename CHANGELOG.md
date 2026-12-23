@@ -7,6 +7,7 @@ Editar vários lançamentos de uma vez
 - "Selecionar" em Lançamentos: escolha um a um ou todos os da busca e mude categoria, descrição, forma de pagamento ou de quem veio. Antes de mudar, uma conferência mostra o que vai mudar; depois, dá para desfazer.
 - Cada recebimento mostra de quem veio. Dá para editar, buscar por esse nome e ver, em "De quem veio", quanto veio de cada um. "Duplicar" também o traz.
 - "Repetir todo mês até" salva tudo de uma vez, e o que cai no último dia do mês continua no último dia.
+- Com a letra do telefone aumentada, os valores altos de Finanças ficam inteiros, em uma linha só.
 
 ## 2.25.0 · média · 2026-12-23
 Copiar um lançamento

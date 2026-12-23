@@ -222,7 +222,7 @@ async function PeriodView({
           </Link>
           <Share part={c.total} whole={spent.total} />
         </span>
-        <span className="shrink-0 font-bold">{formatMoney(c.total)}</span>
+        <span className={`shrink-0 font-bold ${lineAmount}`}>{formatMoney(c.total)}</span>
       </div>
       <Length value={c.total} largest={largest} />
     </li>
@@ -244,7 +244,7 @@ async function PeriodView({
             "Sem pagador"
           )}
         </span>
-        <span className="ml-auto shrink-0 font-bold text-positive">{signedMoney(p.total)}</span>
+        <span className={`ml-auto shrink-0 font-bold text-positive ${lineAmount}`}>{signedMoney(p.total)}</span>
       </div>
       <Length value={p.total} largest={mostPaid} />
       <p className="pt-1 text-meta text-muted">{counted(p.items, "recebimento", "recebimentos")}</p>
@@ -284,15 +284,15 @@ async function PeriodView({
     <section aria-label="Totais do período" className="flex flex-col gap-3 rounded-block bg-surface p-4">
       {/* The two figures of a month stand side by side, never three in a row, where each has room for what it is compared with. */}
       <dl className={`grid gap-3 ${month ? "grid-cols-[repeat(auto-fit,minmax(min(100%,max(16rem,50%-1rem)),1fr))] gap-x-8" : "grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] sm:grid-cols-2"}`}>
-        <div className={month ? "min-w-0" : "col-span-full"}>
+        <div className={`@container min-w-0 ${month ? "" : "col-span-full"}`}>
           <dt className="text-label text-muted">{`${ahead ? "Gasto já lançado para o" : "Gasto no"} ${month ? "mês" : "período"}`}</dt>
-          <dd className={figure}>{formatMoney(spent.total)}</dd>
+          <dd style={fitted(formatMoney(spent.total), 2.5)} className={figure}>{formatMoney(spent.total)}</dd>
           {compared("expense", spent.total)}
         </div>
         {month ? (
-          <div className="min-w-0">
+          <div className="@container min-w-0">
             <dt className="text-label text-muted">{ahead ? "Recebido já lançado" : "Recebido"}</dt>
-            <dd className={`${figure} text-positive`}>{signedMoney(received.total)}</dd>
+            <dd style={fitted(signedMoney(received.total), 2.5)} className={`${figure} text-positive`}>{signedMoney(received.total)}</dd>
             {compared("income", received.total)}
           </div>
         ) : (
@@ -334,7 +334,7 @@ async function PeriodView({
               Outras {rest.length} categorias
               <Share part={restTotal} whole={spent.total} />
             </span>
-            <span className="shrink-0">{formatMoney(restTotal)}</span>
+            <span className={`shrink-0 ${lineAmount}`}>{formatMoney(restTotal)}</span>
           </p>
           <Fold label={`Ver as ${byCategory.length} categorias`}>
             <ul className={list}>{rest.map(categoryLine)}</ul>
@@ -346,7 +346,7 @@ async function PeriodView({
 
   const byPayerBlock =
     byPayer.length > 0 ? (
-      <Block title="De quem veio" count={signedMoney(received.total)}>
+      <Block title="De quem veio" count={<span className="text-[min(0.875rem,5.25vw)] whitespace-nowrap">{signedMoney(received.total)}</span>}>
         <ul className={list}>{byPayer.slice(0, firstPayers).map(payerLine)}</ul>
         {byPayer.length > firstPayers ? (
           <Fold list label={`Ver os ${named} pagadores`}>
@@ -541,12 +541,19 @@ async function periodPage(db: SupabaseClient, f: Filters, cursor: string | null)
   return { rows: await listRows(db, { ...f, from: oldest, to: oldest }, 100), next: f.from && before >= f.from ? before : null };
 }
 
+/**
+ * The size of a figure that stays in one line inside the `@container` it is in, whatever its length and the size of the
+ * text: `most`, in rem, or as large as its room lets it be. A character of these figures takes 0.56 of their size, counted here as 0.58.
+ */
+const fitted = (value: string, most: number) => ({ fontSize: `min(${most}rem, ${Math.floor(1000 / (value.length * 0.58)) / 10}cqw)` });
+
 function Tile({ label, value, tone = "", className = "" }: { label: string; value: string; tone?: string; className?: string }) {
   return (
-    <div className={`min-w-0 rounded-card bg-white p-3 ${className}`}>
+    <div className={`@container min-w-0 rounded-card bg-white p-3 ${className}`}>
       <dt className="text-label text-muted">{label}</dt>
-      {/* Six figures do not fit half a phone at the size of five; and large text stays inside the tile. */}
-      <dd className={`font-display text-heading whitespace-nowrap ${value.length > 13 ? "narrow:text-[min(1rem,6.5cqw)]" : "narrow:text-[min(1.25rem,8cqw)]"} ${tone}`}>{value}</dd>
+      <dd style={fitted(value, 1.25)} className={`font-display text-heading whitespace-nowrap ${tone}`}>
+        {value}
+      </dd>
     </div>
   );
 }
@@ -569,7 +576,9 @@ function Figure({ label, value, tone = "", beside }: { label: string; value: str
   );
 }
 
-const figure = "font-display text-[min(2.5rem,11vw)] leading-[1.1] font-extrabold";
+const figure = "font-display leading-[1.1] font-extrabold whitespace-nowrap";
+/** An amount at the end of a line of a list: with large text it stops growing where seven figures would pass the edge. */
+const lineAmount = "text-[min(1rem,6vw)]";
 
 /** One line under a figure of a month: how it stands to the same figure of another period. `before`: null when it was not read. */
 function Compared({ kind, other, before, after }: { kind: "expense" | "income"; other: ReturnType<typeof comparisons>[number]; before: TotalRow | null; after: number }) {

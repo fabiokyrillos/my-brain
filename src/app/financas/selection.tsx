@@ -119,7 +119,7 @@ export function Selection({
         <div className={`sticky z-9 order-last flex flex-wrap items-center gap-x-4 gap-y-1 rounded-card border border-line bg-white py-2 pr-2 pl-[min(1rem,4vw)] ${news ? "bottom-[calc(var(--bar)+4.25rem)]" : "bottom-[calc(var(--bar)+0.5rem)]"}`}>
           <div className="min-w-0 flex-1 basis-28 wrap-anywhere">
             <p className="text-[min(1rem,8vw)] font-bold">{n === 1 ? "1 escolhido" : `${thousands(n)} escolhidos`}</p>
-            <p className="flex flex-wrap gap-x-3 text-label">
+            <p className="flex flex-wrap gap-x-3 text-label text-[min(0.875rem,5.25vw)]">
               {n > MANY ? (
                 <span className="text-warning">No máximo {MANY} de uma vez.</span>
               ) : (
