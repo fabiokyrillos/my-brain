@@ -14,17 +14,20 @@ export type Removal = {
   /** What else goes with it, said while the second press is awaited. */
   also?: string;
   said?: string;
+  /** At the end of a row: only a bin with this name, until the first press. */
+  bin?: string;
 };
 
 /** Deletes one thing by its id, after a second press; says why when it could not. */
-export function DeleteForm({ action, id, label, confirmLabel, also, said = "Excluído." }: Removal) {
+export function DeleteForm({ action, id, label, confirmLabel, also, said = "Excluído.", bin }: Removal) {
   const box = useRef<HTMLDivElement>(null);
   const remember = useLeave(box);
   const [armed, setArmed] = useState(false);
   const [state, run, pending] = useNoticeAction(action, said);
   return (
-    <div ref={box} className="flex flex-col items-start gap-1">
+    <div ref={box} className={`flex flex-col gap-1 ${bin ? "items-end text-right" : "items-start"}`}>
       <ConfirmButton
+        bin={bin}
         label={label}
         confirmLabel={confirmLabel}
         pending={pending}

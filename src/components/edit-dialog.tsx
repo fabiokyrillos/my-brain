@@ -35,11 +35,12 @@ const LOOKS = {
   line: "cursor-pointer text-left after:absolute after:inset-0",
   edit: round,
   link: `${button.text} cursor-pointer`,
+  button: `${button.secondary} cursor-pointer`,
 };
 
 /**
  * The one way to edit something with more than one field: a control, and the dialog it opens. `look`: a row's own title
- * ("line"), a pencil ("edit") or words ("link"). The form is made when it opens, so it always starts with what is saved.
+ * ("line"), a pencil ("edit"), words ("link") or a button. The form is made when it opens, so it always starts with what is saved.
  */
 export function EditDialog({ look, name, children, open: first = false, title, ...edit }: Edit & { look: keyof typeof LOOKS; name?: string; children?: React.ReactNode }) {
   const [open, setOpen] = useState(first);

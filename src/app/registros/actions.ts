@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/session";
 import { embedEntry, setEntryPeople } from "@/lib/data";
+import { finishFile, removeEntry, removeFile, startFile } from "@/lib/entry-files";
 import { zonedInstant } from "@/lib/time";
 import { AREA_KEYS, KIND_KEYS, oneOf, visibilityOf } from "@/lib/vocab";
 
@@ -38,9 +39,30 @@ export async function updateEntry(_: string | null, formData: FormData): Promise
   return null;
 }
 
-export async function deleteEntry(_: string | null, formData: FormData): Promise<string | null> {
+/** Deletes a record with its files, and goes back to the list as it was: `list` is its query. */
+export async function deleteEntry(list: string, _: string | null, formData: FormData): Promise<string | null> {
   const { supabase } = await requireSession();
-  const { error } = await supabase.from("entries").delete().eq("id", String(formData.get("id") ?? ""));
-  if (error) return "Não consegui excluir o registro. Tente de novo.";
-  redirect("/registros");
+  if (!(await removeEntry(supabase, String(formData.get("id") ?? "")))) return "Não consegui excluir o registro. Tente de novo.";
+  redirect(`/registros${list ? `?${new URLSearchParams(String(list))}` : ""}`);
+}
+
+// The files of a record. The browser sends each one straight to Storage, between these two.
+
+/** Where to send a file of the record, or why it is not kept. */
+export async function startAttachment(entryId: string, file: { name: string; type: string; size: number }) {
+  const { supabase } = await requireSession();
+  return startFile(supabase, String(entryId), { name: String(file.name), type: String(file.type), size: Number(file.size) });
+}
+
+/** The file was sent: it goes on the record. A line for the person when it could not. */
+export async function finishAttachment(entryId: string, path: string, name: string): Promise<string | null> {
+  const { supabase } = await requireSession();
+  return finishFile(supabase, String(entryId), String(path), String(name));
+}
+
+export async function removeAttachment(_: string | null, formData: FormData): Promise<string | null> {
+  const { supabase } = await requireSession();
+  const removed = await removeFile(supabase, String(formData.get("id") ?? ""));
+  refresh();
+  return removed ? null : "Não consegui excluir o anexo. Tente de novo.";
 }

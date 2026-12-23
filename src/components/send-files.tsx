@@ -1,0 +1,98 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { button } from "./button";
+import { Notice } from "./notice";
+
+/** What became of one file: null when it was sent, a line for the person when it was not, or a photo that this browser cannot read. */
+export type Sent = string | null | "unreadable";
+
+/**
+ * The buttons that choose files on the device and send them, several at once, one after the other. `room`: how many more
+ * are taken; `over`: what is said of those beyond it. `camera`: a second button that opens the camera, which not every
+ * phone offers when several files may be chosen; "phone": not on a computer.
+ */
+export function SendFiles({
+  label,
+  accept,
+  one,
+  room,
+  over,
+  camera,
+  hint,
+  send,
+}: {
+  label: string;
+  accept: string;
+  /** What is said while a single one is on its way: "Enviando a foto…". */
+  one: string;
+  room: number;
+  over: (left: number) => string;
+  camera?: "phone" | boolean;
+  /** What is kept, under the buttons. Not repeated when a notice says the same. */
+  hint?: string;
+  send: (file: File) => Promise<Sent>;
+}) {
+  const router = useRouter();
+  const [sending, setSending] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function sendAll(files: File[]) {
+    const chosen = files.slice(0, room);
+    let unreadable = 0;
+    const problems = new Set<string>();
+    setNotice(null);
+    for (const [i, file] of chosen.entries()) {
+      setSending(chosen.length === 1 ? one : `Enviando ${i + 1} de ${chosen.length}…`);
+      const problem = await send(file);
+      if (problem === "unreadable") unreadable++;
+      else if (problem) problems.add(problem);
+    }
+    setSending(null);
+    if (unreadable > 0) {
+      problems.add(
+        unreadable === 1
+          ? "Este navegador não conseguiu ler uma foto (talvez no formato HEIC), e ela não foi enviada. Escolha em JPEG ou PNG."
+          : `Este navegador não conseguiu ler ${unreadable} fotos (talvez no formato HEIC), e elas não foram enviadas. Escolha em JPEG ou PNG.`,
+      );
+    }
+    if (files.length > room) problems.add(over(files.length - room));
+    setNotice([...problems].join(" ") || null);
+    router.refresh();
+  }
+
+  const source = (name: string, from: { accept: string; multiple: true } | { accept: string; capture: "environment" }, className = "") => (
+    <label className={`${button.secondary} has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${sending ? "opacity-60" : "cursor-pointer"} ${className}`}>
+      {name}
+      <input
+        type="file"
+        {...from}
+        disabled={sending !== null}
+        className="sr-only"
+        onChange={(e) => {
+          const files = [...(e.target.files ?? [])];
+          e.target.value = "";
+          if (files.length > 0) void sendAll(files);
+        }}
+      />
+    </label>
+  );
+
+  return (
+    <>
+      {room > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {source(sending ?? label, { accept, multiple: true })}
+          {camera && !sending ? source("Tirar foto", { accept: "image/*", capture: "environment" }, camera === "phone" ? "lg:hidden" : "") : null}
+        </div>
+      ) : null}
+      {notice ? (
+        <Notice kind="warning" role="status">
+          {notice}
+        </Notice>
+      ) : null}
+      {hint && !notice?.includes(hint) ? <p className="text-meta text-muted">{hint}</p> : null}
+    </>
+  );
+}

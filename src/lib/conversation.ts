@@ -206,7 +206,7 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
     houseLabels(db, Object.fromEntries(HOUSE_KEYS.map((k) => [k, all(k)])) as HouseIds),
     usChips(db, messages.flatMap((m) => m.data?.us ?? [])),
     messages.some((m) => m.data?.removed?.length) ? readList(db) : [],
-    entryIds.length ? db.from("entries").select("id, summary, occurred_at").in("id", entryIds) : { data: [] },
+    entryIds.length ? db.from("entries").select("id, summary, occurred_at, attachments(count)").in("id", entryIds) : { data: [] },
     proposalIds.length ? db.from("pending_actions").select("id, payload, status, result").in("id", proposalIds) : { data: [] },
     transactionIds.length
       ? db.from("transactions").select("id, description, amount, occurred_on, payment_method, categories(name)").in("id", transactionIds)
@@ -221,6 +221,8 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
   type Tx = { id: string; description: string; amount: number; occurred_on: string; payment_method: string | null; categories: { name: string } | null };
   type Plan = { id: string; description: string; transactions: { amount: number; occurred_on: string; installment_number: number }[] };
   const entryById = new Map((entries.data ?? []).map((e) => [e.id as string, e]));
+  /** How many files a record has: then nothing here deletes it. */
+  const filesOf = (id: string) => (entryById.get(id)?.attachments as unknown as { count: number }[] | undefined)?.[0]?.count ?? 0;
   const reminderById = new Map([...reminders, ...proposed].map((r) => [r.id as string, r]));
   const proposalById = new Map((proposals.data ?? []).map((p) => [p.id as string, p]));
   const transactionById = new Map(((transactions.data ?? []) as unknown as Tx[]).map((t) => [t.id, t]));
@@ -235,7 +237,7 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
     ...(m.data?.entries ?? []).map((id): Card => {
       const e = entryById.get(id);
       return e
-        ? { is: "done", text: `Salvo: ${e.summary ?? "registro"} · ${formatDate(e.occurred_at, tz)}`, href: `/registros?id=${id}`, undo: "entry", fields: { id } }
+        ? { is: "done", text: `Salvo: ${e.summary ?? "registro"} · ${formatDate(e.occurred_at, tz)}`, href: `/registros?id=${id}`, undo: filesOf(id) > 0 ? null : "entry", fields: { id } }
         : { is: "gone", text: "Registro desfeito." };
     }),
     ...(m.data?.reminders ?? []).map(reminderCard),

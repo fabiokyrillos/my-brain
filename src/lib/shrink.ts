@@ -1,3 +1,5 @@
+/** Makes a photo small in the browser, before it is sent. */
+
 const LONGEST_SIDE = 1600;
 /** The longest side of a small copy: of a photo, and of the cover of a city, which its card shows larger. */
 const THUMB_SIDE = 320;
@@ -29,21 +31,24 @@ export async function download(url: string): Promise<Blob | null> {
 
 export type Copies = { photo: Blob; thumb: Blob };
 
-/** The photo at 1600 px on its longest side and a thumbnail at 320 px (or at `thumbSide`), upright, as JPEG; null when this browser cannot read the file. */
-export async function shrink(file: Blob, thumbSide = THUMB_SIDE): Promise<Copies | null> {
+/**
+ * The photo at 1600 px on its longest side (or at `side`) and a thumbnail at 320 px (or at `thumbSide`), upright, as JPEG;
+ * null when this browser cannot read the file. `most`: what the photo may weigh, when it does not go through the app's server.
+ */
+export async function shrink(file: Blob, { side = LONGEST_SIDE, thumbSide = THUMB_SIDE, most = MAX_BYTES }: { side?: number; thumbSide?: number; most?: number } = {}): Promise<Copies | null> {
   const address = URL.createObjectURL(file);
   try {
     // Drawn from an <img>, a photo comes out the way it was taken; the new file keeps nothing else (no GPS position).
     const image = new Image();
     image.src = address;
     await image.decode();
-    const large = draw(image, image.naturalWidth, image.naturalHeight, LONGEST_SIDE);
+    const large = draw(image, image.naturalWidth, image.naturalHeight, side);
     const small = large && draw(large, large.width, large.height, thumbSide);
     const thumb = small && (await jpeg(small, 0.7));
     if (!thumb) return null;
     for (const quality of [0.8, 0.6, 0.4]) {
       const photo = await jpeg(large, quality);
-      if (photo && photo.size <= MAX_BYTES) return { photo, thumb };
+      if (photo && photo.size <= most) return { photo, thumb };
     }
     return null;
   } catch {

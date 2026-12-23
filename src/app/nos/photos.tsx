@@ -12,7 +12,7 @@ import { PHOTO_STAND } from "@/components/stand";
 import { SubmitButton, WorkButton } from "@/components/submit-button";
 import { editCaption, reducePhoto, removePhoto, sendPhoto } from "./actions";
 import { AddPhotos } from "./add-photos";
-import { download, shrink } from "./shrink";
+import { download, shrink } from "@/lib/shrink";
 
 /** `thumb`: its small copy, null while it has none. `old`: a photo of the old app, still at its original size. */
 type Photo = { id: string; caption: string | null; url: string | null; thumb: string | null; old: boolean };

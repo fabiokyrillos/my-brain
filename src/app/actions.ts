@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
 import { deleteNote, saveNote, tickNote } from "@/lib/board";
 import { confirmSuggestion, dismissSuggestion } from "@/lib/data";
+import { undoRecord } from "@/lib/entry-files";
+import { HAS_FILES } from "@/lib/files";
 import { HOUSE_KEYS, addItem, undoHouse } from "@/lib/house";
 import { type UsDone, undoUs } from "@/lib/us";
 import { localParts } from "@/lib/time";
@@ -21,12 +23,15 @@ const NOT_UNDONE = "Não consegui desfazer. Tente de novo.";
 
 const idOf = (formData: FormData) => String(formData.get("id") ?? "");
 
-/** "Desfazer" on an entry saved by the assistant: deletes it. */
+/** "Desfazer" on an entry saved by the assistant: deletes it, unless it has files by now. */
 export async function undoEntry(_: string | null, formData: FormData): Promise<string | null> {
   const { supabase } = await requireSession();
-  const { error } = await supabase.from("entries").delete().eq("id", idOf(formData));
+  const undone = await undoRecord(supabase, idOf(formData));
+  // Not renewed: the card would come back without its "Desfazer", and without these words.
+  if (undone === "files") return HAS_FILES;
+  if (undone === "failed") return NOT_UNDONE;
   refresh();
-  return error ? NOT_UNDONE : null;
+  return null;
 }
 
 /** "Desfazer" on a reminder created by the assistant: deletes it (and marks its card undone, if any). */

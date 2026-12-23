@@ -319,3 +319,14 @@ One line per decision, newest last.
 - 2026-12-23: On its last day a month still counts as under way; a shorter month is compared with all of its days ("1 a 28 de fevereiro").
 - 2026-12-23: A kind with no record in the other month ("Recebido" where nothing came in) reads "sem registros", as a month with nothing at all does.
 - 2026-12-23: Whether the panel is open follows the server only in the first HTML: when a renewed page brought the older cookie, a panel just closed opened again by itself (since phase 8A).
+- 2026-12-23: Phase 11: the SQL of the files of a record was applied to the hosted project by the owner before the phase; the repository gets the same file.
+- 2026-12-23: A file goes from the browser straight to Storage with a link signed by the server as the member, as a server action takes at most 4.5 MB on Vercel; the row is written after it, from the size and the type that Storage holds.
+- 2026-12-23: The 10 MB are those of what travels: a larger photo is made small first, and only a PDF can be refused for its size.
+- 2026-12-23: A file named .pdf whose first bytes are not those of a PDF is refused in the browser; Storage only checks the type it is told.
+- 2026-12-23: At ten files the buttons to add one leave the record, and the line under them says why.
+- 2026-12-23: "Desfazer" also leaves a record whose folder has only what a broken upload left: undoing never deletes a file, not even one without a row.
+- 2026-12-23: A "Desfazer" pressed on a card drawn before the files came is refused with the words of the assistant, and the card stays as it was.
+- 2026-12-23: The original of the other member's record reads "Como <name> escreveu"; an imported one says only "importado", as the hour of an import says nothing.
+- 2026-12-23: The hour of a record is left out when it is 12:00, which is what is stored for one told without an hour.
+- 2026-12-23: The kinds of a record have an icon each, all ink on white; no kind or area has a colour.
+- 2026-12-23: "Tirar foto" on a record is not offered from the width of a computer up; on a visit it stays everywhere, as before.

@@ -37,6 +37,7 @@ export default async function RemindersPage() {
     return (
       <Row
         key={r.id}
+        id={`lembrete-${r.id}`}
         lead={<Tick kind="reminder" id={r.id} title={r.title} />}
         title={r.title}
         meta={Date.parse(r.due_at) < now && !old.includes(r) ? <Late>{words}</Late> : words}
@@ -79,7 +80,7 @@ export default async function RemindersPage() {
           <Fold label="Ver concluídos">
             <ul className="divide-y divide-line">
               {done.map((r) => (
-                <li key={r.id} className="flex flex-col gap-1 py-2">
+                <li key={r.id} id={`lembrete-${r.id}`} className="flex flex-col gap-1 py-2">
                   <span className="text-muted line-through decoration-1 wrap-anywhere">
                     {r.title}
                     <span className="inline-block w-full text-meta">{formatDateTime(r.due_at, tz)}</span>
