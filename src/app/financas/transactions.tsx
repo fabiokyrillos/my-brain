@@ -21,7 +21,7 @@ const tone = (t: Transaction) => (t.kind === "income" ? "text-positive" : "");
 const cell = "py-2 pr-4 first:pl-2 last:pr-2";
 const HEADS = { Data: "w-[12%]", Descrição: "", Categoria: "w-[17%]", Forma: "w-[17%]", Parcela: "w-[12%]", Valor: "w-[16%] text-right" };
 
-type LineProps = { t: Line; year?: string; later: boolean; on?: boolean; payer?: boolean; toggle?: (id: string) => void };
+type LineProps = { t: Line; year?: string; later: boolean; on?: boolean; toggle?: (id: string) => void };
 
 /** The ring of a line: the whole line answers to its press. */
 const Ring = ({ t, on, toggle }: { t: Line; on: boolean; toggle: (id: string) => void }) => (
@@ -29,20 +29,20 @@ const Ring = ({ t, on, toggle }: { t: Line; on: boolean; toggle: (id: string) =>
 );
 
 // Five hundred lines may be on the page: a press draws only its own again.
-const PhoneLine = memo(function PhoneLine({ t, year, later, on = false, payer = true, toggle }: LineProps) {
+const PhoneLine = memo(function PhoneLine({ t, year, later, on = false, toggle }: LineProps) {
   return (
     <Row
       lead={toggle ? <Ring t={t} on={on} toggle={toggle} /> : <DayMonth date={t.occurred_on} />}
       title={t.description}
-      meta={[toggle && shortDay(t.occurred_on, year), later && "por vir", t.category, payer && payerOf(t) && `de ${payerOf(t)}`, t.payment_method && methodLabel(t.payment_method), t.installment].filter(Boolean).join(" · ")}
+      meta={[toggle && shortDay(t.occurred_on, year), later && "por vir", t.category, payerOf(t) && `de ${payerOf(t)}`, t.payment_method && methodLabel(t.payment_method), t.installment].filter(Boolean).join(" · ")}
       trail={<span className={`text-[min(1rem,6vw)] font-bold whitespace-nowrap ${tone(t)}`}>{amountOf(t)}</span>}
       edit={t.edit}
     />
   );
 });
 
-const TableLine = memo(function TableLine({ t, year, later, on = false, payer: said = true, toggle }: LineProps) {
-  const payer = said ? payerOf(t) : null;
+const TableLine = memo(function TableLine({ t, year, later, on = false, toggle }: LineProps) {
+  const payer = payerOf(t);
   const title = <span className="block truncate font-bold">{t.description}</span>;
   return (
     <tr className="relative h-12 focus-within:bg-white hover:bg-white">
@@ -70,24 +70,16 @@ const TableLine = memo(function TableLine({ t, year, later, on = false, payer: s
 /**
  * Transactions: rows on a phone, a table on a computer. A line opens its dialog, or, with `choice`, is chosen or let go.
  * `later`: they are still to come, and say so. `year`: the one that a date need not name, when the period has more than one.
- * `payer`: whether an income says who paid it. `heads`: the names of the columns, which a table right after another does not repeat.
  */
-export function Transactions({ rows, year, later = false, choice, payer = true, heads = true }: { rows: Line[]; year?: string; later?: boolean; choice?: Choice; payer?: boolean; heads?: boolean }) {
-  const lines = (Look: typeof PhoneLine) => rows.map((t) => <Look key={t.id} t={t} year={year} later={later} payer={payer} on={choice?.chosen.has(t.id)} toggle={choice?.toggle} />);
+export function Transactions({ rows, year, later = false, choice }: { rows: Line[]; year?: string; later?: boolean; choice?: Choice }) {
+  const lines = (Look: typeof PhoneLine) => rows.map((t) => <Look key={t.id} t={t} year={year} later={later} on={choice?.chosen.has(t.id)} toggle={choice?.toggle} />);
   return (
     <>
       <div className="wide:hidden">
         <Rows>{lines(PhoneLine)}</Rows>
       </div>
       <table className="w-full table-fixed text-left narrow:hidden">
-        {heads ? null : (
-          <colgroup>
-            {Object.entries(HEADS).map(([name, look]) => (
-              <col key={name} className={look} />
-            ))}
-          </colgroup>
-        )}
-        <thead className={heads ? "" : "sr-only"}>
+        <thead>
           <tr className="border-b border-line">
             {choice ? (
               <th scope="col" className="w-13">

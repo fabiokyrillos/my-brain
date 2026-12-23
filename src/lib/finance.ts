@@ -451,19 +451,22 @@ export async function everyMonth(db: SupabaseClient): Promise<MonthTotals[]> {
   return [...new Set([...out.keys(), ...back.keys()])].sort().map((month) => ({ month, spent: out.get(month) ?? 0, received: back.get(month) ?? 0 }));
 }
 
-/** The month totals of both kinds; a month without rows is zero. A month after the current one holds what is already launched for it. */
-export async function byMonth(db: SupabaseClient, p: Period, today: string): Promise<MonthTotals[]> {
+/** The totals of both kinds in each month of a period, and how many transactions they are; a month without rows is zero. A month after the current one holds what is already launched for it. */
+export async function byMonth(db: SupabaseClient, f: Filters & Period, today: string): Promise<(MonthTotals & { items: number })[]> {
   const read = (range: Period, includeFuture: boolean) =>
     range.from > range.to
       ? Promise.resolve([[], []] as TotalRow[][])
-      : Promise.all((["expense", "income"] as const).map((kind) => totals(db, { ...ALL, ...range, kind, includeFuture }, "month")));
+      : Promise.all((["expense", "income"] as const).map((kind) => totals(db, { ...f, ...range, kind, includeFuture }, "month")));
   const next = `${shiftMonth(today.slice(0, 7), 1)}-01`;
   const parts = await Promise.all([
-    read({ from: p.from, to: p.to < today ? p.to : today }, false),
-    read({ from: p.from > next ? p.from : next, to: p.to }, true),
+    read({ from: f.from, to: f.to < today ? f.to : today }, false),
+    read({ from: f.from > next ? f.from : next, to: f.to }, true),
   ]);
-  const of = (kind: 0 | 1, month: string) => parts.flatMap((part) => part[kind]).find((r) => r.label === month)?.total ?? 0;
-  return monthsOf(p).map((month) => ({ month, spent: of(0, month), received: of(1, month) }));
+  const of = (kind: 0 | 1, month: string) => parts.flatMap((part) => part[kind]).find((r) => r.label === month) ?? { total: 0, items: 0 };
+  return monthsOf(f).map((month) => {
+    const [spent, received] = [of(0, month), of(1, month)];
+    return { month, spent: spent.total, received: received.total, items: spent.items + received.items };
+  });
 }
 
 /** A period's single total for one kind; zero when it has no rows. */

@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { button } from "@/components/button";
 import { ClearLink } from "@/components/clear-link";
 import { Select, pairClass } from "@/components/fields";
 import { LiveForm, LiveSearch, Results, SearchBar } from "@/components/live-form";
 import { PeriodPicker } from "@/components/period-picker";
+import { Segments } from "@/components/tabs";
 import { launched } from "@/lib/bulk";
 import {
   categoriesOf,
@@ -20,10 +19,11 @@ import {
   readCategories,
   readCompleteUntil,
   signedMoney,
+  totals as totalsBy,
 } from "@/lib/finance";
-import { exploreHref } from "@/lib/explore";
-import { LIST, address, askedParams, chipsOf } from "@/lib/money-views";
+import { LIST, VIEWS, type View, address, askedParams, chipsOf, countedMonths, groupsOf, listHref } from "@/lib/money-views";
 import { requireSession } from "@/lib/session";
+import { counted } from "@/lib/text";
 import { todayLocal } from "@/lib/time";
 import { type MoneyKind, PAYMENT_METHODS } from "@/lib/vocab";
 import { Totals } from "../figures";
@@ -33,40 +33,40 @@ import { MoneyPage } from "../money-page";
 import { PayerNames } from "../payer-field";
 import { PeriodNotice } from "../period-notice";
 import { Chosen } from "./chosen";
+import { GroupsView } from "./groups";
 import { ListView } from "./list";
+import { MonthsView } from "./months";
 
 export const metadata: Metadata = { title: "Lançamentos · My Brain" };
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
-/** "Lançamentos": the one place of Finanças with a search, filters and a list. */
+/** "Lançamentos": the one place of Finanças with a search, filters and a list. What they let through is seen in three ways. */
 export default async function TransactionsPage({ searchParams }: { searchParams: Search }) {
   const { supabase: db, timezone: tz } = await requireSession();
   const sp = await searchParams;
   const param = (k: string) => (typeof sp[k] === "string" ? sp[k] : "");
   const today = todayLocal(tz);
   const categories = await readCategories(db);
-  const { period, state, asked, kind, filters, later } = readFilters(param, today, categories);
+  const { view, by, period, state, asked, kind, filters, later } = readFilters(param, today, categories);
   /** The list is there to choose from: whole, with no pages and no dialogs. */
-  const choosing = param("selecao") === "1";
+  const choosing = view === "lista" && param("selecao") === "1";
 
   const keep = { ...periodParams(period), ...askedParams(asked) };
-  const choose: Record<string, string> = choosing ? { selecao: "1" } : {};
+  /** What stays when a filter changes: the view, what it groups by, and that the list is there to choose from. */
+  const stays: Record<string, string> = { ...(view === "lista" ? {} : { visao: view }), ...(view === "grupos" && by !== groupsOf(asked)[0] ? { por: by } : {}), ...(choosing ? { selecao: "1" } : {}) };
   const chips = chipsOf(asked);
   // The kind alone is said by "Gasto" or "Recebido".
   const others = chips.filter((c) => c.of !== "kind").length;
+  const long = period.from.slice(0, 7) !== period.to.slice(0, 7);
   const among = others > 0 ? "com estes filtros" : asked.query ? "com esta busca" : "";
 
   const figures = eachKind(db, filters);
-  const [kept, complete, invoice, months, names, totals, still, list] = await Promise.all([
-    inactiveIn(db, period),
-    readCompleteUntil(db),
-    lastInvoice(db),
-    everyMonth(db),
-    payerNames(db),
-    figures,
-    later ? eachKind(db, { ...filters, ...later }) : [],
-    ListView({
+  const completeUntil = readCompleteUntil(db);
+  // The months of what is of one kind: how many have something, and the columns of "Mês a mês".
+  const ofKind = kind && (long || view === "meses") ? totalsBy(db, filters, "month") : Promise.resolve([]);
+  const views: Record<View, () => Promise<React.ReactNode>> = {
+    lista: () => ListView({
       db,
       categories,
       filters: { ...filters, ...period },
@@ -79,18 +79,34 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       keep,
       to: (more) => address(LIST, { ...keep, ...more }),
     }),
+    meses: async () => MonthsView({ db, asked, kind, filters, rows: await ofKind, period, today, complete: await completeUntil, among: among !== "" }),
+    grupos: () => GroupsView({ db, asked, kind, filters, by, period, categories, among: among !== "" }),
+  };
+  const [kept, complete, invoice, months, names, totals, still, inMonths, shown] = await Promise.all([
+    inactiveIn(db, period),
+    completeUntil,
+    lastInvoice(db),
+    everyMonth(db),
+    payerNames(db),
+    figures,
+    later ? eachKind(db, { ...filters, ...later }) : [],
+    ofKind,
+    views[view](),
   ]);
 
   const options = (k: MoneyKind) =>
     categoriesOf(categories, k, (c) => kept.has(c.id) || c.id === asked.category?.id).map((c) => ({ id: c.id, name: c.is_active ? c.name : `${c.name} (inativa)` }));
   const until = still.some((t) => t.items > 0) ? ", até hoje" : "";
+  const { months: whole, empty } = countedMonths(inMonths, period.to < today ? period.to : today);
+  const inHowMany = long && state !== "ahead" && whole.length > 0 ? ` · ${whole.length - empty.length} de ${counted(whole.length, "mês", "meses")}` : "";
+  const offered = (Object.keys(VIEWS) as View[]).filter((v) => v !== "grupos" || groupsOf(asked).length > 0);
 
   return (
     <MoneyPage choosing={choosing}>
       <PayerNames names={names} />
       <LiveSearch>
         <LiveForm path={LIST} submit="Filtrar">
-          {Object.entries({ ...periodParams(period), ...(asked.description ? { descricao: asked.description } : {}), ...choose }).map(([name, value]) => (
+          {Object.entries({ ...periodParams(period), ...(asked.description ? { descricao: asked.description } : {}), ...stays }).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
           <SearchBar value={asked.query ?? ""} label="Buscar na descrição ou em quem pagou" active={chips.length}>
@@ -99,7 +115,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
               <Select live name="forma" label="Forma de pagamento" options={PAYMENT_METHODS} value={asked.method} empty="Todas as formas" />
             </div>
             <div>
-              <ClearLink href={address(LIST, { ...periodParams(period), ...choose })} />
+              <ClearLink href={address(LIST, { ...periodParams(period), ...stays })} />
             </div>
           </SearchBar>
         </LiveForm>
@@ -108,8 +124,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           period={period}
           today={today}
           months={months.map((m) => m.month)}
-          keep={{ ...askedParams(asked), ...choose }}
-          beside={<Chosen chips={chips.map((c) => ({ of: c.of, label: c.label, href: address(LIST, { ...periodParams(period), ...askedParams(c.without), ...choose }) }))} />}
+          twelve={view === "meses"}
+          keep={{ ...askedParams(asked), ...stays }}
+          beside={<Chosen chips={chips.map((c) => ({ of: c.of, label: c.label, href: address(LIST, { ...periodParams(period), ...askedParams(c.without), ...stays }) }))} />}
         />
         <Results className="flex flex-col gap-6">
           <PeriodNotice period={period} until={complete} today={today} invoice={invoice} />
@@ -118,18 +135,11 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
               label: `${[t.kind === "expense" ? "Gasto" : "Recebido", state === "ahead" && "já lançado", among].filter(Boolean).join(" ")}${among ? "," : ""} ${inPeriod(period)}${until}`,
               value: t.kind === "expense" ? formatMoney(t.total) : signedMoney(t.total),
               tone: t.kind === "expense" ? "" : "text-positive",
-              beside: t.items === 0 ? "nenhum lançamento" : `em ${launched(t.items)}`,
+              beside: t.items === 0 ? "nenhum lançamento" : `em ${launched(t.items)}${inHowMany}`,
             }))}
           />
-          {/* Until "Mês a mês" and "Agrupado" are here, "Explorar" is where a filter is seen month by month. */}
-          <div className="-my-3 flex flex-wrap gap-x-6">
-            {(kind ? [kind] : (["expense", "income"] as const)).map((k) => (
-              <Link key={k} href={exploreHref({ ...asked, kind: k }, period)} className={button.text}>
-                {kind ? "Ver mês a mês" : k === "expense" ? "Gastos mês a mês" : "Recebimentos mês a mês"}
-              </Link>
-            ))}
-          </div>
-          {list}
+          <Segments stay label="Como ver" tabs={offered.map((v) => ({ href: listHref(period, asked, v), label: VIEWS[v], active: v === view }))} />
+          {shown}
         </Results>
       </LiveSearch>
     </MoneyPage>

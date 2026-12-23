@@ -434,3 +434,10 @@ One line per decision, newest last.
 - 2026-12-23: After "Lançar" and after an import the way leads to "Lançamentos" on the month of what was launched.
 - 2026-12-23: "Previsão" does not speak of the instalments, so it has no link to "Futuro".
 - 2026-12-23: DM Sans and Bricolage Grotesque are the files that Google Fonts serves, latin and latin-ext apart, in `src/app/fonts/` with their licence: a build asks nothing from outside, and the second file loads only for a letter that needs it.
+- 2026-12-23: The three views of "Lançamentos" are in the address (`visao`, and `por` for what "Agrupado" groups by), and stay when a filter changes; one that no longer makes sense gives way to the first offered, or to "Lista".
+- 2026-12-23: In "Agrupado", incomes are offered by "De quem", then "Descrição", then "Categoria", as the way from a payer is to what was paid for; with nothing left to group by, the view is not offered.
+- 2026-12-23: Opened from one month, "Mês a mês" writes its twelve months in the address, and they stay on the way back to "Lista": the figure above does not change with the view.
+- 2026-12-23: "Mês a mês" of one kind stops at today, as "Explorar" did; of both, it draws what is already launched ahead, as "Recebido e gasto por mês" did.
+- 2026-12-23: What was left in each month is said only with no filter: of a search it would be one figure less another that has nothing to do with it.
+- 2026-12-23: The months with nothing are named without their year when no more than twelve are counted; "Ver novembro na lista" names the year only when it is not the current one.
+- 2026-12-23: "Ver … na lista" opens only the part of the month that is in the period, so that the list adds up to the column.

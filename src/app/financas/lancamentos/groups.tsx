@@ -1,0 +1,82 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { Block, Empty } from "@/components/block";
+import { Fold } from "@/components/disclosure";
+import { Segments } from "@/components/tabs";
+import { launched, thousands } from "@/lib/bulk";
+import { type Category, type Filters, NO_PAYER, type Period, type TotalRow, formatMoney, payersLast, signedMoney, totals } from "@/lib/finance";
+import { type Asked, GROUPS, type Group, groupsOf, listHref, pressed } from "@/lib/money-views";
+import { MONEY_KIND_KEYS, type MoneyKind } from "@/lib/vocab";
+import { AmountRow } from "../amount-row";
+
+const FIRST = 8;
+const AT_MOST = 50;
+const EVERY: Record<Group, string> = { quem: "os N pagadores", categoria: "as N categorias", descricao: "as N descrições" };
+const COLUMN = { quem: "counterparty", categoria: "category", descricao: "description" } as const;
+
+/** "Agrupado": what the total is made of, by one thing at a time (`by`); each row, pressed, becomes a filter. */
+export async function GroupsView({ db, asked, kind, filters, by, period, categories, among }: {
+  db: SupabaseClient;
+  asked: Asked;
+  kind: MoneyKind | null;
+  filters: Filters;
+  by: Group;
+  period: Period;
+  categories: Category[];
+  among: boolean;
+}) {
+  const kinds = kind ? [kind] : MONEY_KIND_KEYS;
+  const groups = (await Promise.all(kinds.map(async (k) => ({ kind: k, rows: await totals(db, { ...filters, kind: k }, COLUMN[by]) })))).filter((g) => g.rows.length > 0);
+
+  const chosen = (k: MoneyKind, label: string): Partial<Omit<Asked, "kind">> =>
+    by === "quem" ? { payer: label } : by === "descricao" ? { description: label } : { category: categories.find((c) => c.kind === k && c.name === label) ?? null };
+  const block = ({ kind: k, rows }: { kind: MoneyKind; rows: TotalRow[] }) => {
+    const income = k === "income";
+    // The incomes with no payer stay last, however many payers there are.
+    const all = by === "quem" ? payersLast(rows) : rows;
+    const named = all.filter((r) => r.label);
+    const shown = [...named.slice(0, AT_MOST), ...all.filter((r) => !r.label)];
+    const largest = Math.max(...rows.map((r) => r.total), 0);
+    const line = (r: TotalRow) => (
+      <AmountRow
+        key={r.label}
+        name={r.label || NO_PAYER}
+        href={pressed(period, asked, { kind: k, ...chosen(k, r.label) })}
+        amount={income ? signedMoney(r.total) : formatMoney(r.total)}
+        tone={income ? "text-positive" : ""}
+        value={r.total}
+        largest={largest}
+        under={launched(r.items)}
+      />
+    );
+    return (
+      <Block key={k} title={income ? "Recebido" : "Gasto"}>
+        <ul>{shown.slice(0, FIRST).map(line)}</ul>
+        {shown.length > FIRST ? (
+          <Fold list label={`Ver ${EVERY[by].replace("N", thousands(named.length))}`}>
+            <ul>{shown.slice(FIRST).map(line)}</ul>
+            {named.length > AT_MOST ? <p className="pt-2 text-meta text-muted">e mais {thousands(named.length - AT_MOST)}</p> : null}
+          </Fold>
+        ) : null}
+      </Block>
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+        <p className="text-label">Agrupar por</p>
+        <Segments stay label="Agrupar por" tabs={groupsOf(asked).map((g, i) => ({ href: listHref(period, asked, "grupos", i > 0 ? g : undefined), label: GROUPS[g], active: g === by }))} />
+      </div>
+      {groups.length === 0 ? (
+        <Block>
+          <Empty>{among ? "Nada com estes filtros neste período. Mude os filtros ou o período." : "Nenhum lançamento neste período. Comece em “Lançar”."}</Empty>
+        </Block>
+      ) : (
+        <>
+          <div className={groups.length > 1 ? "grid items-start gap-6 wide:grid-cols-2" : "contents"}>{groups.map(block)}</div>
+          <p className="text-label text-muted">Toque em uma linha para ficar só com ela.</p>
+        </>
+      )}
+    </div>
+  );
+}

@@ -55,9 +55,10 @@ const Items = ({ of }: { of?: number }) => (of ? <span className="block font-nor
 
 /**
  * One or two columns a month, from zero, on one scale. Pressing them selects their month, whose figures stand in the card
- * under the plot; the same numbers are in the table. All the figures come ready from the server.
+ * under the plot; the same numbers are in the table. All the figures come ready from the server. `nothing`: the months
+ * that have nothing, named in a line under the plot, which says what the dashed mark is.
  */
-export function ColumnChart({ months, views, start = months.length - 1 }: { months: ChartMonth[]; views: ChartView[]; start?: number }) {
+export function ColumnChart({ months, views, start = months.length - 1, nothing }: { months: ChartMonth[]; views: ChartView[]; start?: number; nothing?: string | null }) {
   const [at, setAt] = useState(start);
   const [which, setWhich] = useState(0);
   const view = views[which];
@@ -124,7 +125,7 @@ export function ColumnChart({ months, views, start = months.length - 1 }: { mont
         {down > 0 ? <Key look="bg-danger">Abaixo de zero</Key> : null}
         {partial ? <Key look="border-[1.5px] border-dashed border-ink">Registros incompletos</Key> : null}
         {ahead ? <Key look="border-[1.5px] border-ink">Já lançado, por vir</Key> : null}
-        {empty ? <Key look="h-0! rounded-none! border-t-2 border-dashed border-warning">Mês sem nada</Key> : null}
+        {empty && !nothing ? <Key look="h-0! rounded-none! border-t-2 border-dashed border-warning">Mês sem nada</Key> : null}
       </ul>
 
       <div className="relative -mx-2">
@@ -184,6 +185,13 @@ export function ColumnChart({ months, views, start = months.length - 1 }: { mont
         </div>
       </div>
 
+      {nothing ? (
+        <p className="flex items-baseline gap-2 text-label text-warning">
+          <span aria-hidden className="w-5 shrink-0 -translate-y-1 border-t-2 border-dashed border-warning" />
+          {nothing}
+        </p>
+      ) : null}
+
       <div className="flex max-w-md flex-col gap-1 rounded-card bg-white p-3">
         <p className="font-bold first-letter:uppercase">{month.name}</p>
         <dl className="flex flex-col gap-1 text-[min(1rem,9cqw)]">
@@ -207,7 +215,7 @@ export function ColumnChart({ months, views, start = months.length - 1 }: { mont
         {month.partial ? <p className="text-meta text-muted">Registros incompletos neste mês.</p> : null}
         {month.ahead ? <p className="text-meta text-muted">Já lançado, por vir.</p> : null}
         {month.open ? (
-          <Link href={month.open.href} prefetch={month.open.href.startsWith("#") ? false : undefined} className={`${button.text} relative self-start`}>
+          <Link href={month.open.href} className={`${button.text} relative self-start`}>
             {month.open.label ?? `Abrir ${monthLabel(month.open.month)}`}
             <LinkPending />
           </Link>
