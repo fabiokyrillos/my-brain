@@ -86,7 +86,8 @@ export function Nav({ member }: { member: React.ReactNode }) {
                   aria-haspopup="dialog"
                   aria-label={name ?? "Abrir a conversa"}
                   onClick={press}
-                  className="relative grid size-12 cursor-pointer place-items-center rounded-full bg-ink text-accent"
+                  // With large text it stops at the room of its fifth of the bar, as the names beside it do.
+                  className="relative grid size-[min(3rem,15vw)] cursor-pointer place-items-center rounded-full bg-ink text-accent"
                 >
                   <Icon name="talk" stroke={2.2} />
                   {working ? <span aria-hidden className="absolute -inset-0.5 animate-spin rounded-full border-2 border-transparent border-t-accent" /> : null}

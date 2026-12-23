@@ -9,7 +9,8 @@ import { AddPurchases, TakeOut } from "./add-purchases";
 
 /** "Custos": what the trip cost, its purchases, and the way to give it one that its dates do not say. */
 export async function Costs({ db, t, trips }: { db: SupabaseClient; t: Trip; trips: Trip[] }) {
-  const [spent, purchases, free] = await Promise.all([readSpend(db), readPurchases(db, t.trip_id), readPurchases(db, null)]);
+  const [spent, purchases, addable] = await Promise.all([readSpend(db), readPurchases(db, t.trip_id), readPurchases(db, t.trip_id, true)]);
+  const titles = new Map(trips.map((x) => [x.trip_id, x.title]));
   const cost = spent.get(t.trip_id);
   const byHand = purchases.some((p) => p.how === "linked");
   return (
@@ -28,7 +29,14 @@ export async function Costs({ db, t, trips }: { db: SupabaseClient; t: Trip; tri
         <AddPurchases
           trip={t.trip_id}
           before={daysBefore(t, trips)}
-          purchases={free.map((p) => ({ id: p.transaction_id, on: p.first_on, title: p.description, line: [datedDay(p.first_on), eachText(p)].filter(Boolean).join(" · "), total: formatMoney(p.total) }))}
+          purchases={addable.map((p) => ({
+            id: p.transaction_id,
+            on: p.first_on,
+            title: p.description,
+            line: [datedDay(p.first_on), eachText(p)].filter(Boolean).join(" · "),
+            total: formatMoney(p.total),
+            of: p.trip_id ? (titles.get(p.trip_id) ?? "Outra viagem") : null,
+          }))}
         />
         <p className="text-meta text-muted">
           Compra de “Viagens” feita durante a viagem entra sozinha. As outras, como passagem e hotel, você adiciona aqui. Parcelado conta inteiro.

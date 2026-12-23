@@ -368,10 +368,14 @@ function reminderRow(turn: Turn, a: Args) {
 }
 
 /** What keeps an appointment that was only stated from getting a reminder: one for each entry of this turn, still to come. */
-async function appointmentProblem(turn: Turn, row: { title: string; notes: string | null; due_at: string; entry_id: string | null }) {
+async function appointmentProblem(turn: Turn, row: { title: string; notes: string | null; due_at: string; entry_id: string | null }, hour: string | null) {
   if (isBill(`${row.title} ${row.notes ?? ""}`)) return "A payment is not an appointment: no reminder is created. Say only that the entry was saved.";
   if (!row.entry_id) return "Save the appointment with save_entry first, then call this again with that entry's id.";
-  if (Date.parse(row.due_at) <= Date.now()) return "That moment has passed: no reminder is created. Say only that the entry was saved.";
+  const passed = Date.parse(row.due_at) <= Date.now();
+  if (passed && !hour && localParts(row.due_at, turn.timezone).date === todayLocal(turn.timezone)) {
+    return 'It is today and no hour was said: no reminder is created. Say in the reply that the entry was saved and, in these words, "é hoje, então não criei lembrete".';
+  }
+  if (passed) return "That moment has passed: no reminder is created. Say only that the entry was saved.";
   const { data } = await turn.db.from("reminders").select("id").eq("entry_id", row.entry_id).limit(1);
   return data?.length ? "This entry already has its reminder: nothing more was created." : null;
 }
@@ -381,7 +385,7 @@ async function setReminder(turn: Turn, a: Args) {
   // With one entry saved there is no doubt which it is.
   const r = reminderRow(turn, appointment && !turn.saved.includes(String(a.entry_id)) && turn.saved.length === 1 ? { ...a, entry_id: turn.saved[0] } : a);
   if ("error" in r) return r;
-  const problem = appointment ? await appointmentProblem(turn, r.row) : null;
+  const problem = appointment ? await appointmentProblem(turn, r.row, str(a.time)) : null;
   if (problem) return { error: problem };
   const { data, error } = await turn.db.from("reminders").insert(r.row).select("id, due_at").single();
   if (error || !data) return { error: "Could not create the reminder." };

@@ -22,6 +22,8 @@ export type Purchase = {
   total: number;
   installments: number;
   installments_paid: number;
+  /** The trip it is of, by hand or by its date. */
+  trip_id: string | null;
   /** Given by hand, or there by its date; null when it is of no trip. */
   how: "linked" | "dates" | null;
   /** What each instalment is; null for a purchase in one payment. */
@@ -31,12 +33,15 @@ export type Spend = { trip_id: string; total: number; paid: number; purchases: n
 
 // Reads.
 
-/** The purchases of a trip, newest first; with null, those of "Viagens" that are of no trip yet. */
-export async function readPurchases(db: Db, trip: string | null): Promise<Purchase[]> {
-  const all = db.rpc("trip_purchases").select("transaction_id, plan_id, first_on, description, total, installments, installments_paid, how");
+/**
+ * The purchases of a trip, newest first; or, with `addable`, those that can be given to it: the ones of "Viagens" that
+ * are of no trip yet, and the ones that another trip has only by its dates.
+ */
+export async function readPurchases(db: Db, trip: string, addable = false): Promise<Purchase[]> {
+  const all = db.rpc("trip_purchases").select("transaction_id, plan_id, first_on, description, total, installments, installments_paid, trip_id, how");
   const [found, known] = await Promise.all([
     rows<Omit<Purchase, "each">>(
-      (trip ? all.eq("trip_id", trip) : all.is("trip_id", null)).order("first_on", { ascending: false }).order("description").order("transaction_id"),
+      (addable ? all.or(`trip_id.is.null,and(how.eq.dates,trip_id.neq.${trip})`) : all.eq("trip_id", trip)).order("first_on", { ascending: false }).order("description").order("transaction_id"),
       "trip_purchases",
     ),
     plans(db, null, false),
