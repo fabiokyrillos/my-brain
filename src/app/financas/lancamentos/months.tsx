@@ -3,7 +3,7 @@ import { Block, Empty } from "@/components/block";
 import { ColumnChart } from "@/components/column-chart";
 import { launched } from "@/lib/bulk";
 import { type Filters, type Period, type TotalRow, byMonth, isPartial, leftOver, monthLabel, monthName, monthRange, sum } from "@/lib/finance";
-import { type Asked, countedMonths, emptyWords, everyOne, isolates, listHref, partOf } from "@/lib/money-views";
+import { type Asked, countedMonths, emptyWords, everyOne, isolates, listHref, onlyKind, partOf } from "@/lib/money-views";
 import type { MoneyKind } from "@/lib/vocab";
 
 /** The months that the chart draws, the last ones; those before them are in its table. */
@@ -11,9 +11,9 @@ const DRAWN = 24;
 
 /**
  * "Mês a mês": one column a month when what is asked for is of one kind, until today; or what came in and what went out,
- * the months ahead too. A month with nothing keeps its place. `rows`: the months of the one kind, as the page has read them.
+ * the months ahead too, or the one of the two that has something. A month with nothing keeps its place. `rows`: the months of the one kind, as the page has read them.
  */
-export async function MonthsView({ db, asked, kind, filters, rows, period, today, complete, among }: {
+export async function MonthsView({ db, asked, kind: chosen, filters, rows, period, today, complete, among }: {
   db: SupabaseClient;
   asked: Asked;
   kind: MoneyKind | null;
@@ -29,9 +29,16 @@ export async function MonthsView({ db, asked, kind, filters, rows, period, today
   const isAhead = (month: string) => month > now;
   const until = period.to < today || period.from > today ? period.to : today;
 
-  const every: { month: string; name: string; values: number[]; items: number }[] = kind
+  const both = chosen ? [] : await byMonth(db, { ...filters, ...period }, today);
+  const kind = chosen ?? onlyKind(both.map((m) => m.items));
+  const every: { month: string; name: string; values: number[]; items: number }[] = chosen
     ? everyOne(rows, { from: period.from, to: until }).map(({ month, name, total, items }) => ({ month, name, values: [total], items }))
-    : (await byMonth(db, { ...filters, ...period }, today)).map(({ month, received, spent, items }) => ({ month, name: monthLabel(month), values: [received, spent], items }));
+    : both.map(({ month, received, spent, items }) => ({
+        month,
+        name: monthLabel(month),
+        values: kind === null ? [received, spent] : [kind === "income" ? received : spent],
+        items: items.expense + items.income,
+      }));
   const drawn = every.slice(-DRAWN);
   const items = (of: typeof every) => of.reduce((n, m) => n + m.items, 0);
 
@@ -39,7 +46,8 @@ export async function MonthsView({ db, asked, kind, filters, rows, period, today
   const totals = (label: string, of: typeof every) => (of.length > 0 ? [{ label, values: of[0].values.map((_, i) => sum(of.map((m) => m.values[i]))), items: kind ? items(of) : undefined }] : []);
   const [past, after] = [every.filter((m) => !isAhead(m.month)), every.filter((m) => isAhead(m.month))];
   // The last month that has something; of both kinds, the current one.
-  const start = drawn.findLastIndex((m) => (kind ? m.items > 0 : !isAhead(m.month)));
+  const last = drawn.findLastIndex((m) => !isAhead(m.month) && (!kind || m.items > 0));
+  const start = last < 0 ? drawn.findIndex((m) => m.items > 0) : last;
 
   return (
     <Block>

@@ -1,10 +1,11 @@
 "use client";
 
 import { Notice } from "@/components/notice";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { button } from "@/components/button";
 import { DeleteForm } from "@/components/delete-form";
+import { Dialog, LeaveButton } from "@/components/dialog";
 import { Field, inputClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { Picture } from "@/components/picture";
@@ -97,14 +98,10 @@ export function Photos({ visitId, photos }: { visitId: string; photos: Photo[] }
 }
 
 function LargePhoto({ photo, close }: { photo: Photo; close: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => dialog.current?.showModal(), []);
   return (
-    <dialog ref={dialog} onClose={close} aria-label="Foto da visita" className="m-auto max-h-dvh w-full max-w-md rounded-block bg-white p-4 backdrop:bg-ink/80">
+    <Dialog closed={close} aria-label="Foto da visita" className="m-auto max-h-dvh w-full max-w-md rounded-block bg-white p-4 backdrop:bg-ink/80">
       <div className="flex flex-col gap-3">
-        <button type="button" onClick={() => dialog.current?.close()} className={`self-end ${button.secondary}`}>
-          Fechar
-        </button>
+        <LeaveButton className={`self-end ${button.secondary}`}>Fechar</LeaveButton>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {photo.url ? <img src={photo.url} alt={photo.caption ?? "Foto da visita"} decoding="async" className="aspect-square max-h-[60dvh] w-full object-contain" /> : <p>Não consegui abrir essa foto.</p>}
         {photo.caption ? <p className="wrap-anywhere">{photo.caption}</p> : null}
@@ -116,6 +113,6 @@ function LargePhoto({ photo, close }: { photo: Photo; close: () => void }) {
         </NoticeForm>
         <DeleteForm action={removePhoto} id={photo.id} label="Excluir a foto" />
       </div>
-    </dialog>
+    </Dialog>
   );
 }

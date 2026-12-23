@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { button } from "@/components/button";
+import { LeaveButton, useCloseSheet } from "@/components/dialog";
 import { Fold } from "@/components/disclosure";
 import { OFFLINE, useSay } from "@/components/done-line";
 import { inputClass, lineClass } from "@/components/fields";
 import { Icon } from "@/components/icons";
 import { Notice } from "@/components/notice";
-import { Sheet, useCloseSheet } from "@/components/sheet";
+import { Sheet } from "@/components/sheet";
 import { WorkButton } from "@/components/submit-button";
 import { type Card, type Summary, launched, thousands } from "@/lib/bulk";
 import { formatMoney, signedMoney } from "@/lib/finance";
@@ -123,6 +124,7 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
   const first = (
     <form
       className="contents"
+      data-unsaved={names.some((k) => on[k] || values[k] !== "") ? "" : undefined}
       onSubmit={(e) => {
         e.preventDefault();
         check();
@@ -166,9 +168,7 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
         <p className="text-meta text-muted">Data e valor não mudam em lote: cada lançamento tem os seus.</p>
       </div>
       <Foot problem={problem}>
-        <button type="button" onClick={close} className={`${button.text} cursor-pointer`}>
-          Cancelar
-        </button>
+        <LeaveButton className={`${button.text} cursor-pointer`}>Cancelar</LeaveButton>
         <WorkButton type="submit" kind="primary" pending={pending} disabled={!ready} className="max-w-full cursor-pointer px-[min(1.25rem,5vw)]! disabled:cursor-default">
           Conferir
         </WorkButton>

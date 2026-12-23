@@ -1,10 +1,11 @@
 "use client";
 
 import { Notice } from "@/components/notice";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { button } from "@/components/button";
 import { ConfirmButton } from "@/components/confirm-button";
+import { Dialog, LeaveButton } from "@/components/dialog";
 import { Field, inputClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { Picture } from "@/components/picture";
@@ -101,25 +102,21 @@ export function TipPhotos({ tipId, photos, max }: { tipId: string; photos: TipPh
 type Large = { photo: TipPhoto; place: string; previous: (() => void) | null; next: (() => void) | null; change: (c: Change) => void; remove: () => void; close: () => void };
 
 function LargePhoto({ photo, place, previous, next, change, remove, close }: Large) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [notice, setNotice] = useState<{ id: string; text: string } | null>(null);
   const [saving, start] = useTransition();
-  useEffect(() => dialog.current?.showModal(), []);
   const failed = (text: string) => setNotice({ id: photo.id, text });
   const step = (label: string, go: (() => void) | null) => (
-    <button type="button" onClick={go ?? undefined} disabled={!go} className={`${button.secondary} disabled:opacity-40`}>
+    <LeaveButton then={go ?? undefined} disabled={!go} className={`${button.secondary} disabled:opacity-40`}>
       {label}
-    </button>
+    </LeaveButton>
   );
 
   return (
-    <dialog ref={dialog} onClose={close} aria-label="Foto da dica" className="m-auto max-h-dvh w-full max-w-md rounded-block bg-white p-4 backdrop:bg-ink/80">
+    <Dialog closed={close} aria-label="Foto da dica" className="m-auto max-h-dvh w-full max-w-md rounded-block bg-white p-4 backdrop:bg-ink/80">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <span className="text-meta text-muted">{place}</span>
-          <button type="button" onClick={() => dialog.current?.close()} className={button.secondary}>
-            Fechar
-          </button>
+          <LeaveButton className={button.secondary}>Fechar</LeaveButton>
         </div>
         <Original key={photo.id} photo={photo} />
         <div className="flex justify-between gap-2">
@@ -175,7 +172,7 @@ function LargePhoto({ photo, place, previous, next, change, remove, close }: Lar
           <ConfirmButton label="Excluir a foto" />
         </form>
       </div>
-    </dialog>
+    </Dialog>
   );
 }
 

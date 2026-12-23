@@ -7,7 +7,7 @@ export function Some<T>({ all, first, label, children }: { all: T[]; first: numb
     <>
       <Rows>{all.slice(0, first).map(children)}</Rows>
       {all.length > first ? (
-        <Fold list label={label}>
+        <Fold list rest label={label}>
           <Rows>{all.slice(first).map(children)}</Rows>
         </Fold>
       ) : null}

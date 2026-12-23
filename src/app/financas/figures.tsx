@@ -39,6 +39,7 @@ export function Figure({ label, value, tone = "", beside, children }: { label: s
  * length, with what it is made of under it.
  */
 export function Totals({ figures }: { figures: SideFigure[] }) {
+  if (figures.length === 0) return null;
   return (
     <section aria-label="Total" className="rounded-block bg-surface p-4">
       <Beside figures={figures} />

@@ -145,6 +145,12 @@ export function everyOne(rows: TotalRow[], p: Period): OneMonth[] {
   return monthsOf(p).map((month) => ({ month, name: monthLabel(month), total: of.get(month)?.total ?? 0, items: of.get(month)?.items ?? 0 }));
 }
 
+/** The one kind that the months have, or null: with something of both there are two to draw, and with nothing none. */
+export function onlyKind(months: Record<MoneyKind, number>[]): MoneyKind | null {
+  const has = MONEY_KIND_KEYS.filter((kind) => months.some((m) => m[kind] > 0));
+  return has.length === 1 ? has[0] : null;
+}
+
 /** What a month of the chart is in the list: the month, or the part of it that is in the period. */
 export const partOf = (month: string, p: Period): Period => {
   const whole = monthRange(month);

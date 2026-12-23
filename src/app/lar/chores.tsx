@@ -131,7 +131,7 @@ export async function ChoresView({ session, all, year }: { session: Session; all
           </div>
           <div className="narrow:order-4">
             <Block>
-              <Fold label={later.length > 0 ? `Todas as tarefas (${later.length})` : "Todas as tarefas"} open={all} list>
+              <Fold label={later.length > 0 ? `Todas as tarefas (${later.length})` : "Todas as tarefas"} less="Esconder as outras tarefas" open={all} list>
                 {later.length === 0 && inactive.length === 0 ? <Empty>Nenhuma outra tarefa ativa.</Empty> : null}
                 <Rows>
                   {later.map((c) => (
@@ -197,7 +197,7 @@ function Division({ period, href, shares, byChore }: { period: Period; href: (p:
             ))}
           </ul>
           <p className="text-meta text-muted">Conta tarefas, não esforço.</p>
-          <Fold label="Por tarefa" list>
+          <Fold label="Por tarefa" less="Esconder a divisão por tarefa" list>
             <Rows>
               {[...chores].map(([id, of]) => (
                 <Row key={id} title={of[0].title} meta={of.map((s) => `${s.display_name ?? "sem autor"} ${s.done}`).join(" · ")} />
@@ -279,7 +279,7 @@ function ChoreRow({ c, house, ticks = false, lead, meta }: { c: Chore; house: Ho
         form: (
           <div className="flex flex-col">
             {c.is_active ? (
-              <Fold label={ticks ? "Outra pessoa ou outro dia" : "Registrar como feita"}>
+              <Fold label={ticks ? "Outra pessoa ou outro dia" : "Registrar como feita"} less="Fechar">
                 <NoticeForm action={markDone} said="Tarefa registrada." submit={<SubmitButton className="self-end">Registrar</SubmitButton>}>
                   <input type="hidden" name="id" value={c.chore_id} />
                   <div className={pairClass}>

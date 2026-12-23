@@ -131,7 +131,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         <Results className="flex flex-col gap-6">
           <PeriodNotice period={period} until={complete} today={today} invoice={invoice} />
           <Totals
-            figures={totals.map((t) => ({
+            // With no kind chosen, one that has nothing until today says nothing.
+            figures={totals.filter((t) => kind || t.items > 0).map((t) => ({
               label: `${[t.kind === "expense" ? "Gasto" : "Recebido", state === "ahead" && "já lançado", among].filter(Boolean).join(" ")}${among ? "," : ""} ${inPeriod(period)}${until}`,
               value: t.kind === "expense" ? formatMoney(t.total) : signedMoney(t.total),
               tone: t.kind === "expense" ? "" : "text-positive",

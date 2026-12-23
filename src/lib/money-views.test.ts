@@ -18,6 +18,7 @@ import {
   listHref,
   monthHref,
   movedTo,
+  onlyKind,
   partOf,
   pressed,
   readAsked,
@@ -234,4 +235,13 @@ test("Agrupado: a press keeps only that row and its kind, and goes on to the nex
   assert.equal(pressed(month, { ...NOTHING, kind: "income" }, { kind: "income", payer: "Fulana" }), `${at}&tipo=income&de=Fulana&visao=grupos`);
   assert.equal(pressed(month, { ...NOTHING, kind: "income" }, { kind: "income", payer: "" }), `${at}&tipo=income&de=%28nenhum%29&visao=grupos`);
   assert.equal(pressed(month, { ...NOTHING, kind: "income", payer: "Fulana", description: "Curso" }, { kind: "income", category: categories[0] }), `${at}&tipo=income&categoria=a&de=Fulana&descricao=Curso`);
+});
+
+test("with no kind chosen, the months are of the one kind that has something, or of both", () => {
+  const month = (expense: number, income: number) => ({ expense, income });
+  assert.equal(onlyKind([month(0, 0), month(4, 0)]), "expense");
+  assert.equal(onlyKind([month(0, 2), month(0, 0)]), "income");
+  assert.equal(onlyKind([month(3, 0), month(0, 1)]), null);
+  assert.equal(onlyKind([month(0, 0)]), null);
+  assert.equal(onlyKind([]), null);
 });

@@ -52,7 +52,7 @@ export async function YearView({ session, year }: { session: Session; year: numb
                 <p className="pb-2 text-muted">O que valeu a pena este mês?</p>
               </>
             ) : null}
-            <Fold label="Guardar um momento" look={inviting ? "primary" : "secondary"}>
+            <Fold label="Guardar um momento" less="Fechar" look={inviting ? "primary" : "secondary"}>
               <NoticeForm action={writeMoment} submit={<SubmitButton className="self-end">Guardar</SubmitButton>}>
                 <MomentFields members={members} year={year} userId={session.userId} />
               </NoticeForm>

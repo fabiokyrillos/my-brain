@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState } from "r
 import { type ButtonKind, button } from "./button";
 import { type Done, useSay } from "./done-line";
 import { Icon } from "./icons";
+import { openLabel } from "@/lib/folds";
 
 export const Saved = createContext<((done: Done) => void) | null>(null);
 /** What a form calls after a save: closes what it was opened in, and says it. */
@@ -143,12 +144,16 @@ export function Controls({ head, items }: { head: React.ReactNode; items: { labe
   );
 }
 
+/** The rest of a list, and a label that begins with "Ver", have their pair; any other says what it reads when open. */
+type FoldLabel = { label: string; rest: true; less?: undefined } | { label: `Ver ${string}`; rest?: undefined; less?: string } | { label: string; rest?: undefined; less: string };
+
 /**
  * A closed section inside a block or something already open: its name as a link, what it holds under it. `open` opens it;
  * when it stops being true, what the person has in front of them stays. `list`: it holds rows, not a form, and a save in
  * one of them leaves it open. `look`: that of a button, for a form that creates something and has no head beside it.
+ * Open, its control says something else (`openLabel`): `rest` for the rest of a list, `less` for words of its own.
  */
-export function Fold({ label, open, list = false, look = "text", id, children }: { label: string; open?: boolean; list?: boolean; look?: ButtonKind; id?: string; children: React.ReactNode }) {
+export function Fold({ label, less, rest, open, list = false, look = "text", id, children }: FoldLabel & { open?: boolean; list?: boolean; look?: ButtonKind; id?: string; children: React.ReactNode }) {
   const box = useRef<HTMLDetailsElement>(null);
   const say = useSay();
   // Inside something open, a save closes that; alone, it closes this.
@@ -178,7 +183,11 @@ export function Fold({ label, open, list = false, look = "text", id, children }:
         e.currentTarget.querySelector("summary")?.focus();
       }}
     >
-      <summary className={`${bare} ${button[look]}`}>{label}</summary>
+      {/* The browser opens it by itself: which of the two is seen, and read, is of the style. */}
+      <summary className={`${bare} ${button[look]}`}>
+        <span className="[details[open]>summary>&]:hidden">{label}</span>
+        <span className="hidden [details[open]>summary>&]:inline">{openLabel(label, { rest, less })}</span>
+      </summary>
       <div className={`${look === "text" ? "pt-1" : "pt-3"} pb-3 [&_form]:max-w-2xl`}>
         <Saved.Provider value={list ? null : (outer ?? own)}>{children}</Saved.Provider>
       </div>
