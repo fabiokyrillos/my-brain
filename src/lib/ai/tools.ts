@@ -649,6 +649,7 @@ async function financeTotals(turn: Turn, a: Args) {
   const checked = moneyFiltersOf(turn, a);
   if ("error" in checked) return checked;
   const { filters, shared } = checked;
+  turn.totalled.push(finance.monthOf({ from: a.from as string, to: a.to as string }));
 
   if (a.kind === "balance") {
     const [received, spent] = await Promise.all([

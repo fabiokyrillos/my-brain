@@ -45,6 +45,8 @@ export type MessageData = {
   removed?: Removed[];
   /** Moments, visits, places, trips, tips and notes of the board it changed. */
   us?: UsDone[];
+  /** The one whole month (YYYY-MM) whose totals the answer was made from: the way to it in Finanças. */
+  month?: string;
   /** On a person's message: it came with a photo. On an answer: it only says that one more photo is on a visit. */
   photo?: boolean;
 } & Partial<HouseIds>;
@@ -102,6 +104,7 @@ export async function handleMessage(session: Session, text: string, conversation
     transactions: [],
     plans: [],
     categories: [],
+    totalled: [],
     house: noHouseIds(),
     removed: [],
     chores: [],
@@ -131,6 +134,8 @@ export async function handleMessage(session: Session, text: string, conversation
     console.error("embedding backfill failed", error);
   }
 
+  const [month] = turn.totalled;
+  const oneMonth = !failed && channel === "app" && month && turn.totalled.every((m) => m === month);
   const data: MessageData = {
     entries: turn.saved,
     reminders: turn.reminders,
@@ -142,6 +147,7 @@ export async function handleMessage(session: Session, text: string, conversation
     removed: turn.removed,
     us: turn.us,
     sources: sources.filter((id) => turn.found.has(id)),
+    ...(oneMonth ? { month } : {}),
     ...(failed ? { failed: true } : {}),
   };
   // A photo whose caption told of no visit, or of one not recorded yet, waits; the question is one for the whole album.

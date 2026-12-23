@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Channel, MessageData } from "@/lib/ai/agent";
-import { fold, formatMoney, methodLabel, monthLabel, shortDate } from "@/lib/finance";
+import { fold, formatMoney, methodLabel, monthLabel, monthName, shortDate } from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, houseLabels, readList } from "@/lib/house";
 import { type Session, readSession } from "@/lib/session";
 import { formatDate, formatDateTime, localParts, relativeDay, todayLocal } from "@/lib/time";
@@ -90,7 +90,7 @@ const talks = <Q extends string>({ supabase, userId }: Session, columns: Q) =>
     .limit(1, { referencedTable: "first" })
     .order("updated_at", { ascending: false });
 type Row = { id: string; title: string | null; updated_at: string; first: { content: string }[] };
-const nameOf = (c: Row) => c.title || titleOf(c.first[0]?.content ?? "") || "Conversa";
+const nameOf = (c: Row) => titleOf(c.title || (c.first[0]?.content ?? "")) || "Conversa";
 
 const isWaiting = (last: { role: string; created_at: string } | null | undefined, at: number) => last?.role === "user" && at - Date.parse(last.created_at) < UNDER_WAY;
 
@@ -98,10 +98,15 @@ const isWaiting = (last: { role: string; created_at: string } | null | undefined
 async function readTalk(session: Session, id: string): Promise<Talk | null> {
   // Taken before the reads: of two readings, the later one is the truer.
   const at = Date.now();
-  const [{ data, error }, { messages, more, last }] = await Promise.all([talks(session, "channel").eq("id", id).maybeSingle(), readMessages(session, id)]);
+  const [{ data, error }, { messages, more, last }] = await Promise.all([
+    talks(session, "said:messages(count)").in("said.role", ["user", "assistant"]).eq("id", id).maybeSingle(),
+    readMessages(session, id),
+  ]);
   if (error) throw new Error("could not read the conversation");
   if (!data) return null;
-  return { id, title: nameOf(data as unknown as Row), messages, more, waiting: isWaiting(last, at), at };
+  const c = data as unknown as Row & { said: { count: number }[] };
+  // The two reads are apart: a message stored between them is in only one.
+  return { id, title: nameOf(c), messages, more, count: Math.max(c.said[0]?.count ?? 0, messages.length), waiting: isWaiting(last, at), at };
 }
 
 /** The conversation used last, without its messages. */
@@ -125,10 +130,10 @@ export async function readTalks(session: Session, which: string | null | "ultima
   const at = Date.now();
   if (which !== "ultima") {
     const [open, last] = await Promise.all([which ? readTalk(session, which) : null, readLast(session)]);
-    return { member: session.userId, at, open, last };
+    return { member: session.userId, timezone: session.timezone, at, open, last };
   }
   const last = await readLast(session);
-  return { member: session.userId, at, open: last && (await readTalk(session, last.id)), last };
+  return { member: session.userId, timezone: session.timezone, at, open: last && (await readTalk(session, last.id)), last };
 }
 
 /** What the panel opens with a page, read once per request: what the device keeps, or else the conversation used last while it is still open. Null without a session. */
@@ -139,7 +144,7 @@ export const readOpenTalk = cache(async (): Promise<Reading | null> => {
   if (kept) return readTalks(session, kept.id && isId(kept.id) ? kept.id : null);
   const at = Date.now();
   const last = await readLast(session);
-  return { member: session.userId, at, open: last && stillOpen(last.ago) ? await readTalk(session, last.id) : null, last };
+  return { member: session.userId, timezone: session.timezone, at, open: last && stillOpen(last.ago) ? await readTalk(session, last.id) : null, last };
 });
 
 /** The list of the conversations, some at a time, in one read. `before`: where the last page ended. */
@@ -274,10 +279,16 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
     }),
   ];
 
+  const thisYear = todayLocal(tz).slice(0, 4);
+  /** The month whose totals an answer was made from, in Finanças. */
+  const page = (month: string) => ({ text: `Ver ${month.startsWith(thisYear) ? monthName(month) : monthLabel(month)} em Finanças`, href: `/financas?mes=${month}` });
+
   return messages.map((m) => ({
     id: m.id,
     role: m.role,
     content: m.content,
+    at: m.created_at,
+    page: m.role === "assistant" && m.data?.month ? page(m.data.month) : null,
     cards: m.role === "assistant" ? cards(m) : [],
     sources: (m.role === "assistant" ? (m.data?.sources ?? []) : []).flatMap((id) => {
       const e = entryById.get(id);

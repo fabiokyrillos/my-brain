@@ -298,3 +298,12 @@ One line per decision, newest last.
 - 2026-12-22: "Essas fotos são da visita de sábado" is a tool of WhatsApp only (`visit_photos`), as is the argument `photos` of `place_visit`; undoing it puts the photos back to wait, undoing a visit deletes them.
 - 2026-12-22: Photos that waited for more than 24 hours are removed by the reminders' route, after its answer and as a member: the secret key serves nothing new, and any member may delete a file of the house.
 - 2026-12-22: The chip "Oceania" always moves the map to its fixed box: some of its countries are at the other edge of the map, and what was visited there took the map to the whole world.
+- 2026-12-23: A conversation's title is made when it is shown (capital letter, 48 characters, whole words, "…"), so the old ones read the same as the new and nothing stored is rewritten.
+- 2026-12-23: A long title takes a second or a third line in the head and in the list, instead of being cut again by the edge of the screen.
+- 2026-12-23: The answer's main figure is stored with its two asterisks and turned into bold, or into WhatsApp's single asterisk, at the door that shows it; a pair that is not closed stays as text.
+- 2026-12-23: "Ver <mês> em Finanças" appears only when every total asked for in that turn was of the same one whole calendar month, and only in the app; the year is named when it is not the current one.
+- 2026-12-23: The waiting words count from when the message was sent, by the browser's clock, or by the age that the server gives when the conversation is opened with the answer under way; the server is not asked again.
+- 2026-12-23: While an answer is under way the list already has the room it will take, with the question at the top, so that nothing moves when it comes.
+- 2026-12-23: The time in the conversation is the member's (`America/Recife` or the one in the profile), not the device's, as in the rest of the app.
+- 2026-12-23: "Enter envia…" shows only where there is a fine pointer and the room of a computer: the browser does not say whether there is a keyboard.
+- 2026-12-23: The count of the chores that stand still is the last row of "Agora", one link; it is not shown anywhere else today.

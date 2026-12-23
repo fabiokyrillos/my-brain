@@ -6,6 +6,7 @@ import { photoName } from "@/lib/inbox";
 import { parseInbound } from "@/lib/inbound";
 import { handlePhoto } from "@/lib/photo-message";
 import { findMemberByPhone, openMemberSession } from "@/lib/supabase/system";
+import { boldForWhatsapp } from "@/lib/talk";
 import { NOT_A_PHOTO, photoProblem } from "@/lib/waiting";
 import { answer, authorized } from "@/lib/whatsapp";
 
@@ -86,7 +87,7 @@ export async function POST(request: Request) {
       thumbOf,
     };
     const said = text || !photo ? await handleMessage(session, text ?? "", conversation, door) : await handlePhoto(session, conversation, door, photo);
-    return said === null ? answer() : reply(said); // null: this message id was already handled
+    return said === null ? answer() : reply(boldForWhatsapp(said)); // null: this message id was already handled
   } catch (error) {
     console.error("whatsapp inbound failed", error instanceof Error ? error.message : error);
     return reply(FAILED);
