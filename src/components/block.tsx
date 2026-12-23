@@ -19,7 +19,7 @@ export function Block({
 }: {
   title?: string;
   /** How many things it holds, "5 lugares", at the right of the heading, or right after it when a control stands there. */
-  count?: string;
+  count?: React.ReactNode;
   action?: React.ReactNode;
   /** One control and the form it opens; or two, for a block that holds two kinds of thing. */
   opens?: Opens | Opens[];

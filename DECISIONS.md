@@ -408,3 +408,4 @@ One line per decision, newest last.
 - 2026-12-23: When there is no answer from the server the sheet says so and asks to look at the list, in the place of "Nada foi alterado", which nobody could know.
 - 2026-12-23: A change of payment method from the card says that the bank goes with it, in the check: the database empties it, and the check is there to show what changes.
 - 2026-12-23: The way back of a change of many is kept only in the page: a reload loses it, and it is never in an address, in the browser's storage or in a log.
+- 2026-12-23: A figure of Finanças takes its size from the room it is in and from how long it is (`fitted`), in the place of steps chosen for six or seven figures: it stays in one line at 320 px with text at 200%.

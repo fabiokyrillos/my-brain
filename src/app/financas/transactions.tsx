@@ -35,7 +35,7 @@ const PhoneLine = memo(function PhoneLine({ t, year, later, on = false, toggle }
       lead={toggle ? <Ring t={t} on={on} toggle={toggle} /> : <DayMonth date={t.occurred_on} />}
       title={t.description}
       meta={[toggle && shortDay(t.occurred_on, year), later && "por vir", t.category, payerOf(t) && `de ${payerOf(t)}`, t.payment_method && methodLabel(t.payment_method), t.installment].filter(Boolean).join(" · ")}
-      trail={<span className={`text-[min(1rem,6.5vw)] font-bold whitespace-nowrap ${tone(t)}`}>{amountOf(t)}</span>}
+      trail={<span className={`text-[min(1rem,6vw)] font-bold whitespace-nowrap ${tone(t)}`}>{amountOf(t)}</span>}
       edit={t.edit}
     />
   );
