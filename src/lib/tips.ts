@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { rows } from "@/lib/house";
+import { CATEGORIES_PER_TIP, CATEGORY_LENGTH, byUse } from "@/lib/tip-form";
 import { deleteTipWithFiles } from "@/lib/tip-photos";
 import { counted, fold } from "@/lib/text";
 import { deleteCities } from "@/lib/trips";
@@ -53,11 +54,11 @@ export const readTips = (db: Db, city: string) => rows<Tip>(db.rpc("city_tips_ov
 /** One spelling of each, in alphabetical order. */
 export const distinct = (categories: string[]) =>
   categories.filter((c, i) => categories.findIndex((x) => fold(x) === fold(c)) === i).sort((a, b) => a.localeCompare(b, "pt-BR"));
+const readCategories = async (db: Db) => (await rows<{ categories: string[] }>(db.from("city_tips").select("categories").order("created_at"), "tip categories")).map((t) => t.categories);
 /** The categories in use, in any city. */
-export async function readTipCategories(db: Db) {
-  const tips = await rows<{ categories: string[] }>(db.from("city_tips").select("categories").order("created_at"), "tip categories");
-  return distinct(tips.flatMap((t) => t.categories));
-}
+export const readTipCategories = async (db: Db) => distinct((await readCategories(db)).flat());
+/** The same, those in the most tips first, for the form of a tip. */
+export const readCategoriesByUse = async (db: Db) => byUse(await readCategories(db));
 
 /** One tip with its figures, and its city; null when it is gone. */
 export async function readTip(db: Db, id: string): Promise<{ tip: Tip; city: string } | null> {
@@ -103,13 +104,13 @@ export async function saveTip(db: Db, t: TipFields, o: { id?: string; source?: "
   const same = there.find((x) => x.id !== o.id && fold(x.title) === fold(title));
   // Two copied from the old app may share a title: they can still be edited.
   if (same && !there.some((x) => x.id === o.id && fold(x.title) === fold(title))) return { error: `Já existe a dica "${same.title}" nessa cidade.` };
-  const said = t.categories.map((c) => c.trim().slice(0, 40)).filter(Boolean);
+  const said = t.categories.map((c) => c.trim().slice(0, CATEGORY_LENGTH)).filter(Boolean);
   const row = {
     city_id: t.city_id,
     title,
     body: clean(t.body, 4000),
     notes: clean(t.notes, 2000),
-    categories: distinct(said.map((c) => used.find((x) => fold(x) === fold(c)) ?? c)).slice(0, 10),
+    categories: distinct(said.map((c) => used.find((x) => fold(x) === fold(c)) ?? c)).slice(0, CATEGORIES_PER_TIP),
     must_see: t.must_see,
     cost: t.cost,
     source_url: t.source_url,

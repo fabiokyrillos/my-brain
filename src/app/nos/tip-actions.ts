@@ -19,8 +19,8 @@ const get = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 /** An inner page of Cidades, with the stop it was opened from, when there was one. */
 const inner = (to: Record<string, string>) => `/nos?${new URLSearchParams({ ver: "viagens", ...Object.fromEntries(["cidade", "dica", "parada", "aba"].flatMap((k) => (to[k] ? [[k, String(to[k])]] : []))) })}`;
 
-/** A new tip opens its own page, where the photos are added. */
-export async function writeTip(_: Notice, form: FormData): Promise<Notice> {
+/** A new tip opens its own page; one whose form has photos chosen answers with it, for them to go first (`NewTip`). */
+export async function writeTip(_: Notice, form: FormData): Promise<Notice | { id: string; page: string }> {
   const { supabase } = await requireSession();
   const id = get(form, "id") || undefined;
   const links = { source_url: linkOf(get(form, "source_url")), maps_url: linkOf(get(form, "maps_url")) };
@@ -33,7 +33,7 @@ export async function writeTip(_: Notice, form: FormData): Promise<Notice> {
       title: get(form, "title"),
       body: get(form, "body"),
       notes: get(form, "notes"),
-      categories: [...form.getAll("categories").map(String), ...get(form, "new_categories").split(",")],
+      categories: form.getAll("categories").map(String),
       must_see: get(form, "must_see") === "1",
       cost: oneOf(TIP_COST_KEYS, form.get("cost")),
       ...links,
@@ -41,7 +41,11 @@ export async function writeTip(_: Notice, form: FormData): Promise<Notice> {
     { id },
   );
   if ("error" in saved) return saved.error;
-  if (!id) redirect(inner({ dica: saved.id, parada: get(form, "parada"), aba: get(form, "aba") }));
+  if (!id) {
+    const page = inner({ dica: saved.id, parada: get(form, "parada"), aba: get(form, "aba") });
+    if (form.has("photos")) return { id: saved.id, page };
+    redirect(page);
+  }
   refresh();
   return null;
 }

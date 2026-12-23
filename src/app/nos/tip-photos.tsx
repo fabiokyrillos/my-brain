@@ -10,9 +10,19 @@ import { NoticeForm } from "@/components/notice-form";
 import { Picture } from "@/components/picture";
 import { PHOTO_STAND } from "@/components/stand";
 import { SubmitButton } from "@/components/submit-button";
+import type { Copies } from "@/lib/shrink";
 import type { TipPhoto } from "@/lib/tip-photos";
 import { AddPhotos } from "./add-photos";
 import { changeTipPhoto, oldPhotoOriginal, removeTipPhoto, sendTipPhoto } from "./tip-actions";
+
+/** Sends one photo of a tip, already made small. Null when it was saved, else a line for the person. */
+export function sendPhotoOf(tip: string, { photo, thumb }: Copies) {
+  const form = new FormData();
+  form.set("tip_id", tip);
+  form.set("photo", photo, "foto.jpg");
+  form.set("thumb", thumb, "miniatura.jpg");
+  return sendTipPhoto(form);
+}
 
 type Change = { caption?: string | null; bought?: boolean; gone?: boolean };
 
@@ -66,13 +76,7 @@ export function TipPhotos({ tipId, photos, max }: { tipId: string; photos: TipPh
         max={max}
         of="dica"
         camera
-        send={({ photo, thumb }) => {
-          const form = new FormData();
-          form.set("tip_id", tipId);
-          form.set("photo", photo, "foto.jpg");
-          form.set("thumb", thumb, "miniatura.jpg");
-          return sendTipPhoto(form);
-        }}
+        send={(copies) => sendPhotoOf(tipId, copies)}
       />
       {current ? (
         <LargePhoto

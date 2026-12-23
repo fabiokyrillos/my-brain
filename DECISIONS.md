@@ -451,3 +451,11 @@ One line per decision, newest last.
 - 2026-12-23: In "Custos" a trip without a date has "sem data" and no mark: nobody has said whether it is still to come.
 - 2026-12-23: Two trips of one cost stand by their dates, the later first; two of one day, the dearer first. With a single trip there is no order to choose.
 - 2026-12-23: The row with a bar (`AmountRow`) moved from Finanças to `src/components/`, as the trips have it too, with a line under the name.
+- 2026-12-23: The photos of a new tip go after the action of its form has ended: while it runs, React keeps every link of the app from opening, and who chose to leave would stay.
+- 2026-12-23: While they go, a link of the app and "Voltar" ask before leaving too, not only closing or loading again; "Voltar" only in the browsers that let a page keep it. Who leaves through the app is not brought back, and the photos left go on.
+- 2026-12-23: That some photos were not sent is said where the page of the tip says what was done, and goes with the next action there.
+- 2026-12-23: In the form of a new tip "Tirar foto" is only on a phone; the page of the tip keeps it everywhere, as before.
+- 2026-12-23: A category already chosen is not offered again; typed whole, the form says that it is chosen, and "Criar" is not there. What is typed and not chosen is not saved, and a comma no longer parts two names.
+- 2026-12-23: A tip keeps ten categories, as before, and the form now says so when they are ten, where the ones beyond were dropped without a word.
+- 2026-12-23: The label of the search for a category stands over the field: inside it, it would be cut on a narrow phone.
+- 2026-12-23: The room at the sides of a button is a little less under 364 px, so that "Adicionar fotos" stays in its card with large text.

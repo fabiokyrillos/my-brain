@@ -1,6 +1,6 @@
 import { Icon, type IconName } from "./icons";
 
-const base = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2 text-center text-body leading-tight font-bold aria-disabled:opacity-60 disabled:opacity-60";
+const base = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-[min(1.25rem,5.5vw)] py-2 text-center text-body leading-tight font-bold aria-disabled:opacity-60 disabled:opacity-60";
 
 /**
  * The looks of a button, for `<button>`, `SubmitButton` and links that act as one. Primary: the main action of a page,

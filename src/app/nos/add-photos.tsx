@@ -2,6 +2,7 @@
 
 import { SendFiles } from "@/components/send-files";
 import { type Copies, shrink } from "@/lib/shrink";
+import { overWords } from "@/lib/tip-form";
 
 /** "Adicionar fotos": several at once, each made small here and sent alone by `send`, which answers with a problem or null. */
 export function AddPhotos({ count, max, of, camera, send }: { count: number; max: number; of: string; camera?: boolean; send: (copies: Copies) => Promise<string | null> }) {
@@ -11,7 +12,7 @@ export function AddPhotos({ count, max, of, camera, send }: { count: number; max
       accept="image/*"
       one="Enviando a foto…"
       room={max - count}
-      over={(left) => `São no máximo ${max} fotos por ${of}: ${left === 1 ? "1 ficou" : `${left} ficaram`} de fora.`}
+      over={(left) => overWords(left, max, of)}
       camera={camera}
       send={async (file) => {
         const copies = await shrink(file);
