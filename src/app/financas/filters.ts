@@ -1,11 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { MANY } from "@/lib/bulk";
-import { type Category, type Filters, listRows, periodState, readPeriod, total } from "@/lib/finance";
-import { GROUPS, type Group, VIEWS, type View, groupsOf, inView, kindOf, readAsked } from "@/lib/money-views";
+import { type Category, type Filters, periodState, readPeriod, total } from "@/lib/finance";
+import { GROUPS, type Group, VIEWS, type View, groupsOf, inView, kindOf, readAsked, readOrder } from "@/lib/money-views";
 import { addDays } from "@/lib/time";
 import { MONEY_KIND_KEYS, oneOf } from "@/lib/vocab";
 
-/** What the address of "Lançamentos" says: a view, a period and what is asked for. `param`: a value as it is written there. */
+/** What the address of "Lançamentos" says: a view, a period, what is asked for and an order. `param`: a value as it is written there. */
 export function readFilters(param: (name: string) => string, today: string, categories: Category[]) {
   const asked = readAsked(param, categories);
   const groups = groupsOf(asked);
@@ -26,6 +25,8 @@ export function readFilters(param: (name: string) => string, today: string, cate
     period,
     state,
     asked,
+    /** Of the list; the other views only keep it. */
+    order: readOrder(param),
     kind,
     filters: { ...whole, ...asked, kind, category: asked.category?.name ?? null, subcategory: asked.subcategory?.name ?? null } as Filters & { to: string },
     /** What a period that holds today still has after it; null for any other. */
@@ -35,36 +36,3 @@ export function readFilters(param: (name: string) => string, today: string, cate
 
 /** The totals of the filters, one for each kind that they let through. */
 export const eachKind = (db: SupabaseClient, f: Filters) => Promise.all((f.kind ? [f.kind] : MONEY_KIND_KEYS).map(async (kind) => ({ kind, ...(await total(db, { ...f, kind })) })));
-
-/** The most that `finance_list` gives at once. */
-const MOST = 100;
-
-/**
- * The transactions of the filters, newest first, as many as can be chosen at once. `finance_list` gives a hundred at a
- * time, so it goes on from the day where it stopped; `short`: a single day has more than that, and some are missing.
- * `enough`: stops before, once it has what it looks for.
- */
-export async function gather(db: SupabaseClient, f: Filters & { to: string }, enough: (rows: Awaited<ReturnType<typeof listRows>>) => boolean = (rows) => rows.length >= MANY) {
-  const rows: Awaited<ReturnType<typeof listRows>> = [];
-  let short = false;
-  for (let to = f.to; !f.from || to >= f.from; ) {
-    const page = await listRows(db, { ...f, to }, MOST);
-    if (page.length < MOST) {
-      rows.push(...page);
-      break;
-    }
-    const oldest = page[page.length - 1].occurred_on;
-    const newer = page.filter((r) => r.occurred_on > oldest);
-    if (newer.length > 0) {
-      rows.push(...newer);
-      to = oldest;
-    } else {
-      rows.push(...page);
-      const day = await eachKind(db, { ...f, from: oldest, to: oldest });
-      short ||= day.reduce((n, t) => n + t.items, 0) > MOST;
-      to = addDays(oldest, -1);
-    }
-    if (enough(rows)) break;
-  }
-  return { rows, short };
-}

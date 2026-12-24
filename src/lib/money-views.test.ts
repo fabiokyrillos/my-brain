@@ -4,14 +4,18 @@ import assert from "node:assert/strict";
 import { NOBODY, monthsOf } from "./finance.ts";
 import {
   type Asked,
+  PAGE,
   TABS,
   address,
   askedParams,
   chipsOf,
+  choosingOrder,
   countedMonths,
   emptyWords,
   everyOne,
+  footWords,
   groupsOf,
+  headOf,
   inView,
   isolates,
   kindOf,
@@ -19,12 +23,19 @@ import {
   monthHref,
   movedTo,
   onlyKind,
+  orderParams,
+  pageParams,
+  pagesOf,
   partOf,
   pressed,
   readAsked,
+  readOrder,
+  readPage,
+  shownWords,
   tabHref,
 } from "./money-views.ts";
 import { NONE } from "./subcategories.ts";
+import { ORDER_KEYS } from "./vocab.ts";
 
 const categories = [
   { id: "a", kind: "income" as const, name: "Aulas", is_active: true, subcategories: [] },
@@ -113,7 +124,58 @@ test("the way to Lançamentos: the period, what is asked for, and the view", () 
   assert.equal(new URL(listHref(month, { kind: "income", payer: "" }), "http://x").searchParams.get("de"), NOBODY);
   assert.equal(listHref(year, { query: "a b" }, "meses"), "/financas/lancamentos?inicio=2031-01-01&fim=2031-12-31&q=a+b&visao=meses");
   assert.equal(listHref(month, {}, "meses"), "/financas/lancamentos?inicio=2030-04-01&fim=2031-03-31&visao=meses");
-  assert.equal(listHref(month, {}, "grupos", "descricao"), "/financas/lancamentos?mes=2031-03&visao=grupos&por=descricao");
+  assert.equal(listHref(month, {}, "grupos", { by: "descricao" }), "/financas/lancamentos?mes=2031-03&visao=grupos&por=descricao");
+});
+
+test("the order in the address: none for the one a list starts on, which is also what a wrong one means", () => {
+  for (const order of ORDER_KEYS) assert.equal(readOrder(params(new URLSearchParams(orderParams(order)).toString())), order);
+  assert.deepEqual([orderParams("newest"), orderParams("largest")], [{}, { ordem: "largest" }]);
+  for (const wrong of ["", "ordem=", "ordem=abc", "ordem=LARGEST", "ordem=toString", "ordem=-1"]) assert.equal(readOrder(params(wrong)), "newest", wrong);
+  assert.equal(readOrder(params("ordem=+smallest+")), "smallest");
+});
+
+test("the order goes along with every view, and with what a press on Agrupado leaves", () => {
+  assert.equal(listHref(month, { kind: "expense" }, "lista", { order: "largest" }), "/financas/lancamentos?mes=2031-03&tipo=expense&ordem=largest");
+  assert.equal(listHref(month, {}, "lista", { order: "newest" }), listHref(month));
+  assert.equal(listHref(year, {}, "meses", { order: "oldest" }), "/financas/lancamentos?inicio=2031-01-01&fim=2031-12-31&visao=meses&ordem=oldest");
+  assert.equal(listHref(month, {}, "grupos", { by: "descricao", order: "smallest" }), "/financas/lancamentos?mes=2031-03&visao=grupos&por=descricao&ordem=smallest");
+  assert.equal(new URL(pressed(month, NOTHING, { kind: "expense", description: "Curso" }, "largest"), "http://x").searchParams.get("ordem"), "largest");
+});
+
+test("Limpar filtros takes every filter, and leaves the order: it is no chip, and nothing that is asked for", () => {
+  assert.deepEqual(chipsOf(read("ordem=largest")), []);
+  assert.deepEqual(read("ordem=largest&pagina=3"), NOTHING);
+  assert.ok(!("ordem" in askedParams(every)) && !("pagina" in askedParams(every)));
+});
+
+test("a press on a head: the first way, then the other; and what it says", () => {
+  assert.deepEqual(ORDER_KEYS.map((o) => [headOf("Data", o).next, headOf("Valor", o).next]), [["oldest", "largest"], ["newest", "largest"], ["newest", "smallest"], ["newest", "largest"]]);
+  assert.deepEqual(ORDER_KEYS.map((o) => [headOf("Data", o).sort, headOf("Valor", o).sort]), [["descending", undefined], ["ascending", undefined], [undefined, "descending"], [undefined, "ascending"]]);
+  assert.equal(headOf("Valor", "largest").name, "Valor, do maior para o menor; ordenar do menor para o maior");
+  assert.equal(headOf("Valor", "smallest").name, "Valor, do menor para o maior; ordenar do maior para o menor");
+  assert.equal(headOf("Valor", "oldest").name, "Valor; ordenar do maior para o menor");
+  assert.equal(headOf("Data", "newest").name, "Data, do mais recente para o mais antigo; ordenar do mais antigo para o mais recente");
+  assert.equal(headOf("Data", "oldest").name, "Data, do mais antigo para o mais recente; ordenar do mais recente para o mais antigo");
+  assert.equal(headOf("Data", "smallest").name, "Data; ordenar do mais recente para o mais antigo");
+});
+
+test("the page asked for: the last one when it is beyond, the first when it is none", () => {
+  assert.deepEqual([0, 1, PAGE, PAGE + 1, 3 * PAGE].map(pagesOf), [1, 1, 1, 2, 3]);
+  const of = (asked: string) => readPage(asked, 2 * PAGE + 5);
+  assert.deepEqual(["", "1", "2", "3", " 2 "].map(of), [1, 1, 2, 3, 2]);
+  assert.deepEqual(["4", "999", "9".repeat(30)].map(of), [3, 3, 3]);
+  assert.deepEqual(["0", "-1", "-2", "abc", "2.5", "2e0", "1/2"].map(of), [1, 1, 1, 1, 1, 1, 1]);
+  assert.deepEqual([readPage("3", 0), readPage("3", 1)], [1, 1]);
+  assert.deepEqual([pageParams(1), pageParams(3)], [{}, { pagina: "3" }]);
+});
+
+test("the words of the foot, and what is said of the list, in each order", () => {
+  assert.deepEqual(ORDER_KEYS.map(footWords), [["Mais recentes", "Mais antigos"], ["Anteriores", "Próximos"], ["Anteriores", "Próximos"], ["Anteriores", "Próximos"]]);
+  assert.deepEqual([shownWords("newest", 1, 1), shownWords("largest", 2, 5), shownWords("smallest", 1, 1)], ["Mais recentes", "Maior valor, página 2 de 5", "Menor valor"]);
+});
+
+test("the order of the selection: the one chosen, or the newest when not all of them fit", () => {
+  for (const order of ORDER_KEYS) assert.deepEqual([choosingOrder(order, 9, 10), choosingOrder(order, 10, 10), choosingOrder(order, 11, 10)], [order, order, "newest"]);
 });
 
 test("month by month, what is inside one month becomes the twelve that end with it", () => {

@@ -20,7 +20,7 @@ import {
   signedMoney,
   totals as totalsBy,
 } from "@/lib/finance";
-import { FILTERS, LIST, VIEWS, type View, address, askedParams, chipsOf, countedMonths, groupsOf, listHref } from "@/lib/money-views";
+import { FILTERS, LIST, VIEWS, type View, address, askedParams, chipsOf, countedMonths, groupsOf, listHref, orderParams } from "@/lib/money-views";
 import { requireSession } from "@/lib/session";
 import { counted } from "@/lib/text";
 import { todayLocal } from "@/lib/time";
@@ -47,13 +47,12 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const param = (k: string) => (typeof sp[k] === "string" ? sp[k] : "");
   const today = todayLocal(tz);
   const categories = await readCategories(db);
-  const { view, by, period, state, asked, kind, filters, later } = readFilters(param, today, categories);
+  const { view, by, period, state, asked, order, kind, filters, later } = readFilters(param, today, categories);
   /** The list is there to choose from: whole, with no pages and no dialogs. */
   const choosing = view === "lista" && param("selecao") === "1";
 
-  const keep = { ...periodParams(period), ...askedParams(asked) };
-  /** What stays when a filter changes: the view, what it groups by, and that the list is there to choose from. */
-  const stays: Record<string, string> = { ...(view === "lista" ? {} : { visao: view }), ...(view === "grupos" && by !== groupsOf(asked)[0] ? { por: by } : {}), ...(choosing ? { selecao: "1" } : {}) };
+  /** What stays when a filter changes: the view, what it groups by, the order of the list, and that it is there to choose from. */
+  const stays: Record<string, string> = { ...(view === "lista" ? {} : { visao: view }), ...(view === "grupos" && by !== groupsOf(asked)[0] ? { por: by } : {}), ...orderParams(order), ...(choosing ? { selecao: "1" } : {}) };
   const chips = chipsOf(asked);
   // The kind alone is said by "Gasto" or "Recebido".
   const others = chips.filter((c) => c.of !== "kind").length;
@@ -72,14 +71,15 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       later,
       count: figures.then((all) => all.reduce((n, t) => n + t.items, 0)),
       choosing,
+      order,
       ate: param("ate"),
+      pagina: param("pagina"),
       among: among || (kind ? "com estes filtros" : ""),
       year: period.from.slice(0, 4) === period.to.slice(0, 4) ? undefined : today.slice(0, 4),
-      keep,
-      to: (more) => address(LIST, { ...keep, ...more }),
+      keep: { ...periodParams(period), ...askedParams(asked) },
     }),
-    meses: async () => MonthsView({ db, asked, kind, filters, rows: await ofKind, period, today, complete: await completeUntil, among: among !== "" }),
-    grupos: () => GroupsView({ db, asked, kind, filters, by, period, categories, among: among !== "" }),
+    meses: async () => MonthsView({ db, asked, kind, filters, rows: await ofKind, period, order, today, complete: await completeUntil, among: among !== "" }),
+    grupos: () => GroupsView({ db, asked, kind, filters, by, period, order, categories, among: among !== "" }),
   };
   const [kept, complete, invoice, months, names, totals, still, inMonths, shown] = await Promise.all([
     inactiveIn(db, period),
@@ -140,7 +140,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
               beside: t.items === 0 ? "nenhum lançamento" : `em ${launched(t.items)}${inHowMany}`,
             }))}
           />
-          <Segments stay label="Como ver" tabs={offered.map((v) => ({ href: listHref(period, asked, v), label: VIEWS[v], active: v === view }))} />
+          <Segments stay label="Como ver" tabs={offered.map((v) => ({ href: listHref(period, asked, v, { order }), label: VIEWS[v], active: v === view }))} />
           {shown}
         </Results>
       </LiveSearch>

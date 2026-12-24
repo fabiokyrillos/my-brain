@@ -34,6 +34,11 @@ export const RECURRENCES = {
 
 export const VISIBILITIES = { private: "Só meu", household: "Nosso" } as const;
 
+/** The orders of a list of transactions, as `finance_list` names them; the first is the one it starts on. */
+export const ORDERS = { newest: "Mais recentes", oldest: "Mais antigos", largest: "Maior valor", smallest: "Menor valor" } as const;
+export type Order = keyof typeof ORDERS;
+export const ORDER_KEYS = Object.keys(ORDERS) as Order[];
+
 export type Kind = keyof typeof KINDS;
 export type Area = keyof typeof AREAS;
 export type Recurrence = keyof typeof RECURRENCES;

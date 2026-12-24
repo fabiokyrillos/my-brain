@@ -3,37 +3,47 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { Block, Empty } from "@/components/block";
 import { button } from "@/components/button";
 import { Fold } from "@/components/disclosure";
+import { Field, Select } from "@/components/fields";
 import { LinkPending } from "@/components/link-pending";
+import { LiveForm } from "@/components/live-form";
 import { MANY, launched, thousands } from "@/lib/bulk";
 import { type Category, type Filters, allRows, details, listRows, withInstallments } from "@/lib/finance";
-import { addDays, isDate } from "@/lib/time";
+import { LIST, PAGE, type SortedBy, address, choosingOrder, footWords, headOf, orderParams, pageParams, pagesOf, readPage, shownWords } from "@/lib/money-views";
+import { addDays, isDate, shortDay } from "@/lib/time";
+import { ORDERS, type Order } from "@/lib/vocab";
 import { editTransaction } from "../edit-transaction";
-import { gather } from "../filters";
 import { Selection } from "../selection";
 import { type Line, SELECT, Transactions } from "../transactions";
+import { Foot } from "./foot";
 
-const PAGE = 40;
+/** The orders beside the one that a list starts on, which an address does not name. */
+const { newest: NEWEST, ...OTHERS } = ORDERS;
 
 /**
  * "Lista": the transactions of what is asked for, each with its dialog, a page at a time; or, with `choosing`, all of
- * them to choose from. `count`: how many there are; `among`: "com estes filtros", when there are any; `ate`: the day that
- * the page starts on; `to`: this list, with something else in its address.
+ * them to choose from. `count`: how many there are; `among`: "com estes filtros", when there are any; `ate`: from the
+ * newest, the day that the page starts on; `pagina`: in the other orders, the number of the page.
  */
-export async function ListView({ db, categories, filters, later, count: counting, choosing, ate, among, year, keep, to }: {
+export async function ListView({ db, categories, filters, later, count: counting, choosing, order, ate, pagina, among, year, keep }: {
   db: SupabaseClient;
   categories: Category[];
   filters: Filters & { from: string; to: string };
   later: Partial<Filters> | null;
   count: Promise<number>;
   choosing: boolean;
+  order: Order;
   ate: string;
+  pagina: string;
   among: string;
   year?: string;
-  /** What the address says of the list, without the selection and the page. */
+  /** What the address says of the period and the filters. */
   keep: Record<string, string>;
-  to: (more: Record<string, string>) => string;
 }) {
-  const cursor = !choosing && isDate(ate) && ate >= filters.from && ate <= filters.to ? ate : null;
+  const byDay = order === "newest";
+  // Only these need to know how many there are before they are read.
+  const known = byDay ? 0 : await counting;
+  const at = byDay || choosing ? 1 : readPage(pagina, known);
+  const cursor = byDay && !choosing && isDate(ate) && ate >= filters.from && ate <= filters.to ? ate : null;
   const full = async (rows: Awaited<ReturnType<typeof listRows>>): Promise<Line[]> => {
     // To choose from, the lines have no dialogs.
     if (choosing) return withInstallments(db, rows);
@@ -43,13 +53,15 @@ export async function ListView({ db, categories, filters, later, count: counting
   const [count, page, laterRows] = await Promise.all([
     counting,
     choosing
-      ? gather(db, filters).then(async ({ rows, short }) => ({ rows: await full(rows.slice(0, MANY)), next: null, short }))
-      : onePage(db, filters, cursor).then(async ({ rows, next }) => ({ rows: await full(rows), next, short: false })),
-    later && !cursor ? allRows(db, { ...filters, ...later }).then(full) : Promise.resolve([]),
+      ? allRows(db, filters, choosingOrder(order, known, MANY), (rows) => rows.length >= MANY).then(async (rows) => ({ rows: await full(rows.slice(0, MANY)), next: null }))
+      : byDay
+        ? pageOfDays(db, filters, cursor).then(async ({ rows, next }) => ({ rows: await full(rows), next }))
+        : listRows(db, filters, PAGE, order, (at - 1) * PAGE).then(async (rows) => ({ rows: await full(rows), next: null })),
+    later && !cursor && at === 1 ? allRows(db, { ...filters, ...later }).then(full) : Promise.resolve([]),
   ]);
 
   // Of the selection: whether every one is there to be chosen, and the line that says how many they are.
-  const gathered = !page.short && (count > MANY ? page.rows.length === MANY : page.rows.length === count);
+  const gathered = page.rows.length === Math.min(count, MANY);
   const about = !gathered
     ? "Não consegui reunir todos os lançamentos. Diminua o período ou busque algo."
     : count > MANY
@@ -65,6 +77,20 @@ export async function ListView({ db, categories, filters, later, count: counting
     </Empty>
   );
 
+  const to = (more: Record<string, string>, by = order) => address(LIST, { ...keep, ...orderParams(by), ...more });
+  const same: Record<string, string> = choosing ? { selecao: "1" } : {};
+  // One or none has no order, and neither has a part of what there is to choose from.
+  const orders = count > 1 && !(choosing && count > MANY);
+  const head = (name: SortedBy) => {
+    const { next, ...says } = headOf(name, order);
+    return { ...says, href: to(same, next) };
+  };
+  const sorts = orders ? { Data: head("Data"), Valor: head("Valor") } : undefined;
+  const pages = byDay || choosing ? 1 : pagesOf(count);
+  const [before, after] = footWords(order);
+  const back = cursor ? to({}) : at > 1 ? to(pageParams(at - 1)) : null;
+  const next = page.next ? to({ ate: page.next }) : at < pages ? to(pageParams(at + 1)) : null;
+
   return (
     <Block>
       <h2 tabIndex={-1} className="sr-only">Lista</h2>
@@ -77,10 +103,27 @@ export async function ListView({ db, categories, filters, later, count: counting
           </Link>
         </div>
       ) : null}
+      {orders ? (
+        <>
+          {/* Where there is no table, whose heads do the same. */}
+          <LiveForm path={LIST} submit="Ordenar" className="pb-1 wide:hidden">
+            {Object.entries({ ...keep, ...same }).map(([name, value]) => (
+              <input key={name} type="hidden" name={name} value={value} />
+            ))}
+            <Field label="Ordem">
+              <Select live name="ordem" options={OTHERS} value={byDay ? null : order} empty={NEWEST} />
+            </Field>
+          </LiveForm>
+          <p role="status" className="sr-only">
+            {cursor ? `${NEWEST}, até ${shortDay(cursor, year)}` : shownWords(order, at, pages)}
+          </p>
+        </>
+      ) : null}
       {choosing ? (
         <Selection
           key={JSON.stringify(keep)}
-          at={new URLSearchParams(keep).toString()}
+          at={new URLSearchParams({ ...keep, ...orderParams(order) }).toString()}
+          sorts={sorts}
           rows={page.rows}
           later={laterRows}
           year={year}
@@ -96,34 +139,19 @@ export async function ListView({ db, categories, filters, later, count: counting
               <Transactions rows={laterRows} year={year} later />
             </Fold>
           ) : null}
-          {page.rows.length === 0 ? nothing : <Transactions rows={page.rows} year={year} />}
+          {page.rows.length === 0 ? nothing : <Transactions rows={page.rows} year={year} sorts={sorts} />}
         </>
       )}
-      {cursor || page.next ? (
-        <div className="flex justify-between">
-          {cursor ? (
-            <Link href={to({})} className={button.text}>
-              Mais recentes
-            </Link>
-          ) : (
-            <span />
-          )}
-          {page.next ? (
-            <Link href={to({ ate: page.next })} className={button.text}>
-              Mais antigos
-            </Link>
-          ) : null}
-        </div>
-      ) : null}
+      {back || next ? <Foot back={back ? { label: before, href: back } : null} next={next ? { label: after, href: next } : null} /> : null}
     </Block>
   );
 }
 
 /**
- * One page of the list, newest first. `finance_list` has a limit and no offset, so a page ends before its oldest day,
- * which may be cut, and the next page starts on that day (`ate`).
+ * One page of the list from the newest, of whole days: it ends before its oldest day, which may be cut, and the next page
+ * starts on that day (`ate`), so that a transaction made meanwhile moves no page.
  */
-async function onePage(db: SupabaseClient, f: Filters, cursor: string | null) {
+async function pageOfDays(db: SupabaseClient, f: Filters, cursor: string | null) {
   const rows = await listRows(db, { ...f, to: cursor ?? f.to }, PAGE);
   if (rows.length < PAGE) return { rows, next: null };
   const oldest = rows[rows.length - 1].occurred_on;

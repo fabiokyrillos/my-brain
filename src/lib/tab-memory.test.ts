@@ -39,6 +39,13 @@ test("what is chosen, and the page of the list, are not remembered", () => {
   assert.equal(after("/financas/lancamentos?mes=2031-03&selecao=1")("lancamentos"), "/financas/lancamentos?mes=2031-03");
 });
 
+test("the order of the list is remembered, its page is not", () => {
+  assert.equal(after("/financas/lancamentos?mes=2031-03&q=abc&ordem=largest&pagina=3", "/financas/futuro?ordem=parcela")("lancamentos"), "/financas/lancamentos?mes=2031-03&q=abc&ordem=largest");
+  assert.equal(after("/financas/lancamentos?mes=2031-03&ordem=largest", "/financas/lancamentos?mes=2031-03")("lancamentos"), "/financas/lancamentos?mes=2031-03");
+  // Of a tab not opened yet, only the period goes along.
+  assert.equal(after("/financas/lancamentos?mes=2031-03&ordem=largest")("futuro"), "/financas/futuro?mes=2031-03");
+});
+
 test("with nothing remembered, Lançamentos takes the month of Mês, from any tab", () => {
   assert.equal(after("/financas?mes=2031-03")("lancamentos"), "/financas/lancamentos?mes=2031-03");
   assert.equal(after("/financas/futuro?mes=2031-01", "/financas?mes=2031-03", "/financas/futuro?mes=2031-01")("lancamentos"), "/financas/lancamentos?mes=2031-03");

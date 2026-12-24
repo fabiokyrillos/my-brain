@@ -17,12 +17,13 @@ import { type Line, SELECT, Transactions } from "./transactions";
 
 /**
  * "Selecionar": the same list, to choose from. What is chosen is only here: another period, search or filter is another
- * `Selection`. `at`: the address without the selection, "mes=…&q=…"; `offer`: how many "Escolher os N" chooses, none
+ * `Selection`, another order is not. `at`: the address without the selection, "mes=…&q=…"; `offer`: how many "Escolher os N" chooses, none
  * when they could not all be gathered; `about`: the line above the list.
  */
 export function Selection({
   rows,
   later,
+  sorts,
   year,
   at,
   about,
@@ -32,6 +33,7 @@ export function Selection({
 }: {
   rows: Line[];
   later: Line[];
+  sorts?: React.ComponentProps<typeof Transactions>["sorts"];
   year?: string;
   at: string;
   about: string;
@@ -147,7 +149,7 @@ export function Selection({
           <Transactions rows={later} year={year} later choice={choice} />
         </Fold>
       ) : null}
-      {rows.length > 0 ? <Transactions rows={rows} year={year} choice={choice} /> : empty}
+      {rows.length > 0 ? <Transactions rows={rows} year={year} choice={choice} sorts={sorts} /> : empty}
 
       {sheet ? (
         <EditMany

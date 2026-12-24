@@ -3,13 +3,13 @@
 import { refresh } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { type Changes, type Chosen, MANY, type Summary, isInstalment, offeredOf, review, summary } from "@/lib/bulk";
-import { readCategories } from "@/lib/finance";
+import { allRows, readCategories } from "@/lib/finance";
 import { NONE } from "@/lib/subcategories";
 import { requireSession } from "@/lib/session";
 import { isId } from "@/lib/text";
 import { shortDay, todayLocal } from "@/lib/time";
 import { PAYMENT_METHOD_KEYS, oneOf } from "@/lib/vocab";
-import { gather, readFilters } from "./filters";
+import { readFilters } from "./filters";
 
 /** What was ticked in the sheet, as it was typed. */
 export type Ticked = { category?: string; subcategory?: string; description?: string; method?: string; payer?: string };
@@ -30,9 +30,9 @@ async function read(db: SupabaseClient, today: string, at: string, ids: string[]
   const { filters, period, later } = readFilters((k) => params.get(k) ?? "", today, await readCategories(db));
   const wanted = new Set(ids);
   const all = (rows: { id: string }[]) => rows.filter((r) => wanted.has(r.id)).length === wanted.size;
-  const until = await gather(db, { ...filters, to: period.to }, all);
-  const after = later && !all(until.rows) ? await gather(db, { ...filters, ...later, to: period.to }) : null;
-  const found = [...(after?.rows ?? []), ...until.rows].filter((r) => wanted.has(r.id));
+  const until = await allRows(db, { ...filters, ...period }, "newest", all);
+  const after = later && !all(until) ? await allRows(db, { ...filters, ...period, ...later }) : [];
+  const found = [...after, ...until].filter((r) => wanted.has(r.id));
   return found.length === wanted.size ? found.map((r) => ({ ...r, amount: Number(r.amount) })) : null;
 }
 
