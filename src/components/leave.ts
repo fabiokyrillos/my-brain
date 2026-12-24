@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useRef } from "react";
+import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
 
 /**
  * For a control that makes its own line leave a list. `remember` notes where the line stands before the action; when the
@@ -22,29 +22,35 @@ export function useLeave(control: RefObject<HTMLElement | null>) {
 }
 
 /** The part of the Navigation API that is used here, which TypeScript does not know yet. */
-type Going = Event & { navigationType: string };
+type Going = Event & { navigationType: string; destination: { url: string; key: string } };
+type Navigation = EventTarget & { traverseTo: (key: string) => void };
 
 /**
- * While `on`, leaving the page asks first, with a question of the browser: closing or loading it again, a link of the app
- * (`question`), and "Voltar", in the browsers that let a page keep it.
+ * The ways out of a page, while `on`: a link of the app, and "Voltar", in the browsers that let a page keep it. Each asks
+ * `hold`, with where it leads (`to`) and how to go there later (`then`), and the page stays when it answers true. Closing
+ * the page or loading it again has the question of the browser, when `unsaved` says that something would be lost.
  */
-export function useAskToLeave(on: boolean, question: string) {
+export function useWaysOut(on: boolean, unsaved: () => boolean, hold: (then: () => void, to: string) => boolean) {
+  const lost = useEffectEvent(unsaved);
+  const held = useEffectEvent(hold);
   useEffect(() => {
     if (!on) return;
-    const stay = (e: Event) => {
-      if (window.confirm(question)) return;
+    const stop = (e: Event) => {
       e.preventDefault();
       e.stopPropagation();
     };
-    const unload = (e: Event) => e.preventDefault();
+    const unload = (e: Event) => lost() && e.preventDefault();
     const press = (e: MouseEvent) => {
       const link = e.target instanceof Element ? e.target.closest("a") : null;
-      if (link?.href && link.target !== "_blank" && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) stay(e);
+      if (link?.href && link.target !== "_blank" && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && held(() => link.click(), link.href)) stop(e);
     };
+    const { navigation } = window as Window & { navigation?: Navigation };
     const back = (e: Event) => {
-      if ((e as Going).navigationType === "traverse" && e.cancelable) stay(e);
+      const { navigationType, destination } = e as Going;
+      // The sheet of the conversation has an entry of its own, at the address of the page: putting it away leaves nothing.
+      if (navigationType !== "traverse" || !e.cancelable || destination.url === location.href) return;
+      if (held(() => navigation?.traverseTo(destination.key), destination.url)) stop(e);
     };
-    const { navigation } = window as Window & { navigation?: EventTarget };
     window.addEventListener("beforeunload", unload);
     window.addEventListener("click", press, true);
     navigation?.addEventListener("navigate", back);
@@ -53,5 +59,13 @@ export function useAskToLeave(on: boolean, question: string) {
       window.removeEventListener("click", press, true);
       navigation?.removeEventListener("navigate", back);
     };
-  }, [on, question]);
+  }, [on]);
 }
+
+/** While `on`, leaving the page asks first, with a question of the browser. */
+export const useAskToLeave = (on: boolean, question: string) =>
+  useWaysOut(
+    on,
+    () => true,
+    () => !window.confirm(question),
+  );

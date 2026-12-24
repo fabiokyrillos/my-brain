@@ -1,10 +1,17 @@
+const base = "sticky bottom-(--bar) z-10 -mx-(--gutter) mt-auto flex flex-col gap-2.5 border-t border-line bg-white px-(--gutter) py-2.5 lg:items-end";
+const FEET = {
+  page: "lg:static lg:mx-0 lg:mt-0 lg:border-0 lg:px-0",
+  pane: "wide:-bottom-5 wide:-mx-5 wide:mt-0 wide:-mb-5 wide:px-5 wide:py-3",
+};
+
 /**
  * The main action of a form page on a phone, in a white band right above the bar. It is sticky, not fixed: what comes
- * before it ends above it, whatever its height. On a computer it is just the end of the form.
+ * before it ends above it, whatever its height. On a computer it is just the end of the form (`page`); of a form in the
+ * pane beside a list, which scrolls by itself, it is the foot, always in sight (`pane`).
  */
-export function ActionStrip({ children }: { children: React.ReactNode }) {
+export function ActionStrip({ of = "page", children }: { of?: keyof typeof FEET; children: React.ReactNode }) {
   return (
-    <div data-strip className="sticky bottom-(--bar) z-10 -mx-(--gutter) mt-auto flex flex-col gap-2.5 border-t border-line bg-white px-(--gutter) py-2.5 lg:static lg:mx-0 lg:mt-0 lg:items-end lg:border-0 lg:px-0">
+    <div data-strip className={`${base} ${FEET[of]}`}>
       {children}
     </div>
   );

@@ -507,3 +507,15 @@ One line per decision, newest last.
 - 2026-12-23: The chip of a filter became a component (`FilterChip`), for "Lançamentos" and the trip.
 - 2026-12-23: In "Compras da viagem" the name of a purchase takes the lines it needs on every screen, where from 360 px on it ended in "…".
 - 2026-12-23: With large text on a phone "N de M" goes under the title of the purchases, as "N compras" already did.
+- 2026-12-24: "Novo registro" is `novo=1` in the address of Registros, and stands where a record opens: the page of a phone, the pane of a computer; not a route of its own, which would have no list beside it.
+- 2026-12-24: The text of a record written by hand is kept with the spaces at its ends, as it was typed; the summary loses them, as in the edit. The page and the list leave out what is blank before a text that serves as title.
+- 2026-12-24: Under "Como você escreveu" a record of the app says "pelo app" and no longer "pela conversa do app": the source is the same for the form and the conversation, and the old words would be false of what was written by hand.
+- 2026-12-24: The form chooses the id of the record, so an answer lost on its way and a second press make one record, with what the form says at the second.
+- 2026-12-24: A text over 4,000 characters is refused with the words of the conversation, and not cut by the field, which would lose the end of what was pasted without a word.
+- 2026-12-24: After it is saved the record opens beside the whole list, without the filters that were in use, or it might not be in sight there; "Voltar" does not go back to the empty form.
+- 2026-12-24: "Desfazer" of a new record leads to the list, as its page goes with it.
+- 2026-12-24: The question before leaving a form that has a page is the one of the dialogs ("Descartar as alterações?"), and not the browser's, which stays for work under way and for closing or reloading. "Voltar" is held where the browser lets a page do it.
+- 2026-12-24: A search, a filter or an area chosen beside the form keeps it open and asks nothing, as nothing would be lost; putting away the sheet of the conversation with "Voltar" asks nothing either.
+- 2026-12-24: "Prefere contar na conversa?" gives the place of the form back to the list, so that closing the conversation does not find an empty form.
+- 2026-12-24: In the pane of a computer "Salvar" is a foot always in sight, as the pane scrolls by itself.
+- 2026-12-24: For an account that is not a member the ways to the form are not there, and its address shows the page without it.

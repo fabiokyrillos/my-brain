@@ -1,7 +1,7 @@
 // The words of the records, on invented days. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { areasOf, cardDay, groupOf, groups, happened, listed, nearDay, peopleOf, said } from "./entries.ts";
+import { aboutOf, areasOf, cardDay, entryTitle, groupOf, groups, happened, listed, namesOf, nearDay, peopleOf, said, textProblem, typedText } from "./entries.ts";
 import { addDays } from "./time.ts";
 
 const RECIFE = "America/Recife";
@@ -15,7 +15,7 @@ test("when it happened, in the person's own time zone", () => {
 
 test("where and when it was said", () => {
   assert.equal(said("whatsapp", "2031-01-01T02:30:00Z", RECIFE, "2030-12-31"), "pelo WhatsApp · 31 dez, 23:30");
-  assert.equal(said("app", "2030-03-04T12:05:00Z", RECIFE, "2031-01-01"), "pela conversa do app · 4 mar 2030, 09:05");
+  assert.equal(said("app", "2030-03-04T12:05:00Z", RECIFE, "2031-01-01"), "pelo app · 4 mar 2030, 09:05");
   assert.equal(said("import", "2030-03-04T12:05:00Z", RECIFE, "2031-01-01"), "importado");
 });
 
@@ -81,4 +81,50 @@ test("areas by use, people once, and the line above the list", () => {
   assert.equal(listed(1), "1 registro");
   assert.equal(listed(12, { area: "work", person: "Zoé" }), "12 registros em Trabalho com Zoé");
   assert.equal(listed(50, { most: 50 }), "Os 50 primeiros registros");
+});
+
+const form = (values: Record<string, string>) => ({ get: (name: string) => values[name] ?? null });
+
+test("the text of a record is kept as it was typed", () => {
+  // A form that is sent ends its lines with two characters; the person typed one.
+  assert.equal(typedText(form({ text: "  Um café,\r\n\r\num pão é bom.  \r\n" })), "  Um café,\n\num pão é bom.  \n");
+  assert.equal(typedText(form({})), "");
+});
+
+test("why a text is not saved", () => {
+  for (const empty of ["", "   ", "\n \t\n"]) assert.equal(textProblem(empty), "Escreva o que você quer guardar.");
+  assert.equal(textProblem("a"), null);
+  assert.equal(textProblem("a".repeat(4000)), null);
+  assert.equal(textProblem("a".repeat(4001)), "Texto longo demais (até 4.000 caracteres).");
+});
+
+test("what a form says of a record, and what it is when nothing was said", () => {
+  assert.deepEqual(aboutOf(form({}), RECIFE), { summary: null, kind: "note", area: null, visibility: "private", occurred_at: null });
+  assert.deepEqual(aboutOf(form({ summary: "  Um resumo ", kind: "idea", area: "study", visibility: "household", occurred_at: "2031-05-06T08:30" }), RECIFE), {
+    summary: "Um resumo",
+    kind: "idea",
+    area: "study",
+    visibility: "household",
+    occurred_at: "2031-05-06T11:30:00.000Z",
+  });
+  const odd = aboutOf(form({ summary: "   ", kind: "poem", area: "moon", visibility: "everyone", occurred_at: "ontem" }), RECIFE);
+  assert.deepEqual(odd, { summary: null, kind: "note", area: null, visibility: "private", occurred_at: null });
+  assert.equal(aboutOf(form({ summary: "r".repeat(301) }), RECIFE).summary, "r".repeat(300));
+});
+
+test("the instant of a local minute is that of the member's time zone, in summer too", () => {
+  const at = (occurred_at: string, zone: string) => aboutOf(form({ occurred_at }), zone).occurred_at;
+  assert.equal(at("2031-01-10T23:45", RECIFE), "2031-01-11T02:45:00.000Z");
+  assert.equal(at("2031-01-10T23:45", "America/New_York"), "2031-01-11T04:45:00.000Z");
+  assert.equal(at("2031-07-10T23:45", "America/New_York"), "2031-07-11T03:45:00.000Z");
+});
+
+test("the people are the names between the commas", () => {
+  assert.deepEqual(namesOf(form({ people: " Pessoa Um ,, Pessoa Dois," })), ["Pessoa Um", "Pessoa Dois"]);
+  assert.deepEqual(namesOf(form({})), []);
+});
+
+test("a record with no summary is named by its text", () => {
+  assert.equal(entryTitle({ summary: "Resumo", raw_text: "Texto" }), "Resumo");
+  assert.equal(entryTitle({ summary: null, raw_text: "\n\n  Texto" }), "Texto");
 });

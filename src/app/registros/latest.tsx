@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { nearDay } from "@/lib/entries";
+import { nearDay, entryTitle } from "@/lib/entries";
 import { rows } from "@/lib/house";
 import { localParts, todayLocal } from "@/lib/time";
 import { AREAS, type Area, KINDS, type Kind } from "@/lib/vocab";
@@ -29,7 +29,7 @@ export function Latest({ entries, timezone: tz }: { entries: Entry[]; timezone: 
           <Row
             key={e.id}
             picture={<IconTile icon={KIND_ICONS[e.kind]} />}
-            title={<span className="block truncate">{e.summary ?? e.raw_text.slice(0, 200)}</span>}
+            title={<span className="block truncate">{entryTitle(e)}</span>}
             meta={[nearDay(localParts(e.occurred_at, tz).date, today), KINDS[e.kind], e.area && AREAS[e.area]].filter(Boolean).join(" · ")}
             href={`/registros?id=${e.id}`}
           />
