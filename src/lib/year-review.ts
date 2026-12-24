@@ -32,6 +32,9 @@ export function readYear(asked: string, today: string) {
 /** The first part, which it opens on, is not said. */
 export const yearHref = (year: number, part: YearPart = "momentos") => address("/nos", { ver: "retrospectiva", ano: String(year), parte: part === "momentos" ? "" : part });
 
+/** Where an answer leads, by the years that were read for it: "Em números" of the one year, or nowhere when there are two. */
+export const yearOf = (read: number[]): { year: number } | null => (new Set(read).size === 1 ? { year: read[0] } : null);
+
 /** The years to choose from, the newest first: those that have something, and the current one. A year that has only instalments to come has not begun. */
 export const yearsOf = (having: number[], today: string) => [...new Set([yearOfDay(today), ...having.filter((y) => y <= yearOfDay(today))])].sort((a, b) => b - a);
 

@@ -31,6 +31,8 @@ export type Turn = {
   completeUntil: string;
   /** What `finance_totals` was asked for, and `finance_list` in an order of its own: the month (YYYY-MM) that its period is exactly, or null, and its filters and order, as an address of "Lançamentos" writes them. */
   totalled: { month: string | null; asked: Record<string, string> }[];
+  /** The years that `year_review` was asked for. */
+  years: number[];
   /** What the turn did in the house (undone like entries), and the items it took off the list. */
   house: HouseIds;
   removed: Removed[];

@@ -16,6 +16,7 @@ import { KEPT_MEANWHILE, PHOTO_LINE, WHICH_PLACE, askedOnce, runOf, upTo } from 
 import { readTipCategories } from "@/lib/tips";
 import { readCities, readTrips } from "@/lib/trips";
 import { type UsDone, readPlaces } from "@/lib/us";
+import { yearOf } from "@/lib/year-review";
 
 const HISTORY = 10;
 /** What is read to find those: the photos of an album and their short answers do not count. */
@@ -50,6 +51,8 @@ export type MessageData = {
   month?: string;
   /** What of that month they were of, as an address of "Lançamentos" writes it. */
   asked?: Record<string, string>;
+  /** The one year whose review the answer was made from: the way to "Em números" of it, in the place of that of a month. */
+  year?: number;
   /** On a person's message: it came with a photo. On an answer: it only says that one more photo is on a visit. */
   photo?: boolean;
 } & Partial<HouseIds>;
@@ -109,6 +112,7 @@ export async function handleMessage(session: Session, text: string, conversation
     categories: [],
     completeUntil: RECORDS_COMPLETE_UNTIL,
     totalled: [],
+    years: [],
     house: noHouseIds(),
     removed: [],
     chores: [],
@@ -149,7 +153,7 @@ export async function handleMessage(session: Session, text: string, conversation
     removed: turn.removed,
     us: turn.us,
     sources: sources.filter((id) => turn.found.has(id)),
-    ...(!failed && channel === "app" ? chipOf(turn.totalled) : null),
+    ...(!failed && channel === "app" ? (yearOf(turn.years) ?? chipOf(turn.totalled)) : null),
     ...(failed ? { failed: true } : {}),
   };
   // A photo whose caption told of no visit, or of one not recorded yet, waits; the question is one for the whole album.

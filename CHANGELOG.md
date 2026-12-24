@@ -5,6 +5,7 @@ O que mudou em cada versão, da mais nova para a mais antiga. As regras do núme
 ## 3.7.0 · média · 2026-12-24
 O ano em números
 - Em Nós, a Retrospectiva ganhou a parte "Em números": o que foi gasto e recebido no ano, o mês e o dia mais caros, para onde foi o dinheiro, onde vocês mais compraram, as maiores compras, de quem veio e quanto custou cada viagem. Tocar em uma linha abre os lançamentos dela, ou os custos da viagem.
+- A conversa responde o resumo de um ano.
 
 ## 3.6.0 · média · 2026-12-24
 Ordem da lista
