@@ -34,6 +34,7 @@ import { HOUSE_HANDLERS, houseTools } from "./house-tools";
 import { TIP_HANDLERS, tipTools } from "./tip-tools";
 import { TRIP_HANDLERS, tripTools } from "./trip-tools";
 import { US_HANDLERS, usTools } from "./us-tools";
+import { filesOn } from "./sent-files";
 import { type Args, type Turn, date, nullable, str, tool } from "./turn";
 
 const MAX_ENTRIES_PER_MESSAGE = 5;
@@ -343,7 +344,7 @@ async function saveEntry(turn: Turn, a: Args) {
     : [];
   await setEntryPeople(turn.db, turn.userId, data.id, names, vis);
   await embedEntry(turn.db, data.id, summary, turn.rawText);
-  const saved = { saved: true, id: data.id, when: when(data.occurred_at, turn.timezone) };
+  const saved = { saved: true, id: data.id, when: when(data.occurred_at, turn.timezone), ...(await filesOn(turn, data.id)) };
   if (!("expires_on" in expiry)) return a.expires_on ? { ...saved, note: "A card bill is not kept as something that expires: say nothing of an expiry." } : saved;
   turn.expiring.push(data.id);
   // It is saved whatever happens here.

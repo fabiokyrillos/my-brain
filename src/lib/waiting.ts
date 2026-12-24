@@ -17,15 +17,17 @@ export const WAITS_FOR = 24 * 60 * MINUTE;
 
 /**
  * What the message it came with became. `visit`: its caption told a visit, and the photo is of it; `record`: the first
- * record that the message saved, or null.
+ * record that the message saved, or null; `unread`: the model did not answer, so nobody read the caption, and a record is
+ * only the note that keeps it.
  */
-export type Became = { is: "photo" | "pdf"; visit: boolean; record: string | null };
+export type Became = { is: "photo" | "pdf"; visit: boolean; record: string | null; unread?: boolean };
 export type Goes = { to: "visit" } | { to: "record"; id: string } | { to: "own" } | { to: "waits" };
 
 /** Where a file goes: with what its message became. The one rule, for a photo and for a PDF: the first line that applies. */
-export function whereTo({ is, visit, record }: Became): Goes {
+export function whereTo({ is, visit, record, unread = false }: Became): Goes {
   if (is === "photo" && visit) return { to: "visit" };
-  if (record) return { to: "record", id: record };
+  // A caption that nobody read may tell a visit: the photo waits, and the person says it again.
+  if (record && !(is === "photo" && unread)) return { to: "record", id: record };
   // A PDF is a record of its own and never waits; a photo joins the visit just told, or waits.
   return { to: is === "pdf" ? "own" : "waits" };
 }

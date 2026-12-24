@@ -1,17 +1,23 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { putFile, removeFile, roomOf, trimFiles } from "@/lib/entry-files";
+import { FILE_SIDE } from "@/lib/files";
+import { entryTitle } from "@/lib/entries";
 import { rows } from "@/lib/house";
 import { BUCKET, type Copies, deletePhoto, filesOf, removeFiles, savePhoto } from "@/lib/photos";
-import { PHOTOS_PER_VISIT, WAITS_FOR, type Waiting } from "@/lib/waiting";
+import { PHOTOS_PER_VISIT, PHOTO_LINE, RECENT, WAITS_FOR, type Waiting, oneMore, oneMoreFile } from "@/lib/waiting";
 
 /**
- * The photos that came through WhatsApp and are on no visit yet: the files under `inbox/<member id>/` of the bucket
- * `place-photos`, and nothing else. Everything runs as the member. Never log a path.
+ * The photos that came through WhatsApp and are on no visit or record yet: the files under `inbox/<member id>/` of the
+ * bucket `place-photos`, each as it came, and nothing else. Everything runs as the member. Never log a path.
  */
 
 type Db = SupabaseClient;
-export type ThumbMaker = (photo: Blob) => Promise<Blob | null>;
+/** Makes the copies that are kept of a photo, the large one with at most `side` on its longest side. */
+export type CopyMaker = (photo: Blob, side: number) => Promise<Copies | null>;
+/** The longest side of a photo of a visit. */
+const VISIT_SIDE = 1600;
 
 const pathOf = (memberId: string, name: string) => `inbox/${memberId}/${name}.jpg`;
 
@@ -20,7 +26,7 @@ export const photoName = (messageId: string) => createHash("sha256").update(mess
 
 /** Puts a photo to wait. False when it could not be stored. */
 export async function keepWaiting(db: Db, memberId: string, name: string, photo: Blob) {
-  const { error } = await db.storage.from(BUCKET).upload(pathOf(memberId, name), photo, { contentType: "image/jpeg" });
+  const { error } = await db.storage.from(BUCKET).upload(pathOf(memberId, name), photo, { contentType: photo.type });
   if (error) console.error("waiting photo not stored", error.name);
   return !error;
 }
@@ -41,12 +47,12 @@ async function readInbox(db: Db, memberId: string): Promise<Waiting[]> {
 
 /**
  * Takes a photo out of the inbox. Of several messages that try at once, Storage tells only one that it removed the file,
- * so only that one may put it on a visit.
+ * so only that one may put it somewhere.
  */
-async function claim(db: Db, memberId: string, name: string) {
+async function claim(db: Db, memberId: string, name: string): Promise<"mine" | "taken" | "failed"> {
   const { data, error } = await db.storage.from(BUCKET).remove([pathOf(memberId, name)]);
   if (error) console.error("waiting photo not taken", error.name);
-  return !error && data.length > 0;
+  return error ? "failed" : data.length > 0 ? "mine" : "taken";
 }
 
 /** Removes the photos, of any member, that have waited for more than a day. Nothing outside `inbox/` is ever touched. */
@@ -58,36 +64,93 @@ export async function dropOld(db: Db, now: number) {
   await removeFiles(db, old.flat());
 }
 
-/** `joined`: the names of those that are on the visit now. */
+/** Where photos go. `room`: how many more it takes, null when it could not be asked; `again`: one that could not be put there waits again. */
+type Target = {
+  side: number;
+  again: boolean;
+  room: () => Promise<number | null>;
+  put: (copies: Copies, photo: Waiting) => Promise<string>;
+  /** Takes off what is beyond the limit, and answers with the paths that went. */
+  trim: () => Promise<string[]>;
+};
+
+/** `joined`: the names of those that are there now. */
 export type Joined = { joined: string[]; full: number; failed: number };
 
 /**
- * Moves waiting photos to a visit, each with its thumbnail: `joined` are on it now. The ones it has no room for (`full`)
- * are not kept, or they would go to the next visit told; the ones that `failed` still wait. One that another message took is
- * counted by that message. A member may not rename a file in Storage, so a move is: read, take out, store.
+ * Moves waiting photos to a visit or to a record, each with its thumbnail: `joined` are there now. The ones it has no room
+ * for (`full`) are not kept, or they would go to the next one told. One that another message took is counted by that
+ * message. A member may not rename a file in Storage, so a move is: read, take out, store.
  */
-export async function joinVisit(db: Db, memberId: string, visitId: string, photos: Waiting[], thumbOf: ThumbMaker): Promise<Joined> {
-  const move = async ({ name, at }: Waiting, room: boolean) => {
-    const { data: photo } = room ? await db.storage.from(BUCKET).download(pathOf(memberId, name)) : { data: null };
-    if (!room) return (await claim(db, memberId, name)) ? "full" : "taken";
-    if (!photo) return "taken";
-    const thumb = await thumbOf(photo);
-    if (!thumb) return "failed";
-    if (!(await claim(db, memberId, name))) return "taken";
-    const saved = await savePhoto(db, visitId, { photo, thumb }, { name, at });
+async function join(db: Db, memberId: string, to: Target, photos: Waiting[], copiesOf: CopyMaker): Promise<Joined> {
+  const move = async (photo: Waiting, room: boolean) => {
+    const { name } = photo;
+    const { data: file } = room ? await db.storage.from(BUCKET).download(pathOf(memberId, name)) : { data: null };
+    // Not read: another message took it, or Storage failed, and then it is still there.
+    if (room && !file) return (await readInbox(db, memberId).then((w) => w.some((x) => x.name === name), () => true)) ? "failed" : "taken";
+    const copies = file && (await copiesOf(file, to.side));
+    if (file && !copies) return "failed";
+    const claimed = await claim(db, memberId, name);
+    if (claimed !== "mine") return claimed;
+    if (!file || !copies) return "full";
+    const saved = await to.put(copies, photo);
     if (saved === "saved" || saved === "full") return saved;
-    await keepWaiting(db, memberId, name, photo);
+    if (to.again) await keepWaiting(db, memberId, name, file);
     return "failed";
   };
-  const { count, error } = await db.from("visit_photos").select("id", { count: "exact", head: true }).eq("visit_id", visitId);
-  if (error) return { joined: [], full: 0, failed: photos.length };
-  const room = PHOTOS_PER_VISIT - (count ?? 0);
+  const room = await to.room();
+  if (room === null) return { joined: [], full: 0, failed: photos.length };
   const done = await Promise.all(photos.map((p, i) => move(p, i < room)));
   const saved = photos.filter((_, i) => done[i] === "saved").map((p) => p.name);
-  const over = saved.length > 0 ? await trim(db, visitId) : [];
+  const over = saved.length > 0 ? await to.trim() : [];
   const joined = saved.filter((name) => !over.some((path) => path.endsWith(`/${name}.jpg`)));
   const times = (what: string) => done.filter((d) => d === what).length;
   return { joined, full: times("full") + saved.length - joined.length, failed: times("failed") };
+}
+
+/** Moves waiting photos to a visit; the ones that failed still wait. */
+export const joinVisit = (db: Db, memberId: string, visitId: string, photos: Waiting[], copiesOf: CopyMaker) =>
+  join(db, memberId, {
+    side: VISIT_SIDE,
+    again: true,
+    room: async () => {
+      const { count, error } = await db.from("visit_photos").select("id", { count: "exact", head: true }).eq("visit_id", visitId);
+      return error ? null : PHOTOS_PER_VISIT - (count ?? 0);
+    },
+    put: (copies, { name, at }) => savePhoto(db, visitId, copies, { name, at }),
+    trim: () => trim(db, visitId),
+  }, photos, copiesOf);
+
+/** Moves waiting photos to a record, where each is a file like those the app sends; one that failed is not kept, and the person is told to send it again. */
+export const joinRecord = (db: Db, memberId: string, entryId: string, photos: Waiting[], copiesOf: CopyMaker) =>
+  join(db, memberId, {
+    side: FILE_SIDE,
+    again: false,
+    room: () => roomOf(db, entryId),
+    put: ({ photo, thumb }, { name, at }) => putFile(db, entryId, { called: name, name: null, at, blobs: [photo, thumb] }),
+    trim: () => trimFiles(db, entryId),
+  }, photos, copiesOf);
+
+/** The photos with a caption of their own that the member sent about now, by the name each has while it waits, and the caption. */
+export async function captionedPhotos(db: Db, since: number) {
+  const said = await rows<{ content: string; external_id: string }>(
+    db.from("messages").select("content, external_id").eq("role", "user").eq("data->>photo", "true").neq("content", PHOTO_LINE).not("external_id", "is", null).gte("created_at", new Date(since - RECENT).toISOString()),
+    "photos with a caption",
+  );
+  return new Map(said.map((m) => [photoName(m.external_id), m.content]));
+}
+
+/** Puts photos of a record back to wait, for the visit that their caption tells too. How many went. */
+export async function leaveRecord(db: Db, memberId: string, entryId: string, names: string[]) {
+  const { data } = await db.from("attachments").select("id, bucket, storage_path").eq("entry_id", entryId).in("storage_path", names.map((name) => `${entryId}/${name}.jpg`));
+  const back = await Promise.all(
+    (data ?? []).map(async (f) => {
+      const { data: photo } = await db.storage.from(f.bucket).download(f.storage_path);
+      const name = names.find((n) => f.storage_path.endsWith(`/${n}.jpg`));
+      return photo && name ? (await keepWaiting(db, memberId, name, photo)) && removeFile(db, f.id) : false;
+    }),
+  );
+  return back.filter(Boolean).length;
 }
 
 /** Two messages may each find room for the last photo: what is beyond the limit goes. The paths that went. */
@@ -114,13 +177,16 @@ export async function waitAgain(db: Db, memberId: string, visitId: string, names
   return back.filter(Boolean).length;
 }
 
-/** The visit that a photo is on, by the name it had while it waited: the place, and how many photos the visit has. */
+/** Where a photo is by now, in words, by the name it had while it waited: the visit or the record, and how many that has. Null when on none. */
 export async function whereIs(db: Db, name: string) {
-  const { data } = await db.from("visit_photos").select("visit_id, place_visits(places(name))").eq("bucket", BUCKET).like("path", `visits/%/${name}.jpg`).limit(1).maybeSingle();
-  if (!data) return null;
-  const { count } = await db.from("visit_photos").select("id", { count: "exact", head: true }).eq("visit_id", data.visit_id);
-  const visit = data.place_visits as unknown as { places: { name: string } };
-  return { place: visit.places.name, count: count ?? 0 };
+  const [{ data: photo }, { data: file }] = await Promise.all([
+    db.from("visit_photos").select("visit_id, place_visits(places(name))").eq("bucket", BUCKET).like("path", `visits/%/${name}.jpg`).limit(1).maybeSingle(),
+    db.from("attachments").select("entry_id, entries(summary, raw_text)").like("storage_path", `%/${name}.jpg`).limit(1).maybeSingle(),
+  ]);
+  const count = async (table: string, column: string, id: string) => (await db.from(table).select("id", { count: "exact", head: true }).eq(column, id)).count ?? 0;
+  if (photo) return oneMore((photo.place_visits as unknown as { places: { name: string } }).places.name, await count("visit_photos", "visit_id", photo.visit_id));
+  if (file) return oneMoreFile(entryTitle(file.entries as unknown as { summary: string | null; raw_text: string }), await count("attachments", "entry_id", file.entry_id));
+  return null;
 }
 
 /** The visits recorded through WhatsApp by this member since then that have a photo, newest first. */

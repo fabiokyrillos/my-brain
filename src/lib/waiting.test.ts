@@ -43,6 +43,9 @@ test("where a file goes: the first that applies, for a photo and for a PDF", () 
   // It became something else, or there was none.
   assert.deepEqual(whereTo({ is: "photo", visit: false, record: null }), { to: "waits" });
   assert.deepEqual(whereTo({ is: "pdf", visit: false, record: null }), { to: "own" });
+  // The model did not answer: the caption is kept as a note, which may be of a visit.
+  assert.deepEqual(whereTo({ is: "photo", visit: false, record: "r", unread: true }), { to: "waits" });
+  assert.deepEqual(whereTo({ is: "pdf", visit: false, record: "r", unread: true }), { to: "record", id: "r" });
 });
 
 const now = 1e12;

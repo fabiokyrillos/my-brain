@@ -1,9 +1,11 @@
 import "server-only";
 import { type Door, PHOTO_LOST } from "@/lib/ai/agent";
+import { recordOfPdf } from "@/lib/ai/sent-files";
+import type { SentPdf } from "@/lib/ai/turn";
 import { storeAnswer, storeMessage } from "@/lib/conversation";
 import { joinVisit, keepWaiting, readWaiting, recentVisits, whereIs } from "@/lib/inbox";
 import type { Session } from "@/lib/session";
-import { PHOTO_LINE, RECENT, VISIT_IS_FULL, WHICH_PLACE, askedOnce, oneMore, pairPhoto } from "@/lib/waiting";
+import { PDF_LINE, PHOTO_LINE, RECENT, VISIT_IS_FULL, WHICH_PLACE, askedOnce, pairPhoto } from "@/lib/waiting";
 
 /** The pauses between the looks for a photo's visit: ten seconds in all. */
 const PAUSES = [1000, 1500, 2000, 2500, 3000];
@@ -29,15 +31,23 @@ export async function handlePhoto({ supabase: db, userId }: Session, conversatio
       const step = pairPhoto({ photo: here, visits, waiting, again: pause !== null });
       if (step.do === "ask") return (await storeAnswer(db, conversationId, WHICH_PLACE, {}, askedOnce(step.run))) ? WHICH_PLACE : null;
       if (step.do === "join" && "visit" in step) {
-        const done = await joinVisit(db, userId, step.visit, [here], door.thumbOf);
+        const done = await joinVisit(db, userId, step.visit, [here], door.copiesOf);
         if (done.full > 0) return say(VISIT_IS_FULL);
         failed = done.failed > 0;
       }
     }
     // It may have been taken by the message that told the visit, which is putting it there now.
     const where = await whereIs(db, photo.name);
-    if (where) return say(oneMore(where.place, where.count));
+    if (where) return say(where);
     if (pause) await new Promise((done) => setTimeout(done, pause));
   }
   return null;
+}
+
+/** A PDF sent on its own: a record of its own at once, without the model. Null when the message was already handled. */
+export async function handlePdf({ supabase: db, userId }: Session, conversationId: string, door: Door, pdf: SentPdf): Promise<string | null> {
+  if (!(await storeMessage(db, conversationId, PDF_LINE, door))) return null;
+  const { said, id } = await recordOfPdf(db, userId, pdf, "");
+  await storeAnswer(db, conversationId, said, id ? { entries: [id] } : { failed: true });
+  return said;
 }
