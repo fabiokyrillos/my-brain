@@ -15,7 +15,7 @@ import { VersionLink } from "@/components/version";
 
 export const metadata: Metadata = { title: "Conta · My Brain" };
 
-/** The member's account, and what the bar of a phone has no room for. On a computer the rail holds it. */
+/** The member's account, and what the bar of a phone has no room for. On a computer the rail leads here too. */
 export default async function MorePage() {
   const { supabase: db, displayName, timezone } = await requireSession();
   const [member, { count, error }, until, invoice] = await Promise.all([

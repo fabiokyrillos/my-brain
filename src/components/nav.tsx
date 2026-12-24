@@ -20,6 +20,7 @@ const ITEMS: { href: string; label: string; icon: IconName; rail?: boolean }[] =
   { href: "/nos", label: "Nós", icon: "us" },
   { href: "/registros", label: "Registros", icon: "entries", rail: true },
   { href: "/lembretes", label: "Lembretes", icon: "clock", rail: true },
+  { href: "/mais", label: "Conta e mais", icon: "person", rail: true },
 ];
 const MIDDLE = 2;
 

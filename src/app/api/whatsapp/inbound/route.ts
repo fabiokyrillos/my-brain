@@ -2,14 +2,14 @@ import { type Door, handleMessage } from "@/lib/ai/agent";
 import { transcribe } from "@/lib/ai/openai";
 import type { SentPdf } from "@/lib/ai/turn";
 import { whatsappConversation } from "@/lib/conversation";
-import { PDF_TYPE, pdfProblem, sentName, startsAsPdf } from "@/lib/files";
-import { copiesOf, isWhole } from "@/lib/image";
+import { PDF_TYPE } from "@/lib/files";
+import { asItWaits, copiesOf } from "@/lib/image";
 import { photoName } from "@/lib/inbox";
 import { parseInbound } from "@/lib/inbound";
 import { handlePdf, handlePhoto } from "@/lib/photo-message";
 import { findMemberByPhone, openMemberSession } from "@/lib/supabase/system";
 import { boldForWhatsapp } from "@/lib/talk";
-import { NOT_A_PHOTO, photoProblem, pictureKind } from "@/lib/waiting";
+import { DID_NOT_COME, whatCame } from "@/lib/waiting";
 import { answer, authorized } from "@/lib/whatsapp";
 
 // The agent may call the model several times for one message, after a transcription.
@@ -65,18 +65,18 @@ export async function POST(request: Request) {
   const externalId = `wa:${inbound.id}`;
   let photo: Door["photo"];
   let pdf: SentPdf | undefined;
-  const bytes = Buffer.from((inbound.file ?? inbound.photo)?.base64 ?? "", "base64");
-  const picture = pictureKind(bytes);
-  if (inbound.file && (startsAsPdf(bytes) || !(inbound.photo || picture))) {
-    const name = sentName(inbound.file.name);
-    const problem = pdfProblem(bytes, { name, type: inbound.file.type });
-    if (problem) return reply(problem);
-    pdf = { called: photoName(externalId), name, file: new Blob([bytes], { type: PDF_TYPE }) };
-  } else if (inbound.photo || picture) {
-    const problem = photoProblem(bytes, Boolean(inbound.file));
-    if (problem) return reply(problem);
-    if (!(await isWhole(bytes))) return reply(NOT_A_PHOTO);
-    photo = { name: photoName(externalId), file: new Blob([bytes], { type: `image/${picture}` }) };
+  const sent = inbound.file ?? inbound.photo;
+  if (sent) {
+    const bytes = Buffer.from(sent.base64 ?? "", "base64");
+    const came = whatCame(bytes, inbound.file);
+    if ("refused" in came) return reply(came.refused);
+    if (came.is === "pdf") {
+      pdf = { called: photoName(externalId), name: came.name, file: new Blob([bytes], { type: PDF_TYPE }) };
+    } else {
+      const file = await asItWaits(bytes, came.type);
+      if (!file) return reply(DID_NOT_COME);
+      photo = { name: photoName(externalId), file };
+    }
   }
 
   let session: Awaited<ReturnType<typeof openMemberSession>> | null = null;

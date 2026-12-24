@@ -587,3 +587,10 @@ One line per decision, newest last.
 - 2026-12-24: With the assistant out of reach, a PDF goes on the note that is saved as it is, and a photo waits, as before. That answer does not offer "desfazer" when the note has a file, since a record with a file is not undone there.
 - 2026-12-24: When messages at once put more than ten photos on a visit or a record, each message says only what it took off itself, by the rows it deleted, so that every photo with no room is said once.
 - 2026-12-24: A row of "Conta e mais" gives its words the line that the arrow leaves, and a word longer than it breaks: no title there can go over the arrow.
+- 2026-12-24: A picture sent as a file through WhatsApp is a photo from the door on: `whatCame` (`waiting.ts`) says what the bytes are, and nothing after it knows how they were sent.
+- 2026-12-24: A file that begins as a picture is that picture even when the letters of a PDF come later in it: a picture may carry a PDF's letters in its own data.
+- 2026-12-24: A picture sent as a file may weigh the 10 MB of a file of a record; one sent as a photo keeps its limit of 5 MB, which WhatsApp never reaches.
+- 2026-12-24: A picture over the 5 MB of the bucket where photos wait is brought to 2400 px before it waits, so no bucket changes; on a visit it is then shrunk a second time, to 1600 px.
+- 2026-12-24: HEIC, HEIF, AVIF, GIF, TIFF and BMP are told by their bytes and refused with words of their own, sent as a file or as a photo; none is opened, even one that `sharp` could open.
+- 2026-12-24: A photo cut short is told "não chegou inteira", no longer to be sent as a photo: that sentence is only for what is no picture where one was expected.
+- 2026-12-24: "Conta e mais" is the last of the pages in the rail, after "Lembretes", and is marked on the pages under it; on a phone it stays only in the round button.

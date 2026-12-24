@@ -1,6 +1,8 @@
 import "server-only";
 import sharp from "sharp";
+import { FILE_SIDE } from "@/lib/files";
 import type { Copies } from "@/lib/photos";
+import { MAX_PHOTO_BYTES } from "@/lib/waiting";
 
 /**
  * The only file that uses `sharp`: it makes on the server what the browser makes for the app (src/lib/shrink.ts),
@@ -35,5 +37,17 @@ export async function copiesOf(photo: Blob, side: number): Promise<Copies | null
   }
 }
 
-/** Whether the photo can be read to its end: one that is cut short would be found out only when its visit is told. */
-export const isWhole = (bytes: Uint8Array) => thumb(bytes).then(() => true, () => false);
+/**
+ * The photo as it waits for where it goes: as it came, or, when it is heavier than the place where it waits takes, as large
+ * as a record keeps it. Null when it cannot be read to its end: one that is cut short would be found out only when its
+ * visit is told.
+ */
+export async function asItWaits(bytes: Uint8Array, type: string): Promise<Blob | null> {
+  try {
+    if (bytes.length > MAX_PHOTO_BYTES) return blob(await jpeg(bytes, FILE_SIDE, 80));
+    await thumb(bytes);
+    return new Blob([new Uint8Array(bytes)], { type });
+  } catch {
+    return null;
+  }
+}
