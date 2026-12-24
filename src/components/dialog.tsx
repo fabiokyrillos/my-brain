@@ -6,12 +6,13 @@ import { button } from "./button";
 import { hasUnsaved } from "./unsaved";
 
 type Ways = { close: () => void; leave: (then?: () => void) => void };
-const Out = createContext<Ways>({ close: () => {}, leave: (then) => then?.() });
+/** The ways out of what a form is in: a dialog, or a page (`LeavePage`). */
+export const Out = createContext<Ways>({ close: () => {}, leave: (then) => then?.() });
 
 /** Closes the dialog that this is in, asking nothing: after a save. Until it is closed, nothing behind it takes the focus. */
 export const useCloseSheet = () => useContext(Out).close;
 
-/** Leaves it as the person does ("Cancelar"), or does `then` in its place: what was changed and not saved is asked about first. */
+/** Leaves it as the person does ("Cancelar"), or does `then` in its place, which on a page there must be: what was changed and not saved is asked about first. */
 export const useLeaveSheet = () => useContext(Out).leave;
 
 /** A button that leaves the dialog, or does `then` in its place, by that same rule. */
@@ -116,8 +117,8 @@ export function Dialog({ closed, field = false, children, ...rest }: Omit<React.
   );
 }
 
-/** The question over a dialog with something changed. Escape and a press outside go on editing. */
-function Discard({ answer }: { answer: (discard: boolean) => void }) {
+/** The question over a dialog, or a page, with something changed. Escape and a press outside go on editing. */
+export function Discard({ answer }: { answer: (discard: boolean) => void }) {
   const box = useRef<HTMLDialogElement>(null);
   const id = useId();
   useLayoutEffect(() => {

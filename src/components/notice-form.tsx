@@ -2,6 +2,7 @@
 
 import { unstable_rethrow } from "next/navigation";
 import { Fragment, useActionState, useLayoutEffect, useRef } from "react";
+import { ActionStrip } from "./action-strip";
 import { useSaved } from "./disclosure";
 import { type Done, OFFLINE } from "./done-line";
 import { Notice } from "./notice";
@@ -52,6 +53,7 @@ export function NoticeForm({
   className = "flex flex-col gap-3",
   submit,
   said = "Salvo.",
+  strip,
   children,
 }: {
   action: NoticeAction;
@@ -59,6 +61,8 @@ export function NoticeForm({
   submit?: React.ReactNode;
   /** What the page says after a save, when the form was opened in something. */
   said?: string;
+  /** The form is the page, or the pane beside a list: its button is in the action strip, and the line that may come stands there with it, in sight. */
+  strip?: "page" | "pane";
   children: React.ReactNode;
 }) {
   const [state, run] = useNoticeAction(action, said);
@@ -91,15 +95,21 @@ export function NoticeForm({
     if (form.current && !touched.current) settle(form.current);
   });
 
-  return (
-    <form ref={form} action={run} onInputCapture={touch} onPointerDownCapture={touch} onKeyDownCapture={touch} className={className}>
-      <Fragment key={state.saves}>{children}</Fragment>
+  const foot = (
+    <>
       {state.notice ? (
         <Notice kind="danger" role="alert">
           {state.notice}
         </Notice>
       ) : null}
       {submit}
+    </>
+  );
+
+  return (
+    <form ref={form} action={run} onInputCapture={touch} onPointerDownCapture={touch} onKeyDownCapture={touch} className={className}>
+      <Fragment key={state.saves}>{children}</Fragment>
+      {strip ? <ActionStrip of={strip}>{foot}</ActionStrip> : foot}
     </form>
   );
 }

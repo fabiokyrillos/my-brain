@@ -1,7 +1,7 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
-import { createContext, useContext, useEffect, useRef, useState, useTransition } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { createContext, useContext, startTransition, useEffect, useRef, useState, useTransition } from "react";
 import { Icon, Spinner } from "./icons";
 import { Notice } from "./notice";
 import { useTalk } from "./shell";
@@ -9,8 +9,8 @@ import { firstLine } from "@/lib/talk";
 
 export const OFFLINE = "Não consegui falar com o servidor. Confira a conexão e tente de novo.";
 
-/** What the page has to say about the last action: done (with a way back, when there is one), or why it failed. `more`: what may be added to it. */
-export type Done = { text: string; more?: { label: string; run: () => void }; undo?: () => Promise<string | null>; tick?: string };
+/** What the page has to say about the last action: done (with a way back, when there is one), or why it failed. `more`: what may be added to it. `gone`: the page to go to once it is undone, when this one goes with it. */
+export type Done = { text: string; more?: { label: string; run: () => void }; undo?: () => Promise<string | null>; tick?: string; gone?: string };
 export type Said = Done | { error: string } | null;
 
 const Say = createContext<(said: Said) => void>(() => {});
@@ -22,7 +22,7 @@ const keep = (next: typeof kept) => {
   kept = next;
 };
 /** `address`: the page that it leads to, "/pagina?a=b". */
-export const sayOn = (address: string, said: Said) => keep({ said, address });
+export const sayOn = (address: string, said: Said) => keep({ said, address: address.replace(/\?$/, "") });
 
 /** What was done, and its way back. The page has one at its foot; what covers the page has its own. */
 export function DoneLine({ text, more, undo, undoing, className = "" }: { text: string; more?: { label: string; run: () => void }; undo?: () => void; undoing: boolean; className?: string }) {
@@ -59,11 +59,13 @@ export function DoneLine({ text, more, undo, undoing, className = "" }: { text: 
  * of its own above it, so that neither takes the other's place, and "Desfazer" stays where it was.
  */
 export function Frame({ className, strip, children }: { className: string; strip?: React.ReactNode; children: React.ReactNode }) {
-  const address = `${usePathname()}?${useSearchParams()}`;
+  const [path, query] = [usePathname(), useSearchParams().toString()];
+  const address = query ? `${path}?${query}` : path;
   const { news, open } = useTalk();
   const [last, setLast] = useState<{ said: Said; address: string }>(() => (kept?.address === address ? kept : { said: null, address }));
   const [undoing, start] = useTransition();
   const back = useRef<string | null>(null);
+  const router = useRouter();
   const say = (said: Said) => {
     keep(null);
     setLast({ said, address });
@@ -84,11 +86,13 @@ export function Frame({ className, strip, children }: { className: string; strip
     back.current = null;
   }, [undoing]);
 
-  const undo = (done: { undo?: () => Promise<string | null>; tick?: string }) =>
+  const undo = (done: { undo?: () => Promise<string | null>; tick?: string; gone?: string }) =>
     start(async () => {
       const error = await (done.undo?.() ?? Promise.resolve(null)).catch(() => OFFLINE);
       back.current = error ? null : (done.tick ?? "");
-      say(error ? { error } : { text: "Desfeito." });
+      if (error || !done.gone) return say(error ? { error } : { text: "Desfeito." });
+      sayOn(done.gone, { text: "Desfeito." });
+      startTransition(() => router.replace(done.gone!));
     });
 
   const foot = (

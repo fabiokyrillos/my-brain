@@ -1,8 +1,8 @@
 import { counted, fold } from "./text.ts";
-import { daysBetween, localParts, relativeDay, shortDay } from "./time.ts";
-import { AREAS, AREA_KEYS, type Area } from "./vocab.ts";
+import { daysBetween, isDate, localParts, relativeDay, shortDay, zonedInstant } from "./time.ts";
+import { AREAS, AREA_KEYS, type Area, KIND_KEYS, oneOf, visibilityOf } from "./vocab.ts";
 
-/** The words of the records ("Registros"), and how their list is put together: by time, by area, by person. Tested in entries.test.ts. */
+/** The words of the records ("Registros"), how their list is put together (by time, by area, by person), and what its two forms say. Tested in entries.test.ts. */
 
 const format = (date: string, parts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("pt-BR", { ...parts, timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 
@@ -13,7 +13,10 @@ export function happened(at: string, timeZone: string) {
   return time === "12:00" ? day : `${day} · ${time}`;
 }
 
-const SAID: Record<string, string> = { app: "pela conversa do app", whatsapp: "pelo WhatsApp" };
+const SAID: Record<string, string> = { app: "pelo app", whatsapp: "pelo WhatsApp" };
+/** What names a record: its summary, or the beginning of its text. */
+export const entryTitle = (e: { summary: string | null; raw_text: string }) => e.summary ?? e.raw_text.trim().slice(0, 200);
+
 /** Where and when it was said, under the person's own words. When it was imported says nothing about it. */
 export function said(source: string, at: string, timeZone: string, today: string) {
   if (!SAID[source]) return "importado";
@@ -81,3 +84,37 @@ export function peopleOf(rows: { id: string; name: string }[]) {
 /** Above the list: "23 registros", "8 registros em Saúde". `most`: the search stopped there. */
 export const listed = (n: number, { area, person, most }: { area?: Area | null; person?: string | null; most?: number } = {}) =>
   `${most && n >= most ? `Os ${most} primeiros registros` : counted(n, "registro", "registros")}${area ? ` em ${AREAS[area]}` : ""}${person ? ` com ${person}` : ""}`;
+
+// The forms: a record written by hand, and the edit of one -----------------------------------------------------------
+
+export const TEXT_MAX = 4000;
+export const SUMMARY_MAX = 300;
+
+type Form = { get(name: string): unknown };
+const get = (form: Form, name: string) => String(form.get(name) ?? "");
+
+/** The text as it was typed: a form that is sent turns the end of each line into two characters. */
+export const typedText = (form: Form) => get(form, "text").replace(/\r\n/g, "\n");
+
+/** Why the text is not saved, in words; null when it is. */
+export const textProblem = (text: string) =>
+  !text.trim() ? "Escreva o que você quer guardar." : text.length > TEXT_MAX ? `Texto longo demais (até ${TEXT_MAX.toLocaleString("pt-BR")} caracteres).` : null;
+
+/** What both forms say of a record. Nothing is guessed: what is no choice of the lists is a note, with no area, of the member alone. `occurred_at`: null when no day was said. */
+export function aboutOf(form: Form, timeZone: string) {
+  const [date, time] = get(form, "occurred_at").split("T");
+  return {
+    summary: get(form, "summary").trim().slice(0, SUMMARY_MAX) || null,
+    kind: oneOf(KIND_KEYS, form.get("kind")) ?? "note",
+    area: oneOf(AREA_KEYS, form.get("area")),
+    visibility: visibilityOf(form.get("visibility")),
+    occurred_at: isDate(date) ? zonedInstant(date, time, timeZone).toISOString() : null,
+  };
+}
+
+/** The people, by the names between the commas. */
+export const namesOf = (form: Form) =>
+  get(form, "people")
+    .split(",")
+    .map((n) => n.trim())
+    .filter(Boolean);

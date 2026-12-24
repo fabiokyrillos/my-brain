@@ -23,6 +23,12 @@ export function localParts(date: Date | string, timeZone: string) {
   return { date: d, time };
 }
 
+/** The same as a field of the page writes it, to the minute: "2026-12-20T08:30". */
+export function localMinute(date: Date | string, timeZone: string) {
+  const { date: d, time } = localParts(date, timeZone);
+  return `${d}T${time}`;
+}
+
 /** Whether this is the first run after 08:00, in the house's time, of what runs every five minutes. */
 export function isFirstOfMorning(now: Date) {
   const { time } = localParts(now, DEFAULT_TIMEZONE);

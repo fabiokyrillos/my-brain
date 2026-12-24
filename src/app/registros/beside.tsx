@@ -2,8 +2,11 @@
 
 import { useLayoutEffect, useRef } from "react";
 
+/** What is open when it is the form of a new record. */
+export const NEW = "novo";
+
 /**
- * The list and the record that is open (`open`, its id). With room for both they stand side by side, the list at the left
+ * The list and the record that is open (`open`, its id), or the form of a new one. With room for both they stand side by side, the list at the left
  * where it was. Without it the record takes the page, from its top, and the way back finds the list as it was left.
  */
 export function Beside({ open, list, record }: { open: string | null; list: React.ReactNode; record: React.ReactNode }) {
@@ -16,7 +19,8 @@ export function Beside({ open, list, record }: { open: string | null; list: Reac
   const left = useRef<number | null>(null);
 
   useLayoutEffect(() => {
-    if (was.current === open) return;
+    const before = was.current;
+    if (before === open) return;
     was.current = open;
     const card = at.current?.card.isConnected ? at.current.card : null;
     if (!side.current?.checkVisibility()) {
@@ -29,7 +33,14 @@ export function Beside({ open, list, record }: { open: string | null; list: Reac
     // The cards change their height with the width of the list: the one pressed stays under the hand.
     else if (card && at.current && Math.abs(window.scrollY - at.current.scroll) < 2) window.scrollBy(0, card.getBoundingClientRect().top - at.current.top);
     left.current = null;
-    if (!open) card?.focus({ preventScroll: true });
+    if (open !== NEW && before !== NEW) {
+      if (!open) card?.focus({ preventScroll: true });
+      return;
+    }
+    // Into the form; and out of it to the record that it made, or to what opened it, unless the conversation has the focus.
+    if (document.activeElement !== document.body && open !== NEW) return;
+    const to = open === NEW ? page.current?.querySelector<HTMLElement>("[data-focus]") : (page.current ?? [...document.querySelectorAll<HTMLElement>("[data-new]")].find((e) => e.checkVisibility()));
+    to?.focus({ preventScroll: true });
   }, [open]);
 
   return (
@@ -38,7 +49,7 @@ export function Beside({ open, list, record }: { open: string | null; list: Reac
         const card = (e.target as Element).closest<HTMLElement>("li h3 a") ?? at.current?.card;
         if (card && left.current === null) at.current = { card, top: card.getBoundingClientRect().top, scroll: window.scrollY };
       }}
-      className={open ? "wide:grid wide:grid-cols-[minmax(0,min(23.75rem,45%))_minmax(0,1fr)] wide:items-start wide:gap-6" : "contents"}
+      className={`${open ? "wide:grid wide:grid-cols-[minmax(0,min(23.75rem,45%))_minmax(0,1fr)] wide:items-start wide:gap-6" : "contents"} ${open === NEW ? "narrow:flex narrow:grow narrow:flex-col" : ""}`}
     >
       <div
         ref={side}
@@ -51,7 +62,8 @@ export function Beside({ open, list, record }: { open: string | null; list: Reac
           key={open}
           ref={page}
           tabIndex={-1}
-          className="min-w-0 outline-none wide:sticky wide:top-4 wide:max-h-[calc(100dvh-2rem)] wide:overflow-y-auto wide:rounded-block wide:border wide:border-line wide:bg-white wide:p-5"
+          // The form has its button at its foot, which is in sight also under the head of the page.
+          className={`min-w-0 outline-none narrow:flex narrow:grow narrow:flex-col wide:sticky wide:top-4 ${open === NEW ? "wide:max-h-[calc(100dvh-7.5rem)]" : "wide:max-h-[calc(100dvh-2rem)]"} wide:overflow-y-auto wide:rounded-block wide:border wide:border-line wide:bg-white wide:p-5`}
         >
           {record}
         </div>

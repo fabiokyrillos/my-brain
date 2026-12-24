@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.5.0 · média · 2026-12-24
+Registro escrito à mão
+- Em Registros, o "+" abre um formulário para escrever um registro sem passar pela conversa: o texto, um resumo opcional, tipo, área, data e pessoas.
+- A conversa continua guardando registros como antes.
+
 ## 3.4.0 · média · 2026-12-23
 Compras da viagem por subcategoria
 - Nos custos de uma viagem, tocar em uma linha de "Com o quê" mostra só as compras dela, na mesma página. Tocar de novo, ou no "x", volta a mostrar todas.

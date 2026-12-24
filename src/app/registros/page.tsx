@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { peopleOf } from "@/lib/entries";
-import { requireSession } from "@/lib/session";
+import { memberName, requireSession } from "@/lib/session";
 import { isId } from "@/lib/text";
+import { localMinute } from "@/lib/time";
 import { AREAS, AREA_KEYS, KINDS, KIND_KEYS, oneOf } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
 import { ButtonIcon, button } from "@/components/button";
@@ -10,13 +12,14 @@ import { ClearLink } from "@/components/clear-link";
 import { Disclosure } from "@/components/disclosure";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { Icon } from "@/components/icons";
+import { LinkPending } from "@/components/link-pending";
 import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
 import { Page, PageHead } from "@/components/page";
-import { OpenTalk } from "@/components/shell";
 import { Chips } from "@/components/tabs";
-import { Beside } from "./beside";
+import { Beside, NEW } from "./beside";
 import { First } from "./first";
 import { type Asked, List, type Mark, howMany, readList } from "./list";
+import { NewEntry } from "./new-entry";
 import { Record as OneRecord } from "./record";
 
 export const metadata: Metadata = { title: "Registros · My Brain" };
@@ -48,6 +51,9 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
   };
   const { q, from, to, area, kind } = asked;
   const open = param("id") || null;
+  const member = (await memberName()) !== null;
+  /** The form of a new record, in the place of one that is open. */
+  const writing = member && !open && param("novo") !== "";
 
   const filters = Object.entries({ q, from, to, area: area ?? "", kind: kind ?? "", person: asked.people?.[0] ?? "" });
   /** The list with something changed: "" takes it away. Another area, or another record, starts at its first page. */
@@ -55,8 +61,9 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
     const next = new URLSearchParams(Object.entries({ ...Object.fromEntries(filters), ...change }).filter(([, v]) => v));
     return next.size > 0 ? `/registros?${next}` : "/registros";
   };
+  const keep = { id: open ?? "", novo: writing ? "1" : "" };
   const ate = asked.before ? param("ate") : "";
-  if (person && param("person") !== person.ids[0]) redirect(href({ ate, id: open ?? "" }));
+  if (person && param("person") !== person.ids[0]) redirect(href({ ate, ...keep }));
 
   const read = await readList(session, asked);
   const inFilter = [from, to, kind, asked.people].filter(Boolean).length;
@@ -64,22 +71,24 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
   const none = !q && !filtered && read.many === 0;
   // The one in use is there even when the other filters leave nothing in it.
   const areas = area && !read.areas.some((a) => a.area === area) ? [...read.areas, { area, count: 0 }] : read.areas;
-  const keep = { id: open ?? "" };
+  const write = href({ ate, novo: "1" });
 
   const list = (
     <>
       {none ? (
-        <First />
+        <First write={member ? write : null} />
       ) : (
         <LiveSearch>
           <LiveForm path="/registros" className="flex min-w-0 flex-col gap-3">
             {open ? <input type="hidden" name="id" value={open} /> : null}
+            {writing ? <input type="hidden" name="novo" value="1" /> : null}
             {area ? <input type="hidden" name="area" value={area} /> : null}
             <div className="flex items-center gap-2">
               <SearchField name="q" value={q} label="Buscar nos registros" className="flex-1" />
-              <OpenTalk to="write" fresh label="Registrar na conversa" className="grid size-12 shrink-0 place-items-center rounded-full bg-ink text-accent lg:hidden">
+              <Link href={write} scroll={false} data-new aria-label="Novo registro" className="relative grid size-12 shrink-0 place-items-center rounded-full bg-ink text-accent lg:hidden">
                 <Icon name="plus" stroke={2.6} />
-              </OpenTalk>
+                <LinkPending />
+              </Link>
             </div>
             <Chips
               ask
@@ -121,17 +130,22 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
 
   return (
     <Page>
-      <div className={open ? "narrow:hidden" : "contents"}>
+      <div className={open || writing ? "narrow:hidden" : "contents"}>
         <PageHead title="Registros" back={<BackLink href="/mais" className="lg:hidden">Conta e mais</BackLink>}>
-          {none ? null : (
-            <OpenTalk to="write" fresh className={`${button.primary} max-lg:hidden`}>
+          {none || writing ? null : (
+            <Link href={write} scroll={false} data-new className={`relative ${button.primary} max-lg:hidden`}>
               <ButtonIcon name="plus" />
-              Registrar
-            </OpenTalk>
+              Novo registro
+              <LinkPending />
+            </Link>
           )}
         </PageHead>
       </div>
-      <Beside open={open} list={list} record={open ? <OneRecord session={session} id={open} list={href({ ate }).split("?")[1] ?? ""} /> : null} />
+      <Beside
+        open={open ?? (writing ? NEW : null)}
+        list={list}
+        record={open ? <OneRecord session={session} id={open} list={href({ ate }).split("?")[1] ?? ""} /> : writing ? <NewEntry list={href({ ate })} now={localMinute(new Date(), session.timezone)} /> : null}
+      />
     </Page>
   );
 }

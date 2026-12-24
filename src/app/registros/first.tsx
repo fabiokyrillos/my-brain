@@ -1,6 +1,8 @@
+import Link from "next/link";
 import type { Kind } from "@/lib/vocab";
 import { ButtonIcon, button } from "@/components/button";
 import { Icon } from "@/components/icons";
+import { LinkPending } from "@/components/link-pending";
 import { OpenTalk } from "@/components/shell";
 import { KIND_ICONS } from "@/components/stand";
 
@@ -12,8 +14,8 @@ const BEGINNINGS: { kind: Kind; words: string; text: string }[] = [
   { kind: "idea", words: "Uma ideia: …", text: "Uma ideia: …" },
 ];
 
-/** What stands in the place of the list before the first record. */
-export function First() {
+/** What stands in the place of the list before the first record. `write`: the address of the form, for who may write one. */
+export function First({ write }: { write: string | null }) {
   return (
     <section className="flex flex-col gap-6 rounded-block bg-surface p-5">
       <div className="flex flex-col items-start gap-3">
@@ -23,6 +25,12 @@ export function First() {
           <ButtonIcon name="talk" />
           Abrir a conversa
         </OpenTalk>
+        {write ? (
+          <Link href={write} scroll={false} data-new className={`relative ${button.secondary}`}>
+            Escrever um registro
+            <LinkPending />
+          </Link>
+        ) : null}
       </div>
       <div className="flex flex-col gap-2">
         <h3>Comece por um destes</h3>

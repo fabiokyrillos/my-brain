@@ -6,7 +6,7 @@ import { formatMoney } from "@/lib/finance";
 import { monthHref } from "@/lib/money-views";
 import type { Session } from "@/lib/session";
 import { isId } from "@/lib/text";
-import { formatDateTime, localParts, shortDay, todayLocal } from "@/lib/time";
+import { formatDateTime, localMinute, shortDay, todayLocal } from "@/lib/time";
 import { AREAS, KINDS, type Kind, VISIBILITIES } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
 import { Badge } from "@/components/badge";
@@ -14,12 +14,13 @@ import { Block, Empty, Row, Rows } from "@/components/block";
 import { pill } from "@/components/button";
 import { DeleteForm } from "@/components/delete-form";
 import { EditDialog } from "@/components/edit-dialog";
-import { Field, Select, inputClass, pairClass } from "@/components/fields";
+import { Field, inputClass } from "@/components/fields";
 import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { Picture } from "@/components/picture";
 import { KIND_ICONS, PHOTO_STAND } from "@/components/stand";
 import { deleteEntry, removeAttachment, updateEntry } from "./actions";
+import { AboutFields } from "./about-fields";
 import { AddFiles } from "./add-files";
 
 type Entry = {
@@ -122,7 +123,7 @@ export async function Record({ session, id, list }: { session: Session; id: stri
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          <h1 className="whitespace-pre-line">{e.summary ?? e.raw_text}</h1>
+          <h1 className="whitespace-pre-line">{e.summary ?? e.raw_text.trim()}</h1>
           <p className="text-muted">{happened(e.occurred_at, tz)}</p>
         </div>
         {people.length > 0 ? (
@@ -206,30 +207,13 @@ const PdfTile = () => (
 );
 
 function EntryFields({ e, tz, people }: { e: Entry; tz: string; people: string[] }) {
-  const local = localParts(e.occurred_at, tz);
   return (
     <>
       <input type="hidden" name="id" value={e.id} />
       <Field label="Resumo">
         <textarea name="summary" defaultValue={e.summary ?? ""} rows={2} className={inputClass} />
       </Field>
-      <div className={pairClass}>
-        <Field label="Tipo">
-          <Select name="kind" options={KINDS} value={e.kind} />
-        </Field>
-        <Field label="Área">
-          <Select name="area" options={AREAS} value={e.area} empty="Sem área" />
-        </Field>
-        <Field label="Quando">
-          <input type="datetime-local" name="occurred_at" defaultValue={`${local.date}T${local.time}`} className={inputClass} />
-        </Field>
-        <Field label="De quem">
-          <Select name="visibility" options={VISIBILITIES} value={e.visibility} />
-        </Field>
-      </div>
-      <Field label="Pessoas (separadas por vírgula)">
-        <input name="people" defaultValue={people.join(", ")} className={inputClass} />
-      </Field>
+      <AboutFields kind={e.kind} area={e.area} at={localMinute(e.occurred_at, tz)} visibility={e.visibility} people={people} />
     </>
   );
 }

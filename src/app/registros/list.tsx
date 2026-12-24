@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { areasOf, cardDay, groups, listed } from "@/lib/entries";
+import { areasOf, cardDay, groups, listed, entryTitle } from "@/lib/entries";
 import { escapeLike } from "@/lib/finance";
 import type { Session } from "@/lib/session";
 import { addDays, isDate, localParts, startOfDay, todayLocal } from "@/lib/time";
@@ -124,7 +124,7 @@ export function List({ session, read, asked, open, filtered, href }: { session: 
         href={href({ id: e.id, ate: asked.before ? markOf(asked.before) : "" })}
         here={e.id === open}
         icon={KIND_ICONS[e.kind]}
-        title={e.summary ?? e.raw_text.slice(0, 200)}
+        title={entryTitle(e)}
         line={[cardDay(localParts(e.occurred_at, tz).date, today), KINDS[e.kind], e.area && AREAS[e.area]].filter(Boolean).join(" · ")}
         foot={
           person || files > 0 || others || e.visibility === "household" ? (

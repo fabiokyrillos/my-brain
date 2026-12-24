@@ -4,9 +4,36 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/session";
 import { embedEntry, setEntryPeople } from "@/lib/data";
-import { finishFile, removeEntry, removeFile, startFile } from "@/lib/entry-files";
-import { zonedInstant } from "@/lib/time";
-import { AREA_KEYS, KIND_KEYS, oneOf, visibilityOf } from "@/lib/vocab";
+import { aboutOf, namesOf, textProblem, typedText } from "@/lib/entries";
+import { finishFile, removeEntry, removeFile, startFile, undoRecord } from "@/lib/entry-files";
+import { isId } from "@/lib/text";
+
+const NOT_SAVED = "Não consegui salvar o registro. Tente de novo.";
+
+/**
+ * A record written by hand: what the form says, and nothing made of it. Answers a line for the person when it was not
+ * saved. `id`: chosen by the form, once, so that however many times it is sent there is one record.
+ */
+export async function createEntry(id: string, formData: FormData): Promise<string | null> {
+  const { supabase, userId, timezone } = await requireSession();
+  const raw_text = typedText(formData);
+  const problem = textProblem(raw_text);
+  if (problem) return problem;
+  if (!isId(String(id))) return NOT_SAVED;
+
+  const { occurred_at, ...about } = aboutOf(formData, timezone);
+  const row = { ...about, id, owner_id: userId, source: "app", raw_text, occurred_at: occurred_at ?? new Date().toISOString() };
+  let { error } = await supabase.from("entries").insert(row);
+  // It was saved before, and the answer was lost on its way: what the form says now takes the place of that one.
+  if (error?.code === "23505" && (await undoRecord(supabase, id)) === "undone") ({ error } = await supabase.from("entries").insert(row));
+  if (error) return NOT_SAVED;
+
+  await setEntryPeople(supabase, userId, id, namesOf(formData), about.visibility);
+  await embedEntry(supabase, id, about.summary, raw_text);
+  // Or the browser's "back" would show the list, and Hoje, without it.
+  refresh();
+  return null;
+}
 
 /** Edits what the person may change on an entry; raw_text is never touched. */
 export async function updateEntry(_: string | null, formData: FormData): Promise<string | null> {
@@ -15,25 +42,15 @@ export async function updateEntry(_: string | null, formData: FormData): Promise
   const { data: entry } = await supabase.from("entries").select("id, summary, raw_text").eq("id", id).maybeSingle();
   if (!entry) return "Esse registro não existe mais.";
 
-  const summary = String(formData.get("summary") ?? "").trim().slice(0, 300) || null;
-  const [date, time] = String(formData.get("occurred_at") ?? "").split("T");
-  const visibility = visibilityOf(formData.get("visibility"));
-  const update: Record<string, unknown> = {
-    summary,
-    kind: oneOf(KIND_KEYS, formData.get("kind")) ?? "note",
-    area: oneOf(AREA_KEYS, formData.get("area")),
-    visibility,
-  };
-  if (/^\d{4}-\d{2}-\d{2}$/.test(date ?? "")) update.occurred_at = zonedInstant(date, time, timezone).toISOString();
+  const { occurred_at, ...about } = aboutOf(formData, timezone);
+  const { summary, visibility } = about;
+  const { error } = await supabase
+    .from("entries")
+    .update({ ...about, ...(occurred_at ? { occurred_at } : {}) })
+    .eq("id", id);
+  if (error) return NOT_SAVED;
 
-  const { error } = await supabase.from("entries").update(update).eq("id", id);
-  if (error) return "Não consegui salvar o registro. Tente de novo.";
-
-  const names = String(formData.get("people") ?? "")
-    .split(",")
-    .map((n) => n.trim())
-    .filter(Boolean);
-  await setEntryPeople(supabase, userId, id, names, visibility);
+  await setEntryPeople(supabase, userId, id, namesOf(formData), visibility);
   if (summary !== entry.summary) await embedEntry(supabase, id, summary, entry.raw_text);
   refresh();
   return null;
