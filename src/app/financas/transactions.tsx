@@ -1,8 +1,10 @@
 import { memo } from "react";
 import { DayMonth, Row, Rows } from "@/components/block";
 import { type Edit, EditDialog } from "@/components/edit-dialog";
+import { type Sort, SortHead } from "@/components/sort-head";
 import { TickButton } from "@/components/tick";
 import { type Transaction, formatMoney, methodLabel, signedMoney } from "@/lib/finance";
+import type { SortedBy } from "@/lib/money-views";
 import { shortDay } from "@/lib/time";
 
 /** The id of the control that enters and leaves the selection. */
@@ -19,7 +21,7 @@ const amountOf = (t: Transaction) => (t.kind === "income" ? signedMoney(t.amount
 const tone = (t: Transaction) => (t.kind === "income" ? "text-positive" : "");
 
 const cell = "py-2 pr-4 first:pl-2 last:pr-2";
-const HEADS = { Data: "w-[12%]", Descrição: "", Categoria: "w-[17%]", Forma: "w-[17%]", Parcela: "w-[12%]", Valor: "w-[16%] text-right" };
+const HEADS: Record<string, string> = { Data: "w-[12%]", Descrição: "", Categoria: "w-[17%]", Forma: "w-[17%]", Parcela: "w-[12%]", Valor: "w-[16%] text-right" };
 
 type LineProps = { t: Line; year?: string; later: boolean; on?: boolean; toggle?: (id: string) => void };
 
@@ -73,8 +75,9 @@ const TableLine = memo(function TableLine({ t, year, later, on = false, toggle }
 /**
  * Transactions: rows on a phone, a table on a computer. A line opens its dialog, or, with `choice`, is chosen or let go.
  * `later`: they are still to come, and say so. `year`: the one that a date need not name, when the period has more than one.
+ * `sorts`: the heads that put the table in another order; without it they are only words.
  */
-export function Transactions({ rows, year, later = false, choice }: { rows: Line[]; year?: string; later?: boolean; choice?: Choice }) {
+export function Transactions({ rows, year, later = false, choice, sorts }: { rows: Line[]; year?: string; later?: boolean; choice?: Choice; sorts?: Record<SortedBy, Sort> }) {
   const lines = (Look: typeof PhoneLine) => rows.map((t) => <Look key={t.id} t={t} year={year} later={later} on={choice?.chosen.has(t.id)} toggle={choice?.toggle} />);
   return (
     <>
@@ -89,11 +92,17 @@ export function Transactions({ rows, year, later = false, choice }: { rows: Line
                 <span className="sr-only">Escolher</span>
               </th>
             ) : null}
-            {Object.entries(HEADS).map(([name, look]) => (
-              <th key={name} scope="col" className={`${cell} text-label text-muted ${look}`}>
-                {name}
-              </th>
-            ))}
+            {Object.entries(HEADS).map(([name, look]) => {
+              const head = `${cell} text-label text-muted ${look}`;
+              const sort = sorts?.[name as SortedBy];
+              return sort ? (
+                <SortHead key={name} label={name} {...sort} end={name === "Valor"} className={head} />
+              ) : (
+                <th key={name} scope="col" className={head}>
+                  {name}
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody className="divide-y divide-line">{lines(TableLine)}</tbody>

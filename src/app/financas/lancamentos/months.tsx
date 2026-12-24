@@ -4,7 +4,7 @@ import { ColumnChart } from "@/components/column-chart";
 import { launched } from "@/lib/bulk";
 import { type Filters, type Period, type TotalRow, byMonth, isPartial, leftOver, monthLabel, monthName, monthRange, sum } from "@/lib/finance";
 import { type Asked, countedMonths, emptyWords, everyOne, isolates, listHref, onlyKind, partOf } from "@/lib/money-views";
-import type { MoneyKind } from "@/lib/vocab";
+import type { MoneyKind, Order } from "@/lib/vocab";
 
 /** The months that the chart draws, the last ones; those before them are in its table. */
 const DRAWN = 24;
@@ -13,13 +13,15 @@ const DRAWN = 24;
  * "Mês a mês": one column a month when what is asked for is of one kind, until today; or what came in and what went out,
  * the months ahead too, or the one of the two that has something. A month with nothing keeps its place. `rows`: the months of the one kind, as the page has read them.
  */
-export async function MonthsView({ db, asked, kind: chosen, filters, rows, period, today, complete, among }: {
+export async function MonthsView({ db, asked, kind: chosen, filters, rows, period, order, today, complete, among }: {
   db: SupabaseClient;
   asked: Asked;
   kind: MoneyKind | null;
   filters: Filters;
   rows: TotalRow[];
   period: Period;
+  /** Of the list, which a month leads to. */
+  order: Order;
   today: string;
   complete: string;
   /** Something is asked for beside the period and the kind. */
@@ -67,7 +69,7 @@ export async function MonthsView({ db, asked, kind: chosen, filters, rows, perio
               empty: m.items === 0 && !isAhead(m.month),
               partial: !isAhead(m.month) && isPartial(monthRange(m.month).to, complete),
               ahead: isAhead(m.month),
-              open: m.items === 0 ? undefined : { month: m.month, label: `Ver ${m.month.slice(0, 4) === now.slice(0, 4) ? monthName(m.month) : m.name} na lista`, href: listHref(partOf(m.month, period), asked) },
+              open: m.items === 0 ? undefined : { month: m.month, label: `Ver ${m.month.slice(0, 4) === now.slice(0, 4) ? monthName(m.month) : m.name} na lista`, href: listHref(partOf(m.month, period), asked, "lista", { order }) },
             }))}
             views={[
               {

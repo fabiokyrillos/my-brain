@@ -526,3 +526,12 @@ One line per decision, newest last.
 - 2026-12-24: With large text on a phone "Quando" of a record stops growing where its time would be hidden, as the lists beside it already did.
 - 2026-12-24: A purchase of "Viagens" with the subcategory "Milhas e pontos" is of a trip only by hand: miles are bought for travel in general, not for the trip under way that day (the owner's own migration). The name decides, whatever its capitals; one instalment with it is enough.
 - 2026-12-24: In "Subcategorias" the line about miles and points stands under every subcategory of an expense with that name, in any category, and not under one of an income, which is of no trip.
+- 2026-12-24: The order of "Lançamentos" is in the address with the names of the database's function (`ordem=largest`), and "Mais recentes" is not written: an address of before is the same.
+- 2026-12-24: The order is no filter: it has no chip, "Limpar filtros" leaves it, and choosing it replaces the address, as every live select does, so "Voltar" leaves the page.
+- 2026-12-24: The number of the page (`pagina`) is not remembered by the tab, as `ate` is not: coming back to "Lançamentos" is to its first page, in the order it had.
+- 2026-12-24: In the other three orders a page is forty rows counted from the first, so a row launched meanwhile may move the pages; from the newest they are still of whole days, which it cannot move.
+- 2026-12-24: The fold of what is to come stands on the first page of any order and is always from the newest, with plain heads: it is another list, which the control does not order.
+- 2026-12-24: With more than can be chosen at once "Selecionar" shows the newest ones, as before, and no control of order, as an order of a part would say what is not so; the address keeps the order for when it is left.
+- 2026-12-24: Another order in "Selecionar" keeps what is chosen, as the rows are the same ones; another period, search or filter still lets go of it.
+- 2026-12-24: All the rows of a filter are now gathered by `p_offset`, by one function in the place of two that went back day by day, so a day with more than a hundred transactions no longer stops the selection.
+- 2026-12-24: The page and the order are said to a screen reader when they change ("Maior valor, página 2 de 5"), and when the link pressed at the foot has gone the focus goes to the one that is left.

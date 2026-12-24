@@ -13,7 +13,10 @@ const Live = createContext<Search>({ busy: null, go: () => {} });
 /** The form that a field belongs to. */
 const Form = createContext("");
 
-/** What holds a search and its answer: one or more `LiveForm`, and the `Results` they change. */
+/** For what is no form and asks by itself, the head of a table: `go`, with a name of its own and the address, and `busy`, the name of who is waiting. */
+export const useLive = () => useContext(Live);
+
+/** What holds a search and its answer: one or more `LiveForm`, and the `Results` they change, where there may be another (the order of a list). */
 export function LiveSearch({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [pending, start] = useTransition();

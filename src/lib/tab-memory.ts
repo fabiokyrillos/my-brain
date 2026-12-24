@@ -8,7 +8,7 @@ export type Left = Partial<Record<MoneyTab, string>>;
 
 const KEY = "financas";
 /** What is chosen, and the page of a list, are of that moment: coming back, the list is a list, from its top. */
-const OF_THE_MOMENT = ["selecao", "ate"];
+const OF_THE_MOMENT = ["selecao", "ate", "pagina"];
 
 /** The tab that a path is, if it is one. */
 export const tabOf = (path: string) => (Object.keys(TABS) as MoneyTab[]).find((tab) => TABS[tab] === path) ?? null;

@@ -3,7 +3,7 @@ import { cardsOf } from "./statement.ts";
 import { type Subcategory, inOrder } from "./subcategories.ts";
 import { counted, fold, isId } from "./text.ts";
 import { addDays, isDate } from "./time.ts";
-import { PAYMENT_METHODS, type MoneyKind, type PaymentMethod } from "./vocab.ts";
+import { PAYMENT_METHODS, type MoneyKind, type Order, type PaymentMethod } from "./vocab.ts";
 
 /**
  * Reads of the household's money, shared by the Finanças page and the agent's tools.
@@ -503,21 +503,22 @@ export type Transaction = {
 
 type ListRow = Omit<Transaction, "installment">;
 
-/** `finance_list`, newest first. */
-export async function listRows(db: SupabaseClient, f: Filters, limit: number): Promise<ListRow[]> {
-  const { data, error } = await db.rpc("finance_list", { ...args(f), p_limit: limit });
+/** `finance_list`: at most `limit` rows, in an order, after skipping some. */
+export async function listRows(db: SupabaseClient, f: Filters, limit: number, order: Order = "newest", skip = 0): Promise<ListRow[]> {
+  const { data, error } = await db.rpc("finance_list", { ...args(f), p_limit: limit, p_order: order, p_offset: skip });
   if (error) throw new Error(`finance_list failed: ${error.message}`);
   return (data ?? []) as ListRow[];
 }
 
 const MOST = 100;
-/** Every row of the filters, newest first: `finance_list` gives a hundred at most, so what is before the day it stopped on is asked for again. */
-export async function allRows(db: SupabaseClient, f: Filters): Promise<ListRow[]> {
-  const rows = await listRows(db, f, MOST);
-  const oldest = rows.at(-1)?.occurred_on;
-  if (rows.length < MOST || !oldest) return rows;
-  const newer = rows.filter((r) => r.occurred_on > oldest);
-  return newer.length > 0 ? [...newer, ...(await allRows(db, { ...f, to: oldest }))] : rows;
+/** Every row of the filters, in an order: `finance_list` gives a hundred at most, so what comes after them is asked for again. `enough`: stops before, once it has what it looks for. */
+export async function allRows(db: SupabaseClient, f: Filters, order?: Order, enough: (rows: ListRow[]) => boolean = () => false): Promise<ListRow[]> {
+  const rows: ListRow[] = [];
+  for (;;) {
+    const more = await listRows(db, f, MOST, order, rows.length);
+    rows.push(...more);
+    if (more.length < MOST || enough(rows)) return rows;
+  }
 }
 
 /** Rows read by their ids, a hundred at a time, as the address of one question holds no more. What cannot be read is an error, not a row that is missing. */
@@ -547,7 +548,7 @@ export async function withInstallments(db: SupabaseClient, rows: ListRow[]): Pro
   });
 }
 
-export const list = async (db: SupabaseClient, f: Filters, limit: number) => withInstallments(db, await listRows(db, f, limit));
+export const list = async (db: SupabaseClient, f: Filters, limit: number, order?: Order) => withInstallments(db, await listRows(db, f, limit, order));
 
 export type Plan = {
   plan_id: string;

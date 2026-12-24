@@ -14,6 +14,7 @@ const PATHS = {
   check: "M5 12.5l4.5 4.5L19 7.5",
   plus: "M12 5v14M5 12h14",
   up: "M12 19V5M6 11l6-6 6 6",
+  sort: "M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4",
   left: "M15 5l-7 7 7 7",
   right: "M9 5l7 7-7 7",
   down: "M5 9l7 7 7-7",
@@ -61,9 +62,9 @@ export function Icon({ name, size = 22, stroke = 2, className = "" }: { name: Ic
   );
 }
 
-export function Spinner({ size = 18 }: { size?: number }) {
+export function Spinner({ size = 18, className = "" }: { size?: number; className?: string }) {
   return (
-    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" className="shrink-0 animate-spin">
+    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" className={`shrink-0 animate-spin ${className}`}>
       <path d="M12 3a9 9 0 1 0 9 9" />
     </svg>
   );
