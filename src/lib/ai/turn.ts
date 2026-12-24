@@ -29,10 +29,12 @@ export type Turn = {
   categories: Category[];
   /** The last day of the last month whose records are complete, read once per turn. */
   completeUntil: string;
-  /** What `finance_totals` was asked for, and `finance_list` in an order of its own: the month (YYYY-MM) that its period is exactly, or null, and its filters and order, as an address of "Lançamentos" writes them. */
+  /** What `finance_totals` was asked for, `finance_list` in an order of its own, and the month of `limits_overview`: the month (YYYY-MM) that its period is exactly, or null, and its filters and order, as an address of "Lançamentos" writes them. */
   totalled: { month: string | null; asked: Record<string, string> }[];
   /** The years that `year_review` was asked for. */
   years: number[];
+  /** `recurring_changes` was asked for. */
+  prices: boolean;
   /** What the turn did in the house (undone like entries), and the items it took off the list. */
   house: HouseIds;
   removed: Removed[];

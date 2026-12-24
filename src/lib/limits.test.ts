@@ -1,0 +1,67 @@
+// The words of "Tetos do mês" and what its dialog saves, on invented rows. Run: npm test
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { type Limit, type LimitField, changedLimits, emptyPart, limitProblem, limitWords } from "./limits.ts";
+
+const one = (more: Partial<Limit> = {}): Limit => ({ category_id: "c1", category: "Feira", monthly_limit: 900, spent: 310.4, items: 3, to_come: 0, left_amount: 589.6, over: false, ...more });
+/** With plain spaces, where the words keep "R$" and its number in one line. */
+const plain = (l: Limit, state: Parameters<typeof limitWords>[1]) => Object.fromEntries(Object.entries(limitWords(l, state)).map(([k, v]) => [k, v.replaceAll("\u00a0", " ")]));
+
+test("the month under way: what is left, what is still to come, and what was passed", () => {
+  assert.deepEqual(plain(one(), "current"), { amount: "R$ 310,40", of: "de R$ 900,00", under: "Faltam R$ 589,60" });
+  assert.equal(plain(one({ to_come: 75, left_amount: 514.6 }), "current").under, "Faltam R$ 514,60, contando R$ 75,00 que ainda vencem este mês");
+  assert.equal(plain(one({ spent: 900, left_amount: 0 }), "current").under, "Faltam R$ 0,00");
+  assert.equal(plain(one({ spent: 1000.01, left_amount: -100.01, over: true }), "current").under, "Passou R$ 100,01");
+  assert.deepEqual(plain(one({ spent: 850, to_come: 75, left_amount: -25, over: true }), "current"), {
+    amount: "R$ 850,00",
+    of: "de R$ 900,00",
+    under: "Passou R$ 25,00, contando R$ 75,00 que ainda vencem este mês",
+  });
+  assert.equal(plain(one({ spent: 0, items: 0, left_amount: 900 }), "current").amount, "R$ 0,00");
+});
+
+test("a month that is over: where it stood, and what was left or passed", () => {
+  assert.deepEqual(plain(one(), "past"), { amount: "Ficou em R$ 310,40", of: "de R$ 900,00", under: "Sobraram R$ 589,60" });
+  assert.equal(plain(one({ spent: 912, left_amount: -12, over: true }), "past").under, "Passou R$ 12,00");
+});
+
+test("a month still to come: what is launched for it", () => {
+  assert.deepEqual(plain(one({ spent: 0, items: 0, to_come: 75, left_amount: 825 }), "ahead"), { amount: "Já lançado: R$ 75,00", of: "de R$ 900,00", under: "Faltam R$ 825,00" });
+  assert.equal(plain(one({ spent: 0, items: 0, to_come: 950, left_amount: -50, over: true }), "ahead").under, "Passou R$ 50,00");
+});
+
+test("the words never break an amount after R$", () => {
+  assert.ok(!Object.values(limitWords(one({ to_come: 75 }), "current")).join().includes("R$ "));
+});
+
+test("the bar: empty by what is left, full once it is passed, never outside", () => {
+  assert.equal(emptyPart(one({ left_amount: 900 })), 100);
+  assert.equal(emptyPart(one({ left_amount: 225 })), 25);
+  assert.equal(emptyPart(one({ left_amount: 0 })), 0);
+  assert.equal(emptyPart(one({ left_amount: -40 })), 0);
+  assert.equal(emptyPart(one({ left_amount: 950 })), 100);
+});
+
+test("what a field may say: nothing, or an amount above zero", () => {
+  for (const text of ["", "  ", "50", "1.234,56", "R$ 80", "123.456.789,01"]) assert.equal(limitProblem(text), null, text);
+  for (const text of ["0", "0,00", "-5", "-1.234,56", "abc", "12x", "1,234", "R$"]) assert.equal(limitProblem(text), "O valor precisa ser um número maior que zero, como 50 ou 1.234,56.", text);
+});
+
+const field = (category: string, before: string, now: string): LimitField => ({ category, before, now });
+
+test("Salvar writes only the fields that changed", () => {
+  assert.deepEqual(changedLimits([field("a", "", ""), field("b", "900,00", "900,00")]), { set: [], clear: [] });
+  assert.deepEqual(changedLimits([field("a", "", "70"), field("b", "900,00", "1.050,25"), field("c", "80,00", " "), field("d", "60,00", "60,00")]), {
+    set: [{ category_id: "a", monthly_limit: 70 }, { category_id: "b", monthly_limit: 1050.25 }],
+    clear: ["c"],
+  });
+});
+
+test("the same amount in another spelling is no change", () => {
+  assert.deepEqual(changedLimits([field("a", "1.900,00", "1900"), field("b", "80,50", "R$ 80,5")]), { set: [], clear: [] });
+});
+
+test("one field that is no amount, and nothing is written", () => {
+  assert.equal(changedLimits([field("a", "", "70"), field("b", "", "0")]), null);
+  assert.equal(changedLimits([field("a", "80,00", "oitenta")]), null);
+});

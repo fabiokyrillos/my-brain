@@ -548,3 +548,14 @@ One line per decision, newest last.
 - 2026-12-24: The assistant's `year_review` gives the rows in the words of the page (`wordsOf`), so an answer and "Em números" say the same; a year not begun or a far one is refused, not taken as the current one, which is only for a question that names none.
 - 2026-12-24: An answer made of one year's review leads to its "Em números" (`year` in the message's `data`), even when a month was read too; one of two years leads to neither. WhatsApp has no such link, as for months.
 - 2026-12-24: What was left of phase 24 after its second pull request went into one, merged once at the end, as the owner asked: each merge into `main` is a production deployment, and the account has a daily limit.
+- 2026-12-24: A phase is one pull request, merged once at the end, because each merge into `main` is a production deployment and the account has a daily limit of them; its steps are commits, and nothing is pushed to `main` only to try a deployment again.
+- 2026-12-24: A limit is of a category of expense and a month, one for each, with no history: a month that has ended is read against the limit of today, and the page says "Ficou em", not that it was so then.
+- 2026-12-24: The dialog of the limits saves only the fields that say another amount than when it was opened, so what the other member saved meanwhile stays.
+- 2026-12-24: An inactive category that has a limit keeps its row in "Tetos do mês" and stands in the dialog as "(inativa)" until its limit is taken away; without one it is in neither.
+- 2026-12-24: The bar of a limit is drawn from what is left of it, which the function gives, so nothing is added up for it; the bar of a limit reached to the cent is full, in the usual colour, and its line says "Faltam R$ 0,00".
+- 2026-12-24: With no limit set, "Tetos do mês" is one muted line with "Definir", and its title is only for a screen reader (`none` of `Block`).
+- 2026-12-24: A row of "Tetos do mês" opens "Lançamentos" with what is to come of the current month where that page puts it, in "Ver os N lançamentos por vir".
+- 2026-12-24: The line of a changed price takes the whole width of its row in "Todo mês" (`foot` of `Row`): beside the amount it would have too little room on a phone.
+- 2026-12-24: The words before an amount in a row with two of them ("Já lançado:") may take a line of their own with large text; no amount is ever in two lines.
+- 2026-12-24: In "Todo mês" an amount of more than 13 characters is smaller with large text, by `amountSize`, as in the lists with bars.
+- 2026-12-24: An answer made of the limits leads to "Mês" of that month, and one made only of the prices that changed leads to "Futuro" (`prices` in the message's `data`); one that read a month or a year too leads there.

@@ -11,6 +11,7 @@ import type { Opens } from "./page";
 export function Block({
   title,
   count,
+  none,
   action,
   opens,
   id,
@@ -20,6 +21,8 @@ export function Block({
   title?: string;
   /** How many things it holds, "5 lugares", at the right of the heading, or right after it when a control stands there. */
   count?: React.ReactNode;
+  /** While it holds nothing: one quiet line in the place of its heading, which only a screen reader is told. */
+  none?: string;
   action?: React.ReactNode;
   /** One control and the form it opens; or two, for a block that holds two kinds of thing. */
   opens?: Opens | Opens[];
@@ -30,14 +33,19 @@ export function Block({
 }) {
   // The heading takes the focus when the last item of the block leaves it.
   const name = title ? (
-    <h2 tabIndex={-1} className="first-letter:uppercase">
+    <h2 tabIndex={-1} className={none ? "sr-only" : "first-letter:uppercase"}>
       {title}
     </h2>
   ) : null;
   const many = Array.isArray(opens);
   const wide = !many && opens?.wide;
   const heading =
-    name && count ? (
+    name && none ? (
+      <div className="relative">
+        {name}
+        <Empty>{none}</Empty>
+      </div>
+    ) : name && count ? (
       <div className={`flex flex-wrap items-baseline gap-x-3 ${opens && !wide ? "" : "justify-between"}`}>
         {name}
         <span className={`text-label text-muted ${wide ? "narrow:hidden" : ""}`}>{count}</span>
@@ -173,6 +181,7 @@ export function Row({
   opens,
   quiet = false,
   roomy = false,
+  foot,
   id,
   children,
 }: {
@@ -192,6 +201,8 @@ export function Row({
   /** No longer current: an inactive cost, a trip that is over. */
   quiet?: boolean;
   roomy?: boolean;
+  /** Its last line, as wide as the row: under its words and its amount. */
+  foot?: React.ReactNode;
   /** Where an address may lead: "#parada-…". */
   id?: string;
   /** What else the line shows, under its words. */
@@ -246,6 +257,7 @@ export function Row({
           <EditDialog {...edit} look="edit" />
         </div>
       ) : null}
+      {foot ? <div className="w-full min-w-0 wrap-anywhere">{foot}</div> : null}
     </div>
   );
   return (
