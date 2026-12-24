@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { peopleOf } from "@/lib/entries";
+import { readStart } from "@/lib/expiries";
 import { memberName, requireSession } from "@/lib/session";
 import { isId } from "@/lib/text";
 import { localMinute } from "@/lib/time";
@@ -54,6 +55,8 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
   const member = (await memberName()) !== null;
   /** The form of a new record, in the place of one that is open. */
   const writing = member && !open && param("novo") !== "";
+  /** What it was opened for, which the address keeps with everything else. */
+  const novo = writing ? param("novo") : "";
 
   const filters = Object.entries({ q, from, to, area: area ?? "", kind: kind ?? "", person: asked.people?.[0] ?? "" });
   /** The list with something changed: "" takes it away. Another area, or another record, starts at its first page. */
@@ -61,11 +64,11 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
     const next = new URLSearchParams(Object.entries({ ...Object.fromEntries(filters), ...change }).filter(([, v]) => v));
     return next.size > 0 ? `/registros?${next}` : "/registros";
   };
-  const keep = { id: open ?? "", novo: writing ? "1" : "" };
+  const keep = { id: open ?? "", novo };
   const ate = asked.before ? param("ate") : "";
   if (person && param("person") !== person.ids[0]) redirect(href({ ate, ...keep }));
 
-  const read = await readList(session, asked);
+  const [read, start] = await Promise.all([readList(session, asked), readStart(session.supabase, novo)]);
   const inFilter = [from, to, kind, asked.people].filter(Boolean).length;
   const filtered = inFilter > 0 || area !== null;
   const none = !q && !filtered && read.many === 0;
@@ -81,7 +84,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
         <LiveSearch>
           <LiveForm path="/registros" className="flex min-w-0 flex-col gap-3">
             {open ? <input type="hidden" name="id" value={open} /> : null}
-            {writing ? <input type="hidden" name="novo" value="1" /> : null}
+            {writing ? <input type="hidden" name="novo" value={novo} /> : null}
             {area ? <input type="hidden" name="area" value={area} /> : null}
             <div className="flex items-center gap-2">
               <SearchField name="q" value={q} label="Buscar nos registros" className="flex-1" />
@@ -144,7 +147,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
       <Beside
         open={open ?? (writing ? NEW : null)}
         list={list}
-        record={open ? <OneRecord session={session} id={open} list={href({ ate }).split("?")[1] ?? ""} /> : writing ? <NewEntry list={href({ ate })} now={localMinute(new Date(), session.timezone)} /> : null}
+        record={open ? <OneRecord session={session} id={open} list={href({ ate }).split("?")[1] ?? ""} /> : writing ? <NewEntry key={novo} list={href({ ate })} start={start} now={localMinute(new Date(), session.timezone)} /> : null}
       />
     </Page>
   );

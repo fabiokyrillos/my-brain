@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DONE_SHOWN, NOTE_MAX, type Note, readBoard, readTicked, signed } from "@/lib/board";
+import { readExpiries } from "@/lib/expiries";
 import { type Chore, ageText, choreState, dateText, daysLeft, readDates, readTurns, turnText } from "@/lib/house";
 import { activeChores, isOld, openReminders } from "@/lib/pending";
 import { requireSession } from "@/lib/session";
@@ -14,6 +15,7 @@ import { Page, RootButtons } from "@/components/page";
 import { Tick } from "@/components/tick";
 import { NewsLine } from "@/components/version";
 import { Board } from "./board";
+import { ExpiriesToday } from "./lar/expiries";
 import { Latest, readLatest } from "./registros/latest";
 import { TalkRow } from "./talk-row";
 
@@ -28,7 +30,7 @@ export default async function TodayPage() {
   const today = todayLocal(tz);
   const now = new Date().getTime();
 
-  const [reminders, chores, turns, dates, board, ticked, entries] = await Promise.all([openReminders(db), activeChores(db), readTurns(db), readDates(db), readBoard(db), readTicked(db, DONE_SHOWN), readLatest(db)]);
+  const [reminders, chores, turns, dates, board, ticked, entries, expiries] = await Promise.all([openReminders(db), activeChores(db), readTurns(db), readDates(db), readBoard(db), readTicked(db, DONE_SHOWN), readLatest(db), readExpiries(db, { all: false })]);
 
   const timed = reminders.filter((r) => !isOld(r, tz)).map((r) => ({ ...r, ...localParts(r.due_at, tz) }));
   const due = {
@@ -114,6 +116,8 @@ export default async function TodayPage() {
               </Rows>
               {coming.length > ROWS ? <p className="text-meta text-muted">E mais {coming.length - ROWS} nestes {AHEAD} dias.</p> : null}
             </Block>
+
+            <ExpiriesToday expiries={expiries} />
           </>
         }
         right={

@@ -124,8 +124,11 @@ const NEW = "vencimento";
 export const newExpiry = (purchase: string = NEW) => `/registros?novo=${purchase}`;
 export type Purchase = { id: string; description: string; occurred_on: string };
 
-/** What the form starts with, by what its address asks for; null for a plain one, and for a purchase that is not there. */
-export async function readStart(db: SupabaseClient, asked: string): Promise<{ purchase: Purchase | null } | null> {
+/** What the form was opened for: something of the house that expires, or a purchase. */
+export type Start = { purchase: Purchase | null };
+
+/** That, by what its address asks for; null for a plain form, and for a purchase that is not there. */
+export async function readStart(db: SupabaseClient, asked: string): Promise<Start | null> {
   if (asked === NEW) return { purchase: null };
   const purchase = isId(asked) ? await readPurchase(db, asked) : null;
   return purchase && { purchase };

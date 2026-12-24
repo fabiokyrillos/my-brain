@@ -20,7 +20,7 @@ import { useTalk } from "@/components/shell";
 import { WorkButton } from "@/components/submit-button";
 import { formOf } from "@/components/tick";
 import { SUMMARY_MAX, textProblem } from "@/lib/entries";
-import { WARN } from "@/lib/expiries";
+import { type Start, WARN, purchaseWords } from "@/lib/expiries";
 import { savedWithout } from "@/lib/files";
 import { AboutFields } from "./about-fields";
 import { createEntry } from "./actions";
@@ -30,9 +30,10 @@ import { sendParts } from "./file-parts";
 /**
  * "Novo registro": a record written by hand, in the place where one opens. Nothing of it goes to the conversation. The
  * record is saved first; then its files go one by one, and its page opens and says when some of them did not. `list`:
- * the address of the list it was opened from; `now`: the local minute, where "Quando" starts.
+ * the address of the list it was opened from; `now`: the local minute, where "Quando" starts; `start`: it was opened for
+ * something that expires, of the house or of a purchase, and the focus starts on its day.
  */
-export function NewEntry({ list, now }: { list: string; now: string }) {
+export function NewEntry({ list, now, start }: { list: string; now: string; start: Start | null }) {
   return (
     <LeavePage keeps={{ path: "/registros", param: "novo" }}>
       <article className="flex min-w-0 flex-col gap-4 narrow:grow">
@@ -47,15 +48,17 @@ export function NewEntry({ list, now }: { list: string; now: string }) {
               <LinkPending />
             </Link>
           </div>
+          {start?.purchase ? <p className="wrap-anywhere text-muted">Da compra: {purchaseWords(start.purchase, now)}</p> : null}
         </div>
-        <Form list={list} now={now} />
+        <Form list={list} now={now} start={start} />
       </article>
     </LeavePage>
   );
 }
 
-function Form({ list, now }: { list: string; now: string }) {
+function Form({ list, now, start }: { list: string; now: string; start: Start | null }) {
   const router = useRouter();
+  const box = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLTextAreaElement>(null);
   /** Why the text was not taken. */
   const [problem, setProblem] = useState<string | null>(null);
@@ -76,6 +79,12 @@ function Form({ list, now }: { list: string; now: string }) {
       here.current = false;
     };
   }, []);
+
+  // The page may be new with the form in it, and then nothing else takes the focus to its field.
+  const toExpiry = start !== null;
+  useEffect(() => {
+    if (toExpiry) box.current?.querySelector<HTMLElement>("[data-focus]")?.focus();
+  }, [toExpiry]);
 
   const finish = async (mine: string) => {
     let out = 0;
@@ -106,6 +115,7 @@ function Form({ list, now }: { list: string; now: string }) {
 
   return (
     <div
+      ref={box}
       // What the fields say is seen by the form itself; the files are not in it.
       data-unsaved={(files.length > 0 || reading) && !done ? "" : undefined}
       className="flex min-w-0 flex-col narrow:grow"
@@ -122,8 +132,9 @@ function Form({ list, now }: { list: string; now: string }) {
           <Field label="O que você quer guardar">
             <textarea
               ref={text}
-              data-focus
+              data-focus={toExpiry ? undefined : ""}
               name="text"
+              defaultValue={start?.purchase ? `Garantia de ${start.purchase.description}` : undefined}
               rows={6}
               aria-required
               aria-invalid={problem !== null}
@@ -148,7 +159,8 @@ function Form({ list, now }: { list: string; now: string }) {
             Vira o título do registro. Sem ele, o título é o próprio texto.
           </p>
         </div>
-        <AboutFields kind="note" area={null} at={now} visibility="private" expires={null} warn={WARN} people={[]} />
+        {start?.purchase ? <input type="hidden" name="transaction_id" value={start.purchase.id} /> : null}
+        <AboutFields kind={start ? "fact" : "note"} area={start && !start.purchase ? "home" : null} at={now} visibility={start ? "household" : "private"} expires={null} warn={WARN} people={[]} focus={toExpiry} />
         <Files choice={choice} done={done} />
         <ToTalk list={list} />
       </NoticeForm>
