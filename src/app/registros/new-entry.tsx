@@ -20,6 +20,7 @@ import { useTalk } from "@/components/shell";
 import { WorkButton } from "@/components/submit-button";
 import { formOf } from "@/components/tick";
 import { SUMMARY_MAX, textProblem } from "@/lib/entries";
+import { WARN } from "@/lib/expiries";
 import { savedWithout } from "@/lib/files";
 import { AboutFields } from "./about-fields";
 import { createEntry } from "./actions";
@@ -147,7 +148,7 @@ function Form({ list, now }: { list: string; now: string }) {
             Vira o título do registro. Sem ele, o título é o próprio texto.
           </p>
         </div>
-        <AboutFields kind="note" area={null} at={now} visibility="private" people={[]} />
+        <AboutFields kind="note" area={null} at={now} visibility="private" expires={null} warn={WARN} people={[]} />
         <Files choice={choice} done={done} />
         <ToTalk list={list} />
       </NoticeForm>

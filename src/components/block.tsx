@@ -308,6 +308,17 @@ export function Late({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** What is close to its day or has just passed it, and is no fault: the same, in the colour of a warning; a screen reader is told of the icon too. */
+export function Warned({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="relative text-warning">
+      <Icon name="warning" size={14} stroke={2.4} className="mr-1 inline-block align-[-2px]" />
+      <span className="sr-only">Atenção: </span>
+      {children}
+    </span>
+  );
+}
+
 /** What stands where a list would be: one sentence, and how to begin when it does not go without saying. */
 export function Empty({ children }: { children: React.ReactNode }) {
   return <p className="text-muted">{children}</p>;

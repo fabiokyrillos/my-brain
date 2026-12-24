@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/session";
 import { embedEntry, setEntryPeople } from "@/lib/data";
 import { aboutOf, namesOf, textProblem, typedText } from "@/lib/entries";
+import { NO_DAY, expiryIn } from "@/lib/expiries";
 import { finishFile, removeEntry, removeFile, startFile, undoRecord } from "@/lib/entry-files";
 import { isId } from "@/lib/text";
 
@@ -20,9 +21,11 @@ export async function createEntry(id: string, formData: FormData): Promise<strin
   const problem = textProblem(raw_text);
   if (problem) return problem;
   if (!isId(String(id))) return NOT_SAVED;
+  const expiry = expiryIn(formData);
+  if (!expiry) return NO_DAY;
 
   const { occurred_at, ...about } = aboutOf(formData, timezone);
-  const row = { ...about, id, owner_id: userId, source: "app", raw_text, occurred_at: occurred_at ?? new Date().toISOString() };
+  const row = { ...about, ...expiry, id, owner_id: userId, source: "app", raw_text, occurred_at: occurred_at ?? new Date().toISOString() };
   let { error } = await supabase.from("entries").insert(row);
   // It was saved before, and the answer was lost on its way: what the form says now takes the place of that one.
   if (error?.code === "23505" && (await undoRecord(supabase, id)) === "undone") ({ error } = await supabase.from("entries").insert(row));
@@ -41,12 +44,14 @@ export async function updateEntry(_: string | null, formData: FormData): Promise
   const id = String(formData.get("id") ?? "");
   const { data: entry } = await supabase.from("entries").select("id, summary, raw_text").eq("id", id).maybeSingle();
   if (!entry) return "Esse registro não existe mais.";
+  const expiry = expiryIn(formData);
+  if (!expiry) return NO_DAY;
 
   const { occurred_at, ...about } = aboutOf(formData, timezone);
   const { summary, visibility } = about;
   const { error } = await supabase
     .from("entries")
-    .update({ ...about, ...(occurred_at ? { occurred_at } : {}) })
+    .update({ ...about, ...expiry, ...(occurred_at ? { occurred_at } : {}) })
     .eq("id", id);
   if (error) return NOT_SAVED;
 

@@ -525,7 +525,7 @@ export async function allRows(db: SupabaseClient, f: Filters, order?: Order, eno
 }
 
 /** Rows read by their ids, a hundred at a time, as the address of one question holds no more. What cannot be read is an error, not a row that is missing. */
-async function byIds<T>(ids: string[], read: (some: string[]) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) {
+export async function byIds<T>(ids: string[], read: (some: string[]) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) {
   const parts = Array.from({ length: Math.ceil(ids.length / MOST) }, (_, i) => ids.slice(i * MOST, (i + 1) * MOST));
   const answers = await Promise.all(parts.map(read));
   return answers.flatMap(({ data, error }) => {

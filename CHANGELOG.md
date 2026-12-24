@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.9.0 · média · 2026-12-24
+Vencimentos e garantias
+- Um registro pode ter data de vencimento: documento, seguro, garantia. Você escolhe com quantos dias de antecedência quer ser avisado.
+- Casa, Datas, lista o que vence. O que venceu ou está no prazo aparece em Hoje.
+- Em uma compra, "Guardar garantia" cria o registro ligado a ela, com a nota e as fotos.
+- A conversa guarda um vencimento que você disser e responde o que vence.
+
 ## 3.8.0 · média · 2026-12-24
 Tetos por categoria e mudanças de preço
 - Em Finanças, cada categoria pode ter um teto mensal. A aba Mês mostra quanto já foi de cada teto e quanto falta.
