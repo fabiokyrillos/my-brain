@@ -537,3 +537,8 @@ One line per decision, newest last.
 - 2026-12-24: The page and the order are said to a screen reader when they change ("Maior valor, página 2 de 5"), and when the link pressed at the foot has gone the focus goes to the one that is left.
 - 2026-12-24: In the conversation a list by an order other than the newest gives the answer its chip to "Lançamentos", in that order, even with no total asked for; one from the newest still gives none, as it is only what is behind a figure.
 - 2026-12-24: A total and a list of the same thing give one chip, with the order of the list; the largest and the smallest of the same thing, asked together, give it with no order.
+- 2026-12-24: Vercel builds only `main` (`git.deploymentEnabled`: every branch off by `**`, as `*` stops at the "/" of `claude/...`, and `main` on): the account reached its daily limit of deployments during phase 23, and nobody uses the previews of the branches.
+- 2026-12-24: "Retrospectiva" has two parts, chosen under the year and kept in the address (`parte=numeros`); "Momentos", where it opens, writes nothing there, so every address of before still leads to it.
+- 2026-12-24: The years offered by "Retrospectiva" are those with a moment or a transaction, and the current one, in both parts; a year that has only instalments to come has not begun and is not offered, and a year in letters, a far one or one not begun is the current one.
+- 2026-12-24: In "Em números" a figure with no transaction has no tile, as in "Lançamentos" since 3.2.0; a year with neither says only "Nenhum lançamento em ...".
+- 2026-12-24: The focus stays on the segment that was pressed when the page is drawn again, as it already did on a tab.

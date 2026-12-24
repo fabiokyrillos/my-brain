@@ -36,12 +36,12 @@ export function Figure({ label, value, tone = "", beside, children }: { label: s
 
 /**
  * The figures of what is chosen, above all that follows them: one, or two side by side, each in one line whatever its
- * length, with what it is made of under it.
+ * length, with what it is made of under it. `label`: what they are, to a screen reader.
  */
-export function Totals({ figures }: { figures: SideFigure[] }) {
+export function Totals({ figures, label = "Total" }: { figures: SideFigure[]; label?: string }) {
   if (figures.length === 0) return null;
   return (
-    <section aria-label="Total" className="rounded-block bg-surface p-4">
+    <section aria-label={label} className="rounded-block bg-surface p-4">
       <Beside figures={figures} />
     </section>
   );

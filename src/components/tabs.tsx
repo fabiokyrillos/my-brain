@@ -32,7 +32,7 @@ const press = (label: string) => {
   for (const act of ["keydown", "pointerdown"]) document.addEventListener(act, forget, true);
 };
 
-/** Tabs that are pages are drawn again by the one they lead to, and by what stands there while it comes: the focus stays on the tab that was pressed. */
+/** Tabs that are pages, and segments that are parts of one, are drawn again by the one they lead to, and by what stands there while it comes: the focus stays on the tab that was pressed. */
 function useKept(line: React.RefObject<HTMLElement | null>, active?: string) {
   useEffect(() => {
     if (active && pressed === active && document.activeElement === document.body) line.current?.querySelector<HTMLElement>("[aria-current]")?.focus({ preventScroll: true });
@@ -64,8 +64,10 @@ const segment = (on: boolean) => `relative inline-flex min-h-11 grow items-cente
  * line of a phone, and none may be out of sight: their words take two lines, and with large text each its own row.
  */
 export function Segments({ label, tabs, stay = false, whole = false }: { label: string; tabs: Tab[]; stay?: boolean; whole?: boolean }) {
+  const line = useInView(tabs);
+  useKept(line, tabs.find((t) => t.active)?.label);
   return (
-    <nav ref={useInView(tabs)} aria-label={label} className={`${track} ${whole ? "flex-wrap rounded-[1.625rem]!" : ""}`}>
+    <nav ref={line} aria-label={label} className={`${track} ${whole ? "flex-wrap rounded-[1.625rem]!" : ""}`}>
       {tabs.map((t) => (
         <Link
           key={t.label}
@@ -73,6 +75,7 @@ export function Segments({ label, tabs, stay = false, whole = false }: { label: 
           prefetch={ahead(t)}
           scroll={stay ? false : undefined}
           aria-current={t.active ? "true" : undefined}
+          onClick={() => press(t.label)}
           className={`${whole ? "basis-0 px-2 text-center leading-tight wide:px-4 wide:whitespace-nowrap" : "shrink-0 px-4 whitespace-nowrap"} ${segment(t.active)}`}
         >
           {t.label}

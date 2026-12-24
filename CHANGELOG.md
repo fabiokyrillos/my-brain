@@ -2,6 +2,10 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.7.0 · média · 2026-12-24
+O ano em números
+- Em Nós, a Retrospectiva ganhou a parte "Em números": o que foi gasto e recebido no ano, o mês mais caro, o mais leve e o dia mais caro. Tocar em um deles abre os lançamentos dele.
+
 ## 3.6.0 · média · 2026-12-24
 Ordem da lista
 - Em Lançamentos, a lista pode ser ordenada por data ou por valor: no computador, tocando em "Data" ou "Valor" no alto da tabela; no celular, em "Ordem".

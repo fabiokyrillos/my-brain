@@ -3,12 +3,14 @@ import { requireSession } from "@/lib/session";
 import { houseToday } from "@/lib/house";
 import { COST_ORDER_KEYS, TRIP_VIEW_KEYS } from "@/lib/trip-views";
 import { oneOf } from "@/lib/vocab";
+import { readYear, readYearPart } from "@/lib/year-review";
 import { Page, PageHead } from "@/components/page";
 import { UsTabs } from "../views";
 import { CityView, TIP_FILTERS, TipView } from "./cities";
 import { LISTS, PlaceView, PlacesView } from "./places";
 import { TRIP_LISTS, TRIP_TABS, TripView, TripsView } from "./trips";
 import { YearView } from "./year";
+import { YearInFigures } from "./year-figures";
 
 export const metadata: Metadata = { title: "Nós · My Brain" };
 
@@ -22,7 +24,8 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
   const sp = await searchParams;
   const param = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim() : "");
   const view = oneOf(VIEWS, param("ver")) ?? "viagens";
-  const year = /^\d{4}$/.test(param("ano")) ? Number(param("ano")) : Number(houseToday().slice(0, 4));
+  const year = readYear(param("ano"), houseToday());
+  const part = readYearPart(param("parte"));
   const tripsView = () => {
     const db = session.supabase;
     const from = { stop: param("parada"), tab: param("aba") };
@@ -45,7 +48,8 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
       {ownHead ? null : <PageHead title="Nós" root={!inner} />}
       <UsTabs />
 
-      {view === "retrospectiva" ? <YearView session={session} year={year} /> : null}
+      {view === "retrospectiva" && part === "momentos" ? <YearView session={session} year={year} /> : null}
+      {view === "retrospectiva" && part === "numeros" ? <YearInFigures session={session} year={year} /> : null}
       {view === "lugares" && param("lugar") ? <PlaceView db={session.supabase} id={param("lugar")} notice={param("aviso")} editing={param("editar") === "1"} registering={param("registrar") === "1"} /> : null}
       {view === "lugares" && !param("lugar") ? (
         <PlacesView db={session.supabase} query={param("q")} kind={param("tipo")} list={oneOf(LISTS, param("lista")) ?? "visitados"} focus={param("foco")} />
