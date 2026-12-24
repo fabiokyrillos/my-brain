@@ -1,7 +1,7 @@
 // What a record keeps of a file, and the words. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FILES_PER_ENTRY, MAX_FILE_BYTES, fileKind, fileMeta, fileProblem, goesWith, sizeText } from "./files.ts";
+import { FILES_PER_ENTRY, MAX_FILE_BYTES, fileKind, fileMeta, fileProblem, goesWith, savedWithout, sizeText } from "./files.ts";
 
 const MB = 1024 * 1024;
 
@@ -40,4 +40,9 @@ test("what goes with a record", () => {
   assert.equal(goesWith(0), undefined);
   assert.equal(goesWith(1), "O anexo vai junto e não volta.");
   assert.equal(goesWith(5), "Os 5 anexos vão junto e não voltam.");
+});
+
+test("a record saved without some of its files says how many", () => {
+  assert.equal(savedWithout(1), "Registro salvo, mas 1 arquivo não foi enviado. Tente anexar de novo.");
+  assert.equal(savedWithout(3), "Registro salvo, mas 3 arquivos não foram enviados. Tente anexar de novo.");
 });

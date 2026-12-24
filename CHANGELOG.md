@@ -4,7 +4,7 @@ O que mudou em cada versão, da mais nova para a mais antiga. As regras do núme
 
 ## 3.5.0 · média · 2026-12-24
 Registro escrito à mão
-- Em Registros, o "+" abre um formulário para escrever um registro sem passar pela conversa: o texto, um resumo opcional, tipo, área, data e pessoas.
+- Em Registros, o "+" abre um formulário para escrever um registro sem passar pela conversa: o texto, um resumo opcional, tipo, área, data, pessoas e arquivos.
 - A conversa continua guardando registros como antes.
 
 ## 3.4.0 · média · 2026-12-23

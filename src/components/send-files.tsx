@@ -9,6 +9,21 @@ import { Notice } from "./notice";
 /** What became of one file: null when it was sent, a line for the person when it was not, or a photo that this browser cannot read. */
 export type Sent = string | null | "unreadable";
 
+/** What is said of several files at once, each reason once; `over`: of those beyond the limit. Null when nothing went wrong. */
+export function problemsOf(answers: Sent[], over: string | null) {
+  const unreadable = answers.filter((a) => a === "unreadable").length;
+  const said = new Set(answers.filter((a) => a !== null && a !== "unreadable"));
+  if (unreadable > 0) {
+    said.add(
+      unreadable === 1
+        ? "Este navegador não conseguiu ler uma foto (talvez no formato HEIC), e ela não foi enviada. Escolha em JPEG ou PNG."
+        : `Este navegador não conseguiu ler ${unreadable} fotos (talvez no formato HEIC), e elas não foram enviadas. Escolha em JPEG ou PNG.`,
+    );
+  }
+  if (over) said.add(over);
+  return [...said].join(" ") || null;
+}
+
 /** The buttons that choose files on the device, without sending them. `camera`: as in `SendFiles`. */
 export function FileButtons({ label, accept, camera, disabled, chosen }: { label: string; accept: string; camera?: "phone" | boolean; disabled: boolean; chosen: (files: File[]) => void }) {
   const source = (name: string, from: { accept: string; multiple: true } | { accept: string; capture: "environment" }, className = "") => (
@@ -68,26 +83,15 @@ export function SendFiles({
 
   async function sendAll(files: File[]) {
     const chosen = files.slice(0, room);
-    let unreadable = 0;
-    const problems = new Set<string>();
+    const answers: Sent[] = [];
     setNotice(null);
     say(null);
     for (const [i, file] of chosen.entries()) {
       setSending(chosen.length === 1 ? one : `Enviando ${i + 1} de ${chosen.length}…`);
-      const problem = await send(file);
-      if (problem === "unreadable") unreadable++;
-      else if (problem) problems.add(problem);
+      answers.push(await send(file));
     }
     setSending(null);
-    if (unreadable > 0) {
-      problems.add(
-        unreadable === 1
-          ? "Este navegador não conseguiu ler uma foto (talvez no formato HEIC), e ela não foi enviada. Escolha em JPEG ou PNG."
-          : `Este navegador não conseguiu ler ${unreadable} fotos (talvez no formato HEIC), e elas não foram enviadas. Escolha em JPEG ou PNG.`,
-      );
-    }
-    if (files.length > room) problems.add(over(files.length - room));
-    setNotice([...problems].join(" ") || null);
+    setNotice(problemsOf(answers, files.length > room ? over(files.length - room) : null));
     router.refresh();
   }
 

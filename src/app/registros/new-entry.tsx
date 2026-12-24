@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { undoEntry } from "@/app/actions";
 import { BackLink } from "@/components/back-link";
@@ -11,6 +11,7 @@ import { LeaveButton } from "@/components/dialog";
 import { sayOn } from "@/components/done-line";
 import { Field, inputClass } from "@/components/fields";
 import { Icon } from "@/components/icons";
+import { useAskToLeave } from "@/components/leave";
 import { LeavePage } from "@/components/leave-page";
 import { LinkPending } from "@/components/link-pending";
 import { Notice } from "@/components/notice";
@@ -19,11 +20,15 @@ import { useTalk } from "@/components/shell";
 import { WorkButton } from "@/components/submit-button";
 import { formOf } from "@/components/tick";
 import { SUMMARY_MAX, textProblem } from "@/lib/entries";
+import { savedWithout } from "@/lib/files";
 import { AboutFields } from "./about-fields";
 import { createEntry } from "./actions";
+import { ChosenFiles, useChosenFiles } from "./add-files";
+import { sendParts } from "./file-parts";
 
 /**
- * "Novo registro": a record written by hand, in the place where one opens. Nothing of it goes to the conversation. `list`:
+ * "Novo registro": a record written by hand, in the place where one opens. Nothing of it goes to the conversation. The
+ * record is saved first; then its files go one by one, and its page opens and says when some of them did not. `list`:
  * the address of the list it was opened from; `now`: the local minute, where "Quando" starts.
  */
 export function NewEntry({ list, now }: { list: string; now: string }) {
@@ -58,6 +63,33 @@ function Form({ list, now }: { list: string; now: string }) {
   /** It was saved, and its page is on its way. A second press that was already going finds this. */
   const saved = useRef(false);
   const [done, setDone] = useState(false);
+  const choice = useChosenFiles();
+  const { files, reading } = choice;
+  /** What the button says while the files go. */
+  const [sending, setSending] = useState<string | null>(null);
+  useAskToLeave(sending !== null, "Os arquivos ainda estão sendo enviados. Sair assim mesmo?");
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
+
+  const finish = async (mine: string) => {
+    let out = 0;
+    for (const [i, { name, parts }] of files.entries()) {
+      setSending(files.length === 1 ? "Enviando o arquivo…" : `Enviando ${i + 1} de ${files.length}…`);
+      if ((await sendParts(mine, name, parts)) !== null) out++;
+    }
+    setSending(null);
+    // Who left meanwhile is not brought back.
+    if (!here.current) return;
+    const page = `/registros?id=${mine}`;
+    const undo = () => undoEntry(null, formOf({ id: mine }));
+    sayOn(page, out > 0 ? { error: savedWithout(out) } : { text: "Registro salvo.", ...(files.length === 0 ? { undo, gone: "/registros" } : {}) });
+    startTransition(() => router.replace(page));
+  };
 
   const save: NoticeAction = async (_, form) => {
     if (saved.current) return { stays: true };
@@ -66,24 +98,25 @@ function Form({ list, now }: { list: string; now: string }) {
     if (problem) return problem;
     saved.current = true;
     setDone(true);
-    const page = `/registros?id=${mine}`;
-    sayOn(page, { text: "Registro salvo.", undo: () => undoEntry(null, formOf({ id: mine })), gone: "/registros" });
-    startTransition(() => router.replace(page));
+    // Not awaited: while the action of a form runs, no link of the app opens, and who chose to leave would stay.
+    void finish(mine);
     return { stays: true };
   };
 
   return (
     <div
+      // What the fields say is seen by the form itself; the files are not in it.
+      data-unsaved={(files.length > 0 || reading) && !done ? "" : undefined}
       className="flex min-w-0 flex-col narrow:grow"
       onSubmitCapture={(e) => {
         const wrong = textProblem(text.current?.value ?? "");
         setProblem(wrong);
-        if (!wrong) return;
+        if (!wrong && !reading) return;
         e.preventDefault();
-        text.current?.focus();
+        if (wrong) text.current?.focus();
       }}
     >
-      <NoticeForm strip="pane" action={save} className="flex min-w-0 flex-col gap-3 narrow:grow" submit={<Save done={done} />}>
+      <NoticeForm strip="pane" action={save} className="flex min-w-0 flex-col gap-3 narrow:grow" submit={<Save reading={reading} sending={sending} done={done} />}>
         <div className="flex flex-col gap-1.5">
           <Field label="O que você quer guardar">
             <textarea
@@ -115,16 +148,22 @@ function Form({ list, now }: { list: string; now: string }) {
           </p>
         </div>
         <AboutFields kind="note" area={null} at={now} visibility="private" people={[]} />
+        <Files choice={choice} done={done} />
         <ToTalk list={list} />
       </NoticeForm>
     </div>
   );
 }
 
-function Save({ done }: { done: boolean }) {
+function Files({ choice, done }: { choice: React.ComponentProps<typeof ChosenFiles>["choice"]; done: boolean }) {
+  const { pending } = useFormStatus();
+  return <ChosenFiles choice={choice} fixed={pending || done} />;
+}
+
+function Save({ reading, sending, done }: { reading: boolean; sending: string | null; done: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <WorkButton type="submit" kind="primary" pending={pending || done} waiting="Salvando…" className="min-h-12">
+    <WorkButton type="submit" kind="primary" pending={pending || reading || done} waiting={sending ?? (reading ? "Lendo…" : "Salvando…")} className="min-h-12">
       Salvar
     </WorkButton>
   );

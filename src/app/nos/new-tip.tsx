@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { sayOn } from "@/components/done-line";
 import { Icon } from "@/components/icons";
-import { useAskToLeave } from "@/components/leave";
+import { useAskToLeave, useLeaveChosen } from "@/components/leave";
 import { Notice } from "@/components/notice";
 import { NoticeForm, type NoticeAction } from "@/components/notice-form";
 import { Picture } from "@/components/picture";
@@ -119,14 +119,7 @@ export function PhotoChoice() {
   const { pending } = useFormStatus();
   const waiting = busy || pending;
   const box = useRef<HTMLFieldSetElement>(null);
-  /** The place of the photo taken away with the keyboard: the focus goes to the one that takes it, or to the button. */
-  const gone = useRef<number | null>(null);
-  useEffect(() => {
-    if (gone.current === null) return;
-    const left = box.current?.querySelectorAll<HTMLElement>("li button");
-    (left?.[Math.min(gone.current, left.length - 1)] ?? box.current?.querySelector<HTMLElement>("input[type=file]"))?.focus({ preventScroll: true });
-    gone.current = null;
-  }, [photos]);
+  const leaves = useLeaveChosen(box, photos);
 
   return (
     <fieldset ref={box} className="flex min-w-0 flex-col gap-3">
@@ -141,7 +134,7 @@ export function PhotoChoice() {
                 aria-label={`Tirar a foto ${i + 1}`}
                 disabled={waiting}
                 onClick={(e) => {
-                  if (document.activeElement === e.currentTarget) gone.current = i;
+                  if (document.activeElement === e.currentTarget) leaves(i);
                   remove(p);
                 }}
                 className="absolute -top-2 -right-2 grid size-11 cursor-pointer place-items-start justify-items-end rounded-full disabled:opacity-60"
