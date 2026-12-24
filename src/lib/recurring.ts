@@ -1,11 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { formatMoney, lastTwelve, methodLabel, monthName } from "./finance.ts";
+import { formatMoney, lastTwelve, methodLabel, monthName, uncutMoney } from "./finance.ts";
 import { address, listHref } from "./money-views.ts";
 import { counted } from "./text.ts";
 
 // "Todo mês": what comes back every month. A recurring cost keeps no amount: its transactions are the expenses whose
-// description is its name, and every figure is one that `recurring_overview` and `recurring_totals` give. Here they are
-// only put in words; the one thing worked out is how many of the counted months are missing.
+// description is its name, and every figure is one that `recurring_overview`, `recurring_totals` and `recurring_changes`
+// give. Here they are only put in words; the one thing worked out is how many of the counted months are missing.
 
 export type Recurring = {
   id: string;
@@ -43,6 +43,32 @@ export async function recurringTotals(db: SupabaseClient): Promise<RecurringTota
   if (error) throw new Error(`recurring_totals failed: ${error.message}`);
   const t = data as RecurringTotals;
   return { ...t, monthly_average: Number(t.monthly_average), this_month: Number(t.this_month) };
+}
+
+/** `recurring_changes`: the active ones whose steady price became another in the current month or the two before it, the latest first. */
+export type PriceChange = { id: string; name: string; changed_on: string; before_amount: number; amount: number; difference: number; went: "up" | "down" };
+export async function priceChanges(db: SupabaseClient): Promise<PriceChange[]> {
+  const { data, error } = await db.rpc("recurring_changes");
+  if (error) throw new Error(`recurring_changes failed: ${error.message}`);
+  return ((data ?? []) as PriceChange[]).map((c) => ({ ...c, before_amount: Number(c.before_amount), amount: Number(c.amount), difference: Number(c.difference) }));
+}
+
+/** The head: how many changed their price; null when none did. */
+export const howManyChanged = (changes: unknown[]) => (changes.length === 0 ? null : `${changes.length} ${changes.length === 1 ? "mudou" : "mudaram"} de preço nos últimos meses`);
+
+/** What a row says of its change, and what its dialog adds: how much that is by month. */
+export function priceWords(c: PriceChange) {
+  const up = c.went === "up";
+  return {
+    said: `${up ? "subiu" : "baixou"} de ${uncutMoney(c.before_amount)} para ${uncutMoney(c.amount)} em ${monthName(c.changed_on)}`,
+    monthly: `${uncutMoney(Math.abs(c.difference))} a ${up ? "mais" : "menos"} por mês`,
+  };
+}
+
+/** The rows of the block: those that changed first, in the order of `recurring_changes`, then the others in their own. */
+export function changedFirst<T extends { id: string }>(rows: T[], changes: { id: string }[]): T[] {
+  const changed = changes.flatMap((c) => rows.find((r) => r.id === c.id) ?? []);
+  return [...changed, ...rows.filter((r) => !changed.includes(r))];
 }
 
 export const AMOUNT_KINDS = { fixed: "Fixo", variable: "Variável" } as const;

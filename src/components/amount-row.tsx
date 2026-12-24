@@ -7,8 +7,10 @@ export const lineAmount = "text-[min(1rem,6vw)]";
 /** The same for one of any length, up to nine figures with a sign, with an arrow after it. */
 export const amountSize = (amount: string) => (amount.length > 15 ? "text-[min(1rem,4.6vw)]" : amount.length > 13 ? "text-[min(1rem,5.5vw)]" : lineAmount);
 
-/** The words beside such an amount, "de R$ 50,00": in one line too, up to nine figures. */
-const wordsSize = "text-label text-[min(0.875rem,5.5vw)] text-muted";
+/** The words beside such an amount, "de R$ 50,00": each in one line too. */
+const wordsSize = (words: string) => `text-label text-muted ${words.length > 16 ? "text-[min(0.875rem,4.4vw)]" : "text-[min(0.875rem,5.5vw)]"}`;
+/** A sentence under a line that has such amounts, for the same reason. */
+export const sentenceSize = "text-meta text-[min(0.8125rem,6vw)]";
 
 /** The bar under a line of a list of amounts: its length against the largest of them. `bar`: another colour than ink. */
 export const Length = ({ value, largest, bar = "bg-ink" }: { value: number; largest: number; bar?: string }) => (
@@ -47,8 +49,8 @@ export function AmountRow({ name, href, before, amount, whole, tone = "", value,
         <span className={`ml-auto flex items-center gap-1 font-bold whitespace-nowrap ${whole ? "max-w-full" : "shrink-0"} ${amountSize(amount)}`}>
           {whole ? (
             <span className="min-w-0 text-right whitespace-normal">
-              {before ? <span className={wordsSize}>{before} </span> : null}
-              <span className="whitespace-nowrap">{amount}</span> <span className={`whitespace-nowrap ${wordsSize}`}>{whole}</span>
+              {before ? <span className={wordsSize(before)}>{before} </span> : null}
+              <span className="whitespace-nowrap">{amount}</span> <span className={`whitespace-nowrap ${wordsSize(whole)}`}>{whole}</span>
             </span>
           ) : (
             <span className={tone}>{amount}</span>

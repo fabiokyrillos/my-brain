@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Recurring, amountOf, describedBy, launchHref, monthOfRow, monthsHref, paidNow, paidWords, sameName, whatOf } from "./recurring.ts";
+import { type PriceChange, type Recurring, amountOf, changedFirst, describedBy, howManyChanged, launchHref, monthOfRow, monthsHref, paidNow, paidWords, priceWords, sameName, whatOf } from "./recurring.ts";
 
 const TODAY = "2031-05-14";
 const one = (more: Partial<Recurring> = {}): Recurring => ({
@@ -75,4 +75,27 @@ test("a name is the same whatever its capitals and the spaces around it, and not
   assert.ok(matches("Plano (2x) + 1.5", " plano (2X) + 1.5 "));
   assert.ok(!matches("Plano (2x) + 1.5", "Plano (2x) + 175"));
   assert.ok(!matches("Clube", "Clube novo"));
+});
+
+test("a change of price: from what to what, in which month, and what it is by month", () => {
+  const plain = (c: Omit<PriceChange, "id" | "name">) => Object.values(priceWords({ id: "r1", name: "Clube", ...c })).map((s) => s.replaceAll("\u00a0", " "));
+  assert.deepEqual(plain({ changed_on: "2031-03-08", before_amount: 80, amount: 1093.45, difference: 1013.45, went: "up" }), ["subiu de R$ 80,00 para R$ 1.093,45 em março", "R$ 1.013,45 a mais por mês"]);
+  assert.deepEqual(plain({ changed_on: "2031-05-01", before_amount: 80, amount: 66.2, difference: -13.8, went: "down" }), ["baixou de R$ 80,00 para R$ 66,20 em maio", "R$ 13,80 a menos por mês"]);
+  // An amount is never cut after "R$".
+  assert.ok(!/R\$ /.test(Object.values(priceWords({ id: "r1", name: "Clube", changed_on: "2031-05-01", before_amount: 80, amount: 66.2, difference: -13.8, went: "down" })).join()));
+});
+
+test("the head says how many changed, and nothing when none did", () => {
+  assert.equal(howManyChanged([]), null);
+  assert.equal(howManyChanged([1]), "1 mudou de preço nos últimos meses");
+  assert.equal(howManyChanged([1, 2, 3]), "3 mudaram de preço nos últimos meses");
+});
+
+test("those that changed come first, in the order of the changes, and the others stay in theirs", () => {
+  const rows = ["a", "b", "c", "d", "e"].map((id) => one({ id }));
+  const order = (...changed: string[]) => changedFirst(rows, changed.map((id) => ({ id }))).map((r) => r.id).join("");
+  assert.equal(order("d", "b"), "dbace");
+  assert.equal(order(), "abcde");
+  // One that is not among the rows changes nothing.
+  assert.equal(order("x", "e"), "eabcd");
 });

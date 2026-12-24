@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { lineAmount } from "@/components/amount-row";
+import { lineAmount, sentenceSize } from "@/components/amount-row";
 import { Block, Empty, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { Fold } from "@/components/disclosure";
@@ -11,7 +11,7 @@ import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { type Category, categoriesOf, formatMoney, readCategories } from "@/lib/finance";
 import { houseToday } from "@/lib/house";
-import { AMOUNT_KINDS, type Recurring, amountOf, launchHref, monthOfRow, monthsHref, paidNow, paidWords, recurringCosts, recurringTotals, whatOf } from "@/lib/recurring";
+import { AMOUNT_KINDS, type PriceChange, type Recurring, amountOf, changedFirst, howManyChanged, launchHref, monthOfRow, monthsHref, paidNow, paidWords, priceChanges, priceWords, recurringCosts, recurringTotals, whatOf } from "@/lib/recurring";
 import { longDay } from "@/lib/time";
 import { PAYMENT_METHODS } from "@/lib/vocab";
 import { deleteRecurring, saveRecurring, setRecurringActive } from "../actions";
@@ -21,16 +21,17 @@ import { Some } from "./some";
 /** The costs that stand before the fold. */
 const FIRST = 8;
 
-/** "Todo mês": what comes back every month, with what each costs, whether it is paid this month and whether a month is missing. */
+/** "Todo mês": what comes back every month, with what each costs, whether it is paid this month, whether a month is missing and whether its price changed. */
 export async function RecurringBlock({ db }: { db: SupabaseClient }) {
-  const [rows, totals, categories] = await Promise.all([recurringCosts(db), recurringTotals(db), readCategories(db)]);
+  const [rows, totals, changes, categories] = await Promise.all([recurringCosts(db), recurringTotals(db), priceChanges(db), readCategories(db)]);
   // The month that the database calls the current one.
   const today = houseToday();
-  const active = rows.filter((r) => r.is_active);
+  const active = changedFirst(rows.filter((r) => r.is_active), changes);
   const paused = rows.filter((r) => !r.is_active);
   const average = formatMoney(totals.monthly_average);
   const paid = paidNow(totals, today);
-  const line = (r: Recurring) => <CostRow key={r.id} r={r} today={today} categories={categories} />;
+  const changed = howManyChanged(changes);
+  const line = (r: Recurring) => <CostRow key={r.id} r={r} change={changes.find((c) => c.id === r.id)} today={today} categories={categories} />;
   return (
     <Block
       title="Todo mês"
@@ -63,6 +64,7 @@ export async function RecurringBlock({ db }: { db: SupabaseClient }) {
               </>
             ) : null}
           </p>
+          {changed ? <p className="text-label text-warning">{changed}</p> : null}
         </div>
       ) : rows.length > 0 ? (
         <Empty>Todas estão pausadas.</Empty>
@@ -81,7 +83,15 @@ export async function RecurringBlock({ db }: { db: SupabaseClient }) {
   );
 }
 
-function CostRow({ r, today, categories }: { r: Recurring; today: string; categories: Category[] }) {
+/** From what to what a price went, and when: an arrow and words, in the colour of a warning when it went up. */
+const Went = ({ change, className = "" }: { change: PriceChange; className?: string }) => (
+  <span className={`${change.went === "up" ? "text-warning" : "text-positive"} ${className}`}>
+    <Icon name="up" size={14} stroke={2.6} className={`mr-1 inline-block align-[-2px] ${change.went === "up" ? "" : "rotate-180"}`} />
+    {priceWords(change).said}
+  </span>
+);
+
+function CostRow({ r, change, today, categories }: { r: Recurring; change?: PriceChange; today: string; categories: Category[] }) {
   const month = monthOfRow(r, today);
   const amount = amountOf(r);
   return (
@@ -112,7 +122,7 @@ function CostRow({ r, today, categories }: { r: Recurring; today: string; catego
         name: `Abrir: ${r.name}`,
         title: r.name,
         action: saveRecurring,
-        about: <About r={r} today={today} />,
+        about: <About r={r} change={change} today={today} />,
         fields: <CostFields r={r} categories={categories} />,
         turn: { action: setRecurringActive, label: r.is_active ? "Pausar" : "Reativar", said: r.is_active ? "Recorrência pausada." : "Recorrência reativada.", values: { id: r.id, active: r.is_active ? "0" : "1" } },
         remove: { action: deleteRecurring, id: r.id, label: "Apagar", confirmLabel: "Confirmar: apagar", also: "Os lançamentos ficam.", said: "Recorrência apagada." },
@@ -129,12 +139,13 @@ function CostRow({ r, today, categories }: { r: Recurring; today: string; catego
         )}
         {month.missed ? <span className={r.is_active ? "text-warning" : ""}> · {month.missed}</span> : null}
       </span>
+      {change ? <Went change={change} className={sentenceSize} /> : null}
     </Row>
   );
 }
 
 /** What the dialog of a recurring cost says of it, and the two ways out. The keyboard starts on the first of them, so that a phone shows the figures and not its keys. */
-function About({ r, today }: { r: Recurring; today: string }) {
+function About({ r, change, today }: { r: Recurring; change?: PriceChange; today: string }) {
   const { said, missed } = paidWords(r);
   const figures = [
     ...(r.average !== null ? [{ label: "Em média", value: formatMoney(r.average), beside: "por mês" }] : []),
@@ -143,6 +154,12 @@ function About({ r, today }: { r: Recurring; today: string }) {
   return (
     <div className="flex flex-col gap-3 pb-2">
       {figures.length > 0 ? <Beside figures={figures} most={1.75} /> : null}
+      {change ? (
+        <p className="flex flex-col">
+          <Went change={change} className="text-[min(1rem,7vw)] font-semibold" />
+          <span className="text-label text-[min(0.875rem,7vw)] text-muted">{priceWords(change).monthly}</span>
+        </p>
+      ) : null}
       <p>
         {said}
         {missed ? <span className="text-warning"> {missed}</span> : null}

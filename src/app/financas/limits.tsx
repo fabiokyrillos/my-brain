@@ -1,4 +1,4 @@
-import { AmountRow } from "@/components/amount-row";
+import { AmountRow, sentenceSize } from "@/components/amount-row";
 import { Block } from "@/components/block";
 import { EditDialog } from "@/components/edit-dialog";
 import { Icon } from "@/components/icons";
@@ -30,12 +30,12 @@ export function LimitsBlock({ limits, categories, period, state }: { limits: Lim
         bar={l.over ? "bg-warning" : undefined}
         under={
           l.over ? (
-            <span className="font-bold text-warning">
+            <span className={`font-bold text-warning ${sentenceSize}`}>
               <Icon name="warning" size={14} stroke={2.4} className="mr-1 inline-block align-[-2px]" />
               {under}
             </span>
           ) : (
-            under
+            <span className={sentenceSize}>{under}</span>
           )
         }
       />
