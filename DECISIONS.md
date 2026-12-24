@@ -524,3 +524,5 @@ One line per decision, newest last.
 - 2026-12-24: When some files of a new record are not sent, its page says how many, as an error with no "Desfazer"; so does "Registro salvo." when files were chosen, as "Desfazer" leaves a record that has any.
 - 2026-12-24: The name of a file takes the lines it needs, in the form and in the record, where it ended in "…".
 - 2026-12-24: With large text on a phone "Quando" of a record stops growing where its time would be hidden, as the lists beside it already did.
+- 2026-12-24: A purchase of "Viagens" with the subcategory "Milhas e pontos" is of a trip only by hand: miles are bought for travel in general, not for the trip under way that day (the owner's own migration). The name decides, whatever its capitals; one instalment with it is enough.
+- 2026-12-24: In "Subcategorias" the line about miles and points stands under every subcategory of an expense with that name, in any category, and not under one of an income, which is of no trip.

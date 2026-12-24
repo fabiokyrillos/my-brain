@@ -2,6 +2,10 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.6.0 · média · 2026-12-24
+Ordem da lista
+- Compras de milhas e pontos só entram em uma viagem quando você adiciona.
+
 ## 3.5.0 · média · 2026-12-24
 Registro escrito à mão
 - Em Registros, o "+" abre um formulário para escrever um registro sem passar pela conversa: o texto, um resumo opcional, tipo, área, data, pessoas e arquivos.

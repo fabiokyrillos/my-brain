@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { findSubcategories, inOrder, isTaken, matchSubcategory, usedWords } from "./subcategories.ts";
+import { findSubcategories, inOrder, isPoints, isTaken, matchSubcategory, usedWords } from "./subcategories.ts";
 
 const all = ["Outros", "Tecidos", "Água", "Bebida", "Agulhas"].map((name, i) => ({ id: String(i), name }));
 
@@ -40,6 +40,11 @@ test("a name that a person says finds its subcategory, the one with the same acc
   assert.equal(matchSubcategory(all, "agua")?.name, "Água");
   assert.equal(matchSubcategory([...all, { id: "9", name: "Agua" }], "AGUA")?.id, "9");
   assert.equal(matchSubcategory(all, "água mineral"), null);
+});
+
+test("miles and points are told by their whole name, whatever its capitals", () => {
+  for (const name of ["Milhas e pontos", "MILHAS E PONTOS", "milhas e Pontos"]) assert.equal(isPoints(name), true, name);
+  for (const name of ["Milhas", "Milhas e pontos extras", "Milhas  e pontos", ""]) assert.equal(isPoints(name), false, name);
 });
 
 test("how many transactions have it, in words", () => {
