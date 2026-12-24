@@ -180,6 +180,7 @@ export function Row({
   quiet = false,
   roomy = false,
   id,
+  foot,
   children,
 }: {
   before?: React.ReactNode;
@@ -200,6 +201,8 @@ export function Row({
   roomy?: boolean;
   /** Where an address may lead: "#parada-…". */
   id?: string;
+  /** A last line of its own, as wide as the row. */
+  foot?: React.ReactNode;
   /** What else the line shows, under its words. */
   children?: React.ReactNode;
 }) {
@@ -252,6 +255,7 @@ export function Row({
           <EditDialog {...edit} look="edit" />
         </div>
       ) : null}
+      {foot ? <div className="w-full">{foot}</div> : null}
     </div>
   );
   return (

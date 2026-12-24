@@ -548,3 +548,13 @@ One line per decision, newest last.
 - 2026-12-24: The assistant's `year_review` gives the rows in the words of the page (`wordsOf`), so an answer and "Em números" say the same; a year not begun or a far one is refused, not taken as the current one, which is only for a question that names none.
 - 2026-12-24: An answer made of one year's review leads to its "Em números" (`year` in the message's `data`), even when a month was read too; one of two years leads to neither. WhatsApp has no such link, as for months.
 - 2026-12-24: What was left of phase 24 after its second pull request went into one, merged once at the end, as the owner asked: each merge into `main` is a production deployment, and the account has a daily limit.
+- 2026-12-24: A phase is one pull request, merged once at the end: each merge into `main` is a production deployment, and the account has a daily limit.
+- 2026-12-24: "Definir" writes only the fields that say another amount than when it was opened, so what the other member changed meanwhile in another category stays.
+- 2026-12-24: "Definir" saves in two writes, the amounts and then the limits taken away, as one would need a new SQL function; when the second fails it says that the first was made.
+- 2026-12-24: An inactive category that has a limit keeps its row and stands in "Definir" as "(inativa)" until its limit is emptied; without one it is not offered.
+- 2026-12-24: A limit reached to the cent is not passed: "Faltam R$ 0,00", with the bar full in the usual colour.
+- 2026-12-24: With no limit, "Tetos do mês" is one line, its title only for a screen reader; an account that sees no category of expense gets no block.
+- 2026-12-24: What is still to come of a limit opens in "Lançamentos" in the fold that the page already has, "Ver os N lançamentos por vir", as for a purchase of "Em números".
+- 2026-12-24: The price that changed is said in a line as wide as the row (`foot` of `Row`), not beside the amount, where nine figures would break in two lines on a narrow phone.
+- 2026-12-24: An answer about limits has the chip of the month that already existed; one about prices leads to "Futuro" (`prices`) only when no year or month was read for it too.
+- 2026-12-24: The assistant gives a limit and a change of price in the words of the pages (`limitWords`, `priceWords`), so both say the same; asked to set a limit, it says where it is done.

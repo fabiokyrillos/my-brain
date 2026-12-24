@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { lineAmount, sentenceSize } from "@/components/amount-row";
+import { amountSize, sentenceSize } from "@/components/amount-row";
 import { Block, Empty, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { Fold } from "@/components/disclosure";
@@ -85,7 +85,7 @@ export async function RecurringBlock({ db }: { db: SupabaseClient }) {
 
 /** From what to what a price went, and when: an arrow and words, in the colour of a warning when it went up. */
 const Went = ({ change, className = "" }: { change: PriceChange; className?: string }) => (
-  <span className={`${change.went === "up" ? "text-warning" : "text-positive"} ${className}`}>
+  <span className={`block ${change.went === "up" ? "text-warning" : "text-positive"} ${className}`}>
     <Icon name="up" size={14} stroke={2.6} className={`mr-1 inline-block align-[-2px] ${change.went === "up" ? "" : "rotate-180"}`} />
     {priceWords(change).said}
   </span>
@@ -104,7 +104,7 @@ function CostRow({ r, change, today, categories }: { r: Recurring; change?: Pric
           <span className={`flex flex-col items-end ${r.is_active ? "" : "text-muted"}`}>
             {amount ? (
               <>
-                <span className={`font-bold whitespace-nowrap ${lineAmount}`}>{amount.value}</span>
+                <span className={`font-bold whitespace-nowrap ${amountSize(amount.value)}`}>{amount.value}</span>
                 <span className="text-meta text-muted">{amount.note}</span>
               </>
             ) : (
@@ -117,6 +117,7 @@ function CostRow({ r, change, today, categories }: { r: Recurring; change?: Pric
           <Icon name="right" size={18} className="shrink-0 text-muted" />
         </span>
       }
+      foot={change ? <Went change={change} className={sentenceSize} /> : null}
       edit={{
         look: "line",
         name: `Abrir: ${r.name}`,
@@ -139,7 +140,6 @@ function CostRow({ r, change, today, categories }: { r: Recurring; change?: Pric
         )}
         {month.missed ? <span className={r.is_active ? "text-warning" : ""}> · {month.missed}</span> : null}
       </span>
-      {change ? <Went change={change} className={sentenceSize} /> : null}
     </Row>
   );
 }

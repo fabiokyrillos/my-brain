@@ -6,6 +6,7 @@ O que mudou em cada versão, da mais nova para a mais antiga. As regras do núme
 Tetos por categoria e mudanças de preço
 - Em Finanças, cada categoria pode ter um teto mensal. A aba Mês mostra quanto já foi de cada teto e quanto falta.
 - Em "Todo mês", a recorrência que mudou de preço diz de quanto para quanto, e desde quando.
+- A conversa responde quanto falta de um teto e quais custos subiram.
 
 ## 3.7.0 · média · 2026-12-24
 O ano em números

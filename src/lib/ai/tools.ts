@@ -22,7 +22,9 @@ import { HAS_FILES } from "@/lib/files";
 import * as finance from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, type HouseKey, type Removed, addItem, houseToday, undoHouse } from "@/lib/house";
 import { holdPhotos } from "@/lib/inbox";
+import { limitWords, readLimits } from "@/lib/limits";
 import { askedParams, countedMonths, orderParams } from "@/lib/money-views";
+import { priceChanges, priceWords } from "@/lib/recurring";
 import { NONE, NO_SUBCATEGORY, type Subcategory, matchSubcategory } from "@/lib/subcategories";
 import { type UsDone, undoUs } from "@/lib/us";
 import { type ReviewRow, WHOLE, blocksOf, readYear, readYearReview, wordsOf } from "@/lib/year-review";
@@ -177,6 +179,18 @@ function financeTools(categories: finance.Category[]) {
       additionalProperties: false,
       required: ["year"],
       properties: { year: nullable({ type: "integer", description: "The year, YYYY. Null is the current one." }) },
+    }),
+    tool("limits_overview", "The monthly limit (teto) of each category that has one, against a month: spent, still to come due, what is left or by how much it was passed. The most used first.", {
+      type: "object",
+      additionalProperties: false,
+      required: ["month"],
+      properties: { month: nullable({ type: "string", description: "The month, YYYY-MM. Null is the current one." }) },
+    }),
+    tool("recurring_changes", "The recurring costs (\"Todo mês\") whose steady price went up or down in the current month or the two before it: from what to what, when, and how much by month.", {
+      type: "object",
+      additionalProperties: false,
+      required: [],
+      properties: {},
     }),
     tool(
       "installments",
@@ -787,6 +801,43 @@ async function yearReview(turn: Turn, a: Args) {
   };
 }
 
+/** The limits against a month, in the words of "Tetos do mês". */
+async function limitsOverview(turn: Turn, a: Args) {
+  const today = houseToday();
+  const month = str(a.month, 7) ?? today.slice(0, 7);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return { error: "month is YYYY-MM, or null for the current one." };
+  const limits = await readLimits(turn.db, month);
+  turn.totalled.push({ month, asked: {} });
+  const label = finance.monthLabel(month);
+  if (limits.length === 0) return { month: label, count: 0, note: "No category has a limit: say so, and that one is set in the app, in Finanças, Mês, Definir." };
+  const period = finance.monthRange(month);
+  return {
+    month: label,
+    count: limits.length,
+    passed_count: limits.filter((l) => l.over).length,
+    rows: limits.map((l) => ({
+      category: l.category,
+      limit: money(l.monthly_limit),
+      spent_until_today: { ...money(l.spent), items: l.items },
+      still_to_come: money(l.to_come),
+      passed: l.over,
+      said: limitWords(l, finance.periodState(period, today)).under,
+    })),
+    ...(finance.isPartial(period.to, turn.completeUntil) ? { notes: [partial(turn)] } : {}),
+  };
+}
+
+/** The recurring costs that changed their price, in the words of "Todo mês". */
+async function recurringChanges(turn: Turn) {
+  const changes = await priceChanges(turn.db);
+  turn.prices = true;
+  if (changes.length === 0) return { count: 0, note: "No recurring cost changed its steady price in the current month or the two before it: say so." };
+  return {
+    count: changes.length,
+    rows: changes.map((c) => ({ name: c.name, went: c.went, before: money(c.before_amount), now: money(c.amount), ...priceWords(c) })),
+  };
+}
+
 const GROUP_ROWS = 15;
 
 /** The months of a period until today, those with nothing too; when they are more than an answer has room for, only from the first that has something. */
@@ -898,6 +949,8 @@ const HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unknown>> = {
   finance_totals: financeTotals,
   year_review: yearReview,
   finance_list: financeList,
+  limits_overview: limitsOverview,
+  recurring_changes: recurringChanges,
   installments,
   ...HOUSE_HANDLERS,
   ...US_HANDLERS,

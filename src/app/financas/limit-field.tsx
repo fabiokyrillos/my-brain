@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { inputClass } from "@/components/fields";
+import { lineClass } from "@/components/fields";
 import { Notice } from "@/components/notice";
 import { NO_AMOUNT } from "@/lib/finance";
 import { readLimit } from "@/lib/limits";
@@ -36,7 +36,7 @@ export function LimitField({ id, name, value }: { id: string; name: string; valu
               setWrong(true);
               if (e.currentTarget.form?.querySelector("input:invalid") === e.currentTarget) e.currentTarget.focus();
             }}
-            className={inputClass}
+            className={lineClass}
           />
         </span>
       </label>

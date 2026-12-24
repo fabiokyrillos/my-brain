@@ -18,7 +18,7 @@ Ask the questions in this order and stop at the first yes.
 
 ## When it moves
 
-- **A phase is one version.** Its first pull request sets the new number in `package.json` and opens the entry at the top of `CHANGELOG.md`; the later pull requests of the same phase add their lines to that entry.
+- **A phase is one version.** Its pull request, one for the whole phase, sets the new number in `package.json` and writes the entry at the top of `CHANGELOG.md`.
 - A correction made after a phase is closed (a ".1" phase, a fault the owner found) is a version of its own, by the same questions.
 - The header of the phase's report says the version.
 
