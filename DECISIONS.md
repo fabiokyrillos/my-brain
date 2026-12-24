@@ -542,3 +542,6 @@ One line per decision, newest last.
 - 2026-12-24: The years offered by "Retrospectiva" are those with a moment or a transaction, and the current one, in both parts; a year that has only instalments to come has not begun and is not offered, and a year in letters, a far one or one not begun is the current one.
 - 2026-12-24: In "Em números" a figure with no transaction has no tile, as in "Lançamentos" since 3.2.0; a year with neither says only "Nenhum lançamento em ...".
 - 2026-12-24: The focus stays on the segment that was pressed when the page is drawn again, as it already did on a tab.
+- 2026-12-24: The trip of a row of "Em números" is found by its name, its first day and what `trip_spend` says of it, as `year_review` gives no id; of two trips the same in all four, the ids are given in the order of the function.
+- 2026-12-24: A row of "As maiores compras" opens "Lançamentos" from its first day to that of its last instalment, which comes from `installment_overview`; a purchase paid at once opens its own day. What is still to come stands there where the page puts it, in "Ver os N lançamentos por vir".
+- 2026-12-24: In a list with bars or arrows an amount of more than 13 characters is smaller with large text (`amountSize`), so that nine figures, a sign and an arrow fit in 320 px at 200%.
