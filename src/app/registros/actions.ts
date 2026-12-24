@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/session";
 import { embedEntry, setEntryPeople } from "@/lib/data";
 import { aboutOf, namesOf, textProblem, typedText } from "@/lib/entries";
-import { NO_DAY, expiryIn } from "@/lib/expiries";
+import { NO_DAY, expiryIn, readPurchase } from "@/lib/expiries";
 import { finishFile, removeEntry, removeFile, startFile, undoRecord } from "@/lib/entry-files";
 import { isId } from "@/lib/text";
 
@@ -24,8 +24,13 @@ export async function createEntry(id: string, formData: FormData): Promise<strin
   const expiry = expiryIn(formData);
   if (!expiry) return NO_DAY;
 
+  // One deleted while the form was open leaves the record, of no purchase, as it does with one that was saved.
+  const of = String(formData.get("transaction_id") ?? "");
+  const purchase = isId(of) ? await readPurchase(supabase, of).catch(() => undefined) : null;
+  if (purchase === undefined) return NOT_SAVED;
+
   const { occurred_at, ...about } = aboutOf(formData, timezone);
-  const row = { ...about, ...expiry, id, owner_id: userId, source: "app", raw_text, occurred_at: occurred_at ?? new Date().toISOString() };
+  const row = { ...about, ...expiry, transaction_id: purchase?.id ?? null, id, owner_id: userId, source: "app", raw_text, occurred_at: occurred_at ?? new Date().toISOString() };
   let { error } = await supabase.from("entries").insert(row);
   // It was saved before, and the answer was lost on its way: what the form says now takes the place of that one.
   if (error?.code === "23505" && (await undoRecord(supabase, id)) === "undone") ({ error } = await supabase.from("entries").insert(row));

@@ -7,6 +7,7 @@ import { Field, Select } from "@/components/fields";
 import { LinkPending } from "@/components/link-pending";
 import { LiveForm } from "@/components/live-form";
 import { MANY, launched, thousands } from "@/lib/bulk";
+import { warrantiesOf } from "@/lib/expiries";
 import { type Category, type Filters, allRows, details, listRows, withInstallments } from "@/lib/finance";
 import { LIST, PAGE, type SortedBy, address, choosingOrder, footWords, headOf, orderParams, pageParams, pagesOf, readPage, shownWords } from "@/lib/money-views";
 import { addDays, isDate, shortDay } from "@/lib/time";
@@ -47,8 +48,9 @@ export async function ListView({ db, categories, filters, later, count: counting
   const full = async (rows: Awaited<ReturnType<typeof listRows>>): Promise<Line[]> => {
     // To choose from, the lines have no dialogs.
     if (choosing) return withInstallments(db, rows);
-    const [transactions, extra] = await Promise.all([withInstallments(db, rows), details(db, rows.map((r) => r.id))]);
-    return transactions.map((t) => ({ ...t, edit: editTransaction(t, categories, extra.get(t.id)) }));
+    const ids = rows.map((r) => r.id);
+    const [transactions, extra, warranties] = await Promise.all([withInstallments(db, rows), details(db, ids), warrantiesOf(db, rows.filter((r) => r.kind === "expense").map((r) => r.id))]);
+    return transactions.map((t) => ({ ...t, edit: editTransaction(t, categories, extra.get(t.id), warranties.get(t.id)) }));
   };
   const [count, page, laterRows] = await Promise.all([
     counting,

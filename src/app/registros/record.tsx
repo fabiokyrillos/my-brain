@@ -2,9 +2,9 @@ import Link from "next/link";
 import { FILE_COLUMNS, type FileRow as Attached, openFiles } from "@/lib/entry-files";
 import { FILES_PER_ENTRY, goesWith, storedKind } from "@/lib/files";
 import { happened, said } from "@/lib/entries";
-import { type Expiry, fullDay, readExpiries, stateTitle, warningWords } from "@/lib/expiries";
-import { formatMoney } from "@/lib/finance";
-import { monthHref } from "@/lib/money-views";
+import { type Expiry, type Purchase, fullDay, readExpiries, stateTitle, warningWords } from "@/lib/expiries";
+import { formatMoney, monthRange } from "@/lib/finance";
+import { listHref, monthHref } from "@/lib/money-views";
 import type { Session } from "@/lib/session";
 import { isId } from "@/lib/text";
 import { formatDateTime, localMinute, shortDay, todayLocal } from "@/lib/time";
@@ -37,6 +37,8 @@ type Entry = {
   raw_text: string;
   expires_on: string | null;
   warn_days: number;
+  /** The transaction that it is of, not one that came from it. */
+  purchase: Purchase | null;
   entry_people: { people: { id: string; name: string } | null }[];
   attachments: Attached[];
 };
@@ -46,7 +48,7 @@ async function read({ supabase: db, userId }: Session, id: string) {
   const [{ data, error }, { data: reminders }, { data: transactions }] = await Promise.all([
     db
       .from("entries")
-      .select(`id, owner_id, visibility, occurred_at, created_at, source, kind, area, summary, raw_text, expires_on, warn_days, entry_people(people(id, name)), attachments(${FILE_COLUMNS})`)
+      .select(`id, owner_id, visibility, occurred_at, created_at, source, kind, area, summary, raw_text, expires_on, warn_days, purchase:transactions!entries_transaction_id_fkey(id, description, occurred_on), entry_people(people(id, name)), attachments(${FILE_COLUMNS})`)
       .eq("id", id)
       .order("created_at", { referencedTable: "attachments" })
       .maybeSingle(),
@@ -198,9 +200,18 @@ export async function Record({ session, id, list }: { session: Session; id: stri
         <AddFiles entryId={e.id} count={files.length} />
       </Block>
 
-      {reminders.length + transactions.length > 0 ? (
+      {e.purchase || reminders.length + transactions.length > 0 ? (
         <Block title="Ligado a este registro">
           <Rows>
+            {e.purchase ? (
+              <Row
+                lead={<Icon name="money" />}
+                href={listHref(monthRange(e.purchase.occurred_on.slice(0, 7)), { description: e.purchase.description })}
+                title={e.purchase.description}
+                meta={`Da compra · ${shortDay(e.purchase.occurred_on, today.slice(0, 4))}`}
+                trail={<Icon name="right" size={18} className="text-muted" />}
+              />
+            ) : null}
             {reminders.map((r) => (
               <Row key={r.id} lead={<Icon name="clock" />} href={`/lembretes#lembrete-${r.id}`} title={r.title} meta={["Lembrete", formatDateTime(r.due_at, tz), r.done_at && "concluído"].filter(Boolean).join(" · ")} trail={<Icon name="right" size={18} className="text-muted" />} />
             ))}
