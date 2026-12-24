@@ -505,3 +505,5 @@ One line per decision, newest last.
 - 2026-12-23: The page moves to the purchases only after a press on a row, not when "Voltar" or a reload brings a row back; the focus goes to the heading of the block, as when the last item of a list leaves it.
 - 2026-12-23: When the last purchase of the chosen row leaves, the address keeps the row: changing it would take "Desfazer" away with it, and once undone the row is chosen again.
 - 2026-12-23: The chip of a filter became a component (`FilterChip`), for "Lançamentos" and the trip.
+- 2026-12-23: In "Compras da viagem" the name of a purchase takes the lines it needs on every screen, where from 360 px on it ended in "…".
+- 2026-12-23: With large text on a phone "N de M" goes under the title of the purchases, as "N compras" already did.

@@ -105,3 +105,10 @@ test("beside the title: how many, and how many of all while a row is chosen", ()
   assert.equal(ofTotal(1, null), "1 compra");
   assert.equal(ofTotal(5, rows[0]), "2 de 5");
 });
+
+test("two subcategories of one name, of two categories, are one row, and the id of either leads to it", () => {
+  const both = subcategoriesOf([bought("one"), bought("two")], [part("one", boats), part("two", { id: "s-other", name: "Barcos" })]);
+  const its = [line("Barcos", 2), line("", 1)];
+  for (const id of [boats.id, "s-other"]) assert.equal(chosenRow(id, its, both), its[0]);
+  assert.equal(ofRow([bought("one"), bought("two")], its[0], both).length, 2);
+});

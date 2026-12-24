@@ -125,7 +125,7 @@ function Line({ p, t, subcategory, slot }: { p: Purchase; t: Trip; subcategory?:
   return (
     <Row
       roomy
-      title={<span className="block min-[22.5rem]:truncate">{p.description}</span>}
+      title={p.description}
       trail={
         <>
           <span className={`font-bold whitespace-nowrap ${lineAmount}`}>{formatMoney(p.total)}</span>
