@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { CALENDAR } from "@/lib/calendar";
 import { lastInvoice, monthLabel, readCompleteUntil } from "@/lib/finance";
-import { requireSession } from "@/lib/session";
+import { memberName, requireSession } from "@/lib/session";
 import { todayLocal } from "@/lib/time";
 import { signOut } from "../actions";
 import { CompleteUntil } from "../financas/complete-until";
@@ -17,7 +18,8 @@ export const metadata: Metadata = { title: "Conta · My Brain" };
 /** The member's account, and what the bar of a phone has no room for. On a computer the rail holds it. */
 export default async function MorePage() {
   const { supabase: db, displayName, timezone } = await requireSession();
-  const [{ count, error }, until, invoice] = await Promise.all([
+  const [member, { count, error }, until, invoice] = await Promise.all([
+    memberName(),
     db.from("reminders").select("id", { count: "exact", head: true }).is("done_at", null),
     readCompleteUntil(db),
     lastInvoice(db),
@@ -31,6 +33,7 @@ export default async function MorePage() {
         <ul className="divide-y divide-line">
           <Go href="/registros" icon="entries" title="Registros" />
           <Go href="/lembretes" icon="clock" title="Lembretes" meta={open} />
+          {member === null ? null : <Go href={CALENDAR} icon="calendar" title="Calendário" />}
         </ul>
       </section>
       <section className="rounded-block bg-surface p-4 pb-2">
