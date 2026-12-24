@@ -46,8 +46,8 @@ export function formatMoney(value: number) {
   return BRL.format(value).replace(/\u00a0/g, " ");
 }
 
-/** The same, kept in one line inside a sentence. */
-export const uncut = (value: number) => formatMoney(value).replace("R$ ", "R$\u00a0");
+/** The same, kept in one line inside a sentence: a line may end neither after "R$" nor after the sign. */
+export const uncut = (value: number) => formatMoney(value).replace("R$ ", "R$\u00a0").replace(/^-/, "-\u2060");
 
 /** The same with "+" when there is something: money that came in or was left, never told by colour alone. */
 export const signedMoney = (value: number) => (value > 0 ? `+${formatMoney(value)}` : formatMoney(value));

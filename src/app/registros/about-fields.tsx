@@ -1,4 +1,4 @@
-import { Field, Select, inputClass, pairClass } from "@/components/fields";
+import { Field, Select, inputClass, lineClass, pairClass } from "@/components/fields";
 import { warnOptions } from "@/lib/expiries";
 import { AREAS, type Area, KINDS, type Kind, VISIBILITIES, type Visibility } from "@/lib/vocab";
 
@@ -30,7 +30,7 @@ export function AboutFields({ kind, area, at, visibility, expires, warn, people,
         <legend className="pb-1.5 text-label">Vencimento (opcional)</legend>
         <div className={pairClass}>
           <Field label="Vence em">
-            <input data-focus={focus ? "" : undefined} type="date" name="expires_on" min="1900-01-01" max="2199-12-31" defaultValue={expires ?? ""} aria-describedby="vencimento-onde" className={inputClass} />
+            <input data-focus={focus ? "" : undefined} type="date" name="expires_on" min="1900-01-01" max="2199-12-31" defaultValue={expires ?? ""} aria-describedby="vencimento-onde" className={lineClass} />
           </Field>
           <Field label="Avisar">
             <Select name="warn_days" options={warnOptions(warn)} value={String(warn)} />

@@ -8,6 +8,7 @@ import { aboutOf, namesOf, textProblem, typedText } from "@/lib/entries";
 import { NO_DAY, expiryIn, readPurchase } from "@/lib/expiries";
 import { finishFile, removeEntry, removeFile, startFile, undoRecord } from "@/lib/entry-files";
 import { isId } from "@/lib/text";
+import { localMinute } from "@/lib/time";
 
 const NOT_SAVED = "Não consegui salvar o registro. Tente de novo.";
 
@@ -47,16 +48,18 @@ export async function createEntry(id: string, formData: FormData): Promise<strin
 export async function updateEntry(_: string | null, formData: FormData): Promise<string | null> {
   const { supabase, userId, timezone } = await requireSession();
   const id = String(formData.get("id") ?? "");
-  const { data: entry } = await supabase.from("entries").select("id, summary, raw_text").eq("id", id).maybeSingle();
+  const { data: entry } = await supabase.from("entries").select("id, summary, raw_text, occurred_at").eq("id", id).maybeSingle();
   if (!entry) return "Esse registro não existe mais.";
   const expiry = expiryIn(formData);
   if (!expiry) return NO_DAY;
 
   const { occurred_at, ...about } = aboutOf(formData, timezone);
   const { summary, visibility } = about;
+  // The field holds no seconds: left as it was, it writes nothing.
+  const moved = occurred_at && localMinute(occurred_at, timezone) !== localMinute(entry.occurred_at, timezone);
   const { error } = await supabase
     .from("entries")
-    .update({ ...about, ...expiry, ...(occurred_at ? { occurred_at } : {}) })
+    .update({ ...about, ...expiry, ...(moved ? { occurred_at } : {}) })
     .eq("id", id);
   if (error) return NOT_SAVED;
 

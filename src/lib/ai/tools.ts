@@ -18,6 +18,7 @@ import {
   visibilityOf,
 } from "@/lib/vocab";
 import { undoRecord } from "@/lib/entry-files";
+import { WARN, detailWords, fullDay, readExpiries, rowWords, saidDay, savedWords } from "@/lib/expiries";
 import { HAS_FILES } from "@/lib/files";
 import * as finance from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, type HouseKey, type Removed, addItem, houseToday, undoHouse } from "@/lib/house";
@@ -220,7 +221,7 @@ const TOOLS: OpenAI.Responses.FunctionTool[] = [
     {
       type: "object",
       additionalProperties: false,
-      required: ["summary", "kind", "area", "date", "time", "visibility", "people"],
+      required: ["summary", "kind", "area", "date", "time", "visibility", "people", "expires_on", "warn_days"],
       properties: {
         summary: { type: "string", description: "One short sentence in Portuguese, third person free." },
         kind: { type: "string", enum: KIND_KEYS },
@@ -234,6 +235,12 @@ const TOOLS: OpenAI.Responses.FunctionTool[] = [
           description:
             "Proper names of the individuals involved, as said. Never a group or a role (o time, a equipe, o cliente, o dentista, meu chefe, minha esposa).",
         },
+        expires_on: nullable({
+          type: "string",
+          description:
+            "The day until which a document, an insurance, a warranty or the like is good, only when the person said it, and only as much as they said: YYYY-MM-DD; MM-DD for a day with no year; YYYY-MM or MM for a month with no day. The server works out the rest. Of what has already expired, the whole date. Never for a bill, an instalment or an appointment.",
+        }),
+        warn_days: nullable({ type: "integer", description: `With expires_on: how many days before it to say so (0 to 365), only when the person said; null is ${WARN}.` }),
       },
     },
   ),
@@ -255,6 +262,12 @@ const TOOLS: OpenAI.Responses.FunctionTool[] = [
       },
     },
   ),
+  tool("expiries", "What expires (documents, insurance, warranties): each with its day, how far it is, whose it is, its files and its purchase. The first to expire first.", {
+    type: "object",
+    additionalProperties: false,
+    required: ["all"],
+    properties: { all: { type: "boolean", description: "True for everything that expires, and for when a certain one does; false for only what has expired or is inside its warning." } },
+  }),
   tool(
     "set_reminder",
     "Create a reminder at once: one the person asked for (because asked; when the whole message is that request, this is the only call: save no entry), or that of an appointment with its day (because appointment: a doctor's appointment, a meeting, an exam), after save_entry, one for each. The person can undo it: never ask first.",
@@ -303,6 +316,8 @@ async function saveEntry(turn: Turn, a: Args) {
     return { error: "At most five entries per message." };
   }
   const summary = str(a.summary, 300);
+  const expiry = expirySaid(turn, a, summary);
+  if ("error" in expiry) return expiry;
   const day = isDate(a.date) ? a.date : localParts(new Date(), turn.timezone).date;
   const vis = visibilityOf(a.visibility);
   const { data, error } = await turn.db
@@ -316,6 +331,7 @@ async function saveEntry(turn: Turn, a: Args) {
       area: oneOf(AREA_KEYS, a.area),
       raw_text: turn.rawText, // the person's message exactly as typed; never from the model
       summary,
+      ...expiry,
     })
     .select("id, occurred_at")
     .single();
@@ -327,8 +343,50 @@ async function saveEntry(turn: Turn, a: Args) {
     : [];
   await setEntryPeople(turn.db, turn.userId, data.id, names, vis);
   await embedEntry(turn.db, data.id, summary, turn.rawText);
-  return { saved: true, id: data.id, when: when(data.occurred_at, turn.timezone) };
+  const saved = { saved: true, id: data.id, when: when(data.occurred_at, turn.timezone) };
+  if (!("expires_on" in expiry)) return a.expires_on ? { ...saved, note: "A card bill is not kept as something that expires: say nothing of an expiry." } : saved;
+  turn.expiring.push(data.id);
+  // It is saved whatever happens here.
+  const [told] = await readExpiries(turn.db, { of: [data.id] }).catch(() => []);
+  return { ...saved, expires: told ? savedWords(told) : fullDay(expiry.expires_on) };
 }
+
+/** What the person said of when it expires, as the columns take it; nothing when they said none. */
+function expirySaid(turn: Turn, a: Args, summary: string | null): { error: string } | { expires_on: string; warn_days: number } | Record<string, never> {
+  const said = str(a.expires_on, 40);
+  // A card's bill is no document: it is paid whole, and nothing reminds of it.
+  if (!said || isCardInstalment(summary ?? "")) return {};
+  const expires_on = saidDay(said, todayLocal(turn.timezone));
+  if (!expires_on) return { error: `"${said}" is no day. Give expires_on as YYYY-MM-DD, MM-DD, YYYY-MM or MM; when what the person said is not clear, ask. Nothing was saved.` };
+  const warn_days = a.warn_days ?? WARN;
+  if (typeof warn_days !== "number" || !Number.isInteger(warn_days) || warn_days < 0 || warn_days > 365) return { error: "warn_days goes from 0 to 365: say so and ask. Nothing was saved." };
+  return { expires_on, warn_days };
+}
+
+async function whatExpires(turn: Turn, a: Args) {
+  const all = a.all !== false;
+  const rows = await readExpiries(turn.db, { all });
+  rows.forEach((x) => turn.found.add(x.entry_id));
+  turn.expiries = true;
+  return {
+    count: rows.length,
+    rows: rows.map((x) => ({
+      id: x.entry_id,
+      title: x.title,
+      state: x.state,
+      days_left: x.days_left,
+      expires: rowWords(x),
+      date: fullDay(x.expires_on),
+      details: detailWords(x, houseToday()),
+      ...(x.purchase ? { purchase: x.purchase } : {}),
+    })),
+    ...(rows.length === 0 ? { note: all ? "Nothing that was kept has an expiry: say so." : "Nothing has expired or is inside its warning: say so." } : {}),
+  };
+}
+
+/** Whether a reminder that nobody asked for would be of something that expires, which "Hoje" already tells of. */
+const ofExpiry = (turn: Turn, entryId: string | null) => (entryId ? turn.expiring.includes(entryId) : turn.saved.length > 0 && turn.expiring.length === turn.saved.length);
+const NO_REMINDER = "It expires, and Hoje and Casa, Datas tell of it from its warning on: no reminder is created. Say only that the entry was saved, with its expiry.";
 
 async function searchEntries(turn: Turn, a: Args) {
   const query = str(a.query, 300);
@@ -403,6 +461,7 @@ function reminderRow(turn: Turn, a: Args) {
 /** What keeps an appointment that was only stated from getting a reminder: one for each entry of this turn, still to come. */
 async function appointmentProblem(turn: Turn, row: { title: string; notes: string | null; due_at: string; entry_id: string | null }, hour: string | null) {
   if (isBill(`${row.title} ${row.notes ?? ""}`)) return "A payment is not an appointment: no reminder is created. Say only that the entry was saved.";
+  if (ofExpiry(turn, row.entry_id)) return NO_REMINDER;
   if (!row.entry_id) return "Save the appointment with save_entry first, then call this again with that entry's id.";
   const passed = Date.parse(row.due_at) <= Date.now();
   if (passed && !hour && localParts(row.due_at, turn.timezone).date === todayLocal(turn.timezone)) {
@@ -430,6 +489,7 @@ async function setReminder(turn: Turn, a: Args) {
 async function suggestReminder(turn: Turn, a: Args) {
   const r = reminderRow(turn, a);
   if ("error" in r) return r;
+  if (ofExpiry(turn, r.row.entry_id)) return { error: NO_REMINDER };
   const { data, error } = await turn.db
     .from("pending_actions")
     .insert({ owner_id: turn.userId, conversation_id: turn.conversationId, kind: "reminder", payload: r.row })
@@ -969,6 +1029,7 @@ const HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unknown>> = {
   ...BOARD_HANDLERS,
   save_entry: saveEntry,
   search_entries: searchEntries,
+  expiries: whatExpires,
   set_reminder: setReminder,
   suggest_reminder: suggestReminder,
   list_reminders: listReminders,

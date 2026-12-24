@@ -65,3 +65,7 @@ test("one field that is no amount, and nothing is written", () => {
   assert.equal(changedLimits([field("a", "", "70"), field("b", "", "0")]), null);
   assert.equal(changedLimits([field("a", "80,00", "oitenta")]), null);
 });
+
+test("an amount below zero is never in two lines: nothing may break after its sign", () => {
+  assert.equal(limitWords(one({ spent: -40, left_amount: 940 }), "past").amount, "Ficou em -\u2060R$\u00a040,00");
+});
