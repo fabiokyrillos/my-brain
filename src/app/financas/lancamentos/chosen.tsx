@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { button, pill } from "@/components/button";
-import { Icon } from "@/components/icons";
+import { button } from "@/components/button";
+import { FilterChip } from "@/components/filter-chip";
 import { LinkPending } from "@/components/link-pending";
 import { FILTERS } from "@/lib/money-views";
 
@@ -27,11 +27,7 @@ export function Chosen({ chips, clear }: { chips: { of: string; label: string; h
     <ul ref={box} tabIndex={-1} aria-label="Filtros em uso" className="flex min-w-0 flex-wrap gap-2 rounded-[22px] empty:hidden">
       {chips.map((c) => (
         <li key={c.of} className="flex max-w-full">
-          <Link href={c.href} scroll={false} aria-label={`Tirar ${c.label}`} className={`${pill(false)} max-w-full gap-2 rounded-[22px]! py-1.5 pr-3 wrap-anywhere`}>
-            <span className="min-w-0">{c.label}</span>
-            <Icon name="close" size={16} className="shrink-0" />
-            <LinkPending />
-          </Link>
+          <FilterChip label={c.label} name={`Tirar ${c.label}`} href={c.href} />
         </li>
       ))}
       {clear ? (

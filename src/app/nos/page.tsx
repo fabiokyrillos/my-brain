@@ -26,7 +26,7 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
   const tripsView = () => {
     const db = session.supabase;
     const from = { stop: param("parada"), tab: param("aba") };
-    if (param("viagem")) return <TripView db={db} id={param("viagem")} tab={oneOf(TRIP_TABS, param("aba")) ?? "geral"} />;
+    if (param("viagem")) return <TripView db={db} id={param("viagem")} tab={oneOf(TRIP_TABS, param("aba")) ?? "geral"} subcategory={param("subcategoria")} />;
     if (param("dica")) return <TipView db={db} id={param("dica")} from={from} />;
     if (param("cidade")) {
       const filter = { status: oneOf(TIP_FILTERS, param("mostrar")) ?? "fazer", category: param("cat"), mustSee: param("imperdiveis") === "1", query: param("q") };

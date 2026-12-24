@@ -12,18 +12,23 @@ export const Length = ({ value, largest }: { value: number; largest: number }) =
   </div>
 );
 
+/** The look of the chosen line: over the padding of its block, so that its words and its amount stay where they were. */
+const here =
+  "-mx-3 overflow-hidden rounded-card border border-ink bg-white px-[calc(0.75rem-1px)] py-[calc(0.375rem-1px)] before:absolute before:inset-y-0 before:left-0 before:w-1.5 before:bg-accent has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ink";
+
 /**
  * A line of a list of amounts, which leads somewhere when it has an `href`: a name, its `amount` in words, and under them a bar, its `value`
  * against the `largest` of the list. `beside`: after the name; `meta`: a line under it; `under`: the last line, how many it is made of;
- * `away`: it leads to another page, and an arrow says so.
+ * `away`: it leads to another page, and an arrow says so; `stay`: it changes this one, which does not move; `chosen`: it is the
+ * one that the page shows, marked as the record that is open beside its list.
  */
-export function AmountRow({ name, href, amount, tone = "", value, largest, beside, meta, under, away = false }: { name: string; href?: string; amount: string; tone?: string; value: number; largest: number; beside?: React.ReactNode; meta?: string; under?: string; away?: boolean }) {
+export function AmountRow({ name, href, amount, tone = "", value, largest, beside, meta, under, away = false, stay = false, chosen = false }: { name: string; href?: string; amount: string; tone?: string; value: number; largest: number; beside?: React.ReactNode; meta?: string; under?: string; away?: boolean; stay?: boolean; chosen?: boolean }) {
   return (
-    <li className="relative py-1.5">
+    <li className={`relative ${chosen ? here : "py-1.5"}`}>
       <div className="flex min-h-8 flex-wrap items-center gap-x-3 py-1">
         <span className="min-w-0 flex-1 basis-24 wrap-anywhere">
           {href ? (
-            <Link href={href} className="after:absolute after:inset-0">
+            <Link href={href} scroll={stay ? false : undefined} aria-current={chosen ? "true" : undefined} className={`after:absolute after:inset-0 ${chosen ? "outline-none" : ""}`}>
               {name}
               <LinkPending />
             </Link>

@@ -1,7 +1,8 @@
 // The words, the days and the one subtraction of "Custos", on invented trips. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addedWords, datedDay, daysBefore, eachText, paidText, purchaseDay, toCome } from "./trip-costs.ts";
+import { NONE } from "./subcategories.ts";
+import { addedWords, chosenRow, datedDay, daysBefore, eachText, idOfRow, ofRow, ofTotal, paidText, purchaseDay, subcategoriesOf, toCome } from "./trip-costs.ts";
 
 const trip = (trip_id: string, starts_on: string | null, ends_on = starts_on) => ({ trip_id, starts_on, ends_on });
 
@@ -60,4 +61,47 @@ test("what the page says after adding", () => {
   assert.equal(addedWords({ added: 0, already: 2, left: 0 }), "Já estava tudo na viagem");
   assert.equal(addedWords({ added: 2, already: 0, left: 1 }), "2 compras adicionadas. 1 não entrou: já é de outra viagem, ou não existe mais");
   assert.equal(addedWords({ added: 0, already: 0, left: 2 }), "2 não entraram: já são de outra viagem, ou não existem mais");
+});
+
+const [boats, tents] = [{ id: "s-boats", name: "Barcos" }, { id: "s-tents", name: "Barracas" }];
+const bought = (transaction_id: string, plan_id: string | null = null) => ({ transaction_id, plan_id });
+const part = (id: string, subcategories: typeof boats, installment_plan_id: string | null = null) => ({ id, installment_plan_id, subcategories });
+/** One of each kind: in one payment, in instalments of one subcategory, of two, and two with none. */
+const all = [bought("one"), bought("same", "p-same"), bought("mixed", "p-mixed"), bought("none"), bought("bare", "p-bare")];
+const of = subcategoriesOf(all, [part("one", boats), part("same", boats, "p-same"), part("same-2", boats, "p-same"), part("mixed-2", tents, "p-mixed"), part("mixed-3", boats, "p-mixed")]);
+const line = (label: string, items: number) => ({ label, total: 10 * items, items });
+const rows = [line("Barcos", 2), line("Barracas", 1), line("", 2)];
+
+test("the subcategory of a purchase in instalments is the first that one of them has", () => {
+  assert.deepEqual([...of].map(([id, s]) => [id, s.name]), [["one", "Barcos"], ["same", "Barcos"], ["mixed", "Barracas"]]);
+});
+
+test("a row keeps the purchases of its subcategory, in their order, and no other", () => {
+  const kept = (row: (typeof rows)[number] | null) => ofRow(all, row, of).map((p) => p.transaction_id);
+  assert.deepEqual(kept(rows[0]), ["one", "same"]);
+  assert.deepEqual(kept(rows[1]), ["mixed"]);
+  assert.deepEqual(kept(rows[2]), ["none", "bare"]);
+  assert.deepEqual(kept(null), all.map((p) => p.transaction_id));
+});
+
+test("an address names a row by the id of its subcategory", () => {
+  assert.deepEqual(rows.map((r) => idOfRow(r, of)), [boats.id, tents.id, NONE.id]);
+  for (const r of rows) assert.equal(chosenRow(idOfRow(r, of)!, rows, of), r);
+});
+
+test("an address that names nothing the trip has shows every purchase", () => {
+  for (const asked of ["", "s-gone", "Barcos", "(outra)"]) assert.equal(chosenRow(asked, rows, of), null);
+  assert.equal(chosenRow(NONE.id, rows.slice(0, 2), of), null);
+  assert.equal(chosenRow(tents.id, [rows[0], rows[2]], of), null);
+});
+
+test("with one row there is nothing to choose", () => {
+  assert.equal(chosenRow(boats.id, [line("Barcos", 3)], of), null);
+  assert.equal(chosenRow(NONE.id, [], of), null);
+});
+
+test("beside the title: how many, and how many of all while a row is chosen", () => {
+  assert.equal(ofTotal(5, null), "5 compras");
+  assert.equal(ofTotal(1, null), "1 compra");
+  assert.equal(ofTotal(5, rows[0]), "2 de 5");
 });
