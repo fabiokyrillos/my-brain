@@ -498,3 +498,10 @@ One line per decision, newest last.
 - 2026-12-23: The page of a long list is not remembered, as what is chosen is not: a list comes back from its top.
 - 2026-12-23: "Limpar filtros" by the chips takes the place of the "Limpar" inside "Filtrar", which did the same: one way, in sight with the panel closed.
 - 2026-12-23: "Limpar filtros" takes the search away too, and the description that "Agrupado" chose, but not the view.
+- 2026-12-23: A row of "Com o quê" chosen is `subcategoria` in the address of the trip, the id or `(nenhuma)`, as in "Lançamentos"; each press is a step of its own for "Voltar".
+- 2026-12-23: A row of "Com o quê" is a name, as `trip_breakdown` groups by it: a purchase given by hand from another category, with a subcategory of the same name, is of the same row, and the id of either leads to it.
+- 2026-12-23: With one row in "Com o quê" an address that names it shows every purchase, with no chip: they are the same ones.
+- 2026-12-23: The chosen row has the mark of the record open beside its list (white, a line around it and the accent at its left), and says it is the current one; a hidden status says the row and "N de M".
+- 2026-12-23: The page moves to the purchases only after a press on a row, not when "Voltar" or a reload brings a row back; the focus goes to the heading of the block, as when the last item of a list leaves it.
+- 2026-12-23: When the last purchase of the chosen row leaves, the address keeps the row: changing it would take "Desfazer" away with it, and once undone the row is chosen again.
+- 2026-12-23: The chip of a filter became a component (`FilterChip`), for "Lançamentos" and the trip.

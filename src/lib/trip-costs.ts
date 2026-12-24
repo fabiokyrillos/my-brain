@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { type TotalRow, difference, formatMoney, noneLast, plans } from "./finance.ts";
 import { rows } from "./house.ts";
+import { NONE, type Subcategory } from "./subcategories.ts";
 import { counted } from "./text.ts";
 import { addDays, shortDay } from "./time.ts";
 
@@ -61,13 +62,29 @@ export async function readBreakdown(db: Db, trip: string): Promise<TotalRow[]> {
   return found.some((r) => r.label) ? noneLast(found.map((r) => ({ ...r, total: Number(r.total), items: Number(r.items) }))) : [];
 }
 
-/** The subcategory of each purchase that has one, by its `transaction_id`: of one in instalments, the first that an instalment has, as in `trip_breakdown`. */
-export async function readSubcategories(db: Db, purchases: Pick<Purchase, "transaction_id" | "plan_id">[]) {
-  type Named = { id: string; installment_plan_id: string | null; subcategories: { name: string } };
+type Bought = Pick<Purchase, "transaction_id" | "plan_id">;
+type Named = { id: string; installment_plan_id: string | null; subcategories: Subcategory };
+/** The subcategory of each purchase that has one, by its `transaction_id`. */
+export type Subcategories = Map<string, Subcategory>;
+
+/** The same, out of the transactions that have one, by day: of a purchase in instalments, the first that an instalment has, as in `trip_breakdown`. */
+export function subcategoriesOf(purchases: Bought[], found: Named[]): Subcategories {
+  const first = new Map<string, Subcategory>();
+  for (const t of found) {
+    const purchase = t.installment_plan_id ?? t.id;
+    if (!first.has(purchase)) first.set(purchase, t.subcategories);
+  }
+  return new Map(purchases.flatMap((p) => {
+    const its = first.get(p.plan_id ?? p.transaction_id);
+    return its ? [[p.transaction_id, its] as const] : [];
+  }));
+}
+
+export async function readSubcategories(db: Db, purchases: Bought[]) {
   const of = (column: "id" | "installment_plan_id", ids: string[]) =>
     inBatches(ids, 50, (some) =>
       rows<Named>(
-        db.from("transactions").select("id, installment_plan_id, subcategories!inner(name)").in(column, some).order("occurred_on").order("created_at"),
+        db.from("transactions").select("id, installment_plan_id, subcategories!inner(id, name)").in(column, some).order("occurred_on").order("created_at"),
         "transactions",
       ),
     );
@@ -75,10 +92,24 @@ export async function readSubcategories(db: Db, purchases: Pick<Purchase, "trans
     of("id", purchases.flatMap((p) => (p.plan_id ? [] : p.transaction_id))),
     of("installment_plan_id", purchases.flatMap((p) => p.plan_id ?? [])),
   ]);
-  // The last to be set is the first of its plan.
-  const names = new Map([...single.map((t) => [t.id, t] as const), ...parts.map((t) => [t.installment_plan_id, t] as const)].reverse().map(([key, t]) => [key, t.subcategories.name]));
-  return new Map(purchases.map((p) => [p.transaction_id, names.get(p.plan_id ?? p.transaction_id)]));
+  return subcategoriesOf(purchases, [...single, ...parts]);
 }
+
+// One row of "Com o quê", chosen: a row is a name, as `trip_breakdown` gives it, and "" is what has none.
+
+/** What an address calls a row: the id of its subcategory, or that of `NONE`. */
+export const idOfRow = (row: Pick<TotalRow, "label">, of: Subcategories) => (row.label ? [...of.values()].find((s) => s.name === row.label)?.id : NONE.id);
+
+/** The row that an address asks for (`asked`); null, for every purchase, when the trip has no such row, or only one. */
+export function chosenRow(asked: string, rows: TotalRow[], of: Subcategories): TotalRow | null {
+  if (rows.length < 2) return null;
+  const its = [NONE, ...of.values()].find((s) => s.id === asked);
+  return rows.find((r) => r.label === its?.name) ?? null;
+}
+
+/** The purchases of a row, in the order they had; every one with none chosen. */
+export const ofRow = <T extends Bought>(purchases: T[], row: TotalRow | null, of: Subcategories) =>
+  row ? purchases.filter((p) => (of.get(p.transaction_id)?.name ?? NONE.name) === row.label) : purchases;
 
 /** How many purchases of "Viagens" are of no trip. */
 export async function countLoose(db: Db) {
@@ -93,6 +124,8 @@ export async function countLoose(db: Db) {
 export const toCome = (s: Pick<Spend, "total" | "paid">) => Math.max(difference(s.total, s.paid), 0);
 
 export const purchaseCount = (n: number) => counted(n, "compra", "compras");
+/** Beside the title of the purchases: how many the trip has, and before it how many are of the chosen row, "2 de 5". */
+export const ofTotal = (all: number, row: TotalRow | null) => (row ? `${row.items} de ${all}` : purchaseCount(all));
 
 /** "10x de R$ 432,00"; nothing for a purchase in one payment. */
 export const eachText = (p: Pick<Purchase, "installments" | "each">) =>

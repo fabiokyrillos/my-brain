@@ -168,7 +168,9 @@ function Been({ visited }: { visited: Visited[] }) {
   );
 }
 
-const tripPage = (id: string, tab?: TripTab) => `/nos?ver=viagens&viagem=${id}${tab && tab !== "geral" ? `&aba=${tab}` : ""}`;
+/** `subcategory`: the id of the one whose purchases "Custos" shows. */
+const tripPage = (id: string, tab?: TripTab, subcategory?: string) =>
+  `/nos?ver=viagens&viagem=${id}${tab && tab !== "geral" ? `&aba=${tab}` : ""}${subcategory ? `&subcategoria=${encodeURIComponent(subcategory)}` : ""}`;
 const tripCount = (n: number) => counted(n, "viagem", "viagens");
 const CITIES_SHOWN = 6;
 
@@ -213,8 +215,8 @@ export const TRIP_TABS = ["geral", "roteiro", "checklist", "custos"] as const;
 export type TripTab = (typeof TRIP_TABS)[number];
 const TAB_LABELS: Record<TripTab, string> = { geral: "Visão geral", roteiro: "Roteiro", checklist: "Checklist", custos: "Custos" };
 
-/** One trip, with its own head and tabs in the place of those of Nós. */
-export async function TripView({ db, id, tab }: { db: SupabaseClient; id: string; tab: TripTab }) {
+/** One trip, with its own head and tabs in the place of those of Nós. `subcategory`: the one that the address names, for "Custos". */
+export async function TripView({ db, id, tab, subcategory }: { db: SupabaseClient; id: string; tab: TripTab; subcategory: string }) {
   const trips = isId(id) ? await readTrips(db) : [];
   const t = trips.find((x) => x.trip_id === id);
   // The way back goes to the view that the trip is in: that of the costs, from its own.
@@ -251,7 +253,7 @@ export async function TripView({ db, id, tab }: { db: SupabaseClient; id: string
       {tab === "geral" ? <Overview db={db} t={t} /> : null}
       {tab === "roteiro" ? <Itinerary db={db} t={t} /> : null}
       {tab === "checklist" ? <Items db={db} t={t} others={trips.filter((x) => x.trip_id !== id && x.checklist_total > 0)} /> : null}
-      {tab === "custos" ? <Costs db={db} t={t} trips={trips} /> : null}
+      {tab === "custos" ? <Costs db={db} t={t} trips={trips} asked={subcategory} page={(one) => tripPage(id, "custos", one)} /> : null}
     </>
   );
 }

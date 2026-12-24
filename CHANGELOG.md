@@ -2,6 +2,10 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.4.0 · média · 2026-12-23
+Compras da viagem por subcategoria
+- Nos custos de uma viagem, tocar em uma linha de "Com o quê" mostra só as compras dela, na mesma página. Tocar de novo, ou no "x", volta a mostrar todas.
+
 ## 3.3.0 · média · 2026-12-23
 Subcategorias
 - Um lançamento pode ter subcategoria (em Viagens: Hospedagem, Passagens...). Dá para escolher ou escrever uma nova ao lançar, ao editar e em lote.

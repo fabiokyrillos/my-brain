@@ -1,17 +1,25 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatMoney } from "@/lib/finance";
-import { type Purchase, type Spend, datedDay, daysBefore, eachText, paidText, purchaseCount, purchaseDay, readBreakdown, readPurchases, readSpend, readSubcategories, toCome } from "@/lib/trip-costs";
+import { type Purchase, type Spend, chosenRow, datedDay, daysBefore, eachText, idOfRow, ofRow, ofTotal, paidText, purchaseCount, purchaseDay, readBreakdown, readPurchases, readSpend, readSubcategories, toCome } from "@/lib/trip-costs";
 import { NO_SUBCATEGORY } from "@/lib/subcategories";
 import type { Trip } from "@/lib/trips";
 import { AmountRow, lineAmount } from "@/components/amount-row";
 import { Badge } from "@/components/badge";
 import { TwoPartBar } from "@/components/bar";
 import { Block, Empty, Row, Rows } from "@/components/block";
+import { FilterChip } from "@/components/filter-chip";
 import { fitted } from "../financas/figures";
 import { AddPurchases, TakeOut } from "./add-purchases";
+import { OneSubcategory } from "./one-subcategory";
 
-/** "Custos": what the trip cost and what on, its purchases, and the way to give it one that its dates do not say. */
-export async function Costs({ db, t, trips }: { db: SupabaseClient; t: Trip; trips: Trip[] }) {
+const LIST = "compras";
+
+/**
+ * "Custos": what the trip cost and what on, its purchases, and the way to give it one that its dates do not say. A row of
+ * "Com o quê", pressed, leaves only its purchases in the list, and nothing else changes. `asked`: the subcategory that the
+ * address names; `page`: this page, of one of them or of all.
+ */
+export async function Costs({ db, t, trips, asked, page }: { db: SupabaseClient; t: Trip; trips: Trip[]; asked: string; page: (subcategory?: string) => string }) {
   const mine = readPurchases(db, t.trip_id);
   const [spent, purchases, addable, breakdown, subcategories] = await Promise.all([
     readSpend(db),
@@ -24,25 +32,44 @@ export async function Costs({ db, t, trips }: { db: SupabaseClient; t: Trip; tri
   const titles = new Map(trips.map((x) => [x.trip_id, x.title]));
   const cost = spent.get(t.trip_id);
   const byHand = purchases.some((p) => p.how === "linked");
+  const row = chosenRow(asked, breakdown, subcategories);
+  const nameOf = (r: { label: string }) => r.label || NO_SUBCATEGORY;
+  const count = cost ? ofTotal(cost.purchases, row) : undefined;
   return (
-    <>
+    <OneSubcategory list={LIST} chosen={row?.label ?? null} words={row ? `${nameOf(row)}, ${count}` : ""}>
       {cost ? <Figure cost={cost} /> : null}
       {breakdown.length > 0 ? (
         <Block title="Com o quê">
           <ul>
             {breakdown.map((r) => (
-              <AmountRow key={r.label} name={r.label || NO_SUBCATEGORY} amount={formatMoney(r.total)} value={r.total} largest={largest} under={purchaseCount(r.items)} />
+              <AmountRow
+                stay
+                key={r.label}
+                name={nameOf(r)}
+                href={breakdown.length > 1 ? page(r === row ? undefined : idOfRow(r, subcategories)) : undefined}
+                chosen={r === row}
+                amount={formatMoney(r.total)}
+                value={r.total}
+                largest={largest}
+                under={purchaseCount(r.items)}
+              />
             ))}
           </ul>
+          {breakdown.length > 1 && !row ? <p className="text-meta text-muted">Toque em uma linha para ver só as compras dela.</p> : null}
         </Block>
       ) : null}
-      <Block title="Compras da viagem" count={cost ? purchaseCount(cost.purchases) : undefined}>
+      <Block id={LIST} title="Compras da viagem" count={count}>
+        {row ? (
+          <p className="flex">
+            <FilterChip label={nameOf(row)} name={`Tirar o filtro ${nameOf(row)}`} href={page()} />
+          </p>
+        ) : null}
         {purchases.length === 0 ? (
           <Empty>Nenhuma compra nesta viagem ainda.</Empty>
         ) : (
           <Rows label="Compras da viagem">
-            {purchases.map((p) => (
-              <Line key={p.transaction_id} p={p} t={t} subcategory={subcategories.get(p.transaction_id)} slot={byHand} />
+            {ofRow(purchases, row, subcategories).map((p) => (
+              <Line key={p.transaction_id} p={p} t={t} subcategory={row ? undefined : subcategories.get(p.transaction_id)?.name} slot={byHand} />
             ))}
           </Rows>
         )}
@@ -62,7 +89,7 @@ export async function Costs({ db, t, trips }: { db: SupabaseClient; t: Trip; tri
           Compra de “Viagens” feita durante a viagem entra sozinha. As outras, como passagem e hotel, você adiciona aqui. Parcelado conta inteiro.
         </p>
       </Block>
-    </>
+    </OneSubcategory>
   );
 }
 
@@ -92,7 +119,7 @@ function Figure({ cost }: { cost: Spend }) {
   );
 }
 
-/** One purchase. `slot`: some have an "x" at their end, so all keep its room and the amounts stay in one column. */
+/** One purchase. `subcategory`: said by its line, unless the chip says it for all; `slot`: some have an "x" at their end, so all keep its room and the amounts stay in one column. */
 function Line({ p, t, subcategory, slot }: { p: Purchase; t: Trip; subcategory?: string; slot: boolean }) {
   const each = eachText(p);
   return (
