@@ -559,3 +559,13 @@ One line per decision, newest last.
 - 2026-12-24: The words before an amount in a row with two of them ("Já lançado:") may take a line of their own with large text; no amount is ever in two lines.
 - 2026-12-24: In "Todo mês" an amount of more than 13 characters is smaller with large text, by `amountSize`, as in the lists with bars.
 - 2026-12-24: An answer made of the limits leads to "Mês" of that month, and one made only of the prices that changed leads to "Futuro" (`prices` in the message's `data`); one that read a month or a year too leads there.
+- 2026-12-24: The state of a record that expires and its days left are always those of `expiries`, on the cards, the page of the record and the dialog of a purchase too; the page asks for them only when one of its records has a date.
+- 2026-12-24: What the form of a new record was opened for is in its address (`novo`: `1`, `vencimento` or the id of a purchase); a purchase that is not there, or is no expense, gives the plain form.
+- 2026-12-24: A purchase deleted while the form of its warranty was open: the record is saved, of no purchase, because what was written matters more than the link.
+- 2026-12-24: A record saved from the form keeps its moment to the second when "Quando" was not touched: the field has only minutes, and changing a date of expiry was changing it too.
+- 2026-12-24: In the conversation the model hands over the day of an expiry only as it was said (a whole date, a month and year, a day and month, a month), and code finds the day (`saidDay`): the last of a month, the next one to come. What is no day saves nothing, and the person is asked.
+- 2026-12-24: What is saved with an expiry gets no appointment and no suggested reminder from the conversation: its warning is the one it has.
+- 2026-12-24: The bill of a card is saved with no expiry in the conversation: it would be a reminder to pay it.
+- 2026-12-24: An answer about what expires leads to "Casa", "Datas", in the app only; one that also read a year, a month or the prices that changed leads there instead.
+- 2026-12-24: What expired or is inside its warning is in the colour of a warning, not of a danger, with an icon that a screen reader says as "Atenção".
+- 2026-12-24: The two amounts of a row with a bar have one size, that of the longer: the shorter one alone let a limit of nine figures out of its row. An amount below zero never breaks after its sign.

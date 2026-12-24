@@ -55,6 +55,8 @@ export type MessageData = {
   year?: number;
   /** The answer was made from the prices that changed, and from no month or year: the way to "Futuro". */
   prices?: boolean;
+  /** The answer was made from what expires, and from nothing of money: the way to "Datas". */
+  expiries?: boolean;
   /** On a person's message: it came with a photo. On an answer: it only says that one more photo is on a visit. */
   photo?: boolean;
 } & Partial<HouseIds>;
@@ -116,6 +118,8 @@ export async function handleMessage(session: Session, text: string, conversation
     totalled: [],
     years: [],
     prices: false,
+    expiries: false,
+    expiring: [],
     house: noHouseIds(),
     removed: [],
     chores: [],
@@ -156,7 +160,7 @@ export async function handleMessage(session: Session, text: string, conversation
     removed: turn.removed,
     us: turn.us,
     sources: sources.filter((id) => turn.found.has(id)),
-    ...(!failed && channel === "app" ? (yearOf(turn.years) ?? chipOf(turn.totalled) ?? (turn.prices ? { prices: true } : null)) : null),
+    ...(!failed && channel === "app" ? (yearOf(turn.years) ?? chipOf(turn.totalled) ?? (turn.prices ? { prices: true } : turn.expiries ? { expiries: true } : null)) : null),
     ...(failed ? { failed: true } : {}),
   };
   // A photo whose caption told of no visit, or of one not recorded yet, waits; the question is one for the whole album.

@@ -1,13 +1,19 @@
+import Link from "next/link";
+import { button } from "@/components/button";
 import type { Edit } from "@/components/edit-dialog";
 import { Field, Select, inputClass, lineClass, sideClass } from "@/components/fields";
+import { LinkPending } from "@/components/link-pending";
+import { newExpiry } from "@/lib/expiries";
 import { type Category, type Details, type Transaction, categoriesOf, formatMoney, shortDate } from "@/lib/finance";
 import { BANKS, PAYMENT_METHODS } from "@/lib/vocab";
 import { deleteTransaction, updateTransaction } from "./actions";
 import { PayerField } from "./payer-field";
 import { CategoryFields } from "./subcategory-field";
 
-/** The dialog of one transaction; for an instalment, of that row only. */
-export function editTransaction(t: Transaction, categories: Category[], extra: Details | undefined): Edit & { name: string; look: "line" } {
+type Warranty = { id: string; words: string };
+
+/** The dialog of one transaction; for an instalment, of that row only. `warranties`: the records of it that the member may read. */
+export function editTransaction(t: Transaction, categories: Category[], extra: Details | undefined, warranties: Warranty[] = []): Edit & { name: string; look: "line" } {
   const options = categoriesOf(categories, t.kind, (c) => c.name === t.category).map((c) => ({ id: c.id, name: c.is_active ? c.name : `${c.name} (inativa)`, subcategories: c.subcategories }));
   const current = categories.find((c) => c.kind === t.kind && c.name === t.category);
   const subcategory = current?.subcategories.find((s) => s.name === t.subcategory)?.id ?? "";
@@ -35,7 +41,13 @@ export function editTransaction(t: Transaction, categories: Category[], extra: D
           ))}
         </div>
       ) : null,
-    note: t.installment ? <p className="text-meta text-muted">Muda só esta parcela.</p> : null,
+    note:
+      t.installment || t.kind === "expense" ? (
+        <>
+          {t.installment ? <p className="text-meta text-muted">Muda só esta parcela.</p> : null}
+          {t.kind === "expense" ? <Warranties of={t.id} warranties={warranties} /> : null}
+        </>
+      ) : null,
     fields: (
       <>
         <input type="hidden" name="id" value={t.id} />
@@ -65,4 +77,22 @@ export function editTransaction(t: Transaction, categories: Category[], extra: D
       </>
     ),
   };
+}
+
+/** The records kept of a purchase, each opened by its line, and the way to keep one. The dialog asks before it is left. */
+function Warranties({ of, warranties }: { of: string; warranties: Warranty[] }) {
+  return (
+    <div className="flex flex-col items-start">
+      {warranties.map((w) => (
+        <Link key={w.id} href={`/registros?id=${w.id}`} className={`relative max-w-full wrap-anywhere ${button.text}`}>
+          {w.words}
+          <LinkPending />
+        </Link>
+      ))}
+      <Link href={newExpiry(of)} className={`relative ${button.text}`}>
+        {warranties.length > 0 ? "Guardar outro" : "Guardar garantia"}
+        <LinkPending />
+      </Link>
+    </div>
+  );
 }

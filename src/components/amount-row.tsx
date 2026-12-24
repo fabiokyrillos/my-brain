@@ -45,6 +45,8 @@ export function AmountRow({ name, href, amount, of, tone = "", value = 0, larges
   stay?: boolean;
   chosen?: boolean;
 } & ({ value: number; largest: number; bar?: undefined } | { value?: undefined; largest?: undefined; bar: React.ReactNode })) {
+  // Of the two, the longer one says how large they are: the other may be of any length.
+  const longest = of && of.length - 3 > amount.length ? of.slice(3) : amount;
   return (
     <li className={`relative ${chosen ? here : "py-1.5"}`}>
       <div className="flex min-h-8 flex-wrap items-center gap-x-3 py-1">
@@ -60,7 +62,7 @@ export function AmountRow({ name, href, amount, of, tone = "", value = 0, larges
           {beside}
           {meta ? <span className="block pb-1 text-meta text-muted">{meta}</span> : null}
         </span>
-        <span className={`ml-auto flex shrink-0 items-center gap-1 font-bold whitespace-nowrap ${of ? "max-w-full" : ""} ${amountSize(amount)}`}>
+        <span className={`ml-auto flex shrink-0 items-center gap-1 font-bold whitespace-nowrap ${of ? "max-w-full" : ""} ${amountSize(longest)}`}>
           {of ? (
             // The two amounts may take a line each, as may the words before the first; no amount is ever in two (`uncut`).
             <span className="min-w-0 text-right whitespace-normal">

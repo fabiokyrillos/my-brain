@@ -2,15 +2,16 @@ import Link from "next/link";
 import { FILE_COLUMNS, type FileRow as Attached, openFiles } from "@/lib/entry-files";
 import { FILES_PER_ENTRY, goesWith, storedKind } from "@/lib/files";
 import { happened, said } from "@/lib/entries";
-import { formatMoney } from "@/lib/finance";
-import { monthHref } from "@/lib/money-views";
+import { type Expiry, type Purchase, fullDay, readExpiries, stateTitle, warningWords } from "@/lib/expiries";
+import { formatMoney, monthRange } from "@/lib/finance";
+import { listHref, monthHref } from "@/lib/money-views";
 import type { Session } from "@/lib/session";
 import { isId } from "@/lib/text";
 import { formatDateTime, localMinute, shortDay, todayLocal } from "@/lib/time";
 import { AREAS, KINDS, type Kind, VISIBILITIES } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
 import { Badge } from "@/components/badge";
-import { Block, Empty, Row, Rows } from "@/components/block";
+import { Block, Empty, Row, Rows, Warned } from "@/components/block";
 import { pill } from "@/components/button";
 import { DeleteForm } from "@/components/delete-form";
 import { EditDialog } from "@/components/edit-dialog";
@@ -34,6 +35,10 @@ type Entry = {
   area: keyof typeof AREAS | null;
   summary: string | null;
   raw_text: string;
+  expires_on: string | null;
+  warn_days: number;
+  /** The transaction that it is of, not one that came from it. */
+  purchase: Purchase | null;
   entry_people: { people: { id: string; name: string } | null }[];
   attachments: Attached[];
 };
@@ -43,7 +48,7 @@ async function read({ supabase: db, userId }: Session, id: string) {
   const [{ data, error }, { data: reminders }, { data: transactions }] = await Promise.all([
     db
       .from("entries")
-      .select(`id, owner_id, visibility, occurred_at, created_at, source, kind, area, summary, raw_text, entry_people(people(id, name)), attachments(${FILE_COLUMNS})`)
+      .select(`id, owner_id, visibility, occurred_at, created_at, source, kind, area, summary, raw_text, expires_on, warn_days, purchase:transactions!entries_transaction_id_fkey(id, description, occurred_on), entry_people(people(id, name)), attachments(${FILE_COLUMNS})`)
       .eq("id", id)
       .order("created_at", { referencedTable: "attachments" })
       .maybeSingle(),
@@ -53,10 +58,16 @@ async function read({ supabase: db, userId }: Session, id: string) {
   if (error) throw new Error("could not read the record");
   if (!data) return null;
   const entry = data as unknown as Entry;
-  const [files, owner] = await Promise.all([openFiles(db, entry.attachments), entry.owner_id === userId ? null : db.from("members").select("display_name").eq("id", entry.owner_id).maybeSingle()]);
+  const [files, owner, [expiry]] = await Promise.all([
+    openFiles(db, entry.attachments),
+    entry.owner_id === userId ? null : db.from("members").select("display_name").eq("id", entry.owner_id).maybeSingle(),
+    readExpiries(db, { of: entry.expires_on ? [id] : [] }),
+  ]);
   return {
     entry,
     files,
+    /** Undefined for one that does not expire. */
+    expiry: expiry as Expiry | undefined,
     people: entry.entry_people.flatMap((p) => p.people ?? []).sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
     /** Null for the member's own. */
     by: owner && ((owner.data?.display_name as string | undefined) ?? "outra pessoa"),
@@ -91,8 +102,9 @@ export async function Record({ session, id, list }: { session: Session; id: stri
       </div>
     );
   }
-  const { entry: e, files, people, by, reminders, transactions } = found;
+  const { entry: e, files, expiry, people, by, reminders, transactions } = found;
   const today = todayLocal(tz);
+  const names = people.map((p) => p.name);
 
   return (
     <article className="flex min-w-0 flex-col gap-6">
@@ -104,7 +116,7 @@ export async function Record({ session, id, list }: { session: Session; id: stri
               look="button"
               title="Editar registro"
               action={updateEntry}
-              fields={<EntryFields e={e} tz={tz} people={people.map((p) => p.name)} />}
+              fields={<EntryFields e={e} tz={tz} people={names} />}
               remove={{ action: deleteEntry.bind(null, list), id: e.id, also: goesWith(files.length) }}
             >
               Editar
@@ -139,6 +151,23 @@ export async function Record({ session, id, list }: { session: Session; id: stri
         ) : null}
       </div>
 
+      {expiry ? (
+        <Block>
+          <div className="relative flex min-w-0 flex-col items-start wrap-anywhere">
+            <h2 className="sr-only">Vencimento</h2>
+            <p className="font-semibold">{expiry.state === "later" ? stateTitle(expiry) : <Warned>{stateTitle(expiry)}</Warned>}</p>
+            {expiry.state === "later" ? null : (
+              <p className="text-meta text-muted">
+                {fullDay(expiry.expires_on)} · {warningWords(expiry.warn_days)}
+              </p>
+            )}
+            <EditDialog look="link" title="Editar registro" action={updateEntry} fields={<EntryFields e={e} tz={tz} people={names} toExpiry />}>
+              Mudar a data
+            </EditDialog>
+          </div>
+        </Block>
+      ) : null}
+
       {e.summary ? (
         <section className="flex flex-col gap-2">
           <h2>Como {by ? `${by} escreveu` : "você escreveu"}</h2>
@@ -171,9 +200,18 @@ export async function Record({ session, id, list }: { session: Session; id: stri
         <AddFiles entryId={e.id} count={files.length} />
       </Block>
 
-      {reminders.length + transactions.length > 0 ? (
+      {e.purchase || reminders.length + transactions.length > 0 ? (
         <Block title="Ligado a este registro">
           <Rows>
+            {e.purchase ? (
+              <Row
+                lead={<Icon name="money" />}
+                href={listHref(monthRange(e.purchase.occurred_on.slice(0, 7)), { description: e.purchase.description })}
+                title={e.purchase.description}
+                meta={`Da compra · ${shortDay(e.purchase.occurred_on, today.slice(0, 4))}`}
+                trail={<Icon name="right" size={18} className="text-muted" />}
+              />
+            ) : null}
             {reminders.map((r) => (
               <Row key={r.id} lead={<Icon name="clock" />} href={`/lembretes#lembrete-${r.id}`} title={r.title} meta={["Lembrete", formatDateTime(r.due_at, tz), r.done_at && "concluído"].filter(Boolean).join(" · ")} trail={<Icon name="right" size={18} className="text-muted" />} />
             ))}
@@ -194,14 +232,15 @@ export async function Record({ session, id, list }: { session: Session; id: stri
   );
 }
 
-function EntryFields({ e, tz, people }: { e: Entry; tz: string; people: string[] }) {
+/** `toExpiry`: the focus starts on the day it expires. */
+function EntryFields({ e, tz, people, toExpiry }: { e: Entry; tz: string; people: string[]; toExpiry?: boolean }) {
   return (
     <>
       <input type="hidden" name="id" value={e.id} />
       <Field label="Resumo">
         <textarea name="summary" defaultValue={e.summary ?? ""} rows={2} className={inputClass} />
       </Field>
-      <AboutFields kind={e.kind} area={e.area} at={localMinute(e.occurred_at, tz)} visibility={e.visibility} people={people} />
+      <AboutFields kind={e.kind} area={e.area} at={localMinute(e.occurred_at, tz)} visibility={e.visibility} expires={e.expires_on} warn={e.warn_days} people={people} focus={toExpiry} />
     </>
   );
 }

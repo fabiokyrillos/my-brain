@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { areasOf, cardDay, groups, listed, entryTitle } from "@/lib/entries";
+import { cardWords, expiriesOf } from "@/lib/expiries";
 import { escapeLike } from "@/lib/finance";
 import type { Session } from "@/lib/session";
 import { addDays, isDate, localParts, startOfDay, todayLocal } from "@/lib/time";
@@ -30,10 +31,11 @@ type Entry = {
   area: Area | null;
   summary: string | null;
   raw_text: string;
+  expires_on: string | null;
   entry_people: { people: { name: string } | null }[];
   attachments: { count: number }[];
 };
-const COLUMNS = "id, owner_id, visibility, occurred_at, kind, area, summary, raw_text, entry_people(people(name)), attachments(count)";
+const COLUMNS = "id, owner_id, visibility, occurred_at, kind, area, summary, raw_text, expires_on, entry_people(people(name)), attachments(count)";
 
 type Db = SupabaseClient;
 /** Every read of the list, with what was asked for but the area. */
@@ -94,6 +96,7 @@ export async function readList({ supabase: db, timezone: tz }: Session, asked: A
   const last = entries.at(-1);
   return {
     entries,
+    expiries: await expiriesOf(db, entries),
     /** The records that the list is made of, on every page of it. */
     all: inArea,
     areas: areasOf(all),
@@ -118,6 +121,7 @@ export function List({ session, read, asked, open, filtered, href }: { session: 
     const [person] = e.entry_people.flatMap((p) => p.people?.name ?? []).sort((a, b) => a.localeCompare(b, "pt-BR"));
     const files = e.attachments[0]?.count ?? 0;
     const others = e.owner_id !== userId;
+    const expiry = read.expiries.get(e.id);
     return (
       <WordCard
         key={e.id}
@@ -125,7 +129,7 @@ export function List({ session, read, asked, open, filtered, href }: { session: 
         here={e.id === open}
         icon={KIND_ICONS[e.kind]}
         title={entryTitle(e)}
-        line={[cardDay(localParts(e.occurred_at, tz).date, today), KINDS[e.kind], e.area && AREAS[e.area]].filter(Boolean).join(" · ")}
+        line={[cardDay(localParts(e.occurred_at, tz).date, today), KINDS[e.kind], e.area && AREAS[e.area], expiry && cardWords(expiry)].filter(Boolean).join(" · ")}
         foot={
           person || files > 0 || others || e.visibility === "household" ? (
             <>
