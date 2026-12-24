@@ -8,6 +8,7 @@ import {
   TABS,
   address,
   askedParams,
+  chipOf,
   chipsOf,
   choosingOrder,
   countedMonths,
@@ -338,4 +339,20 @@ test("with no kind chosen, the months are of the one kind that has something, or
   assert.equal(onlyKind([month(3, 0), month(0, 1)]), null);
   assert.equal(onlyKind([month(0, 0)]), null);
   assert.equal(onlyKind([]), null);
+});
+
+test("where an answer leads: one month, what was asked for when it is one thing, and the order of its list", () => {
+  const read = (month: string | null, asked = {}) => ({ month, asked });
+  assert.equal(chipOf([]), null);
+  assert.equal(chipOf([read(null, { q: "x" })]), null);
+  assert.equal(chipOf([read("2031-03"), read("2031-04")]), null);
+  assert.deepEqual(chipOf([read("2031-03", { tipo: "expense" })]), { month: "2031-03", asked: { tipo: "expense" } });
+  assert.deepEqual(chipOf([read("2031-03", { tipo: "expense" }), read("2031-03", { q: "x" })]), { month: "2031-03" });
+  const largest = read("2031-03", { tipo: "expense", ordem: "largest" });
+  assert.deepEqual(chipOf([largest]), { month: "2031-03", asked: { tipo: "expense", ordem: "largest" } });
+  // The figure and the list of the same thing: the order is that of the list.
+  assert.deepEqual(chipOf([read("2031-03", { tipo: "expense" }), largest]), { month: "2031-03", asked: { tipo: "expense", ordem: "largest" } });
+  assert.deepEqual(chipOf([largest, read("2031-03", { tipo: "expense", ordem: "smallest" })]), { month: "2031-03", asked: { tipo: "expense" } });
+  assert.deepEqual(chipOf([largest, read("2031-03", { q: "x", ordem: "largest" })]), { month: "2031-03" });
+  assert.equal(monthHref("2031-03", { ordem: "smallest" }), "/financas/lancamentos?mes=2031-03&ordem=smallest");
 });

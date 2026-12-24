@@ -535,3 +535,5 @@ One line per decision, newest last.
 - 2026-12-24: Another order in "Selecionar" keeps what is chosen, as the rows are the same ones; another period, search or filter still lets go of it.
 - 2026-12-24: All the rows of a filter are now gathered by `p_offset`, by one function in the place of two that went back day by day, so a day with more than a hundred transactions no longer stops the selection.
 - 2026-12-24: The page and the order are said to a screen reader when they change ("Maior valor, página 2 de 5"), and when the link pressed at the foot has gone the focus goes to the one that is left.
+- 2026-12-24: In the conversation a list by an order other than the newest gives the answer its chip to "Lançamentos", in that order, even with no total asked for; one from the newest still gives none, as it is only what is behind a figure.
+- 2026-12-24: A total and a list of the same thing give one chip, with the order of the list; the largest and the smallest of the same thing, asked together, give it with no order.
