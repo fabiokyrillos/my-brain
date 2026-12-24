@@ -28,7 +28,7 @@ export async function handlePhoto({ supabase: db, userId }: Session, conversatio
       const visits = failed ? [] : await recentVisits(db, userId, here.at - RECENT);
       const step = pairPhoto({ photo: here, visits, waiting, again: pause !== null });
       if (step.do === "ask") return (await storeAnswer(db, conversationId, WHICH_PLACE, {}, askedOnce(step.run))) ? WHICH_PLACE : null;
-      if (step.do === "join") {
+      if (step.do === "join" && "visit" in step) {
         const done = await joinVisit(db, userId, step.visit, [here], door.thumbOf);
         if (done.full > 0) return say(VISIT_IS_FULL);
         failed = done.failed > 0;

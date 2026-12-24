@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.11.0 · média · 2026-12-24
+Compartilhar do celular pelo WhatsApp
+- Mande um PDF ou uma foto para o My Brain no WhatsApp, com uma frase dizendo o que é: vira um registro com o arquivo. Se disser quando vence, o vencimento vai junto.
+- PDF sem frase também é guardado, com o nome do arquivo.
+- Foto sem frase continua podendo ser de uma visita, ou do registro que você disser em seguida.
+
 ## 3.10.0 · média · 2026-12-24
 My Brain no calendário do celular
 - Em Conta e mais, "Calendário" cria um link secreto só seu. Assinando no iPhone, o calendário mostra lembretes, datas, viagens e vencimentos, com alerta.

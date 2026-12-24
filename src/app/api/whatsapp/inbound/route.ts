@@ -56,6 +56,7 @@ export async function POST(request: Request) {
     if (!text) return reply(NOT_UNDERSTOOD);
   }
   text = text?.trim() ?? null;
+  if (inbound.file && !inbound.photo) return reply(ONLY_TEXT);
   if (!text && !inbound.photo) return reply(ONLY_TEXT);
   if (text && text.length > 4000) return reply(TOO_LONG);
 

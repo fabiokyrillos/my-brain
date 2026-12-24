@@ -12,6 +12,9 @@ export const PDF_TYPE = "application/pdf";
 export type FileKind = "photo" | "pdf";
 export const storedKind = (type: string | null | undefined): FileKind | null => (type === PHOTO_TYPE ? "photo" : type === PDF_TYPE ? "pdf" : null);
 
+/** A PDF begins with these letters, after a few bytes at most, whatever its name says. */
+export const startsAsPdf = (bytes: Uint8Array) => String.fromCharCode(...bytes.subarray(0, 1024)).includes("%PDF-");
+
 /** What a chosen file is, by what the device says of it, or by its name when it says nothing; null for what is not kept. */
 export function fileKind({ type, name }: { type: string; name: string }): FileKind | null {
   if (type === PDF_TYPE || (!type && /\.pdf$/i.test(name))) return "pdf";
@@ -37,8 +40,9 @@ export const wrongFile = (name: string) => `${name} não foi enviado: só fotos 
 export const notKept = (name: string) => `Não consegui guardar ${name}. Tente de novo.`;
 export const notSent = (name: string) => `${name} não foi enviado. Confira a conexão e tente de novo.`;
 
+const unsent = (n: number) => (n === 1 ? "1 arquivo não foi enviado" : `${n} arquivos não foram enviados`);
 /** On the page of a record that was saved while `n` of its files were not. */
-export const savedWithout = (n: number) => `Registro salvo, mas ${n === 1 ? "1 arquivo não foi enviado" : `${n} arquivos não foram enviados`}. Tente anexar de novo.`;
+export const savedWithout = (n: number) => `Registro salvo, mas ${unsent(n)}. Tente anexar de novo.`;
 
 /** Why a file that is about to be sent is not kept, in words; null when it is. `held`: how many the record has. */
 export function fileProblem(file: { name: string; kind: FileKind | null; size: number }, held: number) {
@@ -52,3 +56,32 @@ export function fileProblem(file: { name: string; kind: FileKind | null; size: n
 export const goesWith = (files: number) => (files === 0 ? undefined : files === 1 ? "O anexo vai junto e não volta." : `Os ${files} anexos vão junto e não voltam.`);
 /** Why "Desfazer" leaves a record alone. */
 export const HAS_FILES = "Esse registro tem anexos. Para excluir, abra o registro.";
+
+// What comes through WhatsApp.
+
+const NAME_MAX = 200;
+/** The name kept of a file: the one that WhatsApp gives, in one line, cut by character to what a record keeps. */
+export const sentName = (given: string | null) =>
+  Array.from((given ?? "").replace(/[\p{Cc}\s]+/gu, " ").trim()).slice(0, NAME_MAX).join("").trim() || "arquivo.pdf";
+/** What a record made only of a PDF is called: its name without the ending. */
+export const titleOfFile = (name: string) => name.replace(/\.pdf$/i, "").trim() || name;
+
+export const ONLY_FILES = "Só consigo guardar fotos e PDF.";
+export const FILE_LOST = "Não consegui guardar o arquivo. Mande de novo.";
+/** The same, when it was of a record that was saved. */
+export const SAVED_WITHOUT_IT = `${FILE_LOST} O registro foi salvo sem ele.`;
+
+/** Why what was sent as a file is not kept as a PDF, in words; null when it is. `type`: what the message says it is. */
+export function pdfProblem(bytes: Uint8Array, { name, type }: { name: string; type: string | null }) {
+  if (bytes.length === 0 && storedKind(type) === "pdf") return FILE_LOST;
+  return startsAsPdf(bytes) ? fileProblem({ name, kind: "pdf", size: bytes.length }, 0) : ONLY_FILES;
+}
+
+/** What the assistant says of the files that a record just got. */
+export const withFiles = (n: number) => (n === 1 ? "com 1 arquivo" : `com ${n} arquivos`);
+/** The same as a sentence, for an answer that left it out. */
+export const heldFiles = (n: number) => `O registro ficou ${withFiles(n)}.`;
+/** Of the files that a record had no room for. */
+export const filesOver = (n: number) => `${FILES_FULL} ${unsent(n)}.`;
+/** A PDF that is a record of its own. */
+export const keptAlone = (name: string) => `Guardei “${name}” em Registros, só para você. Para dar um nome melhor ou uma data de vencimento, abra o registro no app.`;
