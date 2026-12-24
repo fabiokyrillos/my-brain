@@ -66,10 +66,10 @@ const line = "relative flex min-h-13 items-center gap-3 py-1";
 function Words({ icon, meta, children }: { icon: IconName; meta?: string; children: React.ReactNode }) {
   return (
     <>
-      {/* With large text a long word goes under the icon, where the line is whole, and never under the arrow. */}
+      {/* With large text a long word goes under the icon, where the line is whole; one longer than that line breaks, and none goes under the arrow. */}
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
         <Icon name={icon} />
-        <span className="flex max-w-full min-w-min flex-1 basis-0 flex-col wrap-break-word">
+        <span className="flex max-w-full min-w-0 grow basis-[min-content] flex-col wrap-break-word">
           {children}
           {meta ? <span className="text-meta text-muted">{meta}</span> : null}
         </span>

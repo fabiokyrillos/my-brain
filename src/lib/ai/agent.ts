@@ -5,15 +5,16 @@ import { openai } from "./openai";
 import { CHAT_MODEL } from "./models";
 import { MORNING_QUOTE, systemPrompt } from "./prompt";
 import { afterTurn, runTool, tools } from "./tools";
-import type { Turn } from "./turn";
+import { settlePdf, withFileWords } from "./sent-files";
+import type { SentPdf, Turn } from "./turn";
 import { saysWhere } from "@/lib/calendar";
 import { embedEntry } from "@/lib/data";
 import { RECORDS_COMPLETE_UNTIL, readCategories, readCompleteUntil } from "@/lib/finance";
 import { type HouseIds, type Removed, isMorningMessage, morningMessageNow, noHouseIds, readChores, readMembers } from "@/lib/house";
 import { chipOf } from "@/lib/money-views";
-import { type ThumbMaker, keepWaiting, readWaiting } from "@/lib/inbox";
+import { type CopyMaker, keepWaiting, readWaiting } from "@/lib/inbox";
 import { storeAnswer, storeMessage } from "@/lib/conversation";
-import { KEPT_MEANWHILE, PHOTO_LINE, WHICH_PLACE, askedOnce, runOf, upTo } from "@/lib/waiting";
+import { KEPT_MEANWHILE, PDF_LINE, PHOTO_LINE, WHICH_PLACE, askedOnce, runOf, upTo } from "@/lib/waiting";
 import { readTipCategories } from "@/lib/tips";
 import { readCities, readTrips } from "@/lib/trips";
 import { type UsDone, readPlaces } from "@/lib/us";
@@ -62,12 +63,14 @@ export type MessageData = {
   calendar?: boolean;
   /** On a person's message: it came with a photo. On an answer: it only says that one more photo is on a visit. */
   photo?: boolean;
+  /** On a person's message: it came with a PDF. */
+  pdf?: boolean;
 } & Partial<HouseIds>;
 
 export type Channel = "app" | "whatsapp";
 
 /** How a message reached the agent, when not typed in the app. */
-export type Door = { channel: "whatsapp"; externalId: string; data?: Record<string, unknown>; photo?: { name: string; file: Blob }; thumbOf: ThumbMaker };
+export type Door = { channel: "whatsapp"; externalId: string; data?: Record<string, unknown>; photo?: { name: string; file: Blob }; pdf?: SentPdf; copiesOf: CopyMaker };
 
 export const PHOTO_LOST = "Não consegui guardar a foto agora. Mande de novo daqui a pouco.";
 
@@ -132,7 +135,9 @@ export async function handleMessage(session: Session, text: string, conversation
     trips: [],
     cities: [],
     tipCategories: [],
-    photos: door ? { own: door.photo?.name ?? null, thumbOf: door.thumbOf, held: [] } : null,
+    photos: door ? { own: door.photo?.name ?? null, copiesOf: door.copiesOf, held: [], visit: false, onRecord: null } : null,
+    pdf: door?.pdf ?? null,
+    files: [],
   };
 
   let reply: string;
@@ -145,6 +150,8 @@ export async function handleMessage(session: Session, text: string, conversation
     failed = true;
     reply = await fallback(turn, text);
   }
+  await settlePdf(turn, failed);
+  reply = withFileWords(reply, turn.files);
 
   try {
     await afterTurn(turn);
@@ -167,7 +174,7 @@ export async function handleMessage(session: Session, text: string, conversation
     ...(failed ? { failed: true } : {}),
   };
   // A photo whose caption told of no visit, or of one not recorded yet, waits; the question is one for the whole album.
-  const run = door?.photo && (await stillWaiting(db, session.userId, door.photo.name));
+  const run = door?.photo && !turn.photos?.onRecord && (await stillWaiting(db, session.userId, door.photo.name));
   if (run) {
     const asking = `${reply}\n\n${reply.endsWith("?") ? KEPT_MEANWHILE : WHICH_PLACE}`;
     if (await storeAnswer(db, conversationId, asking, data, askedOnce(run))) return asking;
@@ -247,6 +254,7 @@ async function runModel(session: Session, turn: Turn, conversationId: string, ow
       const quoted = m.data?.quoted;
       let content = m.content;
       if (m.role === "user" && m.data?.photo && content !== PHOTO_LINE) content = `${PHOTO_LINE}\n${content}`;
+      if (m.role === "user" && m.data?.pdf && content !== PDF_LINE) content = `${PDF_LINE}\n${content}`;
       // The morning message lists chores that may be done by now: the model reads only the ones still to be done.
       if (quoted) content = `${isMorningMessage(quoted) ? MORNING_QUOTE : `[Em resposta a: "${quoted}"]`}\n${content}`;
       else if (m.role === "assistant" && isMorningMessage(content) && turn.chores.length > 0)
@@ -313,5 +321,7 @@ async function fallback(turn: Turn, text: string) {
   await embedEntry(turn.db, data.id, summary, text).catch(() => false);
   return turn.channel === "app"
     ? "Não consegui falar com o assistente agora. Guardei sua nota como está; você pode ajustar tipo e área em Registros."
-    : "Não consegui falar com o assistente agora. Guardei sua nota como está; responda \"desfazer\" para apagá-la.";
+    : turn.pdf
+      ? "Não consegui falar com o assistente agora. Guardei sua nota como está." // one with a file is not undone
+      : "Não consegui falar com o assistente agora. Guardei sua nota como está; responda \"desfazer\" para apagá-la.";
 }

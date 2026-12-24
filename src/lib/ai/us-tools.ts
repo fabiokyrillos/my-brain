@@ -1,7 +1,7 @@
 import "server-only";
 import { fold } from "@/lib/finance";
 import { houseToday, readMembers, rows } from "@/lib/house";
-import { joinVisit, readWaiting } from "@/lib/inbox";
+import { joinVisit, leaveRecord, readWaiting } from "@/lib/inbox";
 import { savePhoto } from "@/lib/photos";
 import { isDate, todayLocal } from "@/lib/time";
 import { PLACE_KIND_KEYS, oneOf } from "@/lib/vocab";
@@ -184,7 +184,7 @@ const placeRow = (p: Place) => ({
  */
 async function photosOn(turn: Turn, visitId: string, sent: boolean) {
   if (!turn.photos) return { names: [], said: {} };
-  const { own, thumbOf, held } = turn.photos;
+  const { own, copiesOf, held, onRecord } = turn.photos;
   let [full, failed] = [0, 0];
   const joined: string[] = [];
   try {
@@ -194,8 +194,14 @@ async function photosOn(turn: Turn, visitId: string, sent: boolean) {
       else failed++;
     }
     if (sent) {
+      // A caption that tells a visit too: the photo is of the visit, whatever the record that it stated took first.
+      if (onRecord) {
+        failed += onRecord.names.length - (await leaveRecord(turn.db, turn.userId, onRecord.id, onRecord.names));
+        turn.files = [];
+      }
+      turn.photos.visit = true;
       const waiting = photosFor(await readWaiting(turn.db, turn.userId), own, Date.now());
-      const done = await joinVisit(turn.db, turn.userId, visitId, waiting, thumbOf);
+      const done = await joinVisit(turn.db, turn.userId, visitId, waiting, copiesOf);
       joined.push(...done.joined);
       [full, failed] = [full + done.full, failed + done.failed];
     }
@@ -203,7 +209,8 @@ async function photosOn(turn: Turn, visitId: string, sent: boolean) {
     console.error("photos not joined", error instanceof Error ? error.message : error);
     failed++;
   }
-  return { names: joined, said: photosSaid(joined.length, full, failed) };
+  const left = sent && onRecord?.names.length ? { entry_files: "The photos left the entry for the visit: say nothing of files on the entry." } : {};
+  return { names: joined, said: { ...photosSaid(joined.length, full, failed), ...left } };
 }
 
 const photosSaid = (joined: number, full: number, failed: number) => ({

@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { FILES_FULL, FILES_PER_ENTRY, type FileKind, fileProblem, notKept, storedKind } from "@/lib/files";
-import { photoLinks } from "@/lib/photos";
+import { type Trimmed, photoLinks } from "@/lib/photos";
 import { isId } from "@/lib/text";
 
 /**
@@ -68,17 +68,76 @@ export async function finishFile(db: Db, entryId: string, path: string, name: st
   if (type && size && storedKind(type) === kind && typeof count === "number") {
     if (count >= FILES_PER_ENTRY) problem = FILES_FULL;
     else {
-      const row = { entry_id: entryId, bucket: BUCKET, storage_path: path, thumb_path: thumb?.data ? thumbPath(path) : null, file_name: name.slice(0, 200), mime_type: type, size_bytes: size };
-      const { error } = await db.from("attachments").insert(row);
-      if (!error) return null;
-      console.error("attachments insert failed", error.code);
+      const row: NewRow = { entry_id: entryId, bucket: BUCKET, storage_path: path, thumb_path: thumb?.data ? thumbPath(path) : null, file_name: name.slice(0, 200), mime_type: type, size_bytes: size };
+      return (await addRow(db, row, kind)) ? null : problem;
     }
   }
-  // A write whose answer was lost may have a row all the same. In doubt the files stay: they go with the record.
+  return (await isNamed(db, path, kind)) ? null : problem;
+}
+
+type NewRow = Omit<FileRow, "id"> & { entry_id: string; source?: "whatsapp"; created_at?: string };
+
+/** Writes the row of a file that was sent. When it cannot, no file stays. */
+async function addRow(db: Db, row: NewRow, kind: FileKind) {
+  const { error } = await db.from("attachments").insert(row);
+  if (!error) return true;
+  console.error("attachments insert failed", error.code);
+  return isNamed(db, row.storage_path, kind);
+}
+
+/** A write whose answer was lost may have a row all the same. In doubt the files stay: they go with the record. */
+async function isNamed(db: Db, path: string, kind: FileKind) {
   const { data: named, error: unread } = await db.from("attachments").select("id").eq("bucket", BUCKET).eq("storage_path", path).maybeSingle();
-  if (named) return null;
+  if (named) return true;
   if (!unread) await clear(db, pathsOf(path, kind));
-  return problem;
+  return false;
+}
+
+/**
+ * Puts on a record a file that came through WhatsApp, a photo with its thumbnail: the files, then the row. `called`: its
+ * name in Storage, made from the id of its message; `name`: what the person sees, null for a photo, which has none; `at`:
+ * when it came, which keeps an album in order. When it fails nothing stays.
+ */
+export async function putFile(db: Db, entryId: string, { called, name, at, blobs }: { called: string; name: string | null; at: number; blobs: Blob[] }): Promise<"saved" | "full" | "failed"> {
+  const kind = storedKind(blobs[0]?.type);
+  const count = await held(db, entryId);
+  if (!kind || typeof count !== "number") return "failed";
+  if (count >= FILES_PER_ENTRY) return "full";
+
+  const path = `${entryId}/${called}.${kind === "photo" ? "jpg" : "pdf"}`;
+  const paths = pathsOf(path, kind);
+  for (const [i, blob] of blobs.entries()) {
+    const { error } = await db.storage.from(BUCKET).upload(paths[i], blob, { contentType: blob.type });
+    if (!error) continue;
+    console.error("entry file not stored", error.name);
+    await clear(db, paths);
+    return "failed";
+  }
+  const row: NewRow = {
+    entry_id: entryId, bucket: BUCKET, storage_path: path, thumb_path: paths[1] ?? null, file_name: name, mime_type: blobs[0].type, size_bytes: blobs[0].size,
+    source: "whatsapp", created_at: new Date(at).toISOString(),
+  };
+  return (await addRow(db, row, kind)) ? "saved" : "failed";
+}
+
+/** How many more files the record takes; null when it could not be asked. */
+export async function roomOf(db: Db, entryId: string) {
+  const count = await held(db, entryId);
+  return typeof count === "number" ? FILES_PER_ENTRY - count : null;
+}
+
+/** The files of a record in the order that decides which ten stay. */
+export const inOrder = async (db: Db, entryId: string) =>
+  (await db.from("attachments").select("id, storage_path, thumb_path, source").eq("entry_id", entryId).order("created_at").order("id")).data ?? [];
+
+/** Two messages may each find room for the last file: of those from WhatsApp, what is beyond the limit goes. */
+export async function trimFiles(db: Db, entryId: string): Promise<Trimmed> {
+  const files = await inOrder(db, entryId);
+  const over = files.slice(FILES_PER_ENTRY).filter((f) => f.source === "whatsapp");
+  const left = files.filter((f) => !over.includes(f)).map((f) => f.storage_path);
+  if (over.length === 0 || !(await clear(db, over.flatMap((f) => [f.storage_path, f.thumb_path].filter((p): p is string => Boolean(p)))))) return { left, gone: 0 };
+  const { data } = await db.from("attachments").delete().in("id", over.map((f) => f.id)).select("id");
+  return { left, gone: data?.length ?? 0 };
 }
 
 /** Removes the files; false when Storage refused. One that is not there any more is no failure. */

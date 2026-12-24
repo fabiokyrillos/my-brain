@@ -1,10 +1,9 @@
 import type { Sent } from "@/components/send-files";
-import { FILE_SIDE, MAX_FILE_BYTES, PDF_TYPE, PHOTO_TYPE, fileKind, fileProblem, notSent, wrongFile } from "@/lib/files";
+import { FILE_SIDE, MAX_FILE_BYTES, PDF_TYPE, PHOTO_TYPE, fileKind, fileProblem, notSent, startsAsPdf, wrongFile } from "@/lib/files";
 import { shrink } from "@/lib/shrink";
 import { finishAttachment, startAttachment } from "./actions";
 
-/** A PDF begins with these letters, after a few bytes at most, whatever its name says. */
-const isPdf = async (file: Blob) => (await file.slice(0, 1024).text()).includes("%PDF-");
+const isPdf = async (file: Blob) => startsAsPdf(new Uint8Array(await file.slice(0, 1024).arrayBuffer()));
 
 /** What travels of a file: a photo made small here, with its thumbnail; a PDF as it is. */
 export type Parts = { type: string; blobs: Blob[] };

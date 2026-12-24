@@ -1,7 +1,7 @@
 // What is kept of the photos of WhatsApp, on invented data. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_PHOTO_BYTES, PHOTO_LINE, oneMore, pairPhoto, photoProblem, photosFor, pictureKind, runOf, upTo, withPhotos } from "./waiting.ts";
+import { KEPT_MEANWHILE, MAX_PHOTO_BYTES, PHOTO_LINE, WHICH_PLACE, oneMore, oneMoreFile, pairPhoto, photoProblem, photosFor, photosForRecord, pictureKind, runOf, upTo, whereTo, withPhotos } from "./waiting.ts";
 
 const JPEG = [0xff, 0xd8, 0xff];
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -28,6 +28,28 @@ test("how many, in words", () => {
   assert.equal(withPhotos(1), "com 1 foto");
   assert.equal(withPhotos(5), "com 5 fotos");
   assert.equal(oneMore("Lugar Teste", 3), "Mais uma foto na visita ao Lugar Teste (3).");
+  assert.equal(oneMoreFile("Papel de teste", 2), "Mais uma foto no registro “Papel de teste” (2).");
+});
+
+test("where a file goes: the first that applies, for a photo and for a PDF", () => {
+  // The caption told a visit: a photo is of it, whatever else was saved; a PDF never is.
+  assert.deepEqual(whereTo({ is: "photo", visit: true, record: null }), { to: "visit" });
+  assert.deepEqual(whereTo({ is: "photo", visit: true, record: "r" }), { to: "visit" });
+  assert.deepEqual(whereTo({ is: "pdf", visit: true, record: null }), { to: "own" });
+  // It was saved as a record.
+  assert.deepEqual(whereTo({ is: "photo", visit: false, record: "r" }), { to: "record", id: "r" });
+  assert.deepEqual(whereTo({ is: "pdf", visit: false, record: "r" }), { to: "record", id: "r" });
+  assert.deepEqual(whereTo({ is: "pdf", visit: true, record: "r" }), { to: "record", id: "r" });
+  // It became something else, or there was none.
+  assert.deepEqual(whereTo({ is: "photo", visit: false, record: null }), { to: "waits" });
+  assert.deepEqual(whereTo({ is: "pdf", visit: false, record: null }), { to: "own" });
+  // The model did not answer: the caption is kept as a note, which may be of a visit.
+  assert.deepEqual(whereTo({ is: "photo", visit: false, record: "r", unread: true }), { to: "waits" });
+  assert.deepEqual(whereTo({ is: "pdf", visit: false, record: "r", unread: true }), { to: "record", id: "r" });
+});
+test("what is said of a photo that waits", () => {
+  assert.equal(WHICH_PLACE, "Guardei a foto. De qual lugar ela é? Ou diga o que ela é, que eu guardo em Registros. Ela fica esperando até amanhã.");
+  assert.equal(KEPT_MEANWHILE, "Guardei a foto: ela vai junto quando eu registrar. Ela fica esperando até amanhã.");
 });
 
 const now = 1e12;
@@ -41,6 +63,23 @@ test("a visit told in a caption takes that photo and those of the last ten minut
 });
 test("a visit told in words takes every photo that is waiting", () => {
   assert.equal(photosFor(came(1400, 30, 9, 0), null, now).length, 4);
+});
+test("a record told in words takes what is waiting only when the person says so", () => {
+  const take = (said: boolean) => photosForRecord(came(1400, 30, 0), { own: null, said, captioned: new Set(["m30"]), now }).length;
+  assert.equal(take(true), 3);
+  assert.equal(take(false), 0);
+});
+test("a record stated in a caption takes its photo and the run, but not a photo with a caption of its own", () => {
+  const take = (said: boolean) => photosForRecord(came(30, 9, 5, 0), { own: "m0", said, captioned: new Set(["m0", "m5"]), now }).map((w) => w.name);
+  assert.deepEqual(take(true), ["m9", "m0"]);
+  assert.deepEqual(take(false), ["m9", "m0"]);
+});
+test("a photo sent alone joins the record that the caption of its run stated, or the visit, whichever is the latest", () => {
+  const pair = (visits: { id: string; at: number }[], records: { id: string; at: number }[]) => pairPhoto({ photo, visits, records, waiting: [photo], again: false });
+  assert.deepEqual(pair([], [visit("r", 3)]), { do: "join", record: "r" });
+  assert.deepEqual(pair([visit("v", 5)], [visit("r", 3)]), { do: "join", record: "r" });
+  assert.deepEqual(pair([visit("v", 2)], [visit("r", 3)]), { do: "join", visit: "v" });
+  assert.deepEqual(pair([], [visit("r", 10)]), { do: "ask", run: "m0" });
 });
 test("a photo joins the latest visit of the last ten minutes, and one recorded just after it came", () => {
   const pair = (...visits: { id: string; at: number }[]) => pairPhoto({ photo, visits, waiting: [photo], again: true });

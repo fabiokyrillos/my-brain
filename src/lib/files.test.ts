@@ -1,7 +1,10 @@
 // What a record keeps of a file, and the words. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FILES_PER_ENTRY, MAX_FILE_BYTES, fileKind, fileMeta, fileProblem, goesWith, savedWithout, sizeText } from "./files.ts";
+import {
+  FILES_PER_ENTRY, FILE_LOST, MAX_FILE_BYTES, ONLY_FILES, SAVED_WITHOUT_IT, fileKind, fileMeta, fileProblem, filesOver, goesWith, heldFiles, keptAlone, pdfProblem, savedWithout, sentName, sizeText,
+  startsAsPdf, titleOfFile, withFiles,
+} from "./files.ts";
 
 const MB = 1024 * 1024;
 
@@ -45,4 +48,43 @@ test("what goes with a record", () => {
 test("a record saved without some of its files says how many", () => {
   assert.equal(savedWithout(1), "Registro salvo, mas 1 arquivo não foi enviado. Tente anexar de novo.");
   assert.equal(savedWithout(3), "Registro salvo, mas 3 arquivos não foram enviados. Tente anexar de novo.");
+});
+
+const bytes = (text: string, size = text.length) => Uint8Array.from({ length: size }, (_, i) => text.charCodeAt(i) || 0);
+test("a PDF is known by how its bytes begin", () => {
+  assert.ok(startsAsPdf(bytes("%PDF-1.7\n")));
+  assert.ok(startsAsPdf(bytes(`${" ".repeat(900)}%PDF-1.4`)));
+  assert.ok(!startsAsPdf(bytes(`${" ".repeat(1024)}%PDF-1.4`)));
+  for (const other of ["", "PK\x03\x04", "PDF", "um texto"]) assert.ok(!startsAsPdf(bytes(other)));
+});
+test("what is sent as a file is kept only when it is a PDF of up to 10 MB, whatever the message says", () => {
+  const said = { name: "teste.pdf", type: "application/pdf" };
+  assert.equal(pdfProblem(bytes("%PDF-1.7", MAX_FILE_BYTES), said), null);
+  assert.equal(pdfProblem(bytes("%PDF-1.7"), { name: "teste", type: "application/octet-stream" }), null);
+  assert.equal(pdfProblem(bytes("%PDF-1.7", MAX_FILE_BYTES + 1), said), "teste.pdf tem 10,1 MB e não foi enviado. O limite é 10 MB.");
+  assert.equal(pdfProblem(bytes("PK\x03\x04"), said), "Só consigo guardar fotos e PDF.");
+  assert.equal(pdfProblem(bytes("a;b"), { name: "teste.csv", type: "text/csv" }), ONLY_FILES);
+  // One whose bytes did not come: only a PDF is asked for again.
+  assert.equal(pdfProblem(bytes(""), said), FILE_LOST);
+  assert.equal(pdfProblem(bytes(""), { name: "teste.mp4", type: "video/mp4" }), ONLY_FILES);
+});
+test("the name kept of a file, and what a record made only of it is called", () => {
+  assert.equal(sentName("teste.pdf"), "teste.pdf");
+  assert.equal(sentName(" um\n nome \u0000.pdf "), "um nome .pdf");
+  for (const none of [null, "", " \n"]) assert.equal(sentName(none), "arquivo.pdf");
+  assert.equal(sentName("á".repeat(300)), "á".repeat(200));
+  assert.equal(sentName("🏠".repeat(300)), "🏠".repeat(200)); // never half of one
+  assert.equal(titleOfFile("Um teste.v2.PDF"), "Um teste.v2");
+  assert.equal(titleOfFile("teste"), "teste");
+  assert.equal(titleOfFile(".pdf"), ".pdf");
+});
+test("what the assistant says of files, one and many", () => {
+  assert.equal(withFiles(1), "com 1 arquivo");
+  assert.equal(withFiles(3), "com 3 arquivos");
+  assert.equal(heldFiles(1), "O registro ficou com 1 arquivo.");
+  assert.equal(filesOver(1), "Um registro guarda até 10 anexos. 1 arquivo não foi enviado.");
+  assert.equal(filesOver(2), "Um registro guarda até 10 anexos. 2 arquivos não foram enviados.");
+  assert.equal(keptAlone("teste"), "Guardei “teste” em Registros, só para você. Para dar um nome melhor ou uma data de vencimento, abra o registro no app.");
+  assert.equal(FILE_LOST, "Não consegui guardar o arquivo. Mande de novo.");
+  assert.ok(SAVED_WITHOUT_IT.startsWith(FILE_LOST));
 });

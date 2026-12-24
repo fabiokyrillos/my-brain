@@ -1,20 +1,22 @@
 import { type Door, handleMessage } from "@/lib/ai/agent";
 import { transcribe } from "@/lib/ai/openai";
+import type { SentPdf } from "@/lib/ai/turn";
 import { whatsappConversation } from "@/lib/conversation";
-import { readPhoto, thumbOf } from "@/lib/image";
+import { PDF_TYPE, pdfProblem, sentName, startsAsPdf } from "@/lib/files";
+import { copiesOf, isWhole } from "@/lib/image";
 import { photoName } from "@/lib/inbox";
 import { parseInbound } from "@/lib/inbound";
-import { handlePhoto } from "@/lib/photo-message";
+import { handlePdf, handlePhoto } from "@/lib/photo-message";
 import { findMemberByPhone, openMemberSession } from "@/lib/supabase/system";
 import { boldForWhatsapp } from "@/lib/talk";
-import { NOT_A_PHOTO, photoProblem } from "@/lib/waiting";
+import { NOT_A_PHOTO, photoProblem, pictureKind } from "@/lib/waiting";
 import { answer, authorized } from "@/lib/whatsapp";
 
 // The agent may call the model several times for one message, after a transcription.
 export const maxDuration = 60;
 
 const NOT_UNDERSTOOD = "Não consegui entender o áudio. Pode mandar de novo ou escrever?";
-const ONLY_TEXT = "Por enquanto eu entendo texto, mensagens de voz e fotos de visitas; a fatura do cartão se importa no app, em Finanças.";
+const ONLY_TEXT = "Por enquanto eu entendo texto, mensagens de voz, fotos e PDF; a fatura do cartão se importa no app, em Finanças.";
 const TOO_LONG = "Mensagem longa demais (até 4.000 caracteres).";
 const FAILED = "Algo deu errado do meu lado e a mensagem não foi guardada. Tente de novo daqui a pouco.";
 
@@ -56,25 +58,31 @@ export async function POST(request: Request) {
     if (!text) return reply(NOT_UNDERSTOOD);
   }
   text = text?.trim() ?? null;
-  if (!text && !inbound.photo) return reply(ONLY_TEXT);
+  if (!text && !inbound.photo && !inbound.file) return reply(ONLY_TEXT);
   if (text && text.length > 4000) return reply(TOO_LONG);
 
-  // A photo that cannot be kept stops here, its caption too: the person sends both again.
-  let file: Blob | null = null;
-  if (inbound.photo) {
-    const bytes = Buffer.from(inbound.photo.base64 ?? "", "base64");
-    const problem = photoProblem(bytes, inbound.photo.document);
+  // What cannot be kept stops here, its caption too: the person sends both again. A file is what its bytes say it is.
+  const externalId = `wa:${inbound.id}`;
+  let photo: Door["photo"];
+  let pdf: SentPdf | undefined;
+  const bytes = Buffer.from((inbound.file ?? inbound.photo)?.base64 ?? "", "base64");
+  const picture = pictureKind(bytes);
+  if (inbound.file && (startsAsPdf(bytes) || !(inbound.photo || picture))) {
+    const name = sentName(inbound.file.name);
+    const problem = pdfProblem(bytes, { name, type: inbound.file.type });
     if (problem) return reply(problem);
-    file = await readPhoto(bytes);
-    if (!file) return reply(NOT_A_PHOTO);
+    pdf = { called: photoName(externalId), name, file: new Blob([bytes], { type: PDF_TYPE }) };
+  } else if (inbound.photo || picture) {
+    const problem = photoProblem(bytes, Boolean(inbound.file));
+    if (problem) return reply(problem);
+    if (!(await isWhole(bytes))) return reply(NOT_A_PHOTO);
+    photo = { name: photoName(externalId), file: new Blob([bytes], { type: `image/${picture}` }) };
   }
 
   let session: Awaited<ReturnType<typeof openMemberSession>> | null = null;
   try {
     session = await openMemberSession(member);
     const conversation = await whatsappConversation(session);
-    const externalId = `wa:${inbound.id}`;
-    const photo = file ? { name: photoName(externalId), file } : undefined;
     const door: Door = {
       channel: "whatsapp",
       externalId,
@@ -82,11 +90,16 @@ export async function POST(request: Request) {
         ...(inbound.audio ? { audio: true, seconds: inbound.audio.seconds } : {}),
         ...(inbound.quoted ? { quoted: inbound.quoted } : {}),
         ...(photo ? { photo: true } : {}),
+        ...(pdf ? { pdf: true } : {}),
       },
       photo,
-      thumbOf,
+      pdf,
+      copiesOf,
     };
-    const said = text || !photo ? await handleMessage(session, text ?? "", conversation, door) : await handlePhoto(session, conversation, door, photo);
+    const said =
+      !text && photo ? await handlePhoto(session, conversation, door, photo)
+      : !text && pdf ? await handlePdf(session, conversation, door, pdf)
+      : await handleMessage(session, text ?? "", conversation, door);
     return said === null ? answer() : reply(boldForWhatsapp(said)); // null: this message id was already handled
   } catch (error) {
     console.error("whatsapp inbound failed", error instanceof Error ? error.message : error);
