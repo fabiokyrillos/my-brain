@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { lineAmount } from "@/components/amount-row";
+import { amountSize } from "@/components/amount-row";
 import { Block, Empty, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { Fold } from "@/components/disclosure";
@@ -114,7 +114,7 @@ function CostRow({ r, change, today, categories }: { r: Recurring; change?: Pric
           <span className={`flex flex-col items-end ${r.is_active ? "" : "text-muted"}`}>
             {amount ? (
               <>
-                <span className={`font-bold whitespace-nowrap ${lineAmount}`}>{amount.value}</span>
+                <span className={`font-bold whitespace-nowrap ${amountSize(amount.value)}`}>{amount.value}</span>
                 <span className="text-meta text-muted">{amount.note}</span>
               </>
             ) : (
@@ -157,7 +157,7 @@ function CostRow({ r, change, today, categories }: { r: Recurring; change?: Pric
 function Price({ change }: { change: PriceChange }) {
   const up = change.went === "up";
   return (
-    <p className={`text-[min(var(--text-meta),5.5vw)] ${up ? "text-warning" : "text-positive"}`}>
+    <p className={`text-[min(var(--text-meta),5.5vw)] leading-(--text-meta--line-height) ${up ? "text-warning" : "text-positive"}`}>
       <Icon name="up" size={14} stroke={2.6} className={`mr-1 inline-block align-[-2px] ${up ? "" : "rotate-180"}`} />
       {priceWords(change)}
     </p>
@@ -177,7 +177,7 @@ function About({ r, change, today }: { r: Recurring; change?: PriceChange; today
       {change ? (
         <div>
           <Price change={change} />
-          <p className="font-bold">{differenceWords(change)}</p>
+          <p className="text-[min(1rem,5.5vw)] font-bold">{differenceWords(change)}</p>
         </div>
       ) : null}
       <p>

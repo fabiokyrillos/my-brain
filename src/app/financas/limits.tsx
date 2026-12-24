@@ -30,14 +30,11 @@ export function LimitsBlock({ limits, month, categories }: { limits: Limit[]; mo
                 of={of}
                 bar={<Used limit={l} />}
                 under={
-                  l.over ? (
-                    <span className="text-warning">
-                      <Icon name="warning" size={14} stroke={2.4} className="mr-1 inline-block align-[-2px]" />
-                      {under}
-                    </span>
-                  ) : (
-                    under
-                  )
+                  // With large text it stops growing where an amount of nine figures would pass the end of the bar.
+                  <span className={`text-[min(var(--text-meta),5.5vw)] ${l.over ? "text-warning" : ""}`}>
+                    {l.over ? <Icon name="warning" size={14} stroke={2.4} className="mr-1 inline-block align-[-2px]" /> : null}
+                    {under}
+                  </span>
                 }
               />
             );

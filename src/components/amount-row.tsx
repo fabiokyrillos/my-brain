@@ -62,9 +62,9 @@ export function AmountRow({ name, href, amount, of, tone = "", value = 0, larges
         </span>
         <span className={`ml-auto flex shrink-0 items-center gap-1 font-bold whitespace-nowrap ${of ? "max-w-full" : ""} ${amountSize(amount)}`}>
           {of ? (
-            // The two amounts may take a line each, and neither is ever in two.
+            // The two amounts may take a line each, as may the words before the first; no amount is ever in two (`uncut`).
             <span className="min-w-0 text-right whitespace-normal">
-              <span className={`whitespace-nowrap ${tone}`}>{amount}</span> <span className="font-medium whitespace-nowrap text-muted">{of}</span>
+              <span className={tone}>{amount}</span> <span className="font-medium whitespace-nowrap text-muted">{of}</span>
             </span>
           ) : (
             <span className={tone}>{amount}</span>
