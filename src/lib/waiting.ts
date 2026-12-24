@@ -1,4 +1,6 @@
-/** The photos and files that come through WhatsApp: where each goes, what is kept, and the words. No imports: the tests run it alone. */
+/** The photos and files that come through WhatsApp: what each is, where it goes, what is kept, and the words. The tests run it alone. */
+
+import { fileProblem, pdfProblem, sentName, startsAsPdf } from "./files.ts";
 
 export const PHOTOS_PER_VISIT = 10;
 /** The limit of the bucket `place-photos`. */
@@ -34,24 +36,47 @@ export function whereTo({ is, visit, record, unread = false }: Became): Goes {
 
 // What is kept.
 
-/** What the bytes are, by how they begin; null for anything that is not kept. */
-export function pictureKind(bytes: Uint8Array): "jpeg" | "png" | "webp" | null {
+/** The names that a HEIC, a HEIF or an AVIF gives itself after "ftyp", where a video has others. */
+const HEIF = ["heic", "heix", "heim", "heis", "hevc", "hevx", "hevm", "hevs", "mif1", "msf1", "avif", "avis"];
+
+/** What picture the bytes are, by how they begin: one that is kept, `other` for one that is not opened here (HEIC, HEIF, AVIF, GIF, TIFF, BMP), null for no picture. */
+export function pictureKind(bytes: Uint8Array): "jpeg" | "png" | "webp" | "other" | null {
   const starts = (at: number, ...values: number[]) => values.every((v, i) => bytes[at + i] === v);
+  const says = (at: number, text: string) => starts(at, ...Array.from(text, (c) => c.charCodeAt(0)));
   if (starts(0, 0xff, 0xd8, 0xff)) return "jpeg";
   if (starts(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "png";
-  return starts(0, 0x52, 0x49, 0x46, 0x46) && starts(8, 0x57, 0x45, 0x42, 0x50) ? "webp" : null;
+  if (says(0, "RIFF") && says(8, "WEBP")) return "webp";
+  const other =
+    (says(4, "ftyp") && HEIF.some((name) => says(8, name))) || says(0, "GIF8") || says(0, "II*\0") || says(0, "MM\0*") ||
+    (says(0, "BM") && starts(6, 0, 0, 0, 0)); // "BM" alone may begin a text
+  return other ? "other" : null;
 }
 
-export const NOT_A_PHOTO = "Não consegui guardar essa foto. Mande como foto, não como arquivo.";
-const DID_NOT_COME = "Essa foto não chegou inteira. Pode mandar de novo?";
+const NOT_A_PHOTO = "Não consegui guardar essa foto. Mande como foto, não como arquivo.";
+const NOT_OPENED = "Não consigo abrir esse tipo de imagem. Mande como foto, não como arquivo.";
+export const DID_NOT_COME = "Essa foto não chegou inteira. Pode mandar de novo?";
 const TOO_BIG = "Essa foto é grande demais para eu guardar (o limite é 5 MB).";
 
-/** Why a photo cannot be kept, in words; null when it can. */
-export function photoProblem(bytes: Uint8Array, document: boolean) {
-  if (document) return NOT_A_PHOTO;
-  if (bytes.length === 0) return DID_NOT_COME;
-  if (bytes.length > MAX_PHOTO_BYTES) return TOO_BIG;
-  return pictureKind(bytes) ? null : NOT_A_PHOTO;
+/** What a message brought: from here on, nothing says whether a photo was sent as one or as a file. */
+export type Came = { is: "photo"; type: string } | { is: "pdf"; name: string } | { refused: string };
+
+/**
+ * What the bytes are, whatever the message says, or why they are not kept, in words. `file`: what the message says of what
+ * was sent as a file, which WhatsApp does not shrink and so may weigh what a file of a record may; null for a photo.
+ */
+export function whatCame(bytes: Uint8Array, file: { name: string | null; type: string | null } | null): Came {
+  const picture = pictureKind(bytes);
+  if (picture === "other") return { refused: NOT_OPENED };
+  if (picture) {
+    const problem = file ? fileProblem({ name: sentName(file.name, "O arquivo"), kind: "photo", size: bytes.length }, 0) : bytes.length > MAX_PHOTO_BYTES ? TOO_BIG : null;
+    return problem ? { refused: problem } : { is: "photo", type: `image/${picture}` };
+  }
+  if (file && (startsAsPdf(bytes) || !file.type?.startsWith("image/"))) {
+    const name = sentName(file.name);
+    const problem = pdfProblem(bytes, { name, type: file.type });
+    return problem ? { refused: problem } : { is: "pdf", name };
+  }
+  return { refused: bytes.length === 0 ? DID_NOT_COME : NOT_A_PHOTO };
 }
 
 // The words.

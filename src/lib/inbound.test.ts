@@ -11,7 +11,7 @@ const read = (...args: Parameters<typeof upsert>) => {
   assert.equal(inbound.kind, "message");
   return inbound.kind === "message" ? { text: inbound.text, photo: inbound.photo, audio: inbound.audio } : null;
 };
-const photo = { base64: "AAAA", document: false };
+const photo = { base64: "AAAA" };
 
 test("a photo with a caption: the caption is the text", () => {
   assert.deepEqual(read({ imageMessage: { mimetype: "image/jpeg", caption: "Lugar Teste, nota 4" }, base64: "AAAA" }), { text: "Lugar Teste, nota 4", photo, audio: null });
@@ -21,19 +21,13 @@ test("a photo without a caption has no text", () => {
 });
 test("the base64 beside the message, and none at all", () => {
   assert.deepEqual(read({ imageMessage: {} }, { base64: "AAAA" })?.photo, photo);
-  assert.deepEqual(read({ imageMessage: {} })?.photo, { base64: null, document: false });
+  assert.deepEqual(read({ imageMessage: {} })?.photo, { base64: null });
 });
 test("a photo in a conversation with disappearing messages, with the base64 outside or inside the wrapper", () => {
   const imageMessage = { mimetype: "image/jpeg", caption: "Lugar Teste" };
   const expected = { text: "Lugar Teste", photo, audio: null };
   assert.deepEqual(read({ ephemeralMessage: { message: { imageMessage } }, base64: "AAAA" }), expected);
   assert.deepEqual(read({ ephemeralMessage: { message: { imageMessage, base64: "AAAA" } } }), expected);
-});
-test("a picture sent as a file is told apart, with a caption too", () => {
-  const documentMessage = { mimetype: "image/jpeg", caption: "Lugar Teste" };
-  const sent = { base64: "AAAA", document: true };
-  assert.deepEqual(read({ documentMessage: { mimetype: "image/png" }, base64: "AAAA" }), { text: null, photo: sent, audio: null });
-  assert.deepEqual(read({ documentWithCaptionMessage: { message: { documentMessage } }, base64: "AAAA" }), { text: "Lugar Teste", photo: sent, audio: null });
 });
 
 /** What a message says of a file. */
@@ -67,9 +61,13 @@ test("any other file is told apart, with and without a caption", () => {
   assert.deepEqual(fileOf({ documentMessage: { ...sheet, caption: "uma planilha" }, base64: "AAAA" }), { text: "uma planilha", photo: null, file });
   assert.deepEqual(fileOf({ videoMessage: { mimetype: "video/mp4", caption: "um vídeo" }, base64: "AAAA" }), { text: null, photo: null, file: { base64: "AAAA", name: null, type: "video/mp4" } });
 });
-test("a photo is no file, and a picture sent as a file is both", () => {
+test("a photo is no file, and a picture sent as a file is one like any other, with and without a caption", () => {
   assert.equal(fileOf({ imageMessage: { mimetype: "image/jpeg" }, base64: "AAAA" })?.file, null);
-  assert.deepEqual(fileOf({ documentMessage: { mimetype: "image/png", fileName: "teste.png" }, base64: "AAAA" }), { text: null, photo: { base64: "AAAA", document: true }, file: { base64: "AAAA", name: "teste.png", type: "image/png" } });
+  const documentMessage = { mimetype: "image/png", fileName: "teste.png" };
+  const file = { base64: "AAAA", name: "teste.png", type: "image/png" };
+  assert.deepEqual(fileOf({ documentMessage, base64: "AAAA" }), { text: null, photo: null, file });
+  assert.deepEqual(fileOf({ documentWithCaptionMessage: { message: { documentMessage: { ...documentMessage, caption: "Lugar Teste" } } }, base64: "AAAA" }), { text: "Lugar Teste", photo: null, file });
+  assert.equal(fileOf({ documentMessage: { ...documentMessage, caption: "teste.png" }, base64: "AAAA" })?.text, null);
 });
 test("a file that answers a message quotes it", () => {
   const inbound = upsert({ documentMessage: { ...document, contextInfo: { quotedMessage: { conversation: "Qual papel?" } } }, base64: "AAAA" });

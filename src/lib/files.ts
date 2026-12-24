@@ -60,9 +60,9 @@ export const HAS_FILES = "Esse registro tem anexos. Para excluir, abra o registr
 // What comes through WhatsApp.
 
 const NAME_MAX = 200;
-/** The name kept of a file: the one that WhatsApp gives, in one line, cut by character to what a record keeps. */
-export const sentName = (given: string | null) =>
-  Array.from((given ?? "").replace(/[\p{Cc}\s]+/gu, " ").trim()).slice(0, NAME_MAX).join("").trim() || "arquivo.pdf";
+/** The name of a file: the one that WhatsApp gives, in one line, cut by character to what a record keeps; `none`: when it gives none. */
+export const sentName = (given: string | null, none = "arquivo.pdf") =>
+  Array.from((given ?? "").replace(/[\p{Cc}\s]+/gu, " ").trim()).slice(0, NAME_MAX).join("").trim() || none;
 /** What a record made only of a PDF is called: its name without the ending. */
 export const titleOfFile = (name: string) => name.replace(/\.pdf$/i, "").trim() || name;
 

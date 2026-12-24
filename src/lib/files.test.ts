@@ -72,6 +72,7 @@ test("the name kept of a file, and what a record made only of it is called", () 
   assert.equal(sentName("teste.pdf"), "teste.pdf");
   assert.equal(sentName(" um\n nome \u0000.pdf "), "um nome .pdf");
   for (const none of [null, "", " \n"]) assert.equal(sentName(none), "arquivo.pdf");
+  assert.equal(sentName(" ", "O arquivo"), "O arquivo");
   assert.equal(sentName("á".repeat(300)), "á".repeat(200));
   assert.equal(sentName("🏠".repeat(300)), "🏠".repeat(200)); // never half of one
   assert.equal(titleOfFile("Um teste.v2.PDF"), "Um teste.v2");

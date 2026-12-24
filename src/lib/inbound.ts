@@ -11,12 +11,9 @@ export type Inbound =
       text: string | null; // typed, or the caption of a photo or of a file
       quoted: string | null; // the text of the message a reply answers
       audio: { base64: string | null; mimetype: string; seconds: number | null } | null;
-      photo: Photo | null;
+      photo: { base64: string | null } | null; // sent as a photo
       file: SentFile | null;
     };
-
-/** A photo, or a file that is a picture (`document`), which WhatsApp sends as it is, whatever its size. */
-export type Photo = { base64: string | null; document: boolean };
 
 /** Whatever was sent as a file, a picture too, or a video: its name and its type as the message says them, which proves nothing. */
 export type SentFile = { base64: string | null; name: string | null; type: string | null };
@@ -100,7 +97,6 @@ export function parseInbound(body: unknown): Inbound {
   const base64 = text(message.base64) ?? text(data.base64);
   const image = obj(message.imageMessage);
   const file = obj(message.documentMessage);
-  const picture = image ?? (text(file?.mimetype)?.startsWith("image/") ? file : null);
   const sent = file ?? obj(message.videoMessage) ?? obj(message.ptvMessage);
   const name = text(file?.fileName) ?? text(file?.title);
   // Some phones repeat the name of a file as its caption: nobody wrote that.
@@ -116,7 +112,7 @@ export function parseInbound(body: unknown): Inbound {
     : null;
   return {
     kind: "message", phone, device, id, text: typed, quoted: quotedText(data, message), audio,
-    photo: picture && { base64, document: !image },
+    photo: image && { base64 },
     file: sent && { base64, name, type: text(sent.mimetype) },
   };
 }
