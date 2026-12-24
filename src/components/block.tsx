@@ -15,6 +15,7 @@ export function Block({
   opens,
   id,
   plain = false,
+  none,
   children,
 }: {
   title?: string;
@@ -26,13 +27,18 @@ export function Block({
   id?: string;
   /** No ground of its own: it holds cards or other blocks. */
   plain?: boolean;
+  /** What it says, in the place of its heading, while it holds nothing: the block is this one line and its `action`. */
+  none?: string;
   children?: React.ReactNode;
 }) {
   // The heading takes the focus when the last item of the block leaves it.
   const name = title ? (
-    <h2 tabIndex={-1} className="first-letter:uppercase">
-      {title}
-    </h2>
+    <>
+      <h2 tabIndex={-1} className={none ? "sr-only" : "first-letter:uppercase"}>
+        {title}
+      </h2>
+      {none ? <p className="text-muted">{none}</p> : null}
+    </>
   ) : null;
   const many = Array.isArray(opens);
   const wide = !many && opens?.wide;

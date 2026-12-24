@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { launched } from "./bulk.ts";
-import { type Category, type Plan, formatMoney, monthName, monthRange, shiftMonth, signedMoney, yearRange } from "./finance.ts";
+import { type Category, type Plan, formatMoney, monthName, monthRange, shiftMonth, signedMoney, uncutMoney, yearRange } from "./finance.ts";
 import { address, listHref } from "./money-views.ts";
 import { counted } from "./text.ts";
 import { longDay } from "./time.ts";
@@ -55,9 +55,6 @@ export async function readYearReview(db: SupabaseClient, year: number): Promise<
   if (error) throw new Error(`year_review failed: ${error.message}`);
   return ((data ?? []) as ReviewRow[]).map((r) => ({ ...r, amount: Number(r.amount) }));
 }
-
-/** An amount in a sentence, never cut after "R$". */
-const uncut = (value: number) => formatMoney(value).replace("R$ ", "R$\u00a0");
 
 /** What the page has to show, a list for each block, empty for one that is left out; null for a year with no transaction. */
 export function blocksOf(rows: ReviewRow[]) {
@@ -157,11 +154,11 @@ export function tripsOf(rows: ReviewRow[], trips: Pick<Trip, "trip_id" | "title"
 }
 
 /** Beside "As viagens": how many began in the year, and what they cost together, when any has a purchase. */
-export const beganWords = (began: ReviewRow, trips: ReviewRow[]) => (trips.length > 0 ? `${wordsOf(began).made} · ${uncut(began.amount)}` : wordsOf(began).made);
+export const beganWords = (began: ReviewRow, trips: ReviewRow[]) => (trips.length > 0 ? `${wordsOf(began).made} · ${uncutMoney(began.amount)}` : wordsOf(began).made);
 /** Under "As maiores compras". */
 export const WHOLE = "O valor é o da compra inteira, com as parcelas que ainda vão vencer.";
 /** Under the two figures of a year: what the whole year before it cost. */
-export const beforeWords = (before: ReviewRow, year: number) => `Em ${year - 1}, o gasto do ano inteiro foi ${uncut(before.amount)}.`;
+export const beforeWords = (before: ReviewRow, year: number) => `Em ${year - 1}, o gasto do ano inteiro foi ${uncutMoney(before.amount)}.`;
 /** At the foot: until when the year under way is counted; nothing for one that is over. */
 export const untilWords = (year: number, today: string) => (year === yearOfDay(today) ? `Contado até hoje, ${longDay(today)}.` : null);
 export const nothingWords = (year: number) => `Nenhum lançamento em ${year}.`;

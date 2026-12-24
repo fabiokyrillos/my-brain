@@ -32,6 +32,7 @@ import {
   total,
   totals,
 } from "@/lib/finance";
+import { readLimits } from "@/lib/limits";
 import { TABS, listHref } from "@/lib/money-views";
 import { requireSession } from "@/lib/session";
 import { counted } from "@/lib/text";
@@ -39,6 +40,7 @@ import { addDays, todayLocal } from "@/lib/time";
 import { AmountRow, lineAmount } from "@/components/amount-row";
 import { Tile, figure, fitted } from "./figures";
 import { eachKind } from "./filters";
+import { LimitsBlock } from "./limits";
 import { MoneyPage } from "./money-page";
 import { PeriodNotice } from "./period-notice";
 
@@ -59,7 +61,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
   const whole: Filters = { ...period, kind: null, category: null, method: null, query: null, includeFuture: ahead };
   const later = state === "current" && period.to > today;
 
-  const [categories, complete, invoice, months] = await Promise.all([readCategories(db), readCompleteUntil(db), lastInvoice(db), everyMonth(db)]);
+  const [categories, complete, invoice, months, limits] = await Promise.all([readCategories(db), readCompleteUntil(db), lastInvoice(db), everyMonth(db), readLimits(db, month)]);
   const others = comparisons(month, today, complete);
   const [spent, received, byCategory, byPayer, laterTotals, otherTotals] = await Promise.all([
     total(db, { ...whole, kind: "expense" }),
@@ -148,6 +150,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
         }
         right={
           <>
+            <LimitsBlock limits={limits} categories={categories} period={period} state={state} />
             <Block title="Por categoria">
               {byCategory.length === 0 ? <Empty>Nenhuma despesa neste mês. O que você lançar aparece aqui, somado por categoria.</Empty> : null}
               <ul>{byCategory.slice(0, few).map(categoryLine)}</ul>

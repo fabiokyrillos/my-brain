@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { requireSession } from "@/lib/session";
 import { isDate, todayLocal } from "@/lib/time";
-import { addMonthly, addTransaction, isDay, monthRange, parseAmount, repetition, setSubcategory } from "@/lib/finance";
+import { NO_AMOUNT, addMonthly, addTransaction, isDay, monthRange, parseAmount, repetition, setSubcategory } from "@/lib/finance";
 import { listHref } from "@/lib/money-views";
 import { AMOUNT_KINDS, type AmountKind, describedBy, sameName } from "@/lib/recurring";
 import { isId } from "@/lib/text";
@@ -44,7 +44,7 @@ export async function createTransaction(prev: NewState, formData: FormData): Pro
   const installments = card && values.installments ? Number(values.installments) : null;
   if (!isDate(values.date)) return fail("Escolha a data.");
   if (!values.description) return fail("Escreva a descrição.");
-  if (amount === null || amount <= 0) return fail("O valor precisa ser um número maior que zero, como 50 ou 1.234,56.");
+  if (amount === null || amount <= 0) return fail(NO_AMOUNT);
   if (values.kind === "expense" && !method) return fail("Escolha a forma de pagamento.");
   if (installments !== null && !(Number.isInteger(installments) && installments >= 2 && installments <= 48)) {
     return fail("Parcelado: de 2 a 48 vezes.");
