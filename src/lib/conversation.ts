@@ -12,6 +12,7 @@ import { formatDate, formatDateTime, localParts, relativeDay, todayLocal } from 
 import { usChips } from "@/lib/us";
 import { type Card, type LastTalk, OPEN_COOKIE, type Reading, type Shown, type Talk, type TalkPage, readOpenCookie, stillOpen, titleOf } from "@/lib/talk";
 import { isId } from "@/lib/text";
+import { yearHref } from "@/lib/year-review";
 
 /** The member's conversations of the app, read for the screen: plain data, which the page and the route handler both send. */
 
@@ -291,7 +292,7 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
     role: m.role,
     content: m.content,
     at: m.created_at,
-    page: m.role === "assistant" && m.data?.month ? page(m.data.month, m.data.asked) : null,
+    page: m.role !== "assistant" ? null : m.data?.year ? { text: `Ver ${m.data.year} em números`, href: yearHref(m.data.year, "numeros") } : m.data?.month ? page(m.data.month, m.data.asked) : null,
     cards: m.role === "assistant" ? cards(m) : [],
     sources: (m.role === "assistant" ? (m.data?.sources ?? []) : []).flatMap((id) => {
       const e = entryById.get(id);

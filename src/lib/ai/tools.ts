@@ -20,11 +20,12 @@ import {
 import { undoRecord } from "@/lib/entry-files";
 import { HAS_FILES } from "@/lib/files";
 import * as finance from "@/lib/finance";
-import { HOUSE_KEYS, type HouseIds, type HouseKey, type Removed, addItem, undoHouse } from "@/lib/house";
+import { HOUSE_KEYS, type HouseIds, type HouseKey, type Removed, addItem, houseToday, undoHouse } from "@/lib/house";
 import { holdPhotos } from "@/lib/inbox";
 import { askedParams, countedMonths, orderParams } from "@/lib/money-views";
 import { NONE, NO_SUBCATEGORY, type Subcategory, matchSubcategory } from "@/lib/subcategories";
 import { type UsDone, undoUs } from "@/lib/us";
+import { type ReviewRow, WHOLE, blocksOf, readYear, readYearReview, wordsOf } from "@/lib/year-review";
 import { BOARD_HANDLERS, boardTools } from "./board-tools";
 import { HOUSE_HANDLERS, houseTools } from "./house-tools";
 import { TIP_HANDLERS, tipTools } from "./tip-tools";
@@ -170,6 +171,12 @@ function financeTools(categories: finance.Category[]) {
         order: nullable({ type: "string", enum: ORDER_KEYS, description: "newest or oldest by date, largest or smallest by amount. Null is newest." }),
         limit: nullable({ type: "integer", description: "1 to 30, default 10." }),
       },
+    }),
+    tool("year_review", "A year looked back on, up to today: what was spent and received, the dearest and the lightest month, the dearest day, the five categories, descriptions, purchases, payers and trips that stand out, and the whole year before.", {
+      type: "object",
+      additionalProperties: false,
+      required: ["year"],
+      properties: { year: nullable({ type: "integer", description: "The year, YYYY. Null is the current one." }) },
     }),
     tool(
       "installments",
@@ -582,6 +589,9 @@ async function resolveSuggestion(turn: Turn, a: Args) {
   return { created: true, id: reminder.id, title: reminder.title, due: due(reminder.due_at, turn.timezone) };
 }
 
+/** Said with any figure of a month after the last one whose records are complete. */
+const partial = (turn: Turn) => `The records are complete only until the end of ${finance.monthLabel(turn.completeUntil.slice(0, 7))}: figures of any later month are partial. Repeat this in one short line.`;
+
 /** Every amount goes back to the model ready to show, next to the number (product rule: the model does no arithmetic). */
 const money = (value: number) => ({ amount: value, amount_text: finance.formatMoney(value) });
 const day = (d: string, timezone: string) => when(zonedInstant(d, "12:00", timezone).toISOString(), timezone);
@@ -641,7 +651,7 @@ async function moneyFiltersOf(turn: Turn, a: Args) {
   };
   const notes: string[] = [];
   if (finance.isPartial(a.to, turn.completeUntil)) {
-    notes.push(`The records are complete only until the end of ${finance.monthLabel(turn.completeUntil.slice(0, 7))}: figures of any later month are partial. Repeat this in one short line.`);
+    notes.push(partial(turn));
   }
   if (!filters.includeFuture && a.to > todayLocal(turn.timezone)) notes.push("Totals stop at today.");
   // A search also looks at who paid, which only an income has.
@@ -744,6 +754,36 @@ async function addTransaction(turn: Turn, a: Args) {
       last_month: lastMonth,
     },
     saved_line: [description, `${total} em ${parts}, até ${lastMonth}`, category.name, methodText, when].join(", "),
+  };
+}
+
+/** The rows of "Em números" for a year, in the words of the page. */
+async function yearReview(turn: Turn, a: Args) {
+  const today = houseToday();
+  const year = typeof a.year === "number" ? a.year : Number(today.slice(0, 4));
+  if (readYear(String(year), today) !== year) return { error: `There is nothing to look back on in ${year}: it has not begun, or it is no year that was meant.` };
+  const blocks = blocksOf(await readYearReview(turn.db, year));
+  turn.years.push(year);
+  if (!blocks) return { year, note: "No transaction in that year: say so." };
+  const line = (r: ReviewRow) => {
+    const { name, made } = wordsOf(r);
+    return { name, made_of: made, items: r.items, ...money(r.amount) };
+  };
+  const notes = [
+    ...(year === Number(today.slice(0, 4)) ? ["The year is under way: everything is counted until today."] : []),
+    ...(finance.isPartial(finance.yearRange(year).to, turn.completeUntil) ? [partial(turn)] : []),
+  ];
+  return {
+    year,
+    totals: blocks.figures.map(line),
+    whole_year_before: blocks.before ? { year: year - 1, ...line(blocks.before) } : null,
+    months: blocks.months.map(line),
+    where_it_went: blocks.categories.map(line),
+    where_they_bought_most: blocks.places.map(line),
+    largest_purchases: { rows: blocks.purchases.map(line), note: WHOLE },
+    who_paid: blocks.payers.map(line),
+    trips: blocks.began ? { all: line(blocks.began), rows: blocks.trips.map(line) } : null,
+    ...(notes.length ? { notes } : {}),
   };
 }
 
@@ -856,6 +896,7 @@ async function installments(turn: Turn, a: Args) {
 const HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unknown>> = {
   add_transaction: addTransaction,
   finance_totals: financeTotals,
+  year_review: yearReview,
   finance_list: financeList,
   installments,
   ...HOUSE_HANDLERS,

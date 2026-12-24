@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Category, Plan } from "./finance.ts";
-import { type Known, type ReviewRow, beforeWords, beganWords, blocksOf, nothingWords, readYear, readYearPart, tripsOf, untilWords, wayOf, wordsOf, yearHref, yearsOf } from "./year-review.ts";
+import { type Known, type ReviewRow, beforeWords, beganWords, blocksOf, nothingWords, readYear, readYearPart, tripsOf, untilWords, wayOf, wordsOf, yearHref, yearOf, yearsOf } from "./year-review.ts";
 
 const row = (part: ReviewRow["part"], rest: Partial<ReviewRow> = {}): ReviewRow => ({ part, place: 1, label: null, amount: 1234.5, items: 3, day: null, ...rest });
 const plain = (s: string) => s.replaceAll("\u00a0", " ");
@@ -19,6 +19,8 @@ test("the part and the year of an address", () => {
   for (const asked of ["", "abcd", "2032", "9999", "0001", "1899", "20290", "-203", "2029.5"]) assert.equal(readYear(asked, TODAY), 2031);
   assert.equal(yearHref(2029), "/nos?ver=retrospectiva&ano=2029");
   assert.equal(yearHref(2029, "numeros"), "/nos?ver=retrospectiva&ano=2029&parte=numeros");
+  assert.deepEqual(yearOf([2029, 2029]), { year: 2029 });
+  for (const read of [[], [2029, 2030]]) assert.equal(yearOf(read), null);
 });
 
 test("the years offered: those with something and the current one, each once, the newest first, none to come", () => {
