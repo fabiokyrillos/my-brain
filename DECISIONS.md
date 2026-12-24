@@ -569,3 +569,11 @@ One line per decision, newest last.
 - 2026-12-24: An answer about what expires leads to "Casa", "Datas", in the app only; one that also read a year, a month or the prices that changed leads there instead.
 - 2026-12-24: What expired or is inside its warning is in the colour of a warning, not of a danger, with an icon that a screen reader says as "Atenção".
 - 2026-12-24: The two amounts of a row with a bar have one size, that of the longer: the shorter one alone let a limit of nine figures out of its row. An amount below zero never breaks after its sign.
+- 2026-12-24: The route of the calendar answers 503, with no body, when the database could not be read: a file with no event would take everything out of the phone until the next read.
+- 2026-12-24: Every address under `/api/calendar`, with or without a secret, is let through by the proxy and answered by the route: a wrong one gets a 404, never the way to "/login".
+- 2026-12-24: The calendar file is written by hand (`src/lib/calendar.ts`), with no dependency: an event has one form, and its rules fit in a test.
+- 2026-12-24: "Criar meu link" makes only the first link. With one already there (made in another tab or phone), the page says so and shows it: only "Trocar o link", which asks first, stops a link that is in use.
+- 2026-12-24: The address of a link is in the memory of the page that made it and nowhere else: leaving the page or loading it again loses it, and "Trocar o link" is the way out.
+- 2026-12-24: The question before what cannot be undone is one component (`Question`, in `dialog.tsx`), taken out of "Descartar as alterações?": the answer that changes nothing comes first and has the focus.
+- 2026-12-24: An account that is not a member has no row "Calendário"; by its address, the page says in a line that it is not for that account.
+- 2026-12-24: An answer that says where the link is made leads there, in the app only and before any other link of an answer; it is known by the words that the assistant is told to use.

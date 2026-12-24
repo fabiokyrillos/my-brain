@@ -146,7 +146,8 @@ function Made({ address }: { address: string }) {
       right={
         <>
           <Block title="No iPhone">
-            <ol className="flex list-decimal flex-col gap-2 pl-6">
+            {/* The numbers inside the lines: with large text a long word needs the whole width. */}
+            <ol className="flex list-inside list-decimal flex-col gap-2">
               {STEPS.map((step) => (
                 <li key={step}>{step}</li>
               ))}
