@@ -8,6 +8,7 @@ import {
   BANKS,
   KIND_KEYS,
   MONEY_KIND_KEYS,
+  ORDER_KEYS,
   PAYMENT_METHOD_KEYS,
   RECURRENCE_KEYS,
   isBill,
@@ -21,7 +22,7 @@ import { HAS_FILES } from "@/lib/files";
 import * as finance from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, type HouseKey, type Removed, addItem, undoHouse } from "@/lib/house";
 import { holdPhotos } from "@/lib/inbox";
-import { askedParams, countedMonths } from "@/lib/money-views";
+import { askedParams, countedMonths, orderParams } from "@/lib/money-views";
 import { NONE, NO_SUBCATEGORY, type Subcategory, matchSubcategory } from "@/lib/subcategories";
 import { type UsDone, undoUs } from "@/lib/us";
 import { BOARD_HANDLERS, boardTools } from "./board-tools";
@@ -157,15 +158,16 @@ function financeTools(categories: finance.Category[]) {
         },
       },
     ),
-    tool("finance_list", "The transactions behind a figure, newest first, with the same filters as finance_totals.", {
+    tool("finance_list", "The transactions behind a figure, in the order asked for, with the same filters as finance_totals.", {
       type: "object",
       additionalProperties: false,
-      required: ["from", "to", "kind", ...Object.keys(moneyFilters), "limit"],
+      required: ["from", "to", "kind", ...Object.keys(moneyFilters), "order", "limit"],
       properties: {
         from: { ...date, description: "First local date included (YYYY-MM-DD)." },
         to: { ...date, description: "Last local date included (YYYY-MM-DD)." },
         kind: nullable({ type: "string", enum: MONEY_KIND_KEYS }),
         ...moneyFilters,
+        order: nullable({ type: "string", enum: ORDER_KEYS, description: "newest or oldest by date, largest or smallest by amount. Null is newest." }),
         limit: nullable({ type: "integer", description: "1 to 30, default 10." }),
       },
     }),
@@ -755,14 +757,18 @@ function everyMonthOf(rows: finance.TotalRow[], { from, to, includeFuture }: fin
   return (whole.length > GROUP_ROWS ? countedMonths(rows, until).months : whole).map((label) => rows.find((r) => r.label === label) ?? { label, total: 0, items: 0 });
 }
 
+type Checked = Extract<Awaited<ReturnType<typeof moneyFiltersOf>>, { filters: finance.Filters }>;
+/** What was read, for the way to it: the month that the period is exactly, or null, and the filters. */
+const readFor = (a: Args, { filters, category, subcategory }: Checked, kind = filters.kind) => ({
+  month: finance.monthOf({ from: a.from as string, to: a.to as string }),
+  asked: askedParams({ kind, category, subcategory, payer: filters.payer, method: filters.method, query: filters.query }),
+});
+
 async function financeTotals(turn: Turn, a: Args) {
   const checked = await moneyFiltersOf(turn, a);
   if ("error" in checked) return checked;
-  const { filters, category, subcategory, shared } = checked;
-  turn.totalled.push({
-    month: finance.monthOf({ from: a.from as string, to: a.to as string }),
-    asked: askedParams({ kind: a.kind === "balance" ? null : (filters.kind ?? "expense"), category, subcategory, payer: filters.payer, method: filters.method, query: filters.query }),
-  });
+  const { filters, category, shared } = checked;
+  turn.totalled.push(readFor(a, checked, a.kind === "balance" ? null : (filters.kind ?? "expense")));
 
   if (a.kind === "balance") {
     const [received, spent] = await Promise.all([
@@ -806,11 +812,16 @@ async function financeList(turn: Turn, a: Args) {
   const checked = await moneyFiltersOf(turn, a);
   if ("error" in checked) return checked;
   const limit = typeof a.limit === "number" ? Math.min(Math.max(Math.trunc(a.limit), 1), 30) : 10;
-  const rows = await finance.list(turn.db, checked.filters, limit);
+  const order = oneOf(ORDER_KEYS, a.order) ?? "newest";
+  const read = readFor(a, checked);
+  // A list by an order of its own is what "Lançamentos" shows; the newest ones are only what is behind a figure.
+  if (order !== "newest") turn.totalled.push({ ...read, asked: { ...read.asked, ...orderParams(order) } });
+  const rows = await finance.list(turn.db, checked.filters, limit, order);
   return {
     ...checked.shared,
     count: rows.length,
     limit,
+    order,
     rows: rows.map((r) => ({
       when: day(r.occurred_on, turn.timezone),
       kind: r.kind,

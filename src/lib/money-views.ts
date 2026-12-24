@@ -132,6 +132,21 @@ export function listHref(p: Period, a: Partial<Asked> = {}, view: View = "lista"
 export const monthHref = (month: string, asked: Record<string, string> = {}) =>
   Object.keys(asked).some((name) => name !== "tipo") ? address(LIST, { mes: month, ...asked }) : address(TABS.mes, { mes: month });
 
+type Read = { month: string | null; asked: Record<string, string> };
+/**
+ * Where an answer leads, by what was read for it: the one month of all of it, with what was asked for when that is one
+ * thing. The order of a list is part of it, and what was only added up has none; two orders of the same are none.
+ */
+export function chipOf(read: Read[]): { month: string; asked?: Record<string, string> } | null {
+  const month = read[0]?.month;
+  if (!month || read.some((r) => r.month !== month)) return null;
+  const all = read.map(({ asked: { ordem, ...asked } }) => ({ ordem, asked }));
+  const [{ asked }] = all;
+  if (all.some((r) => JSON.stringify(r.asked) !== JSON.stringify(asked))) return { month };
+  const orders = [...new Set(all.flatMap((r) => r.ordem ?? []))];
+  return { month, asked: { ...asked, ...(orders.length === 1 ? { ordem: orders[0] } : {}) } };
+}
+
 /** The chips after that of the period, one for each filter: its words, and what is asked for without it. The search has its field. */
 export function chipsOf(a: Asked): { of: keyof Asked; label: string; without: Asked }[] {
   const chip = (of: keyof Asked, label: string | null, more: Partial<Asked> = {}) => (label ? [{ of, label, without: { ...a, [of]: null, ...more } }] : []);

@@ -5,6 +5,7 @@ O que mudou em cada versão, da mais nova para a mais antiga. As regras do núme
 ## 3.6.0 · média · 2026-12-24
 Ordem da lista
 - Em Lançamentos, a lista pode ser ordenada por data ou por valor: no computador, tocando em "Data" ou "Valor" no alto da tabela; no celular, em "Ordem".
+- A conversa responde quais foram os maiores ou os menores lançamentos de um período.
 - Compras de milhas e pontos só entram em uma viagem quando você adiciona.
 
 ## 3.5.0 · média · 2026-12-24

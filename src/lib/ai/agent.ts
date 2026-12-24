@@ -9,6 +9,7 @@ import type { Turn } from "./turn";
 import { embedEntry } from "@/lib/data";
 import { RECORDS_COMPLETE_UNTIL, readCategories, readCompleteUntil } from "@/lib/finance";
 import { type HouseIds, type Removed, isMorningMessage, morningMessageNow, noHouseIds, readChores, readMembers } from "@/lib/house";
+import { chipOf } from "@/lib/money-views";
 import { type ThumbMaker, keepWaiting, readWaiting } from "@/lib/inbox";
 import { storeAnswer, storeMessage } from "@/lib/conversation";
 import { KEPT_MEANWHILE, PHOTO_LINE, WHICH_PLACE, askedOnce, runOf, upTo } from "@/lib/waiting";
@@ -137,10 +138,6 @@ export async function handleMessage(session: Session, text: string, conversation
     console.error("embedding backfill failed", error);
   }
 
-  const [totalled] = turn.totalled;
-  const month = !failed && channel === "app" && turn.totalled.every((t) => t.month === totalled.month) ? totalled?.month : null;
-  // Asked of several things in that month, the answer is about the month.
-  const asked = month && turn.totalled.every((t) => JSON.stringify(t.asked) === JSON.stringify(totalled.asked)) ? totalled.asked : null;
   const data: MessageData = {
     entries: turn.saved,
     reminders: turn.reminders,
@@ -152,7 +149,7 @@ export async function handleMessage(session: Session, text: string, conversation
     removed: turn.removed,
     us: turn.us,
     sources: sources.filter((id) => turn.found.has(id)),
-    ...(month ? { month, ...(asked ? { asked } : {}) } : {}),
+    ...(!failed && channel === "app" ? chipOf(turn.totalled) : null),
     ...(failed ? { failed: true } : {}),
   };
   // A photo whose caption told of no visit, or of one not recorded yet, waits; the question is one for the whole album.
