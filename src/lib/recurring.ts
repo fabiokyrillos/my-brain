@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { formatMoney, lastTwelve, methodLabel, monthName } from "./finance.ts";
+import { formatMoney, lastTwelve, methodLabel, monthName, uncut } from "./finance.ts";
 import { address, listHref } from "./money-views.ts";
 import { counted } from "./text.ts";
 
@@ -43,6 +43,30 @@ export async function recurringTotals(db: SupabaseClient): Promise<RecurringTota
   if (error) throw new Error(`recurring_totals failed: ${error.message}`);
   const t = data as RecurringTotals;
   return { ...t, monthly_average: Number(t.monthly_average), this_month: Number(t.this_month) };
+}
+
+/** One whose steady price changed in the current month or the two before it. `difference`: the new price less the old, as the function gives it. */
+export type PriceChange = { id: string; name: string; changed_on: string; before_amount: number; amount: number; difference: number; went: "up" | "down" };
+
+/** `recurring_changes`: the active ones only, the latest change first. */
+export async function recurringChanges(db: SupabaseClient): Promise<PriceChange[]> {
+  const { data, error } = await db.rpc("recurring_changes");
+  if (error) throw new Error(`recurring_changes failed: ${error.message}`);
+  return ((data ?? []) as PriceChange[]).map((c) => ({ ...c, before_amount: Number(c.before_amount), amount: Number(c.amount), difference: Number(c.difference) }));
+}
+
+/** The line of the head, for one or more. */
+export const changedCount = (n: number) => `${n} ${n === 1 ? "mudou" : "mudaram"} de preço nos últimos meses`;
+
+/** "subiu de R$ … para R$ … em novembro", and by how much a month. */
+export const priceWords = (c: Pick<PriceChange, "changed_on" | "before_amount" | "amount" | "went">) =>
+  `${c.went === "up" ? "subiu" : "baixou"} de ${uncut(c.before_amount)} para ${uncut(c.amount)} em ${monthName(c.changed_on)}`;
+export const differenceWords = (c: Pick<PriceChange, "difference" | "went">) => `${uncut(Math.abs(c.difference))} a ${c.went === "up" ? "mais" : "menos"} por mês`;
+
+/** The rows of "Todo mês": those that changed first, in the order of the changes, and the others as they were. */
+export function changedFirst<T extends { id: string }>(rows: T[], changes: Pick<PriceChange, "id">[]): T[] {
+  const first = changes.flatMap((c) => rows.find((r) => r.id === c.id) ?? []);
+  return [...first, ...rows.filter((r) => !first.includes(r))];
 }
 
 export const AMOUNT_KINDS = { fixed: "Fixo", variable: "Variável" } as const;
