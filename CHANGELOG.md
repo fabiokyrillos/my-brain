@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.11.1 · pequena · 2026-12-24
+Imagem como arquivo e Conta e mais no computador
+- Uma imagem enviada como arquivo pelo WhatsApp agora é guardada como uma foto.
+- No computador, "Conta e mais" aparece no menu lateral, com Calendário e Subcategorias.
+
 ## 3.11.0 · média · 2026-12-24
 Compartilhar do celular pelo WhatsApp
 - Mande um PDF ou uma foto para o My Brain no WhatsApp, com uma frase dizendo o que é: vira um registro com o arquivo. Se disser quando vence, o vencimento vai junto.
