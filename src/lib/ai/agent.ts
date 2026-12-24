@@ -53,6 +53,8 @@ export type MessageData = {
   asked?: Record<string, string>;
   /** The one year whose review the answer was made from: the way to "Em números" of it, in the place of that of a month. */
   year?: number;
+  /** The answer was made from the prices that changed, and from no month or year: the way to "Futuro". */
+  prices?: boolean;
   /** On a person's message: it came with a photo. On an answer: it only says that one more photo is on a visit. */
   photo?: boolean;
 } & Partial<HouseIds>;
@@ -113,6 +115,7 @@ export async function handleMessage(session: Session, text: string, conversation
     completeUntil: RECORDS_COMPLETE_UNTIL,
     totalled: [],
     years: [],
+    prices: false,
     house: noHouseIds(),
     removed: [],
     chores: [],
@@ -153,7 +156,7 @@ export async function handleMessage(session: Session, text: string, conversation
     removed: turn.removed,
     us: turn.us,
     sources: sources.filter((id) => turn.found.has(id)),
-    ...(!failed && channel === "app" ? (yearOf(turn.years) ?? chipOf(turn.totalled)) : null),
+    ...(!failed && channel === "app" ? (yearOf(turn.years) ?? chipOf(turn.totalled) ?? (turn.prices ? { prices: true } : null)) : null),
     ...(failed ? { failed: true } : {}),
   };
   // A photo whose caption told of no visit, or of one not recorded yet, waits; the question is one for the whole album.

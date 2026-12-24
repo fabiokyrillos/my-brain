@@ -21,8 +21,10 @@ import { undoRecord } from "@/lib/entry-files";
 import { HAS_FILES } from "@/lib/files";
 import * as finance from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, type HouseKey, type Removed, addItem, houseToday, undoHouse } from "@/lib/house";
+import { limitWords, limitsOverview } from "@/lib/limits";
 import { holdPhotos } from "@/lib/inbox";
 import { askedParams, countedMonths, orderParams } from "@/lib/money-views";
+import { differenceWords, priceWords, recurringChanges } from "@/lib/recurring";
 import { NONE, NO_SUBCATEGORY, type Subcategory, matchSubcategory } from "@/lib/subcategories";
 import { type UsDone, undoUs } from "@/lib/us";
 import { type ReviewRow, WHOLE, blocksOf, readYear, readYearReview, wordsOf } from "@/lib/year-review";
@@ -177,6 +179,18 @@ function financeTools(categories: finance.Category[]) {
       additionalProperties: false,
       required: ["year"],
       properties: { year: nullable({ type: "integer", description: "The year, YYYY. Null is the current one." }) },
+    }),
+    tool("limits_overview", "The monthly limits (tetos) of the categories that have one, against a month: what was spent, what is still to come, what is left or by how much it was passed. The most used first. A limit has no history: a past month is read against that of today.", {
+      type: "object",
+      additionalProperties: false,
+      required: ["month"],
+      properties: { month: nullable({ type: "string", description: "The month, YYYY-MM. Null is the current one." }) },
+    }),
+    tool("recurring_changes", "The subscriptions and monthly costs whose steady price went up or down in the current month or the two before it: from what to what, and since when.", {
+      type: "object",
+      additionalProperties: false,
+      required: [],
+      properties: {},
     }),
     tool(
       "installments",
@@ -787,6 +801,53 @@ async function yearReview(turn: Turn, a: Args) {
   };
 }
 
+async function limits(turn: Turn, a: Args) {
+  const today = houseToday();
+  const month = str(a.month, 7) ?? today.slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(month) || !finance.isDay(`${month}-01`)) return { error: "A month is written YYYY-MM." };
+  const period = finance.monthRange(month);
+  const state = finance.periodState(period, today);
+  const rows = await limitsOverview(turn.db, month);
+  turn.totalled.push({ month, asked: {} });
+  const notes = [
+    ...(rows.length === 0 ? ["No category has a limit: say so."] : []),
+    ...(rows.length > 0 && finance.isPartial(period.to, turn.completeUntil) ? [partial(turn)] : []),
+  ];
+  return {
+    month: finance.monthLabel(month),
+    count: rows.length,
+    passed: rows.filter((l) => l.over).length,
+    rows: rows.map((l) => ({
+      category: l.category,
+      limit: money(l.monthly_limit),
+      spent: money(l.spent),
+      items: l.items,
+      ...(l.to_come !== 0 ? { still_to_come: money(l.to_come) } : {}),
+      ...(l.over ? { passed_by: money(Math.abs(l.left_amount)) } : { left: money(l.left_amount) }),
+      said: limitWords(l, state).under,
+    })),
+    ...(notes.length ? { notes } : {}),
+  };
+}
+
+async function priceChanges(turn: Turn) {
+  const rows = await recurringChanges(turn.db);
+  turn.prices = true;
+  return {
+    count: rows.length,
+    rows: rows.map((c) => ({
+      name: c.name,
+      went: c.went,
+      before: money(c.before_amount),
+      now: money(c.amount),
+      since: day(c.changed_on, turn.timezone),
+      said: priceWords(c),
+      by: differenceWords(c),
+    })),
+    ...(rows.length === 0 ? { notes: ["No monthly cost changed its price in the last months: say so."] } : {}),
+  };
+}
+
 const GROUP_ROWS = 15;
 
 /** The months of a period until today, those with nothing too; when they are more than an answer has room for, only from the first that has something. */
@@ -897,6 +958,8 @@ const HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unknown>> = {
   add_transaction: addTransaction,
   finance_totals: financeTotals,
   year_review: yearReview,
+  limits_overview: limits,
+  recurring_changes: priceChanges,
   finance_list: financeList,
   installments,
   ...HOUSE_HANDLERS,
