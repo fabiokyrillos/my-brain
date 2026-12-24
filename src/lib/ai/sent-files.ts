@@ -14,8 +14,11 @@ import type { SentPdf, Turn } from "./turn";
 
 type Put = { kept: number; over: number; failed: number };
 
-/** Puts on a record just saved the files that are of it. What the tool tells the model of them. */
-export async function filesOn(turn: Turn, entryId: string) {
+/**
+ * Puts on a record just saved the files that are of it. `said`: the person says that the photos that wait are of it, which
+ * counts only when the message brought no photo. What the tool tells the model of them.
+ */
+export async function filesOn(turn: Turn, entryId: string, said: boolean) {
   const done: Put = { kept: 0, over: 0, failed: 0 };
   const became = { visit: turn.photos?.visit ?? false, record: turn.saved[0] ?? null };
   const isOf = (is: "photo" | "pdf") => {
@@ -24,11 +27,13 @@ export async function filesOn(turn: Turn, entryId: string) {
   };
   try {
     if (turn.pdf && isOf("pdf")) add(done, await putPdf(turn, entryId));
-    if (turn.photos?.own && isOf("photo")) add(done, await putPhotos(turn, entryId));
+    if (turn.photos?.own ? isOf("photo") : said) add(done, await putPhotos(turn, entryId, said));
   } catch (error) {
     console.error("files not put on the record", error instanceof Error ? error.message : error);
     done.failed++;
   }
+  // The photos may have gone somewhere else, or have waited for too long.
+  if (said && !turn.photos?.own && turn.files.length === 0 && done.kept + done.over + done.failed === 0) return { no_photo: "No photo is waiting, so the entry has no file: say so." };
   return filesSaid(turn, done);
 }
 
@@ -43,19 +48,20 @@ async function putPdf(turn: Turn, entryId: string): Promise<Put> {
   return { kept: Number(put === "saved"), over: Number(put === "full"), failed: Number(put === "failed") };
 }
 
-async function putPhotos(turn: Turn, entryId: string): Promise<Put> {
+async function putPhotos(turn: Turn, entryId: string, said: boolean): Promise<Put> {
   const { photos } = turn;
   if (!photos) return { kept: 0, over: 0, failed: 0 };
-  photos.onRecord = { id: entryId, names: [] };
+  const { own } = photos;
+  const names: string[] = [];
+  if (own) photos.onRecord = { id: entryId, names };
   const now = Date.now();
   const [waiting, captioned] = await Promise.all([readWaiting(turn.db, turn.userId), captionedPhotos(turn.db, now - RECENT)]);
-  const { own } = photos;
-  const mine = photosForRecord(waiting, { own, said: false, captioned, now });
+  const mine = photosForRecord(waiting, { own, said, captioned, now });
   // The message of another photo of the album may have taken it already.
   const elsewhere = own && !mine.some((w) => w.name === own) ? await whereIs(turn.db, own) : null;
   if (elsewhere) turn.files.push({ words: elsewhere, sentence: elsewhere });
   const { joined, full, failed } = await joinRecord(turn.db, turn.userId, entryId, mine, photos.copiesOf);
-  photos.onRecord.names = joined;
+  names.push(...joined);
   return { kept: joined.length, over: full, failed };
 }
 

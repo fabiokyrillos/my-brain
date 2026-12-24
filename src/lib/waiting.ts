@@ -63,9 +63,9 @@ export const PDF_LINE = "[Enviou um PDF]";
 export const VISIT_IS_FULL = `Essa visita já tem ${PHOTOS_PER_VISIT} fotos.`;
 export const withPhotos = (count: number) => (count === 1 ? "com 1 foto" : `com ${count} fotos`);
 const UNTIL = "Ela fica esperando até amanhã.";
-export const WHICH_PLACE = `Guardei a foto. De qual lugar ela é? Diga o lugar, e a nota se quiser, que eu junto na visita. ${UNTIL}`;
-/** After an answer that is a question already, about the visit that the caption tells. */
-export const KEPT_MEANWHILE = `Guardei a foto: ela entra na visita quando eu registrar. ${UNTIL}`;
+export const WHICH_PLACE = `Guardei a foto. De qual lugar ela é? Ou diga o que ela é, que eu guardo em Registros. ${UNTIL}`;
+/** After an answer that is a question already, about the visit or the record that the caption tells. */
+export const KEPT_MEANWHILE = `Guardei a foto: ela vai junto quando eu registrar. ${UNTIL}`;
 /** `count`: how many the visit has now. */
 export const oneMore = (place: string, count: number) => `Mais uma foto na visita ao ${place} (${count}).`;
 /** `count`: how many files the record has now. */

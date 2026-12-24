@@ -35,7 +35,7 @@ import { TIP_HANDLERS, tipTools } from "./tip-tools";
 import { TRIP_HANDLERS, tripTools } from "./trip-tools";
 import { US_HANDLERS, usTools } from "./us-tools";
 import { filesOn } from "./sent-files";
-import { type Args, type Turn, date, nullable, str, tool } from "./turn";
+import { type Args, type Turn, date, nullable, type object, str, tool } from "./turn";
 
 const MAX_ENTRIES_PER_MESSAGE = 5;
 
@@ -212,7 +212,18 @@ function financeTools(categories: finance.Category[]) {
 
 /** Every tool the model is given for one turn. */
 export function tools(turn: Turn) {
-  return [...TOOLS, ...financeTools(turn.categories), ...houseTools(turn), ...usTools(turn), ...tripTools(turn), ...tipTools(turn), ...boardTools()];
+  return [...(turn.photos ? TOOLS.map(takesPhotos) : TOOLS), ...financeTools(turn.categories), ...houseTools(turn), ...usTools(turn), ...tripTools(turn), ...tipTools(turn), ...boardTools()];
+}
+
+/** On WhatsApp, `save_entry` also says whether the photos sent are of the entry. */
+function takesPhotos(t: OpenAI.Responses.FunctionTool): OpenAI.Responses.FunctionTool {
+  if (t.name !== "save_entry") return t;
+  const { required, properties, ...rest } = t.parameters as ReturnType<typeof object>;
+  const photos = {
+    type: "boolean",
+    description: "True: the photo of this message, or, when it has none, the ones that are waiting, are of this entry. Of the ones waiting, only when the person says so; when the entry is about anything else, false: they stay waiting.",
+  };
+  return { ...t, parameters: { ...rest, required: [...required, "photos"], properties: { ...properties, photos } } };
 }
 
 const TOOLS: OpenAI.Responses.FunctionTool[] = [
@@ -344,7 +355,7 @@ async function saveEntry(turn: Turn, a: Args) {
     : [];
   await setEntryPeople(turn.db, turn.userId, data.id, names, vis);
   await embedEntry(turn.db, data.id, summary, turn.rawText);
-  const saved = { saved: true, id: data.id, when: when(data.occurred_at, turn.timezone), ...(await filesOn(turn, data.id)) };
+  const saved = { saved: true, id: data.id, when: when(data.occurred_at, turn.timezone), ...(await filesOn(turn, data.id, a.photos === true)) };
   if (!("expires_on" in expiry)) return a.expires_on ? { ...saved, note: "A card bill is not kept as something that expires: say nothing of an expiry." } : saved;
   turn.expiring.push(data.id);
   // It is saved whatever happens here.

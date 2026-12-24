@@ -198,6 +198,23 @@ export async function recentVisits(db: Db, memberId: string, since: number) {
   return found.map((v) => ({ id: v.id, at: Date.parse(v.created_at) }));
 }
 
+/**
+ * The records of this member since then that the caption of a photo stated, and that have that photo: the caption of one
+ * photo of an album is the caption of all. One that took photos because the person said so is not among them.
+ */
+export async function captionedRecords(db: Db, memberId: string, since: number) {
+  type Row = { id: string; created_at: string; raw_text: string; attachments: { storage_path: string }[] };
+  const [captions, found] = await Promise.all([
+    captionedPhotos(db, since),
+    rows<Row>(
+      db.from("entries").select("id, created_at, raw_text, attachments!inner(storage_path)").eq("source", "whatsapp").eq("owner_id", memberId).eq("attachments.source", "whatsapp").gte("created_at", new Date(since).toISOString()),
+      "recent records with a photo",
+    ),
+  ]);
+  const stated = (e: Row) => e.attachments.some((f) => captions.get(f.storage_path.slice(e.id.length + 1).replace(/\.jpg$/, "")) === e.raw_text);
+  return found.filter(stated).map((e) => ({ id: e.id, at: Date.parse(e.created_at) }));
+}
+
 /** A photo of a visit held in memory while the visit is undone, so that a correction gets it back. */
 export type Held = Copies & { name: string; at: number; caption: string | null };
 

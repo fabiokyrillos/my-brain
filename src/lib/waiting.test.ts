@@ -1,7 +1,7 @@
 // What is kept of the photos of WhatsApp, on invented data. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_PHOTO_BYTES, PHOTO_LINE, oneMore, oneMoreFile, pairPhoto, photoProblem, photosFor, photosForRecord, pictureKind, runOf, upTo, whereTo, withPhotos } from "./waiting.ts";
+import { KEPT_MEANWHILE, MAX_PHOTO_BYTES, PHOTO_LINE, WHICH_PLACE, oneMore, oneMoreFile, pairPhoto, photoProblem, photosFor, photosForRecord, pictureKind, runOf, upTo, whereTo, withPhotos } from "./waiting.ts";
 
 const JPEG = [0xff, 0xd8, 0xff];
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -46,6 +46,10 @@ test("where a file goes: the first that applies, for a photo and for a PDF", () 
   // The model did not answer: the caption is kept as a note, which may be of a visit.
   assert.deepEqual(whereTo({ is: "photo", visit: false, record: "r", unread: true }), { to: "waits" });
   assert.deepEqual(whereTo({ is: "pdf", visit: false, record: "r", unread: true }), { to: "record", id: "r" });
+});
+test("what is said of a photo that waits", () => {
+  assert.equal(WHICH_PLACE, "Guardei a foto. De qual lugar ela é? Ou diga o que ela é, que eu guardo em Registros. Ela fica esperando até amanhã.");
+  assert.equal(KEPT_MEANWHILE, "Guardei a foto: ela vai junto quando eu registrar. Ela fica esperando até amanhã.");
 });
 
 const now = 1e12;
