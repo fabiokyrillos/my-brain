@@ -37,6 +37,9 @@ export const wrongFile = (name: string) => `${name} não foi enviado: só fotos 
 export const notKept = (name: string) => `Não consegui guardar ${name}. Tente de novo.`;
 export const notSent = (name: string) => `${name} não foi enviado. Confira a conexão e tente de novo.`;
 
+/** On the page of a record that was saved while `n` of its files were not. */
+export const savedWithout = (n: number) => `Registro salvo, mas ${n === 1 ? "1 arquivo não foi enviado" : `${n} arquivos não foram enviados`}. Tente anexar de novo.`;
+
 /** Why a file that is about to be sent is not kept, in words; null when it is. `held`: how many the record has. */
 export function fileProblem(file: { name: string; kind: FileKind | null; size: number }, held: number) {
   if (!file.kind) return wrongFile(file.name);

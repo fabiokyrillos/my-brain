@@ -21,6 +21,23 @@ export function useLeave(control: RefObject<HTMLElement | null>) {
   };
 }
 
+/**
+ * The same for a `list` that is only in the page, each line with a button that takes it away: called with the place of the
+ * line, before it goes, the focus passes to the one that takes that place, or to the button that chooses files.
+ */
+export function useLeaveChosen(box: RefObject<HTMLElement | null>, list: unknown[]) {
+  const gone = useRef<number | null>(null);
+  useEffect(() => {
+    if (gone.current === null) return;
+    const left = box.current?.querySelectorAll<HTMLElement>("li button");
+    (left?.[Math.min(gone.current, left.length - 1)] ?? box.current?.querySelector<HTMLElement>("input[type=file]"))?.focus({ preventScroll: true });
+    gone.current = null;
+  }, [box, list]);
+  return (place: number) => {
+    gone.current = place;
+  };
+}
+
 /** The part of the Navigation API that is used here, which TypeScript does not know yet. */
 type Going = Event & { navigationType: string; destination: { url: string; key: string } };
 type Navigation = EventTarget & { traverseTo: (key: string) => void };

@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { FILE_COLUMNS, type FileRow, openFiles } from "@/lib/entry-files";
-import { FILES_PER_ENTRY, fileMeta, goesWith, storedKind } from "@/lib/files";
+import { FILE_COLUMNS, type FileRow as Attached, openFiles } from "@/lib/entry-files";
+import { FILES_PER_ENTRY, goesWith, storedKind } from "@/lib/files";
 import { happened, said } from "@/lib/entries";
 import { formatMoney } from "@/lib/finance";
 import { monthHref } from "@/lib/money-views";
@@ -17,11 +17,11 @@ import { EditDialog } from "@/components/edit-dialog";
 import { Field, inputClass } from "@/components/fields";
 import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
-import { Picture } from "@/components/picture";
-import { KIND_ICONS, PHOTO_STAND } from "@/components/stand";
+import { KIND_ICONS } from "@/components/stand";
 import { deleteEntry, removeAttachment, updateEntry } from "./actions";
 import { AboutFields } from "./about-fields";
 import { AddFiles } from "./add-files";
+import { FileRow } from "./file-row";
 
 type Entry = {
   id: string;
@@ -35,7 +35,7 @@ type Entry = {
   summary: string | null;
   raw_text: string;
   entry_people: { people: { id: string; name: string } | null }[];
-  attachments: FileRow[];
+  attachments: Attached[];
 };
 
 async function read({ supabase: db, userId }: Session, id: string) {
@@ -153,21 +153,16 @@ export async function Record({ session, id, list }: { session: Session; id: stri
         {files.length > 0 ? (
           <Rows>
             {files.map((f) => {
-              const pdf = storedKind(f.mime_type) === "pdf";
-              const name = f.file_name ?? (pdf ? "PDF" : "Foto");
+              const name = f.file_name ?? (storedKind(f.mime_type) === "pdf" ? "PDF" : "Foto");
               return (
-                <Row
+                <FileRow
                   key={f.id}
+                  name={name}
+                  type={f.mime_type}
+                  size={f.size_bytes}
+                  thumb={f.thumb}
                   href={f.url ?? undefined}
-                  out
-                  picture={pdf ? <PdfTile /> : <Picture src={f.thumb} stand={PHOTO_STAND} on="surface" className="size-12 rounded-field" />}
-                  title={<span className="block truncate">{name}</span>}
-                  meta={fileMeta(f)}
-                  trail={
-                    <div className="relative z-1">
-                      <DeleteForm action={removeAttachment} id={f.id} bin={`Excluir o anexo ${name}`} confirmLabel="Excluir anexo" also="O arquivo não volta." />
-                    </div>
-                  }
+                  trail={<DeleteForm action={removeAttachment} id={f.id} bin={`Excluir o anexo ${name}`} confirmLabel="Excluir anexo" also="O arquivo não volta." />}
                 />
               );
             })}
@@ -198,13 +193,6 @@ export async function Record({ session, id, list }: { session: Session; id: stri
     </article>
   );
 }
-
-const PdfTile = () => (
-  <span aria-hidden className="flex size-12 flex-col items-center justify-center rounded-field bg-white">
-    <Icon name="pdf" size={20} />
-    <span className="text-nav leading-none">PDF</span>
-  </span>
-);
 
 function EntryFields({ e, tz, people }: { e: Entry; tz: string; people: string[] }) {
   return (

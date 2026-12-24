@@ -519,3 +519,8 @@ One line per decision, newest last.
 - 2026-12-24: "Prefere contar na conversa?" gives the place of the form back to the list, so that closing the conversation does not find an empty form.
 - 2026-12-24: In the pane of a computer "Salvar" is a foot always in sight, as the pane scrolls by itself.
 - 2026-12-24: For an account that is not a member the ways to the form are not there, and its address shows the page without it.
+- 2026-12-24: The files of a new record stay on the device until it is saved, and are refused, and photos made small, as they are chosen: the person hears it while the form is still there, and nothing is left in Storage by a form that is given up.
+- 2026-12-24: They go one by one after the record is saved, and its page opens when the last has gone; leaving before that asks first, with the browser's question, as for other work under way.
+- 2026-12-24: When some files of a new record are not sent, its page says how many, as an error with no "Desfazer"; so does "Registro salvo." when files were chosen, as "Desfazer" leaves a record that has any.
+- 2026-12-24: The name of a file takes the lines it needs, in the form and in the record, where it ended in "…".
+- 2026-12-24: With large text on a phone "Quando" of a record stops growing where its time would be hidden, as the lists beside it already did.
