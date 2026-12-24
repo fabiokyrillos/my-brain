@@ -118,16 +118,23 @@ export function Dialog({ closed, field = false, children, ...rest }: Omit<React.
 }
 
 /** The question over a dialog, or a page, with something changed. Escape and a press outside go on editing. */
-export function Discard({ answer }: { answer: (discard: boolean) => void }) {
+export const Discard = ({ answer }: { answer: (discard: boolean) => void }) => (
+  <Question title="Descartar as alterações?" stay="Continuar editando" go="Descartar" answer={answer}>
+    O que você mudou ainda não foi salvo.
+  </Question>
+);
+
+/** A question before what cannot be undone: `go` does it (true); `stay`, where the focus starts, Escape and a press outside change nothing. */
+export function Question({ title, stay = "Cancelar", go, answer, children }: { title: string; stay?: string; go: string; answer: (yes: boolean) => void; children: React.ReactNode }) {
   const box = useRef<HTMLDialogElement>(null);
   const id = useId();
   useLayoutEffect(() => {
     box.current?.showModal();
   }, []);
   // Closed first, so that the browser gives the focus back to the field it was in.
-  const say = (discard: boolean) => {
+  const say = (yes: boolean) => {
     box.current?.close();
-    answer(discard);
+    answer(yes);
   };
   return (
     <dialog
@@ -160,16 +167,16 @@ export function Discard({ answer }: { answer: (discard: boolean) => void }) {
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <h2 id={id} className={dialogTitle}>
-            Descartar as alterações?
+            {title}
           </h2>
-          <p id={`${id}-why`}>O que você mudou ainda não foi salvo.</p>
+          <p id={`${id}-why`}>{children}</p>
         </div>
         <div className="flex flex-wrap gap-2 *:grow *:cursor-pointer *:text-[min(1rem,6.5vw)]">
           <button type="button" autoFocus onClick={() => say(false)} className={button.primary}>
-            Continuar editando
+            {stay}
           </button>
           <button type="button" onClick={() => say(true)} className={button.secondary}>
-            Descartar
+            {go}
           </button>
         </div>
       </div>
