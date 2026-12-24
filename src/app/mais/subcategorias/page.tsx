@@ -10,7 +10,7 @@ import { Page, PageHead } from "@/components/page";
 import { SubmitButton } from "@/components/submit-button";
 import { type Category, categoriesOf, readCategories, subcategoryCounts } from "@/lib/finance";
 import { requireSession } from "@/lib/session";
-import { SUBCATEGORY_LENGTH, type Subcategory, usedWords } from "@/lib/subcategories";
+import { SUBCATEGORY_LENGTH, type Subcategory, isPoints, usedWords } from "@/lib/subcategories";
 import { MONEY_KINDS, MONEY_KIND_KEYS } from "@/lib/vocab";
 import { deleteSubcategory, newSubcategory, renameSubcategory } from "../../financas/subcategory-actions";
 
@@ -69,7 +69,7 @@ export default async function SubcategoriesPage() {
 }
 
 function CategoryBlock({ category: c, counts }: { category: Category; counts: Map<string, number> }) {
-  const row = (s: Subcategory) => <SubcategoryRow key={s.id} subcategory={s} count={counts.get(s.name) ?? 0} />;
+  const row = (s: Subcategory) => <SubcategoryRow key={s.id} subcategory={s} count={counts.get(s.name) ?? 0} byHand={c.kind === "expense" && isPoints(s.name)} />;
   return (
     // An expense and an income may have the same name.
     <Block title={c.name} count={c.kind === "income" ? MONEY_KINDS.income : undefined}>
@@ -87,7 +87,8 @@ function CategoryBlock({ category: c, counts }: { category: Category; counts: Ma
   );
 }
 
-function SubcategoryRow({ subcategory: s, count }: { subcategory: Subcategory; count: number }) {
+/** `byHand`: its purchases are of a trip only when a person says so. */
+function SubcategoryRow({ subcategory: s, count, byHand }: { subcategory: Subcategory; count: number; byHand: boolean }) {
   return (
     <Row
       title={s.name}
@@ -107,6 +108,8 @@ function SubcategoryRow({ subcategory: s, count }: { subcategory: Subcategory; c
           </div>
         ),
       }}
-    />
+    >
+      {byHand ? <span className="text-meta text-muted">Compras com esta subcategoria só entram em uma viagem quando adicionadas à mão.</span> : null}
+    </Row>
   );
 }

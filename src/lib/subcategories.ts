@@ -28,6 +28,9 @@ export function findSubcategories(all: Subcategory[], chosen: string | null, tex
   return { ...rest, found: text.trim() ? found : names.filter((n) => n !== chosen) };
 }
 
+/** Miles and points are bought for travel in general: the name by which `trip_purchases` leaves a purchase out of the days of a trip. */
+export const isPoints = (name: string) => name.toLowerCase() === "milhas e pontos";
+
 /** "7 lançamentos", "Nenhum lançamento". */
 export const usedWords = (n: number) => (n === 0 ? "Nenhum lançamento" : counted(n, "lançamento", "lançamentos"));
 

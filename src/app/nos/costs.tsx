@@ -86,7 +86,7 @@ export async function Costs({ db, t, trips, asked, page }: { db: SupabaseClient;
           }))}
         />
         <p className="text-meta text-muted">
-          Compra de “Viagens” feita durante a viagem entra sozinha. As outras, como passagem e hotel, você adiciona aqui. Parcelado conta inteiro.
+          Compra de “Viagens” feita durante a viagem entra sozinha. As outras, como passagem e hotel, você adiciona aqui. Milhas e pontos só entram quando você adiciona. Parcelado conta inteiro.
         </p>
       </Block>
     </OneSubcategory>

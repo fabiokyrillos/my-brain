@@ -118,7 +118,7 @@ select is(
 -- One function of each name, for whoever is signed in; an account that is not a member, and no account.
 select is((select count(*)::integer from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'finance_list'), 1, 'one finance_list');
 select is((select count(*)::integer from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'finance_totals'), 1, 'one finance_totals');
-select ok(has_function_privilege('service_role', 'public.finance_list(date, date, text, text, text, text, boolean, integer, text, text, text)', 'execute'), 'service_role: finance_list');
+select ok(has_function_privilege('service_role', 'public.finance_list(date, date, text, text, text, text, boolean, integer, text, text, text, text, integer)', 'execute'), 'service_role: finance_list');
 select ok(has_function_privilege('service_role', 'public.finance_totals(date, date, text, text, text, text, text, boolean, text, text, text)', 'execute'), 'service_role: finance_totals');
 select pg_temp.sign_in('dead');
 select is(pg_temp.listed('income', 'Rio'), '', 'non-member: no transaction of a payer');
