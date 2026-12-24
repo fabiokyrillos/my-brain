@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.10.0 · média · 2026-12-24
+My Brain no calendário do celular
+- Em Conta e mais, "Calendário" cria um link secreto só seu. Assinando no iPhone, o calendário mostra lembretes, datas, viagens e vencimentos, com alerta.
+- O link pode ser trocado ou apagado quando você quiser.
+
 ## 3.9.0 · média · 2026-12-24
 Vencimentos e garantias
 - Um registro pode ter data de vencimento: documento, seguro, garantia. Você escolhe com quantos dias de antecedência quer ser avisado.
