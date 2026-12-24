@@ -1,8 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { launched } from "./bulk.ts";
-import { formatMoney, monthName, monthRange, signedMoney } from "./finance.ts";
+import { type Category, type Plan, formatMoney, monthName, monthRange, shiftMonth, signedMoney, yearRange } from "./finance.ts";
 import { address, listHref } from "./money-views.ts";
+import { counted } from "./text.ts";
 import { longDay } from "./time.ts";
+import { type Spend, purchaseCount } from "./trip-costs.ts";
+import type { Trip } from "./trips.ts";
 import { oneOf } from "./vocab.ts";
 
 /**
@@ -35,7 +38,7 @@ export const yearsOf = (having: number[], today: string) => [...new Set([yearOfD
 // The figures.
 
 export type ReviewRow = {
-  part: "spent" | "received" | "spent_before" | "month_high" | "month_low" | "day_high";
+  part: "spent" | "received" | "spent_before" | "month_high" | "month_low" | "day_high" | "category" | "place" | "purchase" | "payer" | "trip" | "trips";
   /** Its place in its list, 1 the first. */
   place: number;
   label: string | null;
@@ -62,12 +65,19 @@ export function blocksOf(rows: ReviewRow[]) {
     figures,
     before: of("spent_before").find((r) => r.items > 0) ?? null,
     months: of("month_high", "month_low", "day_high"),
+    categories: of("category"),
+    places: of("place"),
+    purchases: of("purchase"),
+    payers: of("payer"),
+    trips: of("trip"),
+    /** How many trips began in the year, and what they cost together. */
+    began: of("trips").find((r) => r.items > 0) ?? null,
   };
 }
 
 /** What a row is, what it is made of, and its amount. */
 export function wordsOf(r: ReviewRow): { name: string; made: string; amount: string } {
-  const amount = formatMoney(r.amount);
+  const [name, amount] = [(r.label ?? "").trim(), formatMoney(r.amount)];
   switch (r.part) {
     case "spent":
       return { name: "Gasto no ano", made: `em ${launched(r.items)}`, amount };
@@ -80,12 +90,42 @@ export function wordsOf(r: ReviewRow): { name: string; made: string; amount: str
       return { name: r.part === "month_high" ? "Mês mais caro" : "Mês mais leve", made: `${monthName(r.label ?? "")} · ${launched(r.items)}`, amount };
     case "day_high":
       return { name: "Dia mais caro", made: `${longDay(r.day ?? "")} · ${launched(r.items)}`, amount };
+    case "category":
+      return { name, made: launched(r.items), amount };
+    case "place":
+      return { name, made: purchaseCount(r.items), amount };
+    case "purchase":
+      return { name, made: r.items > 1 ? `em ${r.items} vezes · começou em ${longDay(r.day ?? "")}` : `de uma vez · ${longDay(r.day ?? "")}`, amount };
+    case "payer":
+      return { name, made: counted(r.items, "recebimento", "recebimentos"), amount: signedMoney(r.amount) };
+    case "trip":
+      return { name, made: `começou em ${longDay(r.day ?? "")} · ${purchaseCount(r.items)}`, amount };
+    case "trips":
+      return { name: "As viagens", made: counted(r.items, "viagem", "viagens"), amount };
   }
 }
 
-/** Where a row leads: to the transactions that made it. */
-export function wayOf(r: ReviewRow): string | undefined {
+/** What the rows do not say, and the addresses need. `trips`: the id of the trip of each row, by its place. */
+export type Known = { year: number; categories: Category[]; plans: Plan[]; trips: Map<number, string> };
+
+/** Where a row leads: to the transactions that made it, or to the "Custos" of a trip. */
+export function wayOf(r: ReviewRow, known: Known): string | undefined {
+  const year = yearRange(known.year);
   switch (r.part) {
+    case "category": {
+      const category = known.categories.find((c) => c.kind === "expense" && c.name === r.label);
+      return category && listHref(year, { kind: "expense", category });
+    }
+    case "place":
+      return listHref(year, { kind: "expense", query: r.label?.trim() });
+    case "purchase":
+      return r.day ? listHref({ from: r.day, to: lastDay(r, known.plans) }, { kind: "expense", query: r.label?.trim() }) : undefined;
+    case "payer":
+      return listHref(year, { kind: "income", payer: r.label });
+    case "trip": {
+      const id = known.trips.get(r.place);
+      return id && address("/nos", { ver: "viagens", viagem: id, aba: "custos" });
+    }
     case "month_high":
     case "month_low":
       return r.label ? listHref(monthRange(r.label), { kind: "expense" }) : undefined;
@@ -94,6 +134,29 @@ export function wayOf(r: ReviewRow): string | undefined {
   }
 }
 
+/** The day of the last instalment of a purchase, also one to come: of the purchases that began that day in as many times, the one that ends last. */
+function lastDay(r: ReviewRow, plans: Plan[]) {
+  const first = r.day ?? "";
+  if (r.items === 1) return first;
+  const ends = plans.filter((p) => p.first_on === first && p.paid + p.remaining === r.items).map((p) => p.last_on);
+  return ends.sort().at(-1) ?? monthRange(shiftMonth(first.slice(0, 7), r.items - 1)).to;
+}
+
+/** The id of the trip of each row, by its place: that of its name, its first day and what it cost; of two the same, in the order of the function, by id. */
+export function tripsOf(rows: ReviewRow[], trips: Pick<Trip, "trip_id" | "title" | "starts_on">[], spend: Map<string, Pick<Spend, "total" | "purchases">>) {
+  const left = [...trips].sort((a, b) => (a.trip_id < b.trip_id ? -1 : 1));
+  const found = new Map<number, string>();
+  for (const r of rows) {
+    const at = left.findIndex((t) => t.title === r.label && t.starts_on === r.day && spend.get(t.trip_id)?.total === r.amount && spend.get(t.trip_id)?.purchases === r.items);
+    if (at >= 0) found.set(r.place, left.splice(at, 1)[0].trip_id);
+  }
+  return found;
+}
+
+/** Beside "As viagens": how many began in the year, and what they cost together, when any has a purchase. */
+export const beganWords = (began: ReviewRow, trips: ReviewRow[]) => (trips.length > 0 ? `${wordsOf(began).made} · ${uncut(began.amount)}` : wordsOf(began).made);
+/** Under "As maiores compras". */
+export const WHOLE = "O valor é o da compra inteira, com as parcelas que ainda vão vencer.";
 /** Under the two figures of a year: what the whole year before it cost. */
 export const beforeWords = (before: ReviewRow, year: number) => `Em ${year - 1}, o gasto do ano inteiro foi ${uncut(before.amount)}.`;
 /** At the foot: until when the year under way is counted; nothing for one that is over. */
