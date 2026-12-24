@@ -34,10 +34,10 @@ My Brain is a second brain for two people: the owner and his wife. The database 
 
 ## Process
 
-- One task, one branch, one pull request. Squash-merge your own pull request when CI is green, without asking.
+- One phase, one branch, one pull request, merged once, at the end, with its report in it: each merge into `main` is a production deployment, and the account has a daily limit. Several commits are fine: a push to a branch deploys nothing. Squash-merge your own pull request when CI is green, without asking; what the deployment showed is told in the closing message, never by one more merge.
 - Never apply SQL or a migration to the hosted Supabase project, deploy a function, change a secret or delete data without the owner's explicit word for that action. Prepare it, show it, ask.
 - Report what was verified and where; say plainly what was not checked.
-- Every phase moves the version of `package.json` and writes its entry in `CHANGELOG.md`, by `VERSIONING.md`, in its first pull request.
+- Every phase moves the version of `package.json` and writes its entry in `CHANGELOG.md`, by `VERSIONING.md`, in its pull request.
 - Every phase ends with a phase report at `reports/PHASE_<n>.md`, in the format of `reports/TEMPLATE.md`. The coordinator reads it from `main` to check the phase, so a phase without its report is not finished.
 - Never commit the owner's data: the repository is public. Record each decision as one line in `DECISIONS.md`.
 

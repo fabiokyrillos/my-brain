@@ -7,8 +7,7 @@ Written for the coordinator, who reads only this file on `main`. Facts and evide
 - Phase: <n> — <name>
 - Version: X.Y.Z (grande, média or pequena)
 - Date: YYYY-MM-DD
-- Pull requests: #<number> <title>; …
-- Commit on `main` after the merge: `<sha>`
+- Pull request: #<number> <title>
 
 ## Task checklist
 

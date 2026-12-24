@@ -548,3 +548,4 @@ One line per decision, newest last.
 - 2026-12-24: The assistant's `year_review` gives the rows in the words of the page (`wordsOf`), so an answer and "Em números" say the same; a year not begun or a far one is refused, not taken as the current one, which is only for a question that names none.
 - 2026-12-24: An answer made of one year's review leads to its "Em números" (`year` in the message's `data`), even when a month was read too; one of two years leads to neither. WhatsApp has no such link, as for months.
 - 2026-12-24: What was left of phase 24 after its second pull request went into one, merged once at the end, as the owner asked: each merge into `main` is a production deployment, and the account has a daily limit.
+- 2026-12-24: From now on a phase is one pull request, merged once at the end, by the word of the owner. Its report goes in it, so it does not name the commit of the merge, nor say what the deployment showed: that is told in the closing message.
