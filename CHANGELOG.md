@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.8.0 · média · 2026-12-24
+Tetos por categoria e mudanças de preço
+- Em Finanças, cada categoria pode ter um teto mensal. A aba Mês mostra quanto já foi de cada teto e quanto falta.
+- Em "Todo mês", a recorrência que mudou de preço diz de quanto para quanto, e desde quando.
+- A conversa responde quanto falta de um teto e quais custos subiram ou baixaram.
+
 ## 3.7.0 · média · 2026-12-24
 O ano em números
 - Em Nós, a Retrospectiva ganhou a parte "Em números": o que foi gasto e recebido no ano, o mês e o dia mais caros, para onde foi o dinheiro, onde vocês mais compraram, as maiores compras, de quem veio e quanto custou cada viagem. Tocar em uma linha abre os lançamentos dela, ou os custos da viagem.

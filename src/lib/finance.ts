@@ -46,6 +46,9 @@ export function formatMoney(value: number) {
   return BRL.format(value).replace(/\u00a0/g, " ");
 }
 
+/** The same, kept in one line inside a sentence. */
+export const uncut = (value: number) => formatMoney(value).replace("R$ ", "R$\u00a0");
+
 /** The same with "+" when there is something: money that came in or was left, never told by colour alone. */
 export const signedMoney = (value: number) => (value > 0 ? `+${formatMoney(value)}` : formatMoney(value));
 
@@ -608,6 +611,9 @@ export function orderPlans(rows: Plan[], order: PlanOrder) {
 export function paidOf(p: Plan) {
   return p.total_is_known ? `${p.paid} de ${p.installments} pagas` : `${p.paid} pagas de pelo menos ${p.installments}`;
 }
+
+/** What is said of a text that is no amount to launch, or to set as a limit. */
+export const ABOVE_ZERO = "O valor precisa ser um número maior que zero, como 50 ou 1.234,56.";
 
 /** An amount typed by a person, "1.234,56" or "1234.56", to two decimals; null when it is not a non-zero number. */
 export function parseAmount(text: string) {

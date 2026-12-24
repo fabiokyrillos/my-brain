@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { launched } from "./bulk.ts";
-import { type Category, type Plan, formatMoney, monthName, monthRange, shiftMonth, signedMoney, yearRange } from "./finance.ts";
+import { type Category, type Plan, formatMoney, monthName, monthRange, shiftMonth, signedMoney, uncut, yearRange } from "./finance.ts";
 import { address, listHref } from "./money-views.ts";
 import { counted } from "./text.ts";
 import { longDay } from "./time.ts";
@@ -55,9 +55,6 @@ export async function readYearReview(db: SupabaseClient, year: number): Promise<
   if (error) throw new Error(`year_review failed: ${error.message}`);
   return ((data ?? []) as ReviewRow[]).map((r) => ({ ...r, amount: Number(r.amount) }));
 }
-
-/** An amount in a sentence, never cut after "R$". */
-const uncut = (value: number) => formatMoney(value).replace("R$ ", "R$\u00a0");
 
 /** What the page has to show, a list for each block, empty for one that is left out; null for a year with no transaction. */
 export function blocksOf(rows: ReviewRow[]) {

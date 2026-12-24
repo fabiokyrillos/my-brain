@@ -1,0 +1,67 @@
+import { AmountRow, Used } from "@/components/amount-row";
+import { Block } from "@/components/block";
+import { EditDialog } from "@/components/edit-dialog";
+import { Icon } from "@/components/icons";
+import { type Category, bareMoney, categoriesOf, monthRange, periodState } from "@/lib/finance";
+import { houseToday } from "@/lib/house";
+import { type Limit, limitWords } from "@/lib/limits";
+import { listHref } from "@/lib/money-views";
+import { saveLimits } from "./actions";
+import { LimitFields } from "./limit-fields";
+
+/** "Tetos do mês": each limit with what was spent against it in a month (`YYYY-MM`), and the dialog where they are set. */
+export function LimitsBlock({ limits, month, categories }: { limits: Limit[]; month: string; categories: Category[] }) {
+  const period = monthRange(month);
+  // The month that the database calls the current one.
+  const state = periodState(period, houseToday());
+  return (
+    <Block title="Tetos do mês" none={limits.length === 0 ? "Nenhum teto definido." : undefined} action={<SetLimits limits={limits} categories={categories} />}>
+      {limits.length > 0 ? (
+        <ul>
+          {limits.map((l) => {
+            const { amount, of, under } = limitWords(l, state);
+            return (
+              <AmountRow
+                away
+                key={l.category_id}
+                name={l.category}
+                href={listHref(period, { kind: "expense", category: categories.find((c) => c.id === l.category_id) })}
+                amount={amount}
+                of={of}
+                bar={<Used limit={l} />}
+                under={
+                  l.over ? (
+                    <span className="text-warning">
+                      <Icon name="warning" size={14} stroke={2.4} className="mr-1 inline-block align-[-2px]" />
+                      {under}
+                    </span>
+                  ) : (
+                    under
+                  )
+                }
+              />
+            );
+          })}
+        </ul>
+      ) : null}
+    </Block>
+  );
+}
+
+/** "Definir": every active category of expense with its limit; an inactive one only while it has a limit, which could not be taken away otherwise. */
+function SetLimits({ limits, categories }: { limits: Limit[]; categories: Category[] }) {
+  const of = new Map(limits.map((l) => [l.category_id, bareMoney(l.monthly_limit)]));
+  const fields = categoriesOf(categories, "expense", (c) => of.has(c.id)).map((c) => ({ id: c.id, name: c.is_active ? c.name : `${c.name} (inativa)`, limit: of.get(c.id) ?? "" }));
+  return (
+    <EditDialog
+      look="link"
+      name="Definir tetos por categoria"
+      title="Tetos por categoria"
+      action={saveLimits}
+      about={<p>Quanto cada categoria pode gastar em um mês. Deixe vazio para não ter teto.</p>}
+      fields={<LimitFields categories={fields} />}
+    >
+      Definir
+    </EditDialog>
+  );
+}

@@ -1,9 +1,10 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { requireSession } from "@/lib/session";
+import { memberName, requireSession } from "@/lib/session";
 import { isDate, todayLocal } from "@/lib/time";
-import { addMonthly, addTransaction, isDay, monthRange, parseAmount, repetition, setSubcategory } from "@/lib/finance";
+import { ABOVE_ZERO, addMonthly, addTransaction, isDay, monthRange, parseAmount, repetition, setSubcategory } from "@/lib/finance";
+import { changedLimits } from "@/lib/limits";
 import { listHref } from "@/lib/money-views";
 import { AMOUNT_KINDS, type AmountKind, describedBy, sameName } from "@/lib/recurring";
 import { isId } from "@/lib/text";
@@ -44,7 +45,7 @@ export async function createTransaction(prev: NewState, formData: FormData): Pro
   const installments = card && values.installments ? Number(values.installments) : null;
   if (!isDate(values.date)) return fail("Escolha a data.");
   if (!values.description) return fail("Escreva a descrição.");
-  if (amount === null || amount <= 0) return fail("O valor precisa ser um número maior que zero, como 50 ou 1.234,56.");
+  if (amount === null || amount <= 0) return fail(ABOVE_ZERO);
   if (values.kind === "expense" && !method) return fail("Escolha a forma de pagamento.");
   if (installments !== null && !(Number.isInteger(installments) && installments >= 2 && installments <= 48)) {
     return fail("Parcelado: de 2 a 48 vezes.");
@@ -124,6 +125,24 @@ export async function moveCompleteUntil(month: string, from?: string): Promise<{
   if (error) return failed;
   if (data.length === 0) return from ? { error: "O mês já foi mudado de novo, e ficou como está." } : failed;
   return { before: String(now.records_complete_until).slice(0, 7) };
+}
+
+/** "Tetos por categoria": writes the limits that were changed in the dialog, and takes away those that were emptied. */
+export async function saveLimits(_: string | null, formData: FormData): Promise<string | { done: { text: string } }> {
+  const { supabase } = await requireSession();
+  const all = (name: string) => formData.getAll(name).map(String);
+  const [before, now] = [all("before"), all("limit")];
+  const changed = changedLimits(all("category").map((category, i) => ({ category, before: before[i] ?? "", now: now[i] ?? "" })));
+  if (!changed) return ABOVE_ZERO;
+
+  const failed = "Não consegui salvar os tetos. Tente de novo.";
+  // Row level security would let a deletion pass in silence, having deleted nothing.
+  if ((await memberName()) === null || ![...changed.set.map((l) => l.category_id), ...changed.clear].every(isId)) return failed;
+  const set = changed.set.length > 0 ? await supabase.from("category_limits").upsert(changed.set) : null;
+  const cleared = changed.clear.length > 0 && !set?.error ? await supabase.from("category_limits").delete().in("category_id", changed.clear) : null;
+  refresh();
+  if (set?.error) return set.error.code === "23514" ? "Uma dessas categorias não existe mais, e nenhum teto foi salvo. Abra de novo." : failed;
+  return cleared?.error ? "Só uma parte dos tetos foi salva. Tente de novo." : { done: { text: "Tetos salvos." } };
 }
 
 const LOST_COST = "Essa recorrência não existe mais.";
