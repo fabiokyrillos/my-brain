@@ -1,8 +1,11 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { everyMonth } from "@/lib/finance";
 import { type HouseMember, houseToday, readMembers } from "@/lib/house";
 import { another, dayInFull, dayInShort, monthName, partsOf, signature } from "@/lib/moments";
 import type { Session } from "@/lib/session";
 import { counted } from "@/lib/text";
 import { type Moment, momentCounts, momentYears, readMoments } from "@/lib/us";
+import { YEAR_PARTS, YEAR_PART_KEYS, type YearPart, yearHref, yearsOf } from "@/lib/year-review";
 import { Columns } from "@/components/columns";
 import { Fold } from "@/components/disclosure";
 import { EditDialog } from "@/components/edit-dialog";
@@ -16,10 +19,26 @@ import { deleteMoment, writeMoment } from "./actions";
 import { JarButton } from "./jar";
 import { Remember } from "./remember";
 
-/** "Retrospectiva": the year of the two, each moment on a paper like the one that goes into the jar at home. */
+/** The years that have a moment or a transaction, and the current one. */
+export async function offeredYears(db: SupabaseClient) {
+  const [moments, months] = await Promise.all([momentYears(db), everyMonth(db)]);
+  return yearsOf([...moments, ...months.map((m) => Number(m.month.slice(0, 4)))], houseToday());
+}
+
+/** The year, and which of the two parts of it. */
+export function YearChoice({ years, year, part }: { years: number[]; year: number; part: YearPart }) {
+  return (
+    <>
+      {years.length > 1 ? <Segments label="Ano" tabs={years.map((y) => ({ href: yearHref(y, part), label: String(y), active: y === year }))} /> : null}
+      <Segments whole label="Retrospectiva" tabs={YEAR_PART_KEYS.map((p) => ({ href: yearHref(year, p), label: YEAR_PARTS[p], active: p === part }))} />
+    </>
+  );
+}
+
+/** "Momentos": the year of the two, each moment on a paper like the one that goes into the jar at home. */
 export async function YearView({ session, year }: { session: Session; year: number }) {
   const db = session.supabase;
-  const [years, counts, moments, members] = await Promise.all([momentYears(db), momentCounts(db, year), readMoments(db, year), readMembers(db)]);
+  const [years, counts, moments, members] = await Promise.all([offeredYears(db), momentCounts(db, year), readMoments(db, year), readMembers(db)]);
   const total = counts.reduce((sum, c) => sum + c.total, 0);
   const today = houseToday();
   const parts = partsOf(moments, today);
@@ -35,7 +54,7 @@ export async function YearView({ session, year }: { session: Session; year: numb
       left={
         // Beside the months it stays in view, so what does not fit in the window scrolls by itself.
         <div className={`flex flex-col gap-6 ${first ? "wide:-mx-4 wide:-my-2 wide:max-h-[calc(100dvh-3rem)] wide:overflow-x-hidden wide:overflow-y-auto wide:px-4 wide:py-2" : "wide:max-w-xl"}`}>
-          {years.length > 1 ? <Segments label="Ano" tabs={years.map((y) => ({ href: `/nos?ver=retrospectiva&ano=${y}`, label: String(y), active: y === year }))} /> : null}
+          <YearChoice years={years} year={year} part="momentos" />
           <header className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex min-w-0 flex-1 basis-44 flex-col gap-1">
               <p className="text-label text-muted">O nosso ano</p>
