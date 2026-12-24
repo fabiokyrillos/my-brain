@@ -1,11 +1,11 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { putFile, removeFile, roomOf, trimFiles } from "@/lib/entry-files";
-import { FILE_SIDE } from "@/lib/files";
+import { inOrder, putFile, removeFile, roomOf, trimFiles } from "@/lib/entry-files";
+import { FILES_PER_ENTRY, FILE_SIDE } from "@/lib/files";
 import { entryTitle } from "@/lib/entries";
 import { rows } from "@/lib/house";
-import { BUCKET, type Copies, deletePhoto, filesOf, removeFiles, savePhoto } from "@/lib/photos";
+import { BUCKET, type Copies, type Trimmed, deletePhoto, filesOf, removeFiles, savePhoto } from "@/lib/photos";
 import { PHOTOS_PER_VISIT, PHOTO_LINE, RECENT, WAITS_FOR, type Waiting, oneMore, oneMoreFile } from "@/lib/waiting";
 
 /**
@@ -70,11 +70,11 @@ type Target = {
   again: boolean;
   room: () => Promise<number | null>;
   put: (copies: Copies, photo: Waiting) => Promise<string>;
-  /** Takes off what is beyond the limit, and answers with the paths that went. */
-  trim: () => Promise<string[]>;
+  /** Takes off what is beyond the limit. */
+  trim: () => Promise<Trimmed>;
 };
 
-/** `joined`: the names of those that are there now. */
+/** `joined`: the names of those that are there now; `full`: how many had no room, of this message or pushed out by it. */
 export type Joined = { joined: string[]; full: number; failed: number };
 
 /**
@@ -102,10 +102,10 @@ async function join(db: Db, memberId: string, to: Target, photos: Waiting[], cop
   if (room === null) return { joined: [], full: 0, failed: photos.length };
   const done = await Promise.all(photos.map((p, i) => move(p, i < room)));
   const saved = photos.filter((_, i) => done[i] === "saved").map((p) => p.name);
-  const over = saved.length > 0 ? await to.trim() : [];
-  const joined = saved.filter((name) => !over.some((path) => path.endsWith(`/${name}.jpg`)));
+  const { left, gone } = saved.length > 0 ? await to.trim() : { left: [], gone: 0 };
+  const joined = saved.filter((name) => left.some((path) => path.endsWith(`/${name}.jpg`)));
   const times = (what: string) => done.filter((d) => d === what).length;
-  return { joined, full: times("full") + saved.length - joined.length, failed: times("failed") };
+  return { joined, full: times("full") + gone, failed: times("failed") };
 }
 
 /** Moves waiting photos to a visit; the ones that failed still wait. */
@@ -153,15 +153,22 @@ export async function leaveRecord(db: Db, memberId: string, entryId: string, nam
   return back.filter(Boolean).length;
 }
 
-/** Two messages may each find room for the last photo: what is beyond the limit goes. The paths that went. */
-async function trim(db: Db, visitId: string) {
+/** The photos of a visit in the order that decides which ten stay. */
+async function visitInOrder(db: Db, visitId: string) {
   type Row = { id: string; bucket: string; path: string; thumb_path: string | null; source: string };
   const { data } = await db.from("visit_photos").select("id, bucket, path, thumb_path, source").eq("visit_id", visitId).order("created_at").order("id");
-  const over = ((data ?? []) as Row[]).slice(PHOTOS_PER_VISIT).filter((p) => p.source === "whatsapp");
-  if (over.length === 0) return [];
+  return (data ?? []) as Row[];
+}
+
+/** Two messages may each find room for the last photo: what is beyond the limit goes. */
+async function trim(db: Db, visitId: string): Promise<Trimmed> {
+  const photos = await visitInOrder(db, visitId);
+  const over = photos.slice(PHOTOS_PER_VISIT).filter((p) => p.source === "whatsapp");
+  const left = photos.filter((p) => !over.includes(p)).map((p) => p.path);
+  if (over.length === 0) return { left, gone: 0 };
   await removeFiles(db, over.flatMap(filesOf));
-  await db.from("visit_photos").delete().in("id", over.map((p) => p.id));
-  return over.map((p) => p.path);
+  const { data } = await db.from("visit_photos").delete().in("id", over.map((p) => p.id)).select("id");
+  return { left, gone: data?.length ?? 0 };
 }
 
 /** Puts photos of a visit back to wait, as before they joined it. How many went. */
@@ -177,16 +184,23 @@ export async function waitAgain(db: Db, memberId: string, visitId: string, names
   return back.filter(Boolean).length;
 }
 
-/** Where a photo is by now, in words, by the name it had while it waited: the visit or the record, and how many that has. Null when on none. */
+/**
+ * Where a photo is by now, in words, by the name it had while it waited: the visit or the record, and how many that has.
+ * Null when on none, or beyond the ten that stay: whoever put it there is about to take it off, and says so.
+ */
 export async function whereIs(db: Db, name: string) {
   const [{ data: photo }, { data: file }] = await Promise.all([
     db.from("visit_photos").select("visit_id, place_visits(places(name))").eq("bucket", BUCKET).like("path", `visits/%/${name}.jpg`).limit(1).maybeSingle(),
     db.from("attachments").select("entry_id, entries(summary, raw_text)").like("storage_path", `%/${name}.jpg`).limit(1).maybeSingle(),
   ]);
-  const count = async (table: string, column: string, id: string) => (await db.from(table).select("id", { count: "exact", head: true }).eq(column, id)).count ?? 0;
-  if (photo) return oneMore((photo.place_visits as unknown as { places: { name: string } }).places.name, await count("visit_photos", "visit_id", photo.visit_id));
-  if (file) return oneMoreFile(entryTitle(file.entries as unknown as { summary: string | null; raw_text: string }), await count("attachments", "entry_id", file.entry_id));
-  return null;
+  const stays = (paths: string[], limit: number) => paths.slice(0, limit).some((path) => path.endsWith(`/${name}.jpg`)) && Math.min(paths.length, limit);
+  if (photo) {
+    const count = stays((await visitInOrder(db, photo.visit_id)).map((p) => p.path), PHOTOS_PER_VISIT);
+    return count ? oneMore((photo.place_visits as unknown as { places: { name: string } }).places.name, count) : null;
+  }
+  if (!file) return null;
+  const count = stays((await inOrder(db, file.entry_id)).map((f) => f.storage_path), FILES_PER_ENTRY);
+  return count ? oneMoreFile(entryTitle(file.entries as unknown as { summary: string | null; raw_text: string }), count) : null;
 }
 
 /** The visits recorded through WhatsApp by this member since then that have a photo, newest first. */

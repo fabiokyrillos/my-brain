@@ -34,7 +34,7 @@ export async function handlePhoto({ supabase: db, userId }: Session, conversatio
       if (step.do === "ask") return (await storeAnswer(db, conversationId, WHICH_PLACE, {}, askedOnce(step.run))) ? WHICH_PLACE : null;
       if (step.do === "join" && "record" in step) {
         const done = await joinRecord(db, userId, step.record, [here], door.copiesOf);
-        if (done.full > 0) return say(filesOver(1));
+        if (done.full > 0) return say(filesOver(done.full));
         if (done.failed > 0) return say(FILE_LOST);
       } else if (step.do === "join") {
         const done = await joinVisit(db, userId, step.visit, [here], door.copiesOf);

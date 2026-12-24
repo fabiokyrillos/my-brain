@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { FILES_FULL, FILES_PER_ENTRY, type FileKind, fileProblem, notKept, storedKind } from "@/lib/files";
-import { photoLinks } from "@/lib/photos";
+import { type Trimmed, photoLinks } from "@/lib/photos";
 import { isId } from "@/lib/text";
 
 /**
@@ -126,12 +126,18 @@ export async function roomOf(db: Db, entryId: string) {
   return typeof count === "number" ? FILES_PER_ENTRY - count : null;
 }
 
-/** Two messages may each find room for the last file: of those from WhatsApp, what is beyond the limit goes. The paths that went. */
-export async function trimFiles(db: Db, entryId: string) {
-  const { data } = await db.from("attachments").select("id, storage_path, source").eq("entry_id", entryId).order("created_at").order("id");
-  const over = (data ?? []).slice(FILES_PER_ENTRY).filter((f) => f.source === "whatsapp");
-  await Promise.all(over.map((f) => removeFile(db, f.id)));
-  return over.map((f) => f.storage_path as string);
+/** The files of a record in the order that decides which ten stay. */
+export const inOrder = async (db: Db, entryId: string) =>
+  (await db.from("attachments").select("id, storage_path, thumb_path, source").eq("entry_id", entryId).order("created_at").order("id")).data ?? [];
+
+/** Two messages may each find room for the last file: of those from WhatsApp, what is beyond the limit goes. */
+export async function trimFiles(db: Db, entryId: string): Promise<Trimmed> {
+  const files = await inOrder(db, entryId);
+  const over = files.slice(FILES_PER_ENTRY).filter((f) => f.source === "whatsapp");
+  const left = files.filter((f) => !over.includes(f)).map((f) => f.storage_path);
+  if (over.length === 0 || !(await clear(db, over.flatMap((f) => [f.storage_path, f.thumb_path].filter((p): p is string => Boolean(p)))))) return { left, gone: 0 };
+  const { data } = await db.from("attachments").delete().in("id", over.map((f) => f.id)).select("id");
+  return { left, gone: data?.length ?? 0 };
 }
 
 /** Removes the files; false when Storage refused. One that is not there any more is no failure. */

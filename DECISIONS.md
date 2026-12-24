@@ -577,3 +577,13 @@ One line per decision, newest last.
 - 2026-12-24: The question before what cannot be undone is one component (`Question`, in `dialog.tsx`), taken out of "Descartar as alterações?": the answer that changes nothing comes first and has the focus.
 - 2026-12-24: An account that is not a member has no row "Calendário"; by its address, the page says in a line that it is not for that account.
 - 2026-12-24: An answer that says where the link is made leads there, in the app only and before any other link of an answer; it is known by the words that the assistant is told to use.
+- 2026-12-24: Where a file sent through WhatsApp goes is one function with no imports (`whereTo`, in `waiting.ts`), the same for a photo and a PDF; the caption that tells a visit and states a record gives the photo to the visit.
+- 2026-12-24: A file that comes through WhatsApp is what its bytes say, never what the message says it is: a document that begins as a PDF is one, whatever its type or name.
+- 2026-12-24: A caption equal to the name of the file is no caption: WhatsApp repeats the name there when nothing was written.
+- 2026-12-24: The photo of a message goes to the first record saved in its turn by code; the model says whose they are (`photos` of `save_entry`) only for the photos that wait.
+- 2026-12-24: A photo waits as it came, and is shrunk only when it leaves: 1600 px for a visit, 2400 px for a record. A JPEG that already fits is kept byte for byte.
+- 2026-12-24: A photo of a record that could not be stored is not left waiting, unlike one of a visit: the answer asks for it again, and a photo both asked for and waiting would come twice.
+- 2026-12-24: The sentences about files are strings of the tools, and code adds to the answer those that the model left out: where a file went never depends on the model.
+- 2026-12-24: With the assistant out of reach, a PDF goes on the note that is saved as it is, and a photo waits, as before. That answer does not offer "desfazer" when the note has a file, since a record with a file is not undone there.
+- 2026-12-24: When messages at once put more than ten photos on a visit or a record, each message says only what it took off itself, by the rows it deleted, so that every photo with no room is said once.
+- 2026-12-24: A row of "Conta e mais" gives its words the line that the arrow leaves, and a word longer than it breaks: no title there can go over the arrow.

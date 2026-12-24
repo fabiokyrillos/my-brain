@@ -56,6 +56,8 @@ export async function isJpeg(file: Blob) {
 }
 
 export type Copies = { photo: Blob; thumb: Blob };
+/** After what is beyond a limit was removed. `left`: the paths that stay; `gone`: how many this message removed, which is the one that says it. */
+export type Trimmed = { left: string[]; gone: number };
 const areJpeg = async ({ photo, thumb }: Copies) => (await isJpeg(photo)) && (await isJpeg(thumb));
 
 const NOT_SAVED = {
