@@ -5,7 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { button } from "@/components/button";
 import { ConfirmButton } from "@/components/confirm-button";
-import { Dialog, LeaveButton } from "@/components/dialog";
+import { Dialog, LeaveButton, photoBox } from "@/components/dialog";
 import { Field, inputClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { Picture } from "@/components/picture";
@@ -112,7 +112,7 @@ function LargePhoto({ photo, place, previous, next, change, remove, close }: Lar
   );
 
   return (
-    <Dialog closed={close} aria-label="Foto da dica" className="m-auto max-h-dvh w-full max-w-md rounded-panel bg-card p-4 backdrop:bg-night/80">
+    <Dialog closed={close} aria-label="Foto da dica" className={photoBox}>
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <span className="text-meta text-muted">{place}</span>

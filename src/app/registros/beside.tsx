@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
+import { sideCard } from "@/components/surface";
 
 /** What is open when it is the form of a new record. */
 export const NEW = "novo";
@@ -63,7 +64,7 @@ export function Beside({ open, list, record }: { open: string | null; list: Reac
           ref={page}
           tabIndex={-1}
           // The form has its button at its foot, which is in sight also under the head of the page.
-          className={`min-w-0 outline-none narrow:flex narrow:grow narrow:flex-col wide:sticky wide:top-4 ${open === NEW ? "wide:max-h-[calc(100dvh-7.5rem)]" : "wide:max-h-[calc(100dvh-2rem)]"} wide:overflow-y-auto wide:rounded-card wide:border wide:border-line wide:bg-card wide:shadow-e1 wide:p-5`}
+          className={`min-w-0 outline-none narrow:flex narrow:grow narrow:flex-col wide:sticky wide:top-4 ${open === NEW ? "wide:max-h-[calc(100dvh-7.5rem)]" : "wide:max-h-[calc(100dvh-2rem)]"} wide:overflow-y-auto ${sideCard}`}
         >
           {record}
         </div>

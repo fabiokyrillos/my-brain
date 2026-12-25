@@ -14,12 +14,14 @@ import { BackLink } from "@/components/back-link";
 import { Badge } from "@/components/badge";
 import { Block, Empty, Row, Rows, Warned } from "@/components/block";
 import { pill } from "@/components/button";
+import { IconTile } from "@/components/card";
 import { DeleteForm } from "@/components/delete-form";
 import { EditDialog } from "@/components/edit-dialog";
 import { Field, inputClass } from "@/components/fields";
+import { IconButton } from "@/components/icon-button";
 import { Icon } from "@/components/icons";
-import { LinkPending } from "@/components/link-pending";
 import { KIND_ICONS } from "@/components/stand";
+import { Surface } from "@/components/surface";
 import { deleteEntry, removeAttachment, updateEntry } from "./actions";
 import { AboutFields } from "./about-fields";
 import { AddFiles } from "./add-files";
@@ -88,10 +90,7 @@ export async function Record({ session, id, list }: { session: Session; id: stri
     </BackLink>
   );
   const close = (
-    <Link href={up} scroll={false} aria-label="Fechar o registro" title="Fechar o registro" className="press relative -mr-2 grid size-11 shrink-0 place-items-center rounded-full narrow:hidden">
-      <Icon name="close" />
-      <LinkPending />
-    </Link>
+    <IconButton href={up} scroll={false} name="Fechar o registro" title="Fechar o registro" icon="close" className="-mr-2 narrow:hidden" />
   );
   const found = await read(session, id);
   if (!found) {
@@ -126,9 +125,7 @@ export async function Record({ session, id, list }: { session: Session; id: stri
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="grid size-10 shrink-0 place-items-center rounded-field bg-sunken">
-            <Icon name={KIND_ICONS[e.kind]} />
-          </span>
+          <IconTile icon={KIND_ICONS[e.kind]} />
           <p className="min-w-0 flex-1 basis-32 text-label">{[KINDS[e.kind], e.area && AREAS[e.area]].filter(Boolean).join(" · ")}</p>
           <div className="ml-auto flex flex-col items-end gap-0.5">
             <Badge>{VISIBILITIES[e.visibility]}</Badge>
@@ -153,7 +150,7 @@ export async function Record({ session, id, list }: { session: Session; id: stri
       </div>
 
       {expiry ? (
-        <Block>
+        <Block on="card">
           <div className="relative flex min-w-0 flex-col items-start wrap-anywhere">
             <h2 className="sr-only">Vencimento</h2>
             <p className="font-semibold">{expiry.state === "later" ? stateTitle(expiry) : <Warned>{stateTitle(expiry)}</Warned>}</p>
@@ -172,10 +169,10 @@ export async function Record({ session, id, list }: { session: Session; id: stri
       {e.summary ? (
         <section className="flex flex-col gap-2">
           <h2>Como {by ? `${by} escreveu` : "você escreveu"}</h2>
-          <div className="flex flex-col gap-3 rounded-card bg-note p-4">
+          <Surface on="paper" className="flex flex-col gap-3">
             <p className="whitespace-pre-wrap wrap-anywhere">{e.raw_text}</p>
             <p className="text-meta text-muted">{said(e.source, e.created_at, tz, today)}</p>
-          </div>
+          </Surface>
         </section>
       ) : null}
 

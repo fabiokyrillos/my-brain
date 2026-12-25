@@ -112,7 +112,7 @@ async function Ahead({ db, trips }: { db: SupabaseClient; trips: Trip[] }) {
   const later = ahead.filter((t) => t !== next);
   const picture = await tripPictures(db, ahead);
   const others = (
-    <Block plain title={next ? "Depois" : "Viagens sem data"} count={later.length > 0 ? tripCount(later.length) : undefined} opens={newTrip}>
+    <Block cards title={next ? "Depois" : "Viagens sem data"} count={later.length > 0 ? tripCount(later.length) : undefined} opens={newTrip}>
       {later.length === 0 ? (
         <Empty>Nenhuma outra viagem pela frente.</Empty>
       ) : (
@@ -132,7 +132,7 @@ async function Past({ db, trips }: { db: SupabaseClient; trips: Trip[] }) {
   const past = trips.filter((t) => t.status === "past");
   const [picture, spent] = await Promise.all([tripPictures(db, past), readSpend(db)]);
   return (
-    <Block plain title="Já aconteceram" count={past.length > 0 ? tripCount(past.length) : undefined} opens={newTrip}>
+    <Block cards title="Já aconteceram" count={past.length > 0 ? tripCount(past.length) : undefined} opens={newTrip}>
       {past.length === 0 ? (
         <Empty>{trips.length === 0 ? "Nenhuma viagem ainda. Comece uma em “Nova viagem”." : "Nenhuma viagem aconteceu ainda."}</Empty>
       ) : (
@@ -161,9 +161,7 @@ function Been({ visited }: { visited: Visited[] }) {
   ].filter(Boolean);
   return (
     <LinkBlock title="Onde já estivemos" href={visitedPage()}>
-      <div className="rounded-field bg-sunken p-2">
-        <RegionMap kind="country" visited={countries.map((v) => v.code)} className="wide:h-104" />
-      </div>
+      <RegionMap kind="country" visited={countries.map((v) => v.code)} className="wide:h-104" />
       <p className="font-semibold">{counts.length > 0 ? counts.join(" · ") : "Nada marcado ainda"}</p>
     </LinkBlock>
   );
@@ -313,7 +311,7 @@ async function Overview({ db, t }: { db: SupabaseClient; t: Trip }) {
             </Rows>
           </Block>
           {t.notes ? (
-            <Block title="Notas">
+            <Block on="well" title="Notas">
               <p className="whitespace-pre-wrap wrap-anywhere">{t.notes}</p>
             </Block>
           ) : null}
@@ -332,7 +330,7 @@ async function Itinerary({ db, t }: { db: SupabaseClient; t: Trip }) {
 
   return (
     <Block
-      plain
+      cards
       title="Paradas"
       count={t.stops > 0 ? counted(t.stops, "parada", "paradas") : undefined}
       opens={[
@@ -349,6 +347,7 @@ async function Itinerary({ db, t }: { db: SupabaseClient; t: Trip }) {
           return (
             <li key={s.id} className="min-w-0">
               <Block
+                on="card"
                 id={`parada-${s.id}`}
                 title={name}
                 action={

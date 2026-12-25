@@ -22,7 +22,7 @@ export function Paper({ size, words, position = 0, className = "", ref, children
   const look = SIZES[size];
   const tilt = look.tilt * (size === "small" && position % 2 === 0 ? -1 : 1) * leaning(words.body);
   return (
-    <article ref={ref} data-paper={mark} tabIndex={mark ? -1 : undefined} style={{ rotate: `${tilt.toFixed(3)}deg` }} className={`flex w-full min-w-0 flex-col gap-2 bg-note text-ink shadow-paper ${look.paper} ${className}`}>
+    <article ref={ref} data-on="paper" data-paper={mark} tabIndex={mark ? -1 : undefined} style={{ rotate: `${tilt.toFixed(3)}deg` }} className={`flex w-full min-w-0 flex-col gap-2 bg-note text-ink shadow-paper ${look.paper} ${className}`}>
       <p className="text-label text-muted">{size === "small" ? words.short : words.full}</p>
       <h3 className={look.title}>{words.title}</h3>
       {words.body ? <p className={`whitespace-pre-wrap wrap-anywhere ${look.text}`}>{words.body}</p> : null}
@@ -37,7 +37,7 @@ export function FoldedPaper({ month, position, onOpen, "data-paper": mark }: { m
   return (
     <button
       type="button"
-      data-paper={mark}
+      data-on="paper" data-paper={mark}
       aria-label={`Abrir um papel de ${month}`}
       onClick={onOpen}
       style={{ rotate: `${[-1.6, 1.2, 0.8, -1][position % 4]}deg` }}

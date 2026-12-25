@@ -1,6 +1,6 @@
 "use client";
 
-import { RoundLink } from "./round-link";
+import { IconButton } from "./icon-button";
 import { useTalk } from "./shell";
 
 /** How many things wait for a decision. Never a zero. */
@@ -17,8 +17,8 @@ export const pendingName = (n: number) => (n > 0 ? `Pendências, ${n}` : "Pendê
 export function Bell() {
   const { pending } = useTalk();
   return (
-    <RoundLink href="/pendencias" name={pendingName(pending)} icon="bell">
+    <IconButton look="raised" href="/pendencias" name={pendingName(pending)} icon="bell">
       <Waiting n={pending} className="absolute -top-1 -right-1 ring-2 ring-paper" />
-    </RoundLink>
+    </IconButton>
   );
 }

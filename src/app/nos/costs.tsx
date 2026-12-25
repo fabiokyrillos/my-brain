@@ -7,8 +7,8 @@ import { AmountRow, lineAmount } from "@/components/amount-row";
 import { Badge } from "@/components/badge";
 import { TwoPartBar } from "@/components/bar";
 import { Block, Empty, Row, Rows } from "@/components/block";
+import { Figure } from "@/components/figure";
 import { FilterChip } from "@/components/filter-chip";
-import { fitted } from "../financas/figures";
 import { AddPurchases, TakeOut } from "./add-purchases";
 import { OneSubcategory } from "./one-subcategory";
 
@@ -36,7 +36,7 @@ export async function Costs({ db, t, trips, asked, page }: { db: SupabaseClient;
   const count = cost ? ofTotal(cost.purchases, row) : undefined;
   return (
     <OneSubcategory list={LIST} chosen={row?.label ?? null} words={row ? `${nameOf(row)}, ${count}` : ""}>
-      {cost ? <Figure cost={cost} /> : null}
+      {cost ? <Cost cost={cost} /> : null}
       {breakdown.length > 0 ? (
         <Block title="Com o quê">
           <ul>
@@ -93,7 +93,7 @@ export async function Costs({ db, t, trips, asked, page }: { db: SupabaseClient;
 }
 
 /** What the trip cost, and, while there are instalments to come, how much of it has come due. */
-function Figure({ cost }: { cost: Spend }) {
+function Cost({ cost }: { cost: Spend }) {
   const rest = toCome(cost);
   const part = (value: number, words: string, side = "") => (
     <p className={`flex min-w-0 flex-col ${side}`}>
@@ -102,13 +102,8 @@ function Figure({ cost }: { cost: Spend }) {
     </p>
   );
   return (
-    <Block>
-      <h2 className="text-label text-muted">Custo da viagem</h2>
-      <p className="@container">
-        <span style={fitted(formatMoney(cost.total), 2)} className="font-display leading-[1.1] font-extrabold whitespace-nowrap">
-          {formatMoney(cost.total)}
-        </span>
-      </p>
+    <Block on="card">
+      <Figure as="heading" label="Custo da viagem" value={formatMoney(cost.total)} />
       {rest > 0 ? <TwoPartBar done={cost.paid} rest={rest} /> : null}
       <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
         {part(cost.paid, "já venceram")}

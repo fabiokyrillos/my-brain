@@ -53,7 +53,7 @@ export async function MonthsView({ db, asked, kind: chosen, filters, rows, perio
   const start = last < 0 ? drawn.findIndex((m) => m.items > 0) : last;
 
   return (
-    <Block>
+    <Block on={items(every) > 0 ? "card" : "ground"}>
       <h2 tabIndex={-1} className="sr-only">Mês a mês</h2>
       {items(every) === 0 ? (
         <Empty>{among ? "Nada com estes filtros neste período. Mude os filtros ou o período." : period.from > today ? "Nada lançado para este período." : "Nada recebido nem gasto neste período, até hoje."}</Empty>

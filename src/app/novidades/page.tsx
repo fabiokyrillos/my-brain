@@ -5,6 +5,7 @@ import { BackLink } from "@/components/back-link";
 import { Cards, VersionCard } from "@/components/card";
 import { Fold } from "@/components/disclosure";
 import { Page, PageHead } from "@/components/page";
+import { Surface } from "@/components/surface";
 import { NewsSeen } from "@/components/version";
 
 export const metadata: Metadata = { title: "Novidades · My Brain" };
@@ -50,7 +51,7 @@ export default async function NewsPage() {
             </Fold>
           ) : null}
         </div>
-        <section className="flex flex-col gap-3 rounded-panel border-2 border-dashed border-control p-4">
+        <Surface as="section" on="well" className="flex flex-col gap-3">
           <h2>Como ler o número</h2>
           <ul className="flex flex-col gap-2">
             {SIZES.map((size) => {
@@ -69,7 +70,7 @@ export default async function NewsPage() {
               );
             })}
           </ul>
-        </section>
+        </Surface>
       </div>
     </Page>
   );

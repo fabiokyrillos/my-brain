@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { button } from "@/components/button";
-import { Icon } from "@/components/icons";
+import { IconButton } from "@/components/icon-button";
 import { Paper, type PaperWords } from "@/components/paper";
 import { counted } from "@/lib/text";
 
@@ -79,9 +79,7 @@ export function Review({ year, papers, closed }: { year: number; papers: PaperWo
         )}
         <div className="flex min-h-11 items-center justify-between gap-3">
           <p className="text-label">{over ? year : `${year} · ${at + 1} de ${count}`}</p>
-          <button type="button" aria-label="Fechar" onClick={close} className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full">
-            <Icon name="close" />
-          </button>
+          <IconButton name="Fechar" icon="close" onClick={close} className="-mr-2" />
         </div>
       </div>
 

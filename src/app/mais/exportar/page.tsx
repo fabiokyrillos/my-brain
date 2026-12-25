@@ -49,7 +49,7 @@ export default async function ExportPage({ searchParams }: { searchParams: Promi
 
 /** "Anexos e fotos". `count`: how many files there are; null when it could not be told, and then the file is offered all the same. */
 const Files = ({ count, failed }: { count: number | null; failed: boolean }) => (
-  <Block title="Anexos e fotos">
+  <Block on="card" title="Anexos e fotos">
     {count === 0 ? (
       <p>Nenhum anexo ou foto ainda.</p>
     ) : (

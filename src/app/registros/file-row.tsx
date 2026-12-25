@@ -1,14 +1,15 @@
 import { Row } from "@/components/block";
+import { Stamp } from "@/components/card";
 import { Icon } from "@/components/icons";
 import { Picture } from "@/components/picture";
 import { PHOTO_STAND } from "@/components/stand";
 import { fileMeta, storedKind } from "@/lib/files";
 
 const PdfTile = () => (
-  <span aria-hidden className="flex size-12 flex-col items-center justify-center rounded-field bg-sunken">
+  <Stamp size="size-12">
     <Icon name="pdf" size={20} />
     <span className="text-nav leading-none">PDF</span>
-  </span>
+  </Stamp>
 );
 
 /** One file of a record, or of one that is being written: its picture, its whole name, what it is, and what may be done to it. */

@@ -6,7 +6,7 @@ import { Empty, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { LeaveButton, useCloseSheet } from "@/components/dialog";
 import { OFFLINE, useSay } from "@/components/done-line";
-import { Icon } from "@/components/icons";
+import { IconButton } from "@/components/icon-button";
 import { useLeave } from "@/components/leave";
 import { SearchField } from "@/components/live-form";
 import { Notice } from "@/components/notice";
@@ -35,18 +35,7 @@ export function TakeOut({ trip, id, title }: { trip: string; id: string; title: 
     });
   };
   return (
-    <button
-      ref={control}
-      type="button"
-      data-tick={id}
-      aria-label={`Tirar da viagem: ${title}`}
-      aria-disabled={pending}
-      aria-busy={pending}
-      onClick={press}
-      className="-mr-3 grid size-11 shrink-0 place-items-center rounded-full aria-disabled:opacity-60"
-    >
-      <Icon name="close" size={20} />
-    </button>
+    <IconButton ref={control} name={`Tirar da viagem: ${title}`} icon="close" size={20} data-tick={id} aria-disabled={pending} aria-busy={pending} onClick={press} className="-mr-3" />
   );
 }
 

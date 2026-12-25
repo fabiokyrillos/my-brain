@@ -1,5 +1,5 @@
 import { Bell } from "./bell";
-import { RoundLink } from "./round-link";
+import { IconButton } from "./icon-button";
 
 /** Width (1040 px of content at most), gutters, gaps between sections, and the room for the bar. */
 export const layout =
@@ -28,7 +28,7 @@ export function RootButtons() {
   return (
     <div className="flex shrink-0 gap-2 lg:hidden">
       <Bell />
-      <RoundLink href="/mais" name="Conta e mais" icon="person" />
+      <IconButton look="raised" href="/mais" name="Conta e mais" icon="person" />
     </div>
   );
 }

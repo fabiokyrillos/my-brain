@@ -41,6 +41,7 @@ import {
   share,
   sharedMonths,
   shareText,
+  uncomparedWords,
   shiftPeriod,
   shortAmount,
   signedMoney,
@@ -347,4 +348,12 @@ test("what a month is compared with: whole when it is over, day for day while it
   assert.deepEqual(of("2031-06", "2031-08-20", "2031-06-30").map((c) => c[3]), [true, true]);
   assert.deepEqual(of("2031-07", "2031-08-20", "2031-06-30").map((c) => c[3]), [false, false]);
   assert.deepEqual(of("2031-08", "2031-08-20", "2031-08-19").map((c) => c[3]), [false, false]);
+});
+
+test("why a figure is compared with nothing", () => {
+  const [a, b] = [{ words: "abril", known: false }, { words: "maio de 2030", known: false }];
+  assert.equal(uncomparedWords([a, b]), "Registros incompletos para comparar com abril e maio de 2030.");
+  assert.equal(uncomparedWords([{ ...b, known: true }]), "Sem registros de maio de 2030 para comparar.");
+  assert.equal(uncomparedWords([a, { ...b, known: true }]), "Registros incompletos para comparar com abril. Sem registros de maio de 2030 para comparar.");
+  assert.equal(uncomparedWords([]), "");
 });

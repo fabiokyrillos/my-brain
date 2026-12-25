@@ -7,7 +7,8 @@ import { WorkButton } from "@/components/submit-button";
 import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useState } from "react";
 import { sayOn } from "@/components/done-line";
-import { Field, inputClass, lineClass, pairClass } from "@/components/fields";
+import { amountClass, Field, inputClass, lineClass, pairClass } from "@/components/fields";
+import { Surface } from "@/components/surface";
 import { PayerField } from "../payer-field";
 import { SubcategoryField, type WithSubcategories } from "../subcategory-field";
 import { isMonthEnd, monthLabel, repeatMonths } from "@/lib/finance";
@@ -101,7 +102,7 @@ function Form({
           </label>
         ))}
       </div>
-      <label className="flex flex-col gap-1 rounded-card raised p-4 text-label">
+      <Surface as="label" className="flex flex-col gap-1 text-label">
         {card && split ? "Valor, da parcela ou total: diga abaixo" : "Valor"}
         <span className="flex flex-wrap items-baseline gap-x-2 font-display text-figure-l fit-figure-l/11.5">
           <span aria-hidden>R$</span>
@@ -112,10 +113,10 @@ function Form({
             required
             placeholder="0,00"
             autoComplete="off"
-            className="min-w-0 flex-1 basis-[4.5em] rounded-field border border-control bg-card px-[min(0.75rem,3vw)] py-1 font-display text-figure-l text-[length:inherit]!"
+            className={amountClass}
           />
         </span>
-      </label>
+      </Surface>
       <Field label="Descrição">
         <input name="description" defaultValue={v.description} required maxLength={300} className={inputClass} />
       </Field>
@@ -168,7 +169,7 @@ function Form({
       ) : null}
 
       {card ? (
-        <div className="flex flex-col gap-2 rounded-card raised p-4">
+        <Surface on="well" className="flex flex-col gap-2">
           <Field label="Banco do cartão (opcional)">
             <select name="bank" defaultValue={v.bank} className={lineClass}>
               <option value="">—</option>
@@ -199,7 +200,7 @@ function Form({
               </fieldset>
             </>
           ) : null}
-        </div>
+        </Surface>
       ) : null}
 
       <ActionStrip>

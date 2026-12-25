@@ -3,9 +3,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { button } from "@/components/button";
 import { DoneLine, OFFLINE, useSay } from "@/components/done-line";
+import { IconButton } from "@/components/icon-button";
 import { Icon, Spinner } from "@/components/icons";
 import { Notice } from "@/components/notice";
 import { FoldedPaper, Paper, type PaperWords } from "@/components/paper";
+import { Surface } from "@/components/surface";
 import { formOf } from "@/components/tick";
 import { another } from "@/lib/moments";
 import { counted } from "@/lib/text";
@@ -22,14 +24,14 @@ export function JarButton({ year, papers }: { year: number; papers: JarPaper[] }
   const jar = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <button ref={jar} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="flex shrink-0 flex-col items-center gap-1 rounded-card border border-control bg-card px-3 py-2">
+      <Surface as="button" room="px-3 py-2" ref={jar} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="flex shrink-0 flex-col items-center gap-1">
         <Jar papers={papers.length} />
         <span className="flex items-center gap-1 text-label">
           <span className="sr-only">Abrir o potinho: </span>
           {papers.length > 0 ? `${papers.length} no potinho` : "potinho vazio"}
           <Icon name="right" size={18} />
         </span>
-      </button>
+      </Surface>
       {open ? (
         <OpenJar
           year={year}
@@ -127,9 +129,7 @@ function OpenJar({ year, papers, closed }: { year: number; papers: JarPaper[]; c
     >
       <div className="flex min-h-11 shrink-0 items-center justify-between gap-3 px-4 pt-3">
         <p className="text-label">Retrospectiva · {year}</p>
-        <button type="button" aria-label="Fechar" onClick={() => box.current?.close()} className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full">
-          <Icon name="close" />
-        </button>
+        <IconButton name="Fechar" icon="close" onClick={() => box.current?.close()} className="-mr-2" />
       </div>
 
       <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-6">

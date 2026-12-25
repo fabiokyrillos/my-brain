@@ -172,6 +172,7 @@ function Division({ period, href, shares, byChore }: { period: Period; href: (p:
   const chores = Map.groupBy(byChore, (s) => s.chore_id);
   return (
     <Block
+      on={byChore.length > 0 ? "card" : "ground"}
       title="Divisão da casa"
       action={<Segments stay label="Período da divisão" tabs={(Object.keys(PERIODS) as Period[]).map((p) => ({ href: href(p), label: PERIODS[p].label, active: p === period }))} />}
     >

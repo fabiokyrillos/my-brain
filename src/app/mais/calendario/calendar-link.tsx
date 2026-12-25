@@ -8,6 +8,7 @@ import { Question } from "@/components/dialog";
 import { OFFLINE, useSay } from "@/components/done-line";
 import { Icon } from "@/components/icons";
 import { WorkButton } from "@/components/submit-button";
+import { Surface } from "@/components/surface";
 import { subscribeAddress } from "@/lib/calendar";
 import { deleteLink, makeLink } from "./actions";
 
@@ -62,7 +63,7 @@ export function CalendarLink({ link }: { link: { read: string; made: string } | 
     <>
       <Columns
         left={
-          <Block title="Seu link">
+          <Block on="card" title="Seu link">
             <p>{link.read}</p>
             <p className="text-muted">{link.made}</p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
@@ -127,8 +128,10 @@ function Made({ address }: { address: string }) {
   return (
     <Columns
       left={
-        <Block title="Seu link" id={MADE}>
-          <p className="rounded-card raised p-3 break-all select-all">{address}</p>
+        <Block on="card" title="Seu link" id={MADE}>
+          <Surface as="p" on="well" className="break-all select-all">
+            {address}
+          </Surface>
           <p>
             <Warned>Ele só aparece agora. Se perder, é só trocar por outro.</Warned>
           </p>
@@ -145,7 +148,7 @@ function Made({ address }: { address: string }) {
       }
       right={
         <>
-          <Block title="No iPhone">
+          <Block on="well" title="No iPhone">
             {/* The numbers inside the lines: with large text a long word needs the whole width. */}
             <ol className="flex list-inside list-decimal flex-col gap-2">
               {STEPS.map((step) => (

@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.19.0 · média · 2026-12-25
+Menos caixas
+- As listas saem das caixas e ficam direto no fundo; só o que é número ou destaque vira cartão.
+- Os números grandes seguem um desenho só.
+
 ## 3.18.0 · média · 2026-12-25
 Casa acesa: o novo visual
 - Novas cores, letras e sombras no app inteiro: fundo de papel, cartões brancos e o amarelo só como destaque.

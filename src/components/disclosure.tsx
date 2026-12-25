@@ -3,15 +3,22 @@
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { type ButtonKind, button } from "./button";
 import { type Done, useSay } from "./done-line";
+import { iconButton } from "./icon-button";
 import { Icon } from "./icons";
+import { Surface } from "./surface";
 import { openLabel } from "@/lib/folds";
 
 export const Saved = createContext<((done: Done) => void) | null>(null);
 /** What a form calls after a save: closes what it was opened in, and says it. */
 export const useSaved = () => useContext(Saved);
 
-const round = "grid size-11 place-items-center rounded-full";
-const FACES = { button: button.secondary, main: button.primary, text: button.text, more: round, edit: round };
+const FACES = { button: button.secondary, main: button.primary, text: button.text, more: iconButton.bare, edit: iconButton.bare };
+/** What a control opens under a list is a form: it stands in a well. */
+const Form = ({ children }: { children: React.ReactNode }) => (
+  <Surface on="well" className="max-w-2xl">
+    {children}
+  </Surface>
+);
 const bare = "list-none [&::-webkit-details-marker]:hidden";
 
 /**
@@ -26,6 +33,7 @@ export function Disclosure({
   look = "button",
   open,
   wide = false,
+  bare = false,
   id,
   children,
 }: {
@@ -36,6 +44,8 @@ export function Disclosure({
   look?: keyof typeof FACES;
   open?: boolean;
   wide?: boolean;
+  /** What it opens has a ground already. */
+  bare?: boolean;
   id?: string;
   children: React.ReactNode;
 }) {
@@ -74,14 +84,14 @@ export function Disclosure({
         <summary aria-label={icon ? label : undefined} className={`absolute top-0 right-0 max-w-full ${bare} ${looks}`}>
           {face}
         </summary>
-        <div className="pt-3 pb-2 [&_form]:max-w-2xl">
+        <div className="pt-3 pb-2">
           <Saved.Provider
             value={(done) => {
               close();
               say(done);
             }}
           >
-            {children}
+            {bare ? children : <Form>{children}</Form>}
           </Saved.Provider>
         </div>
       </details>
@@ -129,14 +139,14 @@ export function Controls({ head, items }: { head: React.ReactNode; items: { labe
         </div>
       </div>
       {form ? (
-        <div ref={panel} id={id} className="pt-3 pb-2 [&_form]:max-w-2xl">
+        <div ref={panel} id={id} className="pt-3 pb-2">
           <Saved.Provider
             value={(done) => {
               close();
               say(done);
             }}
           >
-            {form}
+            <Form>{form}</Form>
           </Saved.Provider>
         </div>
       ) : null}
@@ -189,7 +199,7 @@ export function Fold({ label, less, rest, open, list = false, look = "text", id,
         <span className="hidden [details[open]>summary>&]:inline">{openLabel(label, { rest, less })}</span>
       </summary>
       <div className={`${look === "text" ? "pt-1" : "pt-3"} pb-3 [&_form]:max-w-2xl`}>
-        <Saved.Provider value={list ? null : (outer ?? own)}>{children}</Saved.Provider>
+        <Saved.Provider value={list ? null : (outer ?? own)}>{look === "text" ? children : <Form>{children}</Form>}</Saved.Provider>
       </div>
     </details>
   );

@@ -5,8 +5,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { isHigher } from "@/lib/releases";
 import { button } from "./button";
-import { Icon } from "./icons";
+import { IconButton } from "./icon-button";
 import { LinkPending } from "./link-pending";
+import { Surface } from "./surface";
 
 /** The version of this build (next.config.ts). */
 const VERSION = process.env.APP_VERSION ?? "";
@@ -62,18 +63,16 @@ export function NewsLine() {
     document.getElementById("conteudo")?.focus({ preventScroll: true });
   };
   return (
-    <div className="flex min-h-13 flex-wrap items-center gap-x-3 rounded-field raised py-1 pr-1 pl-3">
+    <Surface room="py-1 pr-1 pl-3" className="flex min-h-13 flex-wrap items-center gap-x-3">
       <p className="min-w-0 flex-1 basis-40 wrap-anywhere">Novidades na versão {VERSION}</p>
       <div className="ml-auto flex items-center gap-1">
         <Link href="/novidades" aria-label="Ver as novidades" className={`relative px-2 ${button.text}`}>
           Ver
           <LinkPending />
         </Link>
-        <button type="button" onClick={close} aria-label="Fechar o aviso de novidades" title="Fechar" className="grid size-11 place-items-center rounded-full">
-          <Icon name="close" size={20} />
-        </button>
+        <IconButton name="Fechar o aviso de novidades" title="Fechar" icon="close" size={20} onClick={close} />
       </div>
-    </div>
+    </Surface>
   );
 }
 

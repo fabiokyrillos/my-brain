@@ -2,6 +2,7 @@
 
 import { Block, DayMonth, Empty, Row, Rows } from "@/components/block";
 import { Fold } from "@/components/disclosure";
+import { Figure } from "@/components/figure";
 import { Notice } from "@/components/notice";
 import { ActionStrip } from "@/components/action-strip";
 import { WorkButton } from "@/components/submit-button";
@@ -13,7 +14,8 @@ import { listHref } from "@/lib/money-views";
 import { type Given, afterCategory, finals, givenBy, otherInvoice, tally } from "@/lib/statement";
 import { counted } from "@/lib/text";
 import { longDay } from "@/lib/time";
-import { inputClass } from "@/components/fields";
+import { fileClass, inputClass } from "@/components/fields";
+import { Surface } from "@/components/surface";
 import { SubcategoryField, type WithSubcategories } from "../subcategory-field";
 import {
   applyStatement,
@@ -38,7 +40,7 @@ export function ImportFlow({ categories }: { categories: WithSubcategories[] }) 
           accept=".csv,text/csv"
           required
           aria-label="Arquivo da fatura (.csv)"
-          className="min-h-12 w-full min-w-0 rounded-field border border-control bg-card p-1.5 text-meta file:mr-3 file:min-h-9 file:rounded-full file:bg-sunken file:px-4 file:font-semibold"
+          className={fileClass}
         />
         {state.error ? (
           <Notice kind="danger" role="alert">
@@ -116,14 +118,14 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Wi
 
   if (result && "count" in result) {
     return (
-      <div role="status" className="flex flex-col items-start gap-1 rounded-card bg-sunken p-4">
+      <Surface role="status" className="flex flex-col items-start gap-1">
         <p className="font-semibold">
           {result.count === null ? "Importação feita. Só não consegui contar os lançamentos." : `Importação feita: ${result.count} ${result.count === 1 ? "lançamento gravado" : "lançamentos gravados"}.`}
         </p>
         <Link href={listHref(monthRange(result.month))} className={button.text}>
           Ver {monthLabel(result.month)}
         </Link>
-      </div>
+      </Surface>
     );
   }
 
@@ -308,9 +310,8 @@ function InvoiceTotal({ total, preview, chosen }: { total: string; preview: Prev
     of([...preview.toLaunch, ...preview.earlierMissing, ...preview.ignored.filter((r) => !r.credit)].filter((r) => !going.has(r.line)), "outra linha", "outras linhas"),
   ].filter(Boolean);
   return (
-    <Block>
-      <h2 className="text-label text-muted">Total da fatura</h2>
-      <p className="font-display fit-figure-l/11 leading-[1.1] font-extrabold">{formatMoney(Number(total))}</p>
+    <Block on="card">
+      <Figure as="heading" label="Total da fatura" value={formatMoney(Number(total))} />
       <p className="text-meta text-muted">
         Deste arquivo, {of(chosen, "linha vai ser lançada", "linhas vão ser lançadas") ?? "nada vai ser lançado"}.{out.length > 0 ? ` Ficam de fora: ${out.join("; ")}.` : ""}
       </p>

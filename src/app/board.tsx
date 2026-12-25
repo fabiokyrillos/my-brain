@@ -8,6 +8,7 @@ import { Disclosure } from "@/components/disclosure";
 import { inputClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
+import { Surface } from "@/components/surface";
 import { Tick } from "@/components/tick";
 import { addNote, editNote, putNoteBack, removeNote } from "./actions";
 
@@ -41,8 +42,9 @@ export function Board({ open, ticked, tickedCount, max }: { open: Shown[]; ticke
       {open.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {open.map((n) => (
-            <li key={n.id} className="rounded-card bg-note py-1 pr-1 pl-2">
+            <Surface as="li" on="paper" room="py-1 pr-1 pl-2" key={n.id}>
               <Disclosure
+                bare
                 look="edit"
                 label={`Editar: ${n.content}`}
                 head={
@@ -59,7 +61,7 @@ export function Board({ open, ticked, tickedCount, max }: { open: Shown[]; ticke
                   </NoticeForm>
                 </div>
               </Disclosure>
-            </li>
+            </Surface>
           ))}
         </ul>
       ) : null}

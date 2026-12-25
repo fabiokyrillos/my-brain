@@ -3,13 +3,14 @@ import { amountSize } from "@/components/amount-row";
 import { Badge } from "@/components/badge";
 import { Block, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
+import { Figure, Figures, fitted } from "@/components/figure";
 import { Icon } from "@/components/icons";
 import { Notice } from "@/components/notice";
+import { Surface } from "@/components/surface";
 import { type Account, type AccountRow, FORECAST, NOT_READ, accountFoot, accountParts, accountTitle, accountWords, missingWords } from "@/lib/account";
 import { formatMoney, monthRange, periodState, signedMoney } from "@/lib/finance";
 import { houseToday } from "@/lib/house";
 import { listHref } from "@/lib/money-views";
-import { Tile, figure, fitted } from "./figures";
 
 /** "Sai da conta em …": what is paid in a month (`YYYY-MM`), beside what was bought in it. `account`: null when it could not be read. */
 export function AccountBlock({ account, month }: { account: Account | null; month: string }) {
@@ -21,7 +22,7 @@ export function AccountBlock({ account, month }: { account: Account | null; mont
   const mark = <Badge look="forecast">{FORECAST}</Badge>;
   if (!account) {
     return (
-      <Block title={title}>
+      <Block on="card" title={title}>
         <Notice kind="danger">{NOT_READ}</Notice>
       </Block>
     );
@@ -30,11 +31,9 @@ export function AccountBlock({ account, month }: { account: Account | null; mont
   const missing = missingWords(account.missing);
   const foot = accountFoot(account);
   return (
-    <Block title={title} count={state === "ahead" ? mark : undefined} foreseen={state === "ahead"}>
+    <Block title={title} count={state === "ahead" ? mark : undefined} on={state === "ahead" ? "forecast" : "card"}>
       <div className="@container flex flex-col gap-1.5">
-        <p style={fitted(total, 2)} className={`${figure} ${state === "ahead" ? "text-forecast" : ""}`}>
-          {total}
-        </p>
+        <Figure as="words" value={total} tone={state === "ahead" ? "text-forecast" : ""} />
         <p style={sentenceSize(account)} className="text-meta text-muted">
           {accountWords(account)}
         </p>
@@ -52,7 +51,7 @@ export function AccountBlock({ account, month }: { account: Account | null; mont
         </Notice>
       ) : null}
       {accountParts(account).map((part) => (
-        <div key={part.title} className={part.marked && state !== "ahead" ? "mt-2 rounded-field foreseen px-3 pt-3 pb-1" : "pt-2"}>
+        <Surface key={part.title} {...(part.marked && state !== "ahead" ? ({ on: "forecast", room: "mt-2 px-3 pt-3 pb-1" } as const) : ({ on: "ground", room: "pt-2" } as const))}>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h3>{part.title}</h3>
             {part.marked ? mark : null}
@@ -63,13 +62,18 @@ export function AccountBlock({ account, month }: { account: Account | null; mont
             ))}
           </Rows>
           {part.note ? <p className="pt-1 text-meta text-muted">{part.note}</p> : null}
-        </div>
+        </Surface>
       ))}
       {foot ? (
-        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3 pt-2">
-          <Tile label={foot.income.label} value={signedMoney(foot.income.value)} tone="text-positive" />
-          <Tile label={foot.left.label} value={formatMoney(foot.left.value)} />
-        </dl>
+        <Surface on="well" className="mt-2">
+          <Figures
+            size="m"
+            figures={[
+              { label: foot.income.label, value: signedMoney(foot.income.value), tone: "text-positive" },
+              { label: foot.left.label, value: formatMoney(foot.left.value) },
+            ]}
+          />
+        </Surface>
       ) : null}
     </Block>
   );

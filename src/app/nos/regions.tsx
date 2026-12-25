@@ -6,16 +6,19 @@ import { useOptimistic, useRef, useState, useTransition } from "react";
 import { Bar } from "@/components/bar";
 import { Block, Empty, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
+import { Stamp } from "@/components/card";
 import { Columns } from "@/components/columns";
 import { Combo } from "@/components/combo";
 import { Fold } from "@/components/disclosure";
 import { OFFLINE, useSay } from "@/components/done-line";
 import { type Edit, EditSheet } from "@/components/edit-dialog";
 import { Field, inputClass } from "@/components/fields";
+import { Figure } from "@/components/figure";
 import { Icon } from "@/components/icons";
 import { useLeave } from "@/components/leave";
 import { SearchField } from "@/components/live-form";
 import { Disc, RegionMap, Swatch } from "@/components/region-map";
+import { Surface } from "@/components/surface";
 import { Chips } from "@/components/tabs";
 import { TickButton, formOf } from "@/components/tick";
 import { GROUPS, type RegionKind, groupOf } from "@/lib/regions";
@@ -197,8 +200,8 @@ export function Regions({ kind, page, visited: saved, options, today }: { kind: 
         stays
         left={
           <>
-            {visited.length > 0 ? <Figure kind={kind} total={visited.length} groups={groups.filter((g) => g.count > 0).length} only={only && { count: only.count, within: only.within }} /> : null}
-            <div className="flex flex-col rounded-card raised p-3 pb-0">
+            {visited.length > 0 ? <HowMany kind={kind} total={visited.length} groups={groups.filter((g) => g.count > 0).length} only={only && { count: only.count, within: only.within }} /> : null}
+            <Surface room="p-3 pb-0" className="flex flex-col">
               <RegionMap
                 kind={kind}
                 visited={visited.map((v) => v.code)}
@@ -214,7 +217,7 @@ export function Regions({ kind, page, visited: saved, options, today }: { kind: 
               <a href="https://mapsvg.com" target="_blank" rel="noopener noreferrer" className="press inline-flex min-h-11 items-center self-end text-meta text-muted underline underline-offset-4">
                 Mapa: MapSVG
               </a>
-            </div>
+            </Surface>
             <Chips
               label={kind === "country" ? "Continentes" : "Regiões do Brasil"}
               chips={[
@@ -296,17 +299,14 @@ function Ring({ place, press }: { place: Country; press: () => void }) {
 }
 
 /** How many there are, of all or of the group chosen. */
-function Figure({ kind, total, groups, only }: { kind: RegionKind; total: number; groups: number; only?: { count: number; within: string } }) {
+function HowMany({ kind, total, groups, only }: { kind: RegionKind; total: number; groups: number; only?: { count: number; within: string } }) {
   const words = WORDS[kind];
   const all = GROUPS.state.flatMap((g) => g.codes).length;
   const n = only ? only.count : total;
   const what = `${n === 1 ? words.one : words.many}`;
   return (
     <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-      <p className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-display text-figure-l">{n}</span>
-        <span className="text-title-2">{only ? `${what} ${only.within}` : kind === "state" ? `de ${all} estados` : what}</span>
-      </p>
+      <Figure as="words" className="flex-1 basis-40" value={String(n)} beside={<span className="text-title-2">{only ? `${what} ${only.within}` : kind === "state" ? `de ${all} estados` : what}</span>} />
       {only ? (
         <p className="text-muted">de {total} no total</p>
       ) : kind === "state" ? (
@@ -330,9 +330,9 @@ function Sign({ kind, code, flag }: { kind: RegionKind; code: string; flag: stri
     );
   }
   return (
-    <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-field bg-sunken text-label font-semibold">
+    <Stamp size="size-9" className="text-label font-semibold">
       {code}
-    </span>
+    </Stamp>
   );
 }
 

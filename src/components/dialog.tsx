@@ -22,6 +22,8 @@ export function LeaveButton({ then, ...rest }: Omit<React.ComponentProps<"button
 }
 
 /** The name of a dialog: with large text it stops growing where a long one would leave no room for what is under it. */
+/** The box of one photo, in the middle of the screen. */
+export const photoBox = "m-auto max-h-dvh w-full max-w-md rounded-panel bg-card p-4 backdrop:bg-night/80";
 export const dialogTitle = "fit-title-2/7 leading-[1.2]";
 
 /** Whether a press is on the ground around the box: that is of the dialog's own element, as the room inside its edges is. */

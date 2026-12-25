@@ -677,3 +677,9 @@ One line per decision, newest last.
 - 2026-12-25: Yellow says only "you are here" in the navigation, what a person wrote, and today; the count that waits, the chosen row and the current version are night.
 - 2026-12-25: Every pressable thing dims and shrinks to 0.98 for as long as it is pressed, from one rule of the stylesheet and not from each page.
 - 2026-12-25: A forecast is violet, inside a dashed edge, and always has its word: "Previsto" in what leaves the account, "Previsão" in Análise.
+- 2026-12-25: Phase 36 was merged as one pull request, commit `098a04a` of `main` (#583), with production built from it in one deployment.
+- 2026-12-25: A list stands on the page itself, with its title and its rows; a card is only for figures, a chart, or one thing that is opened or read as a whole. Which ground a thing has is said by `Surface`, and no page draws one.
+- 2026-12-25: A form that opens inside a page stands in a well, given by the control that opens it (`Disclosure`, `Controls`, `Fold` as a button), so no form chooses its own ground.
+- 2026-12-25: A figure that stands out is a `Figure`, in three sizes, with its label in small capitals made by the stylesheet: the words stay as they are written, for a screen reader and for a search in the page.
+- 2026-12-25: What a month could not be compared with is one chip beside its figure, closed, whose reason names every month that is missing; a comparison that was made keeps its own line.
+- 2026-12-25: Side information that was open stays open until its screen is rebuilt: closing it would hide what is seen today.

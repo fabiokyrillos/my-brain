@@ -400,6 +400,12 @@ export function comparisons(month: string, today: string, until: string) {
   });
 }
 
+/** Why a figure is compared with nothing, or not with some of what it would be: those of `comparisons` that could not be. */
+export function uncomparedWords(others: { words: string; known: boolean }[]) {
+  const of = (known: boolean) => listOf(others.filter((o) => o.known === known).map((o) => o.words));
+  return [of(false) && `Registros incompletos para comparar com ${of(false)}.`, of(true) && `Sem registros de ${of(true)} para comparar.`].filter(Boolean).join(" ");
+}
+
 /**
  * How a month's total stands to another's, `before`: "12% a mais", "5% a menos", "igual a …" when it rounds to no
  * difference, "mais de 10 vezes" when a percentage would say nothing. Null when there is nothing to compare with.

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { button } from "@/components/button";
 import { DeleteForm } from "@/components/delete-form";
-import { Dialog, LeaveButton } from "@/components/dialog";
+import { Dialog, LeaveButton, photoBox } from "@/components/dialog";
 import { Field, inputClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { Picture } from "@/components/picture";
@@ -99,7 +99,7 @@ export function Photos({ visitId, photos }: { visitId: string; photos: Photo[] }
 
 function LargePhoto({ photo, close }: { photo: Photo; close: () => void }) {
   return (
-    <Dialog closed={close} aria-label="Foto da visita" className="m-auto max-h-dvh w-full max-w-md rounded-panel bg-card p-4 backdrop:bg-night/80">
+    <Dialog closed={close} aria-label="Foto da visita" className={photoBox}>
       <div className="flex flex-col gap-3">
         <LeaveButton className={`self-end ${button.secondary}`}>Fechar</LeaveButton>
         {/* eslint-disable-next-line @next/next/no-img-element */}
