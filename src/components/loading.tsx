@@ -3,7 +3,7 @@ import { layout, PageHead } from "./page-head";
 const shape = "rounded-full bg-well";
 
 /**
- * What a page shows while it is on its way: its name and tabs at once (`head`, when the name is only known with the address), then grey blocks in the shape of what comes. Not a
+ * What a page shows while it is on its way: its name and tabs at once (`head`, when the name is only known with the address), then quiet blocks in the shape of what comes. Not a
  * `Page`: it has nothing to say or undo, and the 404 is built ahead with it, when there is no address to read.
  */
 export function PageLoading({ title = "", head, back, root, page, tabs, blocks, columns, full }: { title?: string; head?: React.ReactNode; back?: React.ReactNode; root?: boolean; page: string; tabs?: React.ReactNode; blocks: number[]; columns?: boolean; full?: number }) {

@@ -108,4 +108,4 @@ export default async function PendingPage() {
   );
 }
 
-const Ways = ({ children }: { children: React.ReactNode }) => <div className="flex flex-wrap items-start gap-x-5">{children}</div>;
+const Ways = ({ children }: { children: React.ReactNode }) => <div className="flex flex-wrap items-start gap-x-4">{children}</div>;

@@ -671,3 +671,9 @@ One line per decision, newest last.
 - 2026-12-25: "Análise" compares two years over the months that have records in both. When those are not in a row, "Onde mudou" says that it cannot add them up, because `finance_totals` adds up a range and a page does no arithmetic of categories.
 - 2026-12-25: A page that fails keeps its title and tabs, from an `error.tsx` of its own route; the frame (`layout.tsx`) catches its own failed reads, so that the conversation alone can fail.
 - 2026-12-25: The address of "Mês a mês" carries the period as it was chosen, and the twelve months are only what is drawn: going back to "Lista" finds the period as it was.
+- 2026-12-25: Phase 35 was merged as one pull request, commit `374432b` of `main` (#582), with production built from it in one deployment.
+- 2026-12-25: The colours, sizes, shadows and motion of the app are roles (`docs/REDESIGN.md`, 4): a class names what a thing is, not how it looks, and a value written by hand in a page is a fault.
+- 2026-12-25: A block is a white card on paper until phase 37 gives containers their family; what was a white tile on a grey block is a `sunken` tile on a white card.
+- 2026-12-25: Yellow says only "you are here" in the navigation, what a person wrote, and today; the count that waits, the chosen row and the current version are night.
+- 2026-12-25: Every pressable thing dims and shrinks to 0.98 for as long as it is pressed, from one rule of the stylesheet and not from each page.
+- 2026-12-25: A forecast is violet, inside a dashed edge, and always has its word: "Previsto" in what leaves the account, "Previsão" in Análise.
