@@ -152,6 +152,11 @@
   font-size: min(--value(--text-*), calc(--modifier(number) * 1cqw));
 }
 
+/* The longest month with its year, beside its arrow, in one line. */
+@utility fit-month {
+  font-size: min(var(--text-title-2), calc((100cqw - 1.75rem) / 9.6));
+}
+
 /* What lies over what, from the lowest. */
 @utility z-over {
   z-index: 1; /* a control over the link of its whole row */
@@ -195,7 +200,7 @@
 
 /*
  * What answers to a press. `press`: a thing pressed as a whole. A `<button>` and a `<summary>` have it by themselves (the
- * base layer), but for the tint under a pointer. `answers`: a row or a card whose link or button is a `stretch`, which takes all of it.
+ * base layer). `answers`: a row or a card whose link or button is a `stretch`, which takes all of it.
  */
 @utility stretch {
   &::after {
@@ -384,6 +389,11 @@
   :is(button, summary, .press):not(.stretch, [aria-disabled="true"], :disabled):active {
     scale: var(--press-scale);
     opacity: var(--press-dim);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :is(button, summary):not(.stretch, [aria-disabled="true"], :disabled):hover {
+      background-image: linear-gradient(var(--hover), var(--hover));
+    }
   }
   /* The frame of the app is not text: a long press neither selects it nor opens a menu on it. */
   :is(button, summary, .press, [data-bar], [data-strip]) {

@@ -129,7 +129,7 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
         <div className="flex items-center justify-between gap-2 wide:justify-start">
           {back ? <Step href={href(back)} label={size[0]} icon="left" /> : null}
           {/* The longest month and its year stay in one line, whatever the size of the text. */}
-          <h2 className="@container min-w-0 flex-1 text-center wide:w-60 wide:flex-none">{name(only ? "justify-center text-[min(1.25rem,(100cqw-1.75rem)/9.6)] whitespace-nowrap" : "justify-center")}</h2>
+          <h2 className="@container min-w-0 flex-1 text-center wide:w-60 wide:flex-none">{name(only ? "justify-center fit-month whitespace-nowrap" : "justify-center")}</h2>
           {next ? <Step href={href(next)} label={size[1]} icon="right" /> : null}
         </div>
       ) : (

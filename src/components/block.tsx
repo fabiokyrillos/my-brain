@@ -135,7 +135,7 @@ export function LinkBlock({ title, href, children }: { title: string; href: stri
 export function DateFeature({ date, label, title, meta, state, today, edit }: { date: string; label: string; title: string; meta: string; state?: React.ReactNode; today: boolean; edit: Edit & { name: string } }) {
   const [day, month] = dayOverMonth(date);
   return (
-    <section className={`relative flex min-w-0 flex-wrap items-start gap-4 rounded-card p-4 ${today ? "border border-control bg-sun-tint" : "raised"}`}>
+    <section className={`answers relative flex min-w-0 flex-wrap items-start gap-4 rounded-card p-4 ${today ? "border border-control bg-sun-tint" : "raised"}`}>
       <span className={`flex size-16 shrink-0 flex-col items-center justify-center rounded-field leading-none ${today ? "bg-card" : "bg-sunken"}`}>
         <span className="font-display text-title-1 leading-none font-extrabold">{day}</span>
         <span className="text-nav text-muted uppercase">{month}</span>
