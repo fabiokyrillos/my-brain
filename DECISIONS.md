@@ -640,3 +640,13 @@ One line per decision, newest last.
 - 2026-12-25: WhatsApp has no escape: in a title told in the week, an asterisk or an underscore that could open or close a bold or an italic becomes a character that looks like it, and a line break a space. What is stored in the record is not changed.
 - 2026-12-25: An appointment with no time stands in the week at noon, where the database keeps it, with no hour written.
 - 2026-12-25: The assistant is told that "Sua semana" announces nothing to be done, so that "feito" after it, or quoting it, means what it would without it.
+- 2026-12-25: Phase 32 was merged as one pull request, commit `7a9c688` of `main` (#577), with production built from it in one deployment.
+- 2026-12-25: The photos and attachments that a member takes out are those named by a row they may read, each once, with its small copy; what is in Storage and named by no row does not go.
+- 2026-12-25: A file goes into the ZIP as it is stored, with its size before it; the list and the `LEIA-ME.txt` come last, because they say how many came.
+- 2026-12-25: The files of the ZIP are said to be made on Unix: of a file made elsewhere, `unzip` reads the accents of its name wrong. Windows reads both.
+- 2026-12-25: A file is "não encontrado" when Storage says that it has none, which is also what it says of one that the member may not read; any other failure ends the download, and nothing is tried twice.
+- 2026-12-25: A file read from Storage is compared with the size that Storage says before it is sent: one cut on its way may look whole.
+- 2026-12-25: At most six files are read, and so held in memory, at a time.
+- 2026-12-25: The member's session is renewed before the ZIP begins when it would end while it is sent: once it is on its way no new one can be given to the browser.
+- 2026-12-25: When the count of the files cannot be read, the page offers the file without it.
+- 2026-12-25: A photo of the old app that is only an address (`legacy_url`) has no file in Storage and is not counted.

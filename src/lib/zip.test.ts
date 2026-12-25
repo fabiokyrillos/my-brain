@@ -39,6 +39,7 @@ function opened(file: Buffer) {
     assert.equal(bytes.length, large);
     assert.equal(crcOf(bytes), crc);
     // One kept as it is says its size before it, so that a program that reads in order knows where it ends.
+    if (method === 0) assert.deepEqual([file[at + 5], file.readUInt32LE(at + 38) >>> 16], [3, 0o100644], "made on Unix, or unzip reads its name wrong");
     if (method === 0) assert.deepEqual([flags & 8, small, ...[14, 18, 22].map((n) => file.readUInt32LE(local + n))], [0, large, crc, small, large]);
     else assert.deepEqual([0, 4, 8, 12].map((n) => file.readUInt32LE(from + small + n)), [0x08074b50, crc, small, large], "what comes after a file says the same");
     found.push({ name, bytes, text: bytes.toString("utf8"), made: `${(day >> 9) + 1980}-${(day >> 5) & 15}-${day & 31} ${time >> 11}:${(time >> 5) & 63}` });

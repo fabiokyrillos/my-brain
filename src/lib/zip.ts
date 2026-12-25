@@ -14,6 +14,8 @@ const NAMED = 0x0800;
 /** Also, its size comes after it (bit 3). */
 const FLAGS = NAMED | 0x0008;
 const [STORED, DEFLATED] = [0, 8];
+/** Made on Unix, a file that its owner writes and all read: of a file made elsewhere `unzip` reads the accents of its name wrong. */
+const UNIX = { by: (3 << 8) | 20, mode: (0o100644 << 16) >>> 0 };
 const VERSION = 20;
 /** Above these a ZIP is written in another way. Neither is reached in the time that the host lets an answer take. */
 const MOST = 0xffffffff;
@@ -42,7 +44,8 @@ export async function* zip(files: Iterable<ZipFile> | AsyncIterable<ZipFile>, da
   const listed = (name: Buffer, start: number, how: { flags: number; method: number; crc: number; packed: number; size: number }) => {
     if (at > MOST || how.size > MOST || list.length === MOST_FILES) throw new Error("too large for a ZIP");
     const { flags, method, crc, packed, size } = how;
-    list.push(Buffer.concat([record(0x02014b50, [VERSION, 2], [VERSION, 2], [flags, 2], [method, 2], ...made, [crc, 4], [packed, 4], [size, 4], [name.length, 2], [0, 2], [0, 2], [0, 2], [0, 2], [0, 4], [start, 4]), name]));
+    const { by, mode } = method === STORED ? UNIX : { by: VERSION, mode: 0 };
+    list.push(Buffer.concat([record(0x02014b50, [by, 2], [VERSION, 2], [flags, 2], [method, 2], ...made, [crc, 4], [packed, 4], [size, 4], [name.length, 2], [0, 2], [0, 2], [0, 2], [0, 2], [mode, 4], [start, 4]), name]));
   };
 
   for await (const file of files) {

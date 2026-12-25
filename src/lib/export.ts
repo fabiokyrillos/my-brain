@@ -310,7 +310,7 @@ export function readMe({ name, now, timeZone, tables }: { name: string; now: Dat
     "",
     "O que não tem",
     "",
-    "Os arquivos: dos anexos e das fotos vai só a lista.",
+    "Anexos e fotos: ficam no outro arquivo, o de Baixar anexos e fotos.",
     "O que é só da outra pessoa da casa.",
     "",
     "Este arquivo tem dados pessoais e valores: guarde em lugar seguro.",
