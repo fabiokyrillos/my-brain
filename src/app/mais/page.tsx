@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { CALENDAR } from "@/lib/calendar";
 import { lastInvoice, monthLabel, readCompleteUntil } from "@/lib/finance";
 import { memberName, requireSession } from "@/lib/session";
+import { TIDY, countWords } from "@/lib/tidy";
 import { todayLocal } from "@/lib/time";
 import { signOut } from "../actions";
 import { CompleteUntil } from "../financas/complete-until";
@@ -18,11 +19,12 @@ export const metadata: Metadata = { title: "Conta · My Brain" };
 /** The member's account, and what the bar of a phone has no room for. On a computer the rail leads here too. */
 export default async function MorePage() {
   const { supabase: db, displayName, timezone } = await requireSession();
-  const [member, { count, error }, until, invoice] = await Promise.all([
+  const [member, { count, error }, until, invoice, tidy] = await Promise.all([
     memberName(),
     db.from("reminders").select("id", { count: "exact", head: true }).is("done_at", null),
     readCompleteUntil(db),
     lastInvoice(db),
+    db.rpc("finance_tidy_count"),
   ]);
   const open = error ? undefined : count === 0 ? "nenhum em aberto" : `${count} em aberto`;
 
@@ -47,6 +49,7 @@ export default async function MorePage() {
               </CompleteUntil>
             </Words>
           </li>
+          {member === null ? null : <Go href={TIDY} icon="check" title="Para arrumar" meta={tidy.error ? undefined : countWords(tidy.data)} />}
           <Go href="/mais/subcategorias" icon="list" title="Subcategorias" />
           <Go href="/nos?ver=viagens&lista=cidades" icon="city" title="Cidades e dicas" />
           <Go href="/nos?ver=lugares&lista=mapa" icon="pin" title="Mapa de lugares" />

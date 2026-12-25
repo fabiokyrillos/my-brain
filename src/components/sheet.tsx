@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { Dialog, LeaveButton, dialogTitle } from "./dialog";
 import { Icon } from "./icons";
+import { Notice } from "./notice";
 
 /**
  * The one shape of a dialog that a page opens: a sheet at the foot of a phone, a centred box on a computer, with its name
@@ -29,3 +30,19 @@ export function Sheet({ title, closed, children }: { title: React.ReactNode; clo
     </Dialog>
   );
 }
+
+/** What scrolls in a sheet whose foot is a `SheetFoot`; `tall`: it keeps its height while what is in it grows and shrinks. */
+export const sheetBody = "flex min-h-0 shrink flex-col gap-3 overflow-y-auto overscroll-contain px-4 pt-1 pb-4";
+export const tall = "basis-[34rem]";
+
+/** The foot of a sheet that is no `NoticeForm`: what went wrong, and its buttons. */
+export const SheetFoot = ({ problem, children }: { problem: string | null; children: React.ReactNode }) => (
+  <div className="flex shrink-0 flex-col gap-2 border-t border-line px-4 py-3">
+    {problem ? (
+      <Notice kind="danger" role="alert">
+        {problem}
+      </Notice>
+    ) : null}
+    <div className="flex flex-wrap items-center justify-end gap-x-4">{children}</div>
+  </div>
+);

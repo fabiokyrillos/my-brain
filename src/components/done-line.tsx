@@ -8,6 +8,8 @@ import { useTalk } from "./shell";
 import { firstLine } from "@/lib/talk";
 
 export const OFFLINE = "Não consegui falar com o servidor. Confira a conexão e tente de novo.";
+/** The same for a change of transactions: with no answer nobody knows whether it was done, and it does not say that nothing changed. */
+export const OFFLINE_NOW = `${OFFLINE} Antes, veja na lista se eles já mudaram.`;
 
 /** What the page has to say about the last action: done (with a way back, when there is one), or why it failed. `more`: what may be added to it. `gone`: the page to go to once it is undone, when this one goes with it. */
 export type Done = { text: string; more?: { label: string; run: () => void }; undo?: () => Promise<string | null>; tick?: string; gone?: string };
