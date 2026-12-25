@@ -35,7 +35,7 @@ export function DishFields({ saved = [] }: { saved?: Dish[] }) {
     <fieldset className="flex flex-col gap-2">
       <legend className="pb-1.5 text-label">Pratos</legend>
       {rows.map(({ key, dish }) => (
-        <Surface on="well" room="p-2" key={key} className="flex flex-wrap items-center gap-2">
+        <Surface room="p-2" key={key} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="item_id" value={dish?.id ?? ""} />
           <input name="item_name" defaultValue={dish?.name} maxLength={120} placeholder="Prato" aria-label="Prato" className={`${inputClass} flex-1 basis-32`} />
           <input

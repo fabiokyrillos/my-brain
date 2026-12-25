@@ -17,7 +17,6 @@ import { IconButton } from "@/components/icon-button";
 import { LinkPending } from "@/components/link-pending";
 import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
 import { Page, PageHead } from "@/components/page";
-import { Surface } from "@/components/surface";
 import { Chips } from "@/components/tabs";
 import { Beside, NEW } from "./beside";
 import { First } from "./first";
@@ -101,7 +100,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
               ]}
             />
             <Disclosure look="text" label={inFilter > 0 ? `Filtrar (${inFilter})` : "Filtrar"} head={<p className="text-label text-muted">{howMany(read, asked, person?.name ?? null)}</p>}>
-              <Surface on="well" className="flex flex-col gap-3">
+              <div className="flex flex-col gap-3">
                 <div className={pairClass}>
                   <Field label="De">
                     <input type="date" name="from" defaultValue={from} className={inputClass} />
@@ -119,7 +118,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
                 <div>
                   <ClearLink href={href({ from: "", to: "", kind: "", person: "", ...keep })} />
                 </div>
-              </Surface>
+              </div>
             </Disclosure>
           </LiveForm>
           <Results className="flex min-w-0 flex-col gap-6">
