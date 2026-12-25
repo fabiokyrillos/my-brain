@@ -52,22 +52,67 @@ Found and left as they are:
 | "A última fatura importada vence em…", the help of "Registros completos" (`lastInvoice`) | the help is not shown |
 | "Desfazer" of the house, of places and of a reminder, and the change of who does a chore | answers "Não consegui…", which is true when the read before it failed; in `completeReminder` the reminder may have been completed |
 | `PATCH` and `DELETE` of a conversation, when only the read after the write fails | the title is shown as typed; the deletion says that an answer is on its way |
+| The number on the bell | it keeps the one it had, or has none; the page "Pendências" says that it could not read |
 | The assistant's tools and the WhatsApp door | not touched: out of the limits of this loop |
 
 ## The fault to guard against
 
-PLACEHOLDER_CHECKS
+Production build against the local database, two invented members; each fault made at a proxy between the app and the database (a read refused or held), in the two sizes. The figures expected were worked out from the rows by the check's own SQL.
+
+| What was done, or seen | Result | The same check on 3.17.1 |
+| --- | --- | --- |
+| C54 the read of the conversations refused, then that of the messages, on ten addresses each: the page is the same as with it, the navigation stays | 20/20 | 10/20 |
+| C54 the conversation says that it could not load; "Tentar de novo" brings it | 10/10, 5/5 | 0/10 |
+| C57 "Importar fatura" and "Subcategorias" with their reads refused: they say it, nothing is offered to import, and reading again works | 20/20 | 0/10 for the first; the second was not reached |
+| C57 the setting refused on "Mês", "Lançamentos", "Mês a mês", "Análise" and "Conta e mais": it is said, and nothing is compared | 50/50 | not reached |
+| C57 a card of the conversation whose launch could not be read is not called undone | 10/10 | not run |
+| C57 saving an edit, and launching, with the read before it refused: "Não consegui salvar", what was typed stays, and no row changes | 20/20 | not run |
+| C57 deleting a photo whose row could not be read, pressed ten times: it says that it could not, and the photo is there | 1/1 | not run |
+| C44 records from October in one year against a whole year: the totals of the two are those of October and November | 10/10 | 0/10 |
+| C44 one month in both; months that are not in a row; no month in both (says so, no difference, no percentage) | 30/30 | 10/30 |
+| C55 every address of the app with its reads refused: a sentence of its own, its title, its tabs | 35/35 (2 pages read nothing) | 0/34, tabs 12/34 |
+| C55 from a failed page, a tab leads to a page that works | 4/4 | 0/4 |
+| C55 ten addresses that do not exist: "Essa página não existe." inside the shell, and "Ir para Hoje" | 20/20 | 0/20 |
+| C55 ten wrong files (empty, a photo, a PDF, another CSV, a wrong value, date, method, header, action): Portuguese, no name of a column | 10/10 | 3/10 |
+| C55 every address with its reads held: the waiting screen never has another title, and has the page's tabs | 74/74 | 31/37, 37/37 |
+| C40 ten periods (whole months, ranges, with a filter): "Mês a mês" shows its twelve months, and "Lista" the period it had | 20/20 | 10/20 |
+| Nothing else differs from 3.17.1: the two builds side by side on the same rows, every address and view of the audit, line by line | the words differ only in "Análise", the version, "Novidades", and the moment drawn by chance; the markup only in the links that carry the period (C40) | |
+
+The right column is the control: the build of 3.17.1 with the same checks and rows. They fail where the faults are.
+
+Always:
+
+| What was done, or seen | Result |
+| --- | --- |
+| Launch, edit, delete a transaction; tick a chore and undo; import a statement and undo; change several and undo, seen in the database | 90/90 |
+| Every address with the keyboard alone: each control reached, named, and with its focus shown | 37/37 each |
+| Nine dialogs: open with the keyboard, keep the focus, Escape leaves, focus given back | 9/9 each |
+| Seven of them have a text field: leaving with something typed asks first | 7/7 |
+| 320, 390 and 1280 px, and 320 and 390 px with text at 200%: nothing scrolls sideways, no text cut or out of its container | 37/37 each |
+| Every text on every address, as drawn, at 4.5:1 or more | 37/37; the lowest is 5.06:1 (`muted` on `line`) |
+| Reduced motion, and marks that are not text | nothing of either changed in this phase; not run again |
 
 ## The pictures
 
-PLACEHOLDER_PICTURES
+`fase-35`: the same 369 states at the two sizes (738 pictures), none missing, none not taken; no error of the page outside the failure pictures; nothing scrolls sideways. 609 of the 738 are the same as `antes` in words, headings, things to press, taps and height. The others:
+
+- the failure and the waiting pictures, which this phase changes;
+- "Análise", which now has two months where it had eleven;
+- "Novidades" and the version;
+- "Retrospectiva" and the jar, which draw a moment by chance.
+
+**Seen**, at both sizes: Hoje, the four tabs of Finanças, Casa, Viagens, Lugares, Registros, Lembretes, Pendências and Conta e mais are as in `antes`. A page that fails has its title, its tabs, one red line and "Tentar de novo"; with only the conversation unread, "Mês" is whole. The tabs of Finanças and of a trip are still cut at the right of a phone (C34, phase 38).
+
+- **In the tools:** the state `analise-um-mes` presses October in the place of March, which is no longer compared (`lib/captures.mjs`). Its name is the same.
+- **Made again after the run:** that state, the photo of a place (which had not opened once), the waiting pictures, and the measures of Nós.
+- **Loading:** the same reads on every page; the largest paint within 300 ms of before. The pages of Nós ask for about 19 KB more of JavaScript (222 to 241 KB on a phone) and "Mês" for 11 KB, for their failure pages; Casa, Registros and the pages of the account ask for about 10 KB less.
 
 ## Deviations
 
 - **"Onde mudou" of "Análise" may show nothing.** `finance_totals` adds up a range. When the months compared are not in a row (August, October and November), a total by category of those months alone would need arithmetic in the page. The block says "Os meses comparados não são seguidos, e ainda não sei somar as categorias só deles." The totals of the two years, which come month by month, are shown.
 - **A fourth line in the changelog**, for "Mês a mês" and "Lista", which the owner will notice.
 - **A few titles that changed place while a page was coming** ("Importar fatura", "Lançar" and "Lembretes" had no way back on the waiting screen) were corrected with the titles.
-- **The pictures were made by the steps of `run.mjs` one by one**, in its order: after the database is made again the sign-in service takes some seconds, and the first call of the tools met a 502. Nothing in the tools was changed.
+- **The pictures were made by the steps of `run.mjs` one by one**, in its order: after the database is made again the sign-in service takes some seconds, and the first call of the tools met a 502. The gateway of the local stack is also started again after a reset, for it keeps the old address of the other services.
 
 ## Verified, and where
 
@@ -86,7 +131,11 @@ Nothing applied, and nothing called.
 
 ## Weight
 
-PLACEHOLDER_WEIGHT
+- Lines of code under `src/` (TypeScript and CSS): 37,803 (37,253 before).
+- Dependencies in `package.json`: 18 (9 + 9), unchanged.
+- Test files: 66 (29 SQL, 37 TypeScript), unchanged.
+- Files in `supabase/migrations`: 34, unchanged.
+- CI jobs: 1.
 
 ## Anything built that the prompt did not ask for
 
