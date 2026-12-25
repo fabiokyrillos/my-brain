@@ -18,7 +18,7 @@ import {
   oneOf,
   visibilityOf,
 } from "@/lib/vocab";
-import { accountFoot, accountParts, accountTitle, accountWords, missingWords, readAccount } from "@/lib/account";
+import { accountGiven, readAccount } from "@/lib/account";
 import { undoRecord } from "@/lib/entry-files";
 import { WARN, detailWords, fullDay, readExpiries, rowWords, saidDay, savedWords } from "@/lib/expiries";
 import { HAS_FILES } from "@/lib/files";
@@ -905,38 +905,13 @@ async function limits(turn: Turn, a: Args) {
   };
 }
 
-/** What leaves the account in a month, as the block of "Mês" says it: no figure but those of `account_month`. */
+/** What leaves the account in a month: `accountGiven` says what of it. */
 async function accountMonth(turn: Turn, a: Args) {
   const month = str(a.month, 7) ?? houseToday().slice(0, 7);
   if (!/^\d{4}-\d{2}$/.test(month) || !finance.isDay(`${month}-01`)) return { error: "A month is written YYYY-MM." };
   const account = await readAccount(turn.db, month);
   turn.totalled.push({ month, asked: {} });
-  const { state, forecast } = account;
-  const missing = missingWords(account.missing);
-  const foot = accountFoot(account);
-  const notes = [
-    ...(missing ? [`Say this too, in one short line: ${missing}`] : []),
-    ...(state === "past" && account.invoices.length === 0 && !missing ? [`Say this too: ${accountWords(account)}`] : []),
-    ...(account.invoices_without_total > 0 ? ["An invoice with no total is in no sum: say so."] : []),
-    ...(forecast && forecast.total > 0 ? ["What is in forecast is foreseen, not certain: say it as such. The everyday purchases not launched yet are not in it: say so in one short line."] : []),
-  ];
-  return {
-    month: finance.monthLabel(month),
-    state,
-    title: accountTitle(state, month, account.today),
-    total: money(account.total),
-    ...(state === "ahead" ? {} : { certain: money(account.out_total) }),
-    ...(forecast ? { foreseen: money(forecast.total) } : {}),
-    invoices_total: money(account.invoices_total),
-    paid_with_no_card: money(account.direct_total),
-    ...(foot ? { came_in: money(foot.income.value), left: { said: foot.left.label, ...money(foot.left.value) } } : {}),
-    parts: accountParts(account).map((p) => ({
-      part: p.title,
-      forecast: p.forecast,
-      rows: p.rows.map((r) => ({ name: r.name, said: r.under, ...(r.total === null ? { amount_text: r.words } : money(r.total)) })),
-    })),
-    ...(notes.length ? { notes } : {}),
-  };
+  return accountGiven(account, month);
 }
 
 /** Only how many: the member settles each one in the app. */

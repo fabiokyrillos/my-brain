@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.17.1 · pequena · 2026-12-25
+A previsão das faturas em um número
+- Na conversa, a previsão das faturas de um mês que ainda vem sai em um número só.
+- Um cartão que ficou mais de três meses sem fatura deixa de segurar a previsão do mês.
+
 ## 3.17.0 · média · 2026-12-25
 O que sai da conta
 - Em Finanças, o mês mostra o que sai da conta: as faturas que vencem nele e o que foi pago sem cartão, ao lado do que foi gasto.

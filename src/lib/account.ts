@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { launched } from "./bulk.ts";
-import { methodLabel, namedMonth, uncut } from "./finance.ts";
+import { formatMoney, methodLabel, monthLabel, namedMonth, uncut } from "./finance.ts";
 import { finals } from "./statement.ts";
 import type { PaymentMethod } from "./vocab.ts";
 
@@ -10,7 +10,7 @@ import type { PaymentMethod } from "./vocab.ts";
 /** A part of the forecast: how much, and how many it is made of. */
 type Part = { total: number; items: number };
 
-/** The answer of `account_month`; the comment of its migration says what each is. */
+/** The answer of `account_month`; the comments of its two migrations say what each is. `cards_total`: what the invoices of the month are foreseen to be. */
 export type Account = {
   /** The first day of the month, and the day of the house. */
   month: string;
@@ -26,7 +26,7 @@ export type Account = {
   out_total: number;
   left: number | null;
   missing: { bank: string; have: number; usual: number }[];
-  forecast: { cards: ({ bank: string } & Part)[]; other_cards: Part; card_recurring: Part; direct_later: Part; direct_recurring: Part; total: number } | null;
+  forecast: { cards: ({ bank: string } & Part)[]; other_cards: Part; card_recurring: Part; direct_later: Part; direct_recurring: Part; cards_total: number; total: number } | null;
   total: number;
 };
 
@@ -126,5 +126,38 @@ export function accountFoot(a: Account) {
   return {
     income: { label: current ? "Entrou até hoje" : "Entrou no mês", value: a.income_total },
     left: { label: current && foreseen(a) ? "Sobra do que já é certo" : "Sobra na conta", value: a.left },
+  };
+}
+
+const money = (value: number) => ({ amount: value, amount_text: formatMoney(value) });
+
+/** What the assistant is given of a `YYYY-MM` month, as the block of "Mês" says it: no figure but those of `account_month`. */
+export function accountGiven(a: Account, month: string) {
+  const { state, forecast } = a;
+  const missing = missingWords(a.missing);
+  const foot = accountFoot(a);
+  const notes = [
+    ...(missing ? [`Say this too, in one short line: ${missing}`] : []),
+    ...(state === "past" && a.invoices.length === 0 && !missing ? [`Say this too: ${accountWords(a)}`] : []),
+    ...(a.invoices_without_total > 0 ? ["An invoice with no total is in no sum: say so."] : []),
+    ...(forecast && forecast.total > 0 ? ["What is in forecast is foreseen, not certain: say it as such. The everyday purchases not launched yet are not in it: say so in one short line."] : []),
+  ];
+  return {
+    month: monthLabel(month),
+    state,
+    title: accountTitle(state, month, a.today),
+    total: money(a.total),
+    ...(state === "ahead" ? {} : { certain: money(a.out_total) }),
+    ...(forecast ? { foreseen: money(forecast.total) } : {}),
+    invoices_total: money(a.invoices_total),
+    ...(forecast ? { invoices_foreseen: money(forecast.cards_total) } : {}),
+    paid_with_no_card: money(a.direct_total),
+    ...(foot ? { came_in: money(foot.income.value), left: { said: foot.left.label, ...money(foot.left.value) } } : {}),
+    parts: accountParts(a).map((p) => ({
+      part: p.title,
+      forecast: p.forecast,
+      rows: p.rows.map((r) => ({ name: r.name, said: r.under, ...(r.total === null ? { amount_text: r.words } : money(r.total)) })),
+    })),
+    ...(notes.length ? { notes } : {}),
   };
 }
