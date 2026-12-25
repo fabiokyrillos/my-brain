@@ -126,12 +126,12 @@ export async function Record({ session, id, list }: { session: Session; id: stri
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="grid size-10 shrink-0 place-items-center rounded-field bg-surface">
+          <span className="grid size-10 shrink-0 place-items-center rounded-field bg-sunken">
             <Icon name={KIND_ICONS[e.kind]} />
           </span>
           <p className="min-w-0 flex-1 basis-32 text-label">{[KINDS[e.kind], e.area && AREAS[e.area]].filter(Boolean).join(" · ")}</p>
           <div className="ml-auto flex flex-col items-end gap-0.5">
-            <Badge look="card">{VISIBILITIES[e.visibility]}</Badge>
+            <Badge>{VISIBILITIES[e.visibility]}</Badge>
             {by ? <span className="text-meta text-muted">por {by}</span> : null}
           </div>
         </div>

@@ -164,7 +164,7 @@ export async function ChoresView({ session, all, year }: { session: Session; all
 }
 
 /** The first member in ink and the other in grey, by their order and never by who did more; without an author, in the line's colour. */
-const partColour = (s: Share, i: number) => (s.member_id === null ? "bg-line" : i === 0 ? "bg-ink" : "bg-control");
+const partColour = (s: Share, i: number) => (s.member_id === null ? "bg-well" : i === 0 ? "bg-night" : "bg-control");
 const partName = (s: Share) => s.display_name ?? "Sem autor";
 
 function Division({ period, href, shares, byChore }: { period: Period; href: (p: Period) => string; shares: Share[]; byChore: ChoreShare[] }) {

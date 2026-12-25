@@ -24,7 +24,7 @@ export function SortHead({ label, sort, name, href, end = false, className }: So
         type="button"
         aria-label={name}
         onClick={() => go(id, href)}
-        className={`relative cursor-pointer whitespace-nowrap after:absolute after:-inset-x-1 after:-inset-y-3 hover:underline ${sort ? "font-bold" : ""}`}
+        className={`relative whitespace-nowrap after:absolute after:-inset-x-1 after:-inset-y-3 hover:underline ${sort ? "font-semibold" : ""}`}
       >
         {end ? arrow : null}
         {label}

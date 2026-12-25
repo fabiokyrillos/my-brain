@@ -61,7 +61,7 @@ export function Thumbnails({ ids }: { ids: string[] }) {
         {left !== null ? `Criando miniaturas: ${left === 1 ? "falta 1" : `faltam ${left}`}. Deixe esta página aberta.` : failed > 0 ? `${counted(failed, "foto não deu", "fotos não deram")} certo. Tente de novo.` : null}
       </p>
       {left === null ? (
-        <button type="button" onClick={() => void start()} className={`cursor-pointer ${button.text}`}>
+        <button type="button" onClick={() => void start()} className={`${button.text}`}>
           Criar miniaturas ({ids.length})
         </button>
       ) : null}

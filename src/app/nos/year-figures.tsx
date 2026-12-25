@@ -84,7 +84,7 @@ export async function YearInFigures({ session, year }: { session: Session; year:
 function Lines({ title, count, rows, ways, tone = "", under }: { title: string; count?: string; rows: ReviewRow[]; ways: Known; tone?: string; under?: string }) {
   if (rows.length === 0 && !count) return null;
   return (
-    <Block title={title} count={count ? <span className="text-[min(0.875rem,5.6vw)]">{count}</span> : undefined}>
+    <Block title={title} count={count ? <span className="fit-label/5.6">{count}</span> : undefined}>
       {rows.length > 0 ? (
         <Rows label={title}>
           {rows.map((r) => {
@@ -96,7 +96,7 @@ function Lines({ title, count, rows, ways, tone = "", under }: { title: string; 
                 meta={made}
                 href={wayOf(r, ways)}
                 trail={
-                  <span className={`flex items-center gap-1 font-bold whitespace-nowrap ${amountSize(amount)}`}>
+                  <span className={`flex items-center gap-1 font-semibold whitespace-nowrap ${amountSize(amount)}`}>
                     <span className={tone}>{amount}</span>
                     <Icon name="right" size={18} className="text-muted" />
                   </span>

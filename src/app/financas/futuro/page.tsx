@@ -106,7 +106,7 @@ async function PlansBlocks({ db, all, order, period, today }: { db: SupabaseClie
                   {` · última em ${monthLabel(p.last_on.slice(0, 7))}`}
                 </>
               }
-              trail={<span className="font-bold narrow:hidden">{formatMoney(p.installment_amount)}/mês</span>}
+              trail={<span className="font-semibold narrow:hidden">{formatMoney(p.installment_amount)}/mês</span>}
               opens={{
                 look: "more",
                 label: `Mais opções: ${p.description}`,
@@ -121,7 +121,7 @@ async function PlansBlocks({ db, all, order, period, today }: { db: SupabaseClie
                 ),
               }}
             >
-              <span className="text-[min(1rem,5.5vw)] font-bold whitespace-nowrap wide:hidden">{formatMoney(p.installment_amount)}/mês</span>
+              <span className="fit-body/5.5 font-semibold whitespace-nowrap wide:hidden">{formatMoney(p.installment_amount)}/mês</span>
             </Row>
           )}
         </Some>

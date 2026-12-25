@@ -37,7 +37,7 @@ const PhoneLine = memo(function PhoneLine({ t, year, later, on = false, toggle }
       lead={toggle ? <Ring t={t} on={on} toggle={toggle} /> : <DayMonth date={t.occurred_on} />}
       title={t.description}
       meta={[toggle && shortDay(t.occurred_on, year), later && "por vir", t.category, t.subcategory, payerOf(t) && `de ${payerOf(t)}`, t.payment_method && methodLabel(t.payment_method), t.installment].filter(Boolean).join(" · ")}
-      trail={<span className={`text-[min(1rem,6vw)] font-bold whitespace-nowrap ${tone(t)}`}>{amountOf(t)}</span>}
+      trail={<span className={`fit-body/6 font-semibold whitespace-nowrap ${tone(t)}`}>{amountOf(t)}</span>}
       edit={t.edit}
     />
   );
@@ -45,9 +45,9 @@ const PhoneLine = memo(function PhoneLine({ t, year, later, on = false, toggle }
 
 const TableLine = memo(function TableLine({ t, year, later, on = false, toggle }: LineProps) {
   const payer = payerOf(t);
-  const title = <span className="block truncate font-bold">{t.description}</span>;
+  const title = <span className="block truncate font-semibold">{t.description}</span>;
   return (
-    <tr className="relative h-12 focus-within:bg-white hover:bg-white">
+    <tr className="relative h-12 focus-within:bg-sunken hover:bg-sunken">
       {toggle ? (
         <td className="w-13 pl-1">
           <Ring t={t} on={on} toggle={toggle} />
@@ -67,7 +67,7 @@ const TableLine = memo(function TableLine({ t, year, later, on = false, toggle }
       </td>
       <td className={`${cell} truncate`}>{methodLabel(t.payment_method)}</td>
       <td className={`${cell} truncate text-muted`}>{t.installment}</td>
-      <td className={`${cell} text-right font-bold whitespace-nowrap tabular-nums ${tone(t)}`}>{amountOf(t)}</td>
+      <td className={`${cell} text-right font-semibold whitespace-nowrap tabular-nums ${tone(t)}`}>{amountOf(t)}</td>
     </tr>
   );
 });

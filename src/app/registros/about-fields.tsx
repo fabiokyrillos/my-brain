@@ -3,7 +3,7 @@ import { warnOptions } from "@/lib/expiries";
 import { AREAS, type Area, KINDS, type Kind, VISIBILITIES, type Visibility } from "@/lib/vocab";
 
 /** A day with its time does not wrap, and is longer than a day alone: large text stops growing a little before that of `lineClass`. */
-const whenClass = `${inputClass} text-[min(1rem,5vw)]!`;
+const whenClass = `${inputClass} fit-body/5`;
 
 /**
  * What is said of a record beside its words, in the form that writes one and in the one that edits it. `at`: its local

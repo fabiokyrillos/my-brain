@@ -7,7 +7,7 @@ import { Icon } from "./icons";
 import { LinkPending } from "./link-pending";
 import type { Opens } from "./page";
 
-/** A section of a page: a grey block with its heading at the left and at most one control at the right. */
+/** A section of a page: a white card with its heading at the left and at most one control at the right. */
 export function Block({
   title,
   count,
@@ -54,7 +54,7 @@ export function Block({
       name
     );
   return (
-    <section id={id} className={`flex min-w-0 scroll-mt-4 flex-col ${plain ? "gap-3" : "gap-2 rounded-block bg-surface p-4 [--gutter:1rem]"}`}>
+    <section id={id} className={`flex min-w-0 scroll-mt-4 flex-col ${plain ? "gap-3" : "gap-2 rounded-card raised p-4 [--gutter:1rem]"}`}>
       {many ? (
         <Controls head={heading} items={opens} />
       ) : opens ? (
@@ -73,7 +73,7 @@ export function Block({
 }
 
 /**
- * What stands out in a page, one thing at most: a grey block that is a link as a whole. `label`: what it is; `state`: a
+ * What stands out in a page, one thing at most: a card that is a link as a whole. `label`: what it is; `state`: a
  * `Badge` at the right; `go`: where it leads, in words, at the foot; `picture`: at its left, or, with `over`, above the
  * words where there is no room for two columns.
  */
@@ -84,8 +84,8 @@ export function Feature({ label, state, title, href, go, picture, over = false, 
         <p className="text-label text-muted">{label}</p>
         {state}
       </div>
-      <h2 className="text-title font-extrabold">
-        <Link href={href} className="after:absolute after:inset-0 after:rounded-block">
+      <h2 className="text-title-1 font-extrabold">
+        <Link href={href} className="stretch">
           {title}
           <LinkPending />
         </Link>
@@ -100,20 +100,20 @@ export function Feature({ label, state, title, href, go, picture, over = false, 
     </div>
   );
   return (
-    <section className={`relative flex min-w-0 gap-4 rounded-block bg-surface p-4 ${over ? "flex-col wide:flex-row wide:items-center" : "flex-wrap items-start"}`}>
+    <section className={`answers relative flex min-w-0 gap-4 rounded-card raised p-4 ${over ? "flex-col wide:flex-row wide:items-center" : "flex-wrap items-start"}`}>
       {picture}
       {words}
     </section>
   );
 }
 
-/** A grey block that is a link as a whole: its name, with a chevron, and what it shows of the page it leads to. */
+/** A card that is a link as a whole: its name, with a chevron, and what it shows of the page it leads to. */
 export function LinkBlock({ title, href, children }: { title: string; href: string; children: React.ReactNode }) {
   return (
-    <section className="relative flex min-w-0 flex-col gap-3 rounded-block bg-surface p-4">
+    <section className="answers relative flex min-w-0 flex-col gap-3 rounded-card raised p-4">
       <div className="flex min-h-8 items-center justify-between gap-3">
         <h2 className="min-w-0">
-          <Link href={href} className="after:absolute after:inset-0 after:rounded-block">
+          <Link href={href} className="stretch">
             {title}
             <LinkPending />
           </Link>
@@ -127,19 +127,19 @@ export function LinkBlock({ title, href, children }: { title: string; href: stri
 
 /**
  * What stands out in a page when it is a day: a tile with the day over the month, then what it is, its name, which opens
- * the dialog that edits it, and how far it is. `today`: the day has come, and the block has the colour of a note.
+ * the dialog that edits it, and how far it is. `today`: the day has come, and the block has the colour of today.
  */
 export function DateFeature({ date, label, title, meta, state, today, edit }: { date: string; label: string; title: string; meta: string; state?: React.ReactNode; today: boolean; edit: Edit & { name: string } }) {
   const [day, month] = dayOverMonth(date);
   return (
-    <section className={`relative flex min-w-0 flex-wrap items-start gap-4 rounded-block p-4 ${today ? "bg-note" : "bg-surface"}`}>
-      <span className="flex size-16 shrink-0 flex-col items-center justify-center rounded-card bg-white leading-none">
-        <span className="font-display text-title leading-none font-extrabold">{day}</span>
+    <section className={`relative flex min-w-0 flex-wrap items-start gap-4 rounded-card p-4 ${today ? "border border-control bg-sun-tint" : "raised"}`}>
+      <span className={`flex size-16 shrink-0 flex-col items-center justify-center rounded-field leading-none ${today ? "bg-card" : "bg-sunken"}`}>
+        <span className="font-display text-title-1 leading-none font-extrabold">{day}</span>
         <span className="text-nav text-muted uppercase">{month}</span>
       </span>
       <div className="flex min-w-0 flex-1 basis-40 flex-col items-start gap-1">
         <p className="text-meta text-muted">{label}</p>
-        <h2 tabIndex={-1} className="max-w-full text-title font-extrabold">
+        <h2 tabIndex={-1} className="max-w-full text-title-1 font-extrabold">
           <EditDialog {...edit} look="line">
             {title}
           </EditDialog>
@@ -216,16 +216,16 @@ export function Row({
       {picture ? <span className="mr-2 shrink-0 self-start">{picture}</span> : null}
       <div className={`flex min-w-0 flex-1 flex-col wrap-anywhere ${roomy ? "basis-32 *:first:font-semibold" : "basis-16"} ${quiet ? "text-muted" : ""}`}>
         {href && out ? (
-          <a href={href} target="_blank" rel="noreferrer" className="after:absolute after:inset-0">
+          <a href={href} target="_blank" rel="noreferrer" className="stretch">
             {title}
           </a>
         ) : href ? (
-          <Link href={href} className="after:absolute after:inset-0">
+          <Link href={href} className="stretch">
             {title}
             <LinkPending />
           </Link>
         ) : onPress ? (
-          <button type="button" onClick={onPress} className="cursor-pointer text-left after:absolute after:inset-0">
+          <button type="button" onClick={onPress} className="text-left stretch">
             {title}
           </button>
         ) : edit?.look === "line" ? (
@@ -261,7 +261,7 @@ export function Row({
     </div>
   );
   return (
-    <li id={id} className={`relative scroll-mt-4 ${roomy ? "min-h-16 py-3" : "min-h-13 py-1"}`}>
+    <li id={id} className={`answers relative scroll-mt-4 rounded-field ${roomy ? "min-h-16 py-3" : "min-h-13 py-1"}`}>
       {opens ? (
         <Disclosure head={line} label={opens.label} look={opens.look}>
           {opens.form}
@@ -281,7 +281,7 @@ export function DayMonth({ date }: { date: string }) {
   const [day, month] = dayOverMonth(date);
   return (
     <span className="flex flex-col items-center leading-none">
-      <span className="font-bold">{day}</span>
+      <span className="font-semibold">{day}</span>
       <span className="text-nav text-muted">{month}</span>
     </span>
   );
@@ -292,7 +292,7 @@ export function MonthYear({ date }: { date: string }) {
   const [month, year] = shortMonth(date).split(" ");
   return (
     <span className="flex flex-col items-center leading-none">
-      <span className="font-bold">{month}</span>
+      <span className="font-semibold">{month}</span>
       <span className="text-nav text-muted">{year}</span>
     </span>
   );
@@ -302,7 +302,7 @@ export function MonthYear({ date }: { date: string }) {
 export function Late({ children }: { children: React.ReactNode }) {
   return (
     <span className="text-danger">
-      <Icon name="warning" size={14} stroke={2.4} className="mr-1 inline-block align-[-2px]" />
+      <Icon name="danger" size={14} stroke={2.4} className="mr-1 inline-block align-[-2px]" />
       {children}
     </span>
   );

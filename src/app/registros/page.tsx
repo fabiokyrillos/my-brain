@@ -89,7 +89,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
             {area ? <input type="hidden" name="area" value={area} /> : null}
             <div className="flex items-center gap-2">
               <SearchField name="q" value={q} label="Buscar nos registros" className="flex-1" />
-              <Link href={write} scroll={false} data-new aria-label="Novo registro" className="relative grid size-12 shrink-0 place-items-center rounded-full bg-ink text-accent lg:hidden">
+              <Link href={write} scroll={false} data-new aria-label="Novo registro" className="press relative grid size-12 shrink-0 place-items-center rounded-full bg-night text-sun lg:hidden">
                 <Icon name="plus" stroke={2.6} />
                 <LinkPending />
               </Link>
@@ -103,7 +103,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
               ]}
             />
             <Disclosure look="text" label={inFilter > 0 ? `Filtrar (${inFilter})` : "Filtrar"} head={<p className="text-label text-muted">{howMany(read, asked, person?.name ?? null)}</p>}>
-              <div className="flex flex-col gap-3 rounded-block bg-surface p-4">
+              <div className="flex flex-col gap-3 rounded-card raised p-4">
                 <div className={pairClass}>
                   <Field label="De">
                     <input type="date" name="from" defaultValue={from} className={inputClass} />

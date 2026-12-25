@@ -128,7 +128,7 @@ export function PhotoChoice() {
         <ul aria-label="Fotos escolhidas" className="flex flex-wrap gap-3">
           {photos.map((p, i) => (
             <li key={p.url} className="relative">
-              <Picture src={p.url} stand={PHOTO_STAND} on="surface" className="size-20 rounded-field" />
+              <Picture src={p.url} stand={PHOTO_STAND} className="size-20 rounded-field" />
               <button
                 type="button"
                 aria-label={`Tirar a foto ${i + 1}`}
@@ -137,9 +137,9 @@ export function PhotoChoice() {
                   if (document.activeElement === e.currentTarget) leaves(i);
                   remove(p);
                 }}
-                className="absolute -top-2 -right-2 grid size-11 cursor-pointer place-items-start justify-items-end rounded-full disabled:opacity-60"
+                className="absolute -top-2 -right-2 grid size-11 place-items-start justify-items-end rounded-full disabled:opacity-60"
               >
-                <span className="grid size-7 place-items-center rounded-full border border-control bg-white">
+                <span className="grid size-7 place-items-center rounded-full border border-control bg-card">
                   <Icon name="close" size={16} />
                 </span>
               </button>

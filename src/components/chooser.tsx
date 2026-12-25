@@ -103,7 +103,7 @@ export function Chooser({
           if (on) onDrop(name);
           else onChoose(name);
         }}
-        className={`${pill(on)} max-w-full cursor-pointer gap-2 rounded-[22px]! py-1.5 text-left wrap-anywhere ${on ? "pr-3" : ""}`}
+        className={`${pill(on)} max-w-full gap-2 rounded-panel! py-1.5 text-left wrap-anywhere ${on ? "pr-3" : ""}`}
       >
         <span className="min-w-0">{!on && name === fresh ? `Criar “${name}”` : name}</span>
         {on ? <Icon name="close" size={16} /> : name === making ? <Spinner size={16} /> : null}

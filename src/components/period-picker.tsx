@@ -108,7 +108,7 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
       aria-controls={open ? id : undefined}
       aria-label={`${choose}, ${words}`}
       onClick={toggleOpen}
-      className={`inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 ${look}`}
+      className={`inline-flex min-h-11 max-w-full items-center gap-2 ${look}`}
     >
       <span className={month ? "first-letter:uppercase" : ""}>{words}</span>
       <Icon name="down" size={16} className={open ? "rotate-180" : ""} />
@@ -140,7 +140,7 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
       )}
 
       {open ? (
-        <div ref={box} id={id} role="group" aria-label={choose} className={`flex flex-col gap-5 rounded-block bg-surface p-4 ${only ? "wide:max-w-md" : "wide:grid wide:grid-cols-2 wide:gap-x-8"}`}>
+        <div ref={box} id={id} role="group" aria-label={choose} className={`flex flex-col gap-5 rounded-card raised p-4 ${only ? "wide:max-w-md" : "wide:grid wide:grid-cols-2 wide:gap-x-8"}`}>
           <div className="flex flex-col gap-5">
             <div role="group" aria-labelledby={`${id}-year`} className="flex flex-col gap-2">
               <p id={`${id}-year`} className="text-label">Ano</p>
@@ -151,7 +151,7 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
                     type="button"
                     aria-pressed={y === year}
                     onClick={() => setYear(y)}
-                    className={`${pill(y === year)} ${cell} cursor-pointer ${y !== year && !months.some((m) => m.startsWith(`${y}`)) ? "text-muted" : ""}`}
+                    className={`${pill(y === year)} ${cell} ${y !== year && !months.some((m) => m.startsWith(`${y}`)) ? "text-muted" : ""}`}
                   >
                     {y}
                   </button>
@@ -235,7 +235,7 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
 
 function Step({ href, label, icon }: { href: string; label: string; icon: "left" | "right" }) {
   return (
-    <Link href={href} aria-label={label} className="relative grid size-[44px] shrink-0 place-items-center rounded-full border-2 border-ink">
+    <Link href={href} aria-label={label} className="press relative grid size-[44px] shrink-0 place-items-center rounded-full edge border-ink">
       <Icon name={icon} />
       <LinkPending />
     </Link>

@@ -22,7 +22,7 @@ export function LeaveButton({ then, ...rest }: Omit<React.ComponentProps<"button
 }
 
 /** The name of a dialog: with large text it stops growing where a long one would leave no room for what is under it. */
-export const dialogTitle = "text-[min(var(--text-heading),7vw)] leading-[1.2]";
+export const dialogTitle = "fit-title-2/7 leading-[1.2]";
 
 /** Whether a press is on the ground around the box: that is of the dialog's own element, as the room inside its edges is. */
 function outside(e: React.MouseEvent<HTMLDialogElement>) {
@@ -162,7 +162,7 @@ export function Question({ title, stay = "Cancelar", go, answer, children }: { t
         e.stopPropagation();
         if (outside(e)) say(false);
       }}
-      className="m-auto max-h-[90dvh] w-[calc(100%-min(2rem,8vw))] max-w-sm overflow-y-auto rounded-block bg-white p-[min(1rem,5vw)] text-left text-body font-medium whitespace-normal text-ink backdrop:bg-ink/50"
+      className="m-auto max-h-[90dvh] w-[calc(100%-min(2rem,8vw))] max-w-sm overflow-y-auto rounded-panel bg-card p-[min(1rem,5vw)] text-left text-body font-normal whitespace-normal text-ink backdrop:bg-night/50"
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
@@ -171,7 +171,7 @@ export function Question({ title, stay = "Cancelar", go, answer, children }: { t
           </h2>
           <p id={`${id}-why`}>{children}</p>
         </div>
-        <div className="flex flex-wrap gap-2 *:grow *:cursor-pointer *:text-[min(1rem,6.5vw)]">
+        <div className="flex flex-wrap gap-2 *:grow *:fit-body/6.5">
           <button type="button" autoFocus onClick={() => say(false)} className={button.primary}>
             {stay}
           </button>

@@ -38,7 +38,7 @@ export default async function NewsPage() {
       <div className="flex flex-col gap-1">
         <PageHead title="Novidades" back={<BackLink href="/mais" className="lg:hidden">Conta e mais</BackLink>} />
         <p className="text-muted">
-          Você está na versão <strong className="font-bold text-ink">{version}</strong>.
+          Você está na versão <strong className="font-semibold text-ink">{version}</strong>.
         </p>
       </div>
       <div className="flex max-w-2xl flex-col gap-6">
@@ -50,7 +50,7 @@ export default async function NewsPage() {
             </Fold>
           ) : null}
         </div>
-        <section className="flex flex-col gap-3 rounded-block border-2 border-dashed border-control p-4">
+        <section className="flex flex-col gap-3 rounded-panel border-2 border-dashed border-control p-4">
           <h2>Como ler o número</h2>
           <ul className="flex flex-col gap-2">
             {SIZES.map((size) => {
@@ -59,11 +59,11 @@ export default async function NewsPage() {
                 <li key={size} className="flex flex-wrap items-baseline gap-x-3">
                   <span className="w-14 shrink-0 text-muted">
                     {before}
-                    <strong className="font-bold text-ink underline decoration-2 underline-offset-4">{moves}</strong>
+                    <strong className="font-semibold text-ink underline decoration-2 underline-offset-4">{moves}</strong>
                     {after}
                   </span>
                   <span className="min-w-0 flex-1 basis-40 wrap-anywhere">
-                    <strong className="font-bold">{size}</strong>: {HOW[size].means}
+                    <strong className="font-semibold">{size}</strong>: {HOW[size].means}
                   </span>
                 </li>
               );

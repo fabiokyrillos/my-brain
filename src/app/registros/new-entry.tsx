@@ -195,7 +195,7 @@ function ToTalk({ list }: { list: string }) {
         startTransition(() => router.refresh());
       }}
       aria-haspopup="dialog"
-      className={`cursor-pointer self-start ${button.text}`}
+      className={`self-start ${button.text}`}
     >
       Prefere contar na conversa?
     </LeaveButton>

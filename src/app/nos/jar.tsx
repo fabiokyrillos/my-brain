@@ -22,7 +22,7 @@ export function JarButton({ year, papers }: { year: number; papers: JarPaper[] }
   const jar = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <button ref={jar} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="flex shrink-0 cursor-pointer flex-col items-center gap-1 rounded-card border border-control bg-white px-3 py-2">
+      <button ref={jar} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="flex shrink-0 flex-col items-center gap-1 rounded-card border border-control bg-card px-3 py-2">
         <Jar papers={papers.length} />
         <span className="flex items-center gap-1 text-label">
           <span className="sr-only">Abrir o potinho: </span>
@@ -123,11 +123,11 @@ function OpenJar({ year, papers, closed }: { year: number; papers: JarPaper[]; c
       }}
       // What the page has open under it would close too.
       onKeyDown={(e) => e.key === "Escape" && e.stopPropagation()}
-      className="m-0 h-dvh max-h-none w-full max-w-none flex-col overflow-hidden bg-ink pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-white open:flex"
+      className="m-0 h-dvh max-h-none w-full max-w-none flex-col overflow-hidden bg-night pt-(--safe-top) pb-(--safe-bottom) text-on-night open:flex"
     >
       <div className="flex min-h-11 shrink-0 items-center justify-between gap-3 px-4 pt-3">
         <p className="text-label">Retrospectiva · {year}</p>
-        <button type="button" aria-label="Fechar" onClick={() => box.current?.close()} className="-mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full">
+        <button type="button" aria-label="Fechar" onClick={() => box.current?.close()} className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full">
           <Icon name="close" />
         </button>
       </div>
@@ -136,7 +136,7 @@ function OpenJar({ year, papers, closed }: { year: number; papers: JarPaper[]; c
         <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-5">
           <div className="flex flex-col items-center gap-1 text-center">
             <Jar papers={papers.length} inverted />
-            <h2 ref={heading} tabIndex={-1} className="pt-2 text-display outline-none">
+            <h2 ref={heading} tabIndex={-1} className="pt-2 text-title-1 outline-none">
               O potinho
             </h2>
             {papers.length > 0 ? <p>{folded.length > 0 ? counted(folded.length, "papel dobrado", "papéis dobrados") : "Nenhum papel dobrado"}</p> : null}
@@ -144,11 +144,11 @@ function OpenJar({ year, papers, closed }: { year: number; papers: JarPaper[]; c
           {papers.length > 0 ? (
             <>
               <div className="flex w-full flex-wrap gap-3 *:flex-1">
-                <button type="button" aria-disabled={folded.length === 0} onClick={draw} className={`cursor-pointer ${button.secondary} border-white!`}>
+                <button type="button" aria-disabled={folded.length === 0} onClick={draw} className={`${button.secondary} border-on-night!`}>
                   <Icon name="shuffle" size={20} />
                   Tirar um papel
                 </button>
-                <button type="button" aria-disabled={folded.length === 0} onClick={() => folded.length > 0 && unfold(folded.map((p) => p.id))} className={`cursor-pointer ${button.secondary} border-white! bg-ink! text-white!`}>
+                <button type="button" aria-disabled={folded.length === 0} onClick={() => folded.length > 0 && unfold(folded.map((p) => p.id))} className={`${button.secondary} border-on-night! bg-night! text-on-night!`}>
                   Abrir todos
                 </button>
               </div>
@@ -157,7 +157,7 @@ function OpenJar({ year, papers, closed }: { year: number; papers: JarPaper[]; c
                   open.has(p.id) ? (
                     <li key={p.id} className="col-span-2 min-w-0">
                       <Paper size="large" words={p} data-paper={p.id} className="animate-paper outline-offset-4">
-                        <div className="-mb-3 flex flex-wrap items-center justify-between gap-x-4 *:cursor-pointer *:focus-visible:outline-ink!">
+                        <div className="-mb-3 flex flex-wrap items-center justify-between gap-x-4 *:focus-visible:outline-ink!">
                           <button type="button" onClick={() => fold(p.id)} className={button.text}>
                             Dobrar de novo
                           </button>
@@ -205,12 +205,12 @@ const GLASS = "M16 18c0 5-8 7-8 16v40a10 10 0 0 0 10 10h36a10 10 0 0 0 10-10V34c
 function Jar({ papers, inverted = false }: { papers: number; inverted?: boolean }) {
   return (
     <svg aria-hidden viewBox="0 0 72 88" className="h-22 w-18">
-      <path d={GLASS} className={inverted ? "fill-ink" : "fill-white"} />
+      <path d={GLASS} className={inverted ? "fill-night" : "fill-card"} />
       {LYING.slice(0, papers).map(([x, y, lean]) => (
         <rect key={x} x={x} y={y} width="16" height="12" rx="1.5" transform={`rotate(${lean} ${x + 8} ${y + 6})`} strokeWidth="1.5" className="fill-note stroke-ink" />
       ))}
-      <path d={GLASS} strokeWidth="3" className={`fill-none ${inverted ? "stroke-white" : "stroke-ink"}`} />
-      <rect x="11" y="4" width="50" height="14" rx="4" className={inverted ? "fill-white" : "fill-ink"} />
+      <path d={GLASS} strokeWidth="3" className={`fill-none ${inverted ? "stroke-on-night" : "stroke-ink"}`} />
+      <rect x="11" y="4" width="50" height="14" rx="4" className={inverted ? "fill-on-night" : "fill-ink"} />
     </svg>
   );
 }

@@ -17,9 +17,9 @@ const BEGINNINGS: { kind: Kind; words: string; text: string }[] = [
 /** What stands in the place of the list before the first record. `write`: the address of the form, for who may write one. */
 export function First({ write }: { write: string | null }) {
   return (
-    <section className="flex flex-col gap-6 rounded-block bg-surface p-5">
+    <section className="flex flex-col gap-6 rounded-card raised p-5">
       <div className="flex flex-col items-start gap-3">
-        <h2 className="text-title font-extrabold">Sua memória começa aqui.</h2>
+        <h2 className="text-title-1 font-extrabold">Sua memória começa aqui.</h2>
         <p className="max-w-prose text-muted">Conte na conversa o que você vai querer lembrar depois. Eu guardo com a data, as pessoas e o assunto, e você acha perguntando.</p>
         <OpenTalk to="write" fresh className={button.primary}>
           <ButtonIcon name="talk" />
@@ -37,8 +37,8 @@ export function First({ write }: { write: string | null }) {
         <ul className="flex flex-col gap-2.5">
           {BEGINNINGS.map(({ kind, words, text }) => (
             <li key={kind}>
-              <OpenTalk to="write" fresh text={text} className="flex min-h-14 w-full items-center gap-3 rounded-block bg-white p-2 pr-4 text-left font-semibold">
-                <span className="grid size-10 shrink-0 place-items-center rounded-field bg-surface">
+              <OpenTalk to="write" fresh text={text} className="press flex min-h-14 w-full items-center gap-3 rounded-field bg-sunken p-2 pr-4 text-left font-semibold">
+                <span className="grid size-10 shrink-0 place-items-center rounded-field bg-card">
                   <Icon name={KIND_ICONS[kind]} />
                 </span>
                 <span className="min-w-0 flex-1">{words}</span>

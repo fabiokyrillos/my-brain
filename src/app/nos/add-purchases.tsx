@@ -43,7 +43,7 @@ export function TakeOut({ trip, id, title }: { trip: string; id: string; title: 
       aria-disabled={pending}
       aria-busy={pending}
       onClick={press}
-      className="-mr-3 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full aria-disabled:opacity-60"
+      className="-mr-3 grid size-11 shrink-0 place-items-center rounded-full aria-disabled:opacity-60"
     >
       <Icon name="close" size={20} />
     </button>
@@ -64,7 +64,7 @@ export function AddPurchases({ trip, before, purchases }: { trip: string; before
   };
   return (
     <>
-      <button ref={trigger} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={`cursor-pointer self-start px-[min(1.25rem,5vw)]! ${button.secondary}`}>
+      <button ref={trigger} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={`self-start px-[min(1.25rem,5vw)]! ${button.secondary}`}>
         Adicionar compras
       </button>
       {open ? (
@@ -131,7 +131,7 @@ function Choose({ trip, before, purchases }: { trip: string; before: Days; purch
       before={<TickButton wide title={p.title} name={`Escolher: ${[p.title, p.of && `de ${p.of}`, p.line, p.total].filter(Boolean).join(", ")}`} checked={chosen.has(p.id)} onPress={() => toggle(p.id)} />}
       title={<span className="block min-[22.5rem]:truncate">{p.title}</span>}
       meta={[p.of, p.line]}
-      trail={<span className="font-bold">{p.total}</span>}
+      trail={<span className="font-semibold">{p.total}</span>}
     />
   );
   return (
@@ -146,7 +146,7 @@ function Choose({ trip, before, purchases }: { trip: string; before: Days; purch
           <div className="flex flex-col items-start gap-1">
             <Empty>{none}</Empty>
             {view === BEFORE && free.length > inDays.length ? (
-              <button type="button" onClick={() => setView(ALL)} className={`cursor-pointer ${button.text}`}>
+              <button type="button" onClick={() => setView(ALL)} className={`${button.text}`}>
                 Ver todas
               </button>
             ) : null}
@@ -173,8 +173,8 @@ function Choose({ trip, before, purchases }: { trip: string; before: Days; purch
           </p>
           <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4">
             {/* With large text on a small screen the list needs its room: "Fechar", at the top, does the same. */}
-            <LeaveButton className={`${button.text} cursor-pointer [@media(max-height:24rem)]:hidden`}>Cancelar</LeaveButton>
-            <WorkButton kind="primary" pending={pending} disabled={picked.length === 0} onClick={add} className="cursor-pointer disabled:cursor-default">
+            <LeaveButton className={`${button.text} [@media(max-height:24rem)]:hidden`}>Cancelar</LeaveButton>
+            <WorkButton kind="primary" pending={pending} disabled={picked.length === 0} onClick={add} className="disabled:cursor-default">
               Adicionar à viagem
             </WorkButton>
           </div>

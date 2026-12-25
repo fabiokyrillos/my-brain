@@ -198,7 +198,7 @@ export function Regions({ kind, page, visited: saved, options, today }: { kind: 
         left={
           <>
             {visited.length > 0 ? <Figure kind={kind} total={visited.length} groups={groups.filter((g) => g.count > 0).length} only={only && { count: only.count, within: only.within }} /> : null}
-            <div className="flex flex-col rounded-block border border-line bg-white p-3 pb-0">
+            <div className="flex flex-col rounded-card raised p-3 pb-0">
               <RegionMap
                 kind={kind}
                 visited={visited.map((v) => v.code)}
@@ -237,7 +237,7 @@ export function Regions({ kind, page, visited: saved, options, today }: { kind: 
                   <h3 className="flex items-center gap-2 border-b border-line pb-2 text-body text-ink">
                     <Swatch of={g} />
                     {g.name}
-                    <span className="ml-auto text-label font-medium text-muted">{g.count === g.total ? `todos os ${g.total}` : `${g.count} de ${g.total}`}</span>
+                    <span className="ml-auto text-label font-normal text-muted">{g.count === g.total ? `todos os ${g.total}` : `${g.count} de ${g.total}`}</span>
                   </h3>
                   {g.regions.length > 0 || kind === "state" ? (
                     <Rows label={g.name}>
@@ -304,8 +304,8 @@ function Figure({ kind, total, groups, only }: { kind: RegionKind; total: number
   return (
     <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
       <p className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-display text-display">{n}</span>
-        <span className="text-heading">{only ? `${what} ${only.within}` : kind === "state" ? `de ${all} estados` : what}</span>
+        <span className="font-display text-figure-l">{n}</span>
+        <span className="text-title-2">{only ? `${what} ${only.within}` : kind === "state" ? `de ${all} estados` : what}</span>
       </p>
       {only ? (
         <p className="text-muted">de {total} no total</p>
@@ -330,7 +330,7 @@ function Sign({ kind, code, flag }: { kind: RegionKind; code: string; flag: stri
     );
   }
   return (
-    <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-field border border-line bg-white text-label font-bold">
+    <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-field bg-sunken text-label font-semibold">
       {code}
     </span>
   );

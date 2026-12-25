@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.18.0 · média · 2026-12-25
+Casa acesa: o novo visual
+- Novas cores, letras e sombras no app inteiro: fundo de papel, cartões brancos e o amarelo só como destaque.
+- Aviso, erro e previsão agora têm cor, ícone e forma próprios.
+- Tudo o que se toca responde ao toque.
+
 ## 3.17.2 · pequena · 2026-12-25
 Consertos
 - Uma leitura que falha não derruba mais a página nem aparece como "nada cadastrado".

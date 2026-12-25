@@ -34,8 +34,8 @@ function useStory(pin: Pin | undefined): Story | null | "failed" | undefined {
   return pin && read?.id === pin.id ? read.story : undefined;
 }
 
-const round = "grid size-11 shrink-0 cursor-pointer place-items-center rounded-full";
-const wait = "block rounded-full bg-line";
+const round = "grid size-11 shrink-0 place-items-center rounded-full";
+const wait = "block rounded-full bg-well";
 
 /**
  * The sheet of a pin, beside the map and never over the whole of it: at the foot of a phone, at the right where there is
@@ -55,7 +55,7 @@ export function PlaceSheet({ pins, close }: { pins: Pin[]; close: () => void }) 
     <section
       aria-labelledby={id}
       data-sheet
-      className={`narrow:sticky narrow:bottom-(--bar) narrow:z-2 narrow:-mx-(--gutter) narrow:rounded-t-block narrow:border-t narrow:shadow-[0_-8px_24px_rgb(27_27_31/0.12)] narrow:transition-transform narrow:duration-240 narrow:ease-out narrow:starting:translate-y-full wide:w-90 wide:rounded-card wide:border flex shrink-0 flex-col overflow-hidden border-line bg-white ${pin && pin.visits > 0 ? "narrow:h-[min(400px,55dvh)]" : "narrow:max-h-[min(400px,55dvh)]"}`}
+      className={`narrow:sticky narrow:bottom-(--bar) narrow:z-peek narrow:-mx-(--gutter) narrow:rounded-t-panel narrow:border-t narrow:shadow-e3 narrow:transition-transform narrow:duration-slow narrow:ease-enter narrow:starting:translate-y-full wide:w-90 wide:rounded-card wide:border flex shrink-0 flex-col overflow-hidden border-line bg-card ${pin && pin.visits > 0 ? "narrow:h-[min(400px,55dvh)]" : "narrow:max-h-[min(400px,55dvh)]"}`}
     >
       <div className="flex items-start gap-3 py-2 pr-2 pl-4">
         <div className="flex min-w-0 flex-1 items-center gap-3 self-center pt-1">
@@ -79,7 +79,7 @@ export function PlaceSheet({ pins, close }: { pins: Pin[]; close: () => void }) 
             <li key={p.id} className="relative flex items-center gap-3 py-2">
               <Picture src={null} stand={placeStand(p.kind)} className="size-11 shrink-0 rounded-field" />
               <div className="flex min-w-0 flex-1 flex-col wrap-anywhere">
-                <button type="button" onClick={() => setChosen(p.id)} className="cursor-pointer text-left font-semibold after:absolute after:inset-0">
+                <button type="button" onClick={() => setChosen(p.id)} className="text-left font-semibold stretch">
                   {p.name}
                 </button>
                 <span className="text-meta text-muted">{p.facts}</span>
@@ -107,8 +107,8 @@ function PlaceStory({ pin, story, back }: { pin: Pin; story: Story | null | "fai
         ) : (
           <>
             <div className="flex min-h-7 flex-wrap items-center gap-x-3">
-              {told ? <p className="font-bold">{[told.average && `média ${told.average}`, counted(visits, "visita", "visitas")].filter(Boolean).join(" · ")}</p> : <span aria-hidden className={`h-4 w-40 ${wait}`} />}
-              {told?.wished ? <Badge look="card">Quero ir</Badge> : null}
+              {told ? <p className="font-semibold">{[told.average && `média ${told.average}`, counted(visits, "visita", "visitas")].filter(Boolean).join(" · ")}</p> : <span aria-hidden className={`h-4 w-40 ${wait}`} />}
+              {told?.wished ? <Badge>Quero ir</Badge> : null}
             </div>
             <ul className="divide-y divide-line">
               {told
@@ -158,7 +158,7 @@ function PlaceStory({ pin, story, back }: { pin: Pin; story: Story | null | "fai
             </Link>
           ) : null}
           {back ? (
-            <button type="button" onClick={back} className={`cursor-pointer ${button.text}`}>
+            <button type="button" onClick={back} className={`${button.text}`}>
               Outros daqui
             </button>
           ) : null}

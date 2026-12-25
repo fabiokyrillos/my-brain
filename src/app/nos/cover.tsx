@@ -10,7 +10,7 @@ export const TRIP_STAND: StandIn = { icon: "flight" };
 export function CoverHero({ src, stand, credit }: { src: string | null; stand: StandIn; credit?: Cover["credit"] }) {
   return (
     <figure className="flex min-w-0 flex-col">
-      <Picture src={src} stand={stand} eager className="aspect-video w-full rounded-block" />
+      <Picture src={src} stand={stand} eager className="aspect-video w-full rounded-panel" />
       {credit ? (
         <figcaption>
           <a href={credit.href} target="_blank" rel="noopener noreferrer" className={`${button.text} text-meta text-muted wrap-anywhere`}>

@@ -67,7 +67,7 @@ export async function YearView({ session, year }: { session: Session; year: numb
           <div className={inviting ? "flex flex-col items-start gap-1 rounded-card border-2 border-dashed border-control p-4" : ""}>
             {inviting ? (
               <>
-                <p className="font-bold">{monthName(today)} ainda não tem um momento.</p>
+                <p className="font-semibold">{monthName(today)} ainda não tem um momento.</p>
                 <p className="pb-2 text-muted">O que valeu a pena este mês?</p>
               </>
             ) : null}
@@ -88,7 +88,7 @@ export async function YearView({ session, year }: { session: Session; year: numb
                   <h2 tabIndex={-1} className="font-extrabold">
                     {month.name}
                   </h2>
-                  <span aria-hidden className="h-px flex-1 bg-line" />
+                  <span aria-hidden className="h-px flex-1 bg-well" />
                 </div>
                 <ul className="-mx-(--gutter) grid gap-4 overflow-x-clip px-(--gutter) wide:grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] wide:items-start">
                   {month.moments.map((m, i) => (

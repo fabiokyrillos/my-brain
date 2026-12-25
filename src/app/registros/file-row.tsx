@@ -5,7 +5,7 @@ import { PHOTO_STAND } from "@/components/stand";
 import { fileMeta, storedKind } from "@/lib/files";
 
 const PdfTile = () => (
-  <span aria-hidden className="flex size-12 flex-col items-center justify-center rounded-field bg-white">
+  <span aria-hidden className="flex size-12 flex-col items-center justify-center rounded-field bg-sunken">
     <Icon name="pdf" size={20} />
     <span className="text-nav leading-none">PDF</span>
   </span>
@@ -17,10 +17,10 @@ export function FileRow({ name, type, size, thumb, href, trail }: { name: string
     <Row
       href={href}
       out
-      picture={storedKind(type) === "pdf" ? <PdfTile /> : <Picture src={thumb} stand={PHOTO_STAND} on="surface" className="size-12 rounded-field" />}
+      picture={storedKind(type) === "pdf" ? <PdfTile /> : <Picture src={thumb} stand={PHOTO_STAND} className="size-12 rounded-field" />}
       title={name}
       meta={fileMeta({ mime_type: type, size_bytes: size })}
-      trail={<div className="relative z-1">{trail}</div>}
+      trail={<div className="relative z-over">{trail}</div>}
     />
   );
 }

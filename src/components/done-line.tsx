@@ -29,13 +29,13 @@ export const sayOn = (address: string, said: Said) => keep({ said, address: addr
 /** What was done, and its way back. The page has one at its foot; what covers the page has its own. */
 export function DoneLine({ text, more, undo, undoing, className = "" }: { text: string; more?: { label: string; run: () => void }; undo?: () => void; undoing: boolean; className?: string }) {
   return (
-    <div className={`flex min-h-13 flex-wrap items-center justify-between gap-x-3 rounded-card bg-ink py-1 pr-2 pl-4 text-label text-white ${className}`}>
+    <div className={`flex min-h-13 flex-wrap items-center justify-between gap-x-3 rounded-card bg-night py-1 pr-2 pl-4 text-label text-on-night ${className}`}>
       <p className="flex min-h-11 min-w-0 flex-1 basis-40 items-center gap-2 wrap-anywhere">
-        <Icon name="check" size={20} stroke={3} className="text-accent" />
+        <Icon name="check" size={20} stroke={3} className="text-sun" />
         <span className="line-clamp-3 min-w-0">{text}</span>
       </p>
       {more ? (
-        <button type="button" onClick={more.run} className="ml-auto flex min-h-11 shrink-0 cursor-pointer items-center px-2 font-bold text-accent underline underline-offset-4 focus-visible:outline-accent">
+        <button type="button" onClick={more.run} className="ml-auto flex min-h-11 shrink-0 items-center px-2 font-semibold text-sun underline underline-offset-4 focus-visible:outline-sun">
           {more.label}
         </button>
       ) : null}
@@ -45,7 +45,7 @@ export function DoneLine({ text, more, undo, undoing, className = "" }: { text: 
           onClick={() => !undoing && undo()}
           aria-disabled={undoing}
           aria-busy={undoing}
-          className="ml-auto flex min-h-11 shrink-0 items-center gap-2 px-2 font-bold text-accent underline underline-offset-4 focus-visible:outline-accent"
+          className="ml-auto flex min-h-11 shrink-0 items-center gap-2 px-2 font-semibold text-sun underline underline-offset-4 focus-visible:outline-sun"
         >
           {undoing ? <Spinner size={16} /> : null}
           Desfazer
@@ -100,18 +100,18 @@ export function Frame({ className, strip, children }: { className: string; strip
   const foot = (
     <div
       data-strip={strip ? "" : undefined}
-      className={`sticky bottom-(--bar) z-10 -mx-(--gutter) ${strip || said || news ? "mt-auto" : "-mt-6"}`}
+      className={`sticky bottom-(--bar) z-strip -mx-(--gutter) ${strip || said || news ? "mt-auto" : "-mt-6"}`}
     >
       <div role="status" aria-atomic={false} className={`flex flex-col gap-2 lg:mx-auto lg:max-w-md ${said || news ? "px-3 pb-2" : ""}`}>
         {news ? (
           <button
             type="button"
             onClick={(e) => open({ to: "read", from: e.currentTarget })}
-            className="flex min-h-13 w-full cursor-pointer items-center gap-2 rounded-card bg-ink py-1 pr-2 pl-4 text-left text-label text-white"
+            className="flex min-h-13 w-full items-center gap-2 rounded-card bg-night py-1 pr-2 pl-4 text-left text-label text-on-night"
           >
-            <Icon name="talk" size={20} stroke={2.2} className="text-accent" />
+            <Icon name="talk" size={20} stroke={2.2} className="text-sun" />
             <span className="min-w-0 flex-1 truncate">{firstLine(news.content)}</span>
-            <span className="flex min-h-11 shrink-0 items-center px-2 font-bold text-accent underline underline-offset-4">Abrir</span>
+            <span className="flex min-h-11 shrink-0 items-center px-2 font-semibold text-sun underline underline-offset-4">Abrir</span>
           </button>
         ) : null}
         {said && "error" in said ? <Notice kind="danger">{said.error}</Notice> : null}
@@ -119,7 +119,7 @@ export function Frame({ className, strip, children }: { className: string; strip
           <DoneLine text={said.text} more={said.more} undoing={undoing} undo={said.undo && (() => undo(said))} />
         ) : null}
       </div>
-      {strip ? <div className="border-t border-line bg-white px-(--gutter) py-2.5 lg:hidden">{strip}</div> : null}
+      {strip ? <div className="border-t border-line bg-card px-(--gutter) py-2.5 lg:hidden">{strip}</div> : null}
     </div>
   );
 

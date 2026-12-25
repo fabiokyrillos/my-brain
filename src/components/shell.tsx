@@ -674,7 +674,7 @@ function Address({ moved }: { moved: (path: string, asked: boolean) => (() => vo
 export function OpenTalk({ to, text, conversation, fresh, label, className, children }: { to: How["to"]; text?: string; conversation?: string; fresh?: boolean; label?: string; className: string; children: React.ReactNode }) {
   const { open } = useTalk();
   return (
-    <button type="button" aria-haspopup="dialog" aria-label={label} onClick={(e) => open({ to, text, conversation, fresh, from: e.currentTarget })} className={`cursor-pointer ${className}`}>
+    <button type="button" aria-haspopup="dialog" aria-label={label} onClick={(e) => open({ to, text, conversation, fresh, from: e.currentTarget })} className={`${className}`}>
       {children}
     </button>
   );

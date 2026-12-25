@@ -82,7 +82,7 @@ export function Combo({ name, label, options, value = "", none, picked }: { name
           className={inputClass}
         />
       </Field>
-      <ul ref={list} id={id} role="listbox" aria-label={label} hidden={!open} className="relative max-h-60 overflow-y-auto overscroll-contain rounded-field border border-line bg-white">
+      <ul ref={list} id={id} role="listbox" aria-label={label} hidden={!open} className="relative max-h-60 overflow-y-auto overscroll-contain rounded-field raised">
         {found.map((o, i) => (
           <li
             key={o.value}
@@ -93,7 +93,7 @@ export function Combo({ name, label, options, value = "", none, picked }: { name
             onPointerDown={(e) => e.pointerType === "mouse" && e.preventDefault()}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => pick(o)}
-            className={`flex min-h-11 cursor-pointer items-center gap-3 px-3 py-1 ${i === at ? "bg-surface font-bold" : ""}`}
+            className={`flex min-h-11 cursor-pointer items-center gap-3 px-3 py-1 ${i === at ? "bg-sunken font-semibold" : ""}`}
           >
             {o.lead}
             {o.label}

@@ -52,8 +52,8 @@ export function Photos({ visitId, photos }: { visitId: string; photos: Photo[] }
         <ul className="flex flex-wrap gap-1">
           {photos.map((p, i) => (
             <li key={p.id}>
-              <button type="button" onClick={() => setOpen(p.id)} aria-label={`Abrir a foto ${i + 1}${p.caption ? `: ${p.caption}` : ""}`} className="block cursor-pointer rounded-field">
-                <Picture src={p.thumb} stand={PHOTO_STAND} on="surface" className="size-18 rounded-field" />
+              <button type="button" onClick={() => setOpen(p.id)} aria-label={`Abrir a foto ${i + 1}${p.caption ? `: ${p.caption}` : ""}`} className="block rounded-field">
+                <Picture src={p.thumb} stand={PHOTO_STAND} className="size-18 rounded-field" />
               </button>
               {p.old ? (
                 <WorkButton
@@ -99,7 +99,7 @@ export function Photos({ visitId, photos }: { visitId: string; photos: Photo[] }
 
 function LargePhoto({ photo, close }: { photo: Photo; close: () => void }) {
   return (
-    <Dialog closed={close} aria-label="Foto da visita" className="m-auto max-h-dvh w-full max-w-md rounded-block bg-white p-4 backdrop:bg-ink/80">
+    <Dialog closed={close} aria-label="Foto da visita" className="m-auto max-h-dvh w-full max-w-md rounded-panel bg-card p-4 backdrop:bg-night/80">
       <div className="flex flex-col gap-3">
         <LeaveButton className={`self-end ${button.secondary}`}>Fechar</LeaveButton>
         {/* eslint-disable-next-line @next/next/no-img-element */}

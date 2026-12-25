@@ -53,7 +53,7 @@ export function CalendarLink({ link }: { link: { read: string; made: string } | 
         <p>Veja no calendário do celular o que tem dia marcado aqui. Você cria um link secreto e assina uma vez.</p>
         <Shown />
         <p className="text-muted">Quem tiver o link consegue ver esses títulos sem entrar na conta. Guarde-o como uma senha; dá para trocar quando quiser.</p>
-        <WorkButton kind="primary" className="cursor-pointer self-start" pending={making} onClick={() => make(false)}>
+        <WorkButton kind="primary" className="self-start" pending={making} onClick={() => make(false)}>
           Criar meu link
         </WorkButton>
       </>
@@ -69,7 +69,7 @@ export function CalendarLink({ link }: { link: { read: string; made: string } | 
               <WorkButton className="cursor-pointer" pending={making} onClick={() => !deleting && setAsking("replace")}>
                 Trocar o link
               </WorkButton>
-              <WorkButton kind="text" className="cursor-pointer text-danger" pending={deleting} onClick={() => !making && setAsking("delete")}>
+              <WorkButton kind="text" className="text-danger" pending={deleting} onClick={() => !making && setAsking("delete")}>
                 {deleting ? null : <Icon name="bin" size={18} />}
                 Apagar o link
               </WorkButton>
@@ -128,7 +128,7 @@ function Made({ address }: { address: string }) {
     <Columns
       left={
         <Block title="Seu link" id={MADE}>
-          <p className="rounded-card border border-line bg-white p-3 break-all select-all">{address}</p>
+          <p className="rounded-card raised p-3 break-all select-all">{address}</p>
           <p>
             <Warned>Ele só aparece agora. Se perder, é só trocar por outro.</Warned>
           </p>
@@ -136,7 +136,7 @@ function Made({ address }: { address: string }) {
             <a href={subscribeAddress(address)} className={button.primary}>
               Assinar no iPhone
             </a>
-            <button type="button" onClick={copy} className={`${button.secondary} cursor-pointer`}>
+            <button type="button" onClick={copy} className={`${button.secondary}`}>
               <Icon name="copy" size={20} />
               Copiar
             </button>
