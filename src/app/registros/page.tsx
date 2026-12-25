@@ -99,7 +99,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
                 ...areas.map((a) => ({ href: href({ area: a.area, ...keep }), label: AREAS[a.area], active: a.area === area, count: q ? undefined : a.count })),
               ]}
             />
-            <Disclosure look="text" label={inFilter > 0 ? `Filtrar (${inFilter})` : "Filtrar"} head={<p className="text-label text-muted">{howMany(read, asked, person?.name ?? null)}</p>}>
+            <Disclosure look="tonal" label={inFilter > 0 ? `Filtrar (${inFilter})` : "Filtrar"} head={<p className="text-label text-muted">{howMany(read, asked, person?.name ?? null)}</p>}>
               <div className="flex flex-col gap-3">
                 <div className={pairClass}>
                   <Field label="De">

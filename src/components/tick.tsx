@@ -133,7 +133,7 @@ export function WayOut({ id, title, label, said, run }: { id?: string; title: st
     });
   };
   return (
-    <button ref={button} type="button" data-tick={id} aria-label={`${label}: ${title}`} aria-disabled={pending} aria-busy={pending} onClick={press} className={`${looks.text}`}>
+    <button ref={button} type="button" data-tick={id} aria-label={`${label}: ${title}`} aria-disabled={pending} aria-busy={pending} onClick={press} className={`${looks.tonal}`}>
       {label}
     </button>
   );

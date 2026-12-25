@@ -12,7 +12,7 @@ export const Saved = createContext<((done: Done) => void) | null>(null);
 /** What a form calls after a save: closes what it was opened in, and says it. */
 export const useSaved = () => useContext(Saved);
 
-const FACES = { button: button.secondary, main: button.primary, text: button.text, more: iconButton.bare, edit: iconButton.bare };
+const FACES = { button: button.secondary, main: button.primary, tonal: button.tonal, more: iconButton.bare, edit: iconButton.bare };
 /** What a control opens under a list is a form: it stands in a well. */
 const Form = ({ children }: { children: React.ReactNode }) => (
   <Surface on="well" className="max-w-2xl">
@@ -40,7 +40,7 @@ export function Disclosure({
   head: React.ReactNode;
   /** The control's words, or its name when it is an icon ("more", "edit"). */
   label?: string;
-  /** "main": the main action of the page; "text": the filters of a list, beside how many it holds. */
+  /** "main": the main action of the page; "tonal": the filters of a list, beside how many it holds. */
   look?: keyof typeof FACES;
   open?: boolean;
   wide?: boolean;
@@ -132,7 +132,7 @@ export function Controls({ head, items }: { head: React.ReactNode; items: { labe
         <div className="min-w-0 grow basis-24">{head}</div>
         <div ref={controls} className="flex flex-wrap gap-2">
           {items.map((i) => (
-            <button key={i.label} type="button" aria-expanded={i.label === open} aria-controls={i.label === open ? id : undefined} onClick={() => setOpen(i.label === open ? null : i.label)} className={`${button.secondary}`}>
+            <button key={i.label} type="button" aria-expanded={i.label === open} aria-controls={i.label === open ? id : undefined} onClick={() => setOpen(i.label === open ? null : i.label)} className={button.secondary}>
               {i.label}
             </button>
           ))}
@@ -158,12 +158,12 @@ export function Controls({ head, items }: { head: React.ReactNode; items: { labe
 type FoldLabel = { label: string; rest: true; less?: undefined } | { label: `Ver ${string}`; rest?: undefined; less?: string } | { label: string; rest?: undefined; less: string };
 
 /**
- * A closed section inside a block or something already open: its name as a link, what it holds under it. `open` opens it;
+ * A closed section inside a block or something already open: its name as a small button, what it holds under it. `open` opens it;
  * when it stops being true, what the person has in front of them stays. `list`: it holds rows, not a form, and a save in
  * one of them leaves it open. `look`: that of a button, for a form that creates something and has no head beside it.
  * Open, its control says something else (`openLabel`): `rest` for the rest of a list, `less` for words of its own.
  */
-export function Fold({ label, less, rest, open, list = false, look = "text", id, children }: FoldLabel & { open?: boolean; list?: boolean; look?: ButtonKind; id?: string; children: React.ReactNode }) {
+export function Fold({ label, less, rest, open, list = false, look = "tonal", id, children }: FoldLabel & { open?: boolean; list?: boolean; look?: ButtonKind; id?: string; children: React.ReactNode }) {
   const box = useRef<HTMLDetailsElement>(null);
   const say = useSay();
   // Inside something open, a save closes that; alone, it closes this.
@@ -185,7 +185,7 @@ export function Fold({ label, less, rest, open, list = false, look = "text", id,
       id={id}
       open={first}
       className="max-w-full scroll-mt-4 open:w-full"
-      onToggle={(e) => look !== "text" && e.currentTarget.open && e.currentTarget.querySelector<HTMLElement>("[data-focus]")?.focus()}
+      onToggle={(e) => look !== "tonal" && e.currentTarget.open && e.currentTarget.querySelector<HTMLElement>("[data-focus]")?.focus()}
       onKeyDown={(e) => {
         if (e.key !== "Escape" || !e.currentTarget.open) return;
         e.stopPropagation();
@@ -198,8 +198,8 @@ export function Fold({ label, less, rest, open, list = false, look = "text", id,
         <span className="[details[open]>summary>&]:hidden">{label}</span>
         <span className="hidden [details[open]>summary>&]:inline">{openLabel(label, { rest, less })}</span>
       </summary>
-      <div className={`${look === "text" ? "pt-1" : "pt-3"} pb-3 [&_form]:max-w-2xl`}>
-        <Saved.Provider value={list ? null : (outer ?? own)}>{look === "text" ? children : <Form>{children}</Form>}</Saved.Provider>
+      <div className={`${look === "tonal" ? "pt-1" : "pt-3"} pb-3 [&_form]:max-w-2xl`}>
+        <Saved.Provider value={list ? null : (outer ?? own)}>{look === "tonal" ? children : <Form>{children}</Form>}</Saved.Provider>
       </div>
     </details>
   );

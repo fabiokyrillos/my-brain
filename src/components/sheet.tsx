@@ -44,6 +44,6 @@ export const SheetFoot = ({ problem, children }: { problem: string | null; child
         {problem}
       </Notice>
     ) : null}
-    <div className="flex flex-wrap items-center justify-end gap-x-4">{children}</div>
+    <div className="flex flex-wrap items-center justify-end gap-2">{children}</div>
   </div>
 );

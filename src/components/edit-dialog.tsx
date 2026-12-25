@@ -31,7 +31,7 @@ export type Edit = {
   /** What the button that saves says, when it is not "Salvar". */
   save?: string;
   remove?: Removal;
-  /** What else is done to the thing at once, a text button at the foot: "Pausar". `values`: what its action is told. */
+  /** What else is done to the thing at once, a small button at the foot: "Pausar". `values`: what its action is told. */
   turn?: Turn;
   /** The address where a copy of the thing is made, "Duplicar". */
   copy?: string;
@@ -43,13 +43,15 @@ const LOOKS = {
   /** The whole row, which is `relative`, answers to the press. */
   line: "text-left stretch",
   edit: `relative z-over ${iconButton.bare}`,
-  link: `${button.text}`,
-  button: `${button.secondary}`,
+  tonal: button.tonal,
+  /** A badge that opens: small to the eye, 44 px to the finger. */
+  mark: "relative inline-flex min-h-11 max-w-full items-center text-left",
+  button: button.secondary,
 };
 
 /**
  * The one way to edit something with more than one field: a control, and the dialog it opens. `look`: a row's own title
- * ("line"), a pencil ("edit"), words ("link") or a button. The form is made when it opens, so it always starts with what is saved.
+ * ("line"), a pencil ("edit"), words ("tonal") or a button. The form is made when it opens, so it always starts with what is saved.
  */
 export function EditDialog({ look, name, children, open: first = false, title, ...edit }: Edit & { look: keyof typeof LOOKS; name?: string; children?: React.ReactNode }) {
   const [open, setOpen] = useState(first);
@@ -140,14 +142,14 @@ function Foot({ save = "Salvar", remove, turn, copy }: { save?: string; remove?:
           </p>
         ) : null}
         {copy ? (
-          <Link href={copy} className={`relative px-[min(1.25rem,5vw)]! ${button.secondary}`}>
+          <Link href={copy} className={`relative ${button.secondary}`}>
             <Icon name="copy" size={20} />
             Duplicar
             <LinkPending />
           </Link>
         ) : null}
         {turn ? (
-          <WorkButton kind="text" pending={turning} onClick={() => leave(() => startTransition(() => runTurn(formOf(turn.values))))} className={small}>
+          <WorkButton kind="tonal" pending={turning} onClick={() => leave(() => startTransition(() => runTurn(formOf(turn.values))))} className={small}>
             {turn.label}
           </WorkButton>
         ) : null}
@@ -162,7 +164,7 @@ function Foot({ save = "Salvar", remove, turn, copy }: { save?: string; remove?:
           />
         ) : null}
         <div className="ml-auto flex flex-wrap items-center justify-end gap-x-[min(1rem,4vw)]">
-          <LeaveButton className={`${button.text} ${small}`}>Cancelar</LeaveButton>
+          <LeaveButton className={`${button.tonal} ${small}`}>Cancelar</LeaveButton>
           <SubmitButton kind="primary">{save}</SubmitButton>
         </div>
       </div>

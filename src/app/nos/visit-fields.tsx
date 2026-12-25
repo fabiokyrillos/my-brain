@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { button } from "@/components/button";
-import { Field, inputClass } from "@/components/fields";
+import { Checked, Field, inputClass } from "@/components/fields";
 import { Surface } from "@/components/surface";
 import { PlaceFields } from "./place-fields";
 
@@ -35,29 +35,31 @@ export function DishFields({ saved = [] }: { saved?: Dish[] }) {
     <fieldset className="flex flex-col gap-2">
       <legend className="pb-1.5 text-label">Pratos</legend>
       {rows.map(({ key, dish }) => (
-        <Surface room="p-2" key={key} className="flex flex-wrap items-center gap-2">
-          <input type="hidden" name="item_id" value={dish?.id ?? ""} />
-          <input name="item_name" defaultValue={dish?.name} maxLength={120} placeholder="Prato" aria-label="Prato" className={`${inputClass} flex-1 basis-32`} />
-          <input
-            name="item_rating"
-            defaultValue={dish?.rating}
-            inputMode="decimal"
-            maxLength={4}
-            placeholder="1 a 5"
-            aria-label="Nota do prato, de 1 a 5"
-            className={`${inputClass} max-w-20`}
-          />
-          <input
-            name="item_notes"
-            defaultValue={dish?.notes}
-            maxLength={500}
-            placeholder="Observação"
-            aria-label="Observação do prato"
-            className={`${inputClass} flex-1 basis-40`}
-          />
-          <button type="button" onClick={() => setRows(rows.filter((r) => r.key !== key))} className={button.text}>
-            Tirar
-          </button>
+        <Surface room="p-2" key={key}>
+          <Checked className="flex flex-wrap items-center gap-2">
+            <input type="hidden" name="item_id" value={dish?.id ?? ""} />
+            <input name="item_name" defaultValue={dish?.name} maxLength={120} placeholder="Prato" aria-label="Prato" className={`${inputClass} flex-1 basis-32`} />
+            <input
+              name="item_rating"
+              defaultValue={dish?.rating}
+              inputMode="decimal"
+              maxLength={4}
+              placeholder="1 a 5"
+              aria-label="Nota do prato, de 1 a 5"
+              className={`${inputClass} max-w-20`}
+            />
+            <input
+              name="item_notes"
+              defaultValue={dish?.notes}
+              maxLength={500}
+              placeholder="Observação"
+              aria-label="Observação do prato"
+              className={`${inputClass} flex-1 basis-40`}
+            />
+            <button type="button" onClick={() => setRows(rows.filter((r) => r.key !== key))} className={button.tonal}>
+              Tirar
+            </button>
+          </Checked>
         </Surface>
       ))}
       <button

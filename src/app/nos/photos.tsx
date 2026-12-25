@@ -57,7 +57,7 @@ export function Photos({ visitId, photos }: { visitId: string; photos: Photo[] }
               </button>
               {p.old ? (
                 <WorkButton
-                  kind="text"
+                  kind="tonal"
                   pending={reducing === p.id}
                   disabled={reducing !== null && reducing !== p.id}
                   onClick={async () => {

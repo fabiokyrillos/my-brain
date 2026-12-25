@@ -77,7 +77,7 @@ async function PlansBlocks({ db, all, order, period, today }: { db: SupabaseClie
       <Block
         title="Compras parceladas"
         action={
-          <Link href={to(order, !all)} className={button.text}>
+          <Link href={to(order, !all)} className={button.tonal}>
             {all ? "Só em aberto" : "Ver encerradas"}
           </Link>
         }

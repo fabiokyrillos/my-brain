@@ -75,7 +75,7 @@ export function Messages({ messages, sent, asked, timezone, way }: { messages: S
                 <div className="flex flex-col text-meta">
                   <span className="text-muted">Fontes</span>
                   {m.sources.map((s) => (
-                    <Link key={s.id} href={`/registros?id=${s.id}`} replace={way.replace} onClick={way.leave} className={`self-start ${button.text}`}>
+                    <Link key={s.id} href={`/registros?id=${s.id}`} replace={way.replace} onClick={way.leave} className={`self-start ${button.tonal}`}>
                       {s.text}
                       <FileCount n={s.files} />
                     </Link>
@@ -169,7 +169,7 @@ function CardOf({ c, way }: { c: Card; way: Way }) {
   return (
     <div className="w-full rounded-card raised py-1 pr-3 pl-4 text-meta">
       {c.undo ? (
-        <NoticeForm action={UNDO[c.undo]} className="flex flex-wrap items-center justify-between gap-x-3" submit={<SubmitButton kind="text">Desfazer</SubmitButton>}>
+        <NoticeForm action={UNDO[c.undo]} className="flex flex-wrap items-center justify-between gap-x-3" submit={<SubmitButton kind="tonal">Desfazer</SubmitButton>}>
           {Object.entries(c.fields).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}

@@ -8,13 +8,14 @@ import { ActionStrip } from "@/components/action-strip";
 import { WorkButton } from "@/components/submit-button";
 import { button } from "@/components/button";
 import Link from "next/link";
-import { Fragment, useActionState, useState, useTransition } from "react";
+import { Fragment, useActionState, useRef, useState, useTransition } from "react";
+import { useProblems } from "@/components/problems";
 import { formatMoney, monthLabel, monthRange, shiftMonth, shortDate } from "@/lib/finance";
 import { listHref } from "@/lib/money-views";
 import { type Given, afterCategory, finals, givenBy, otherInvoice, tally } from "@/lib/statement";
 import { counted } from "@/lib/text";
 import { longDay } from "@/lib/time";
-import { fileClass, inputClass } from "@/components/fields";
+import { Checked, fileClass, inputClass } from "@/components/fields";
 import { Surface } from "@/components/surface";
 import { SubcategoryField, type WithSubcategories } from "../subcategory-field";
 import {
@@ -30,26 +31,29 @@ const initial: PreviewState = { error: null, preview: null };
 
 /** Choose the file, see the preview, confirm. Nothing is written before "Importar". */
 export function ImportFlow({ categories }: { categories: WithSubcategories[] }) {
-  const [state, action, pending] = useActionState(previewStatement, initial);
+  const form = useRef<HTMLFormElement>(null);
+  const problems = useProblems();
+  const [state, action, pending] = useActionState(async (previous: PreviewState, typed: FormData) => {
+    const next = await previewStatement(previous, typed);
+    problems.answered(next.error, form.current);
+    return next;
+  }, initial);
+  const notice = problems.saying(state.error);
   return (
     <div className="flex flex-col gap-4">
-      <form action={action} className="flex flex-col gap-2">
-        <input
-          type="file"
-          name="file"
-          accept=".csv,text/csv"
-          required
-          aria-label="Arquivo da fatura (.csv)"
-          className={fileClass}
-        />
-        {state.error ? (
-          <Notice kind="danger" role="alert">
-            {state.error}
+      <form ref={form} action={action} noValidate onSubmit={problems.check} className="flex flex-col gap-2">
+        <Checked>
+          <input type="file" name="file" accept=".csv,text/csv" required aria-label="Arquivo da fatura (.csv)" className={fileClass} />
+        </Checked>
+        {notice ? (
+          <Notice id={problems.notice} kind="danger" role="alert">
+            {notice}
           </Notice>
         ) : null}
         <WorkButton type="submit" kind={state.preview ? "secondary" : "primary"} pending={pending} waiting="Lendo…" className="self-start">
           Ver prévia
         </WorkButton>
+        {problems.said}
       </form>
       {/* A new preview starts from its own defaults. */}
       {state.preview ? <PreviewView key={state.preview.issued} preview={state.preview} categories={categories} /> : null}
@@ -122,7 +126,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Wi
         <p className="font-semibold">
           {result.count === null ? "Importação feita. Só não consegui contar os lançamentos." : `Importação feita: ${result.count} ${result.count === 1 ? "lançamento gravado" : "lançamentos gravados"}.`}
         </p>
-        <Link href={listHref(monthRange(result.month))} className={button.text}>
+        <Link href={listHref(monthRange(result.month))} className={button.tonal}>
           Ver {monthLabel(result.month)}
         </Link>
       </Surface>
@@ -180,7 +184,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Wi
           {longDay(preview.invoiceDueOn, "none")} · {counted(preview.rowCount, "linha", "linhas")} no arquivo
         </p>
         {preview.invoiceTotal === null ? (
-          <Notice kind="warning">
+          <Notice kind="info">
             Este arquivo não traz o total da fatura. Para ele entrar no que sai da conta, gere o CSV de novo com a skill atualizada.
           </Notice>
         ) : (
@@ -224,21 +228,24 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Wi
         <Block title="Parcelas de compras anteriores">
           <Rows>
             {preview.earlierMissing.map((r) => (
-              <li key={r.line} className="flex flex-col gap-2 py-3">
-                <div className="flex flex-wrap gap-x-3">
-                  <Line r={r} />
-                </div>
-                <Notice kind="warning">
-                  Parcela {r.installmentNumber} de {r.installments}: esta compra não está nos registros.
-                </Notice>
-                <label className="flex min-h-11 items-center gap-3">
-                  <input type="checkbox" checked={ticked.has(r.line)} onChange={() => toggle(r.line)} className="size-5 shrink-0" />
-                  <span>
-                    Lançar a compra inteira ({r.installments} vezes desde {shortDate(r.occurredOn)} de {r.occurredOn.slice(0, 4)})
-                  </span>
-                </label>
-                {ticked.has(r.line) ? choices(r) : null}
-              </li>
+              <Row
+                key={r.line}
+                {...said(r)}
+                foot={
+                  <div className="flex flex-col gap-2 pt-1 pb-2">
+                    <Notice kind="warning">
+                      Parcela {r.installmentNumber} de {r.installments}: esta compra não está nos registros.
+                    </Notice>
+                    <label className="flex min-h-11 items-center gap-3">
+                      <input type="checkbox" checked={ticked.has(r.line)} onChange={() => toggle(r.line)} className="size-5 shrink-0" />
+                      <span>
+                        Lançar a compra inteira ({r.installments} vezes desde {shortDate(r.occurredOn)} de {r.occurredOn.slice(0, 4)})
+                      </span>
+                    </label>
+                    {ticked.has(r.line) ? choices(r) : null}
+                  </div>
+                }
+              />
             ))}
             {preview.earlierFound.map((r) => (
               <Row
@@ -279,7 +286,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Wi
           <span className="font-semibold whitespace-nowrap">{formatMoney(sum)}</span>
         </p>
         {uncategorised > 0 ? (
-          <Notice kind="warning">
+          <Notice kind="info">
             Escolha a categoria de {uncategorised} {uncategorised === 1 ? "linha marcada" : "linhas marcadas"}.
           </Notice>
         ) : null}
@@ -343,21 +350,12 @@ function Group({
   );
 }
 
-/** The words of a row and its amount, side by side in a wrapping line: the amount goes under them, over the whole width, when what is left beside it is too narrow for words. */
-function Line({ r }: { r: PreviewRow }) {
-  return (
-    <>
-      <span className="flex min-w-0 flex-1 basis-16 flex-col wrap-anywhere">
-        <span>{r.description}</span>
-        <span className="text-meta text-muted">
-          {shortDate(r.occurredOn)}
-          {r.cardLast4 ? ` · final ${r.cardLast4}` : ""}
-        </span>
-      </span>
-      <span className="ml-auto max-w-full shrink-0 text-right font-semibold">{formatMoney(r.cents / 100)}</span>
-    </>
-  );
-}
+/** What a row of the file says, whatever is done with it. */
+const said = (r: PreviewRow) => ({
+  title: r.description,
+  meta: `${shortDate(r.occurredOn)}${r.cardLast4 ? ` · final ${r.cardLast4}` : ""}`,
+  trail: <span className="font-semibold">{formatMoney(r.cents / 100)}</span>,
+});
 
 function Tickable({
   r,
@@ -373,13 +371,18 @@ function Tickable({
   children?: React.ReactNode;
 }) {
   return (
-    <li className={`flex flex-col gap-2 py-3 ${on ? "" : "text-muted"}`}>
-      <label className="flex min-h-11 flex-wrap items-start gap-x-3">
-        <input type="checkbox" checked={on} onChange={() => toggle(r.line)} className="mt-0.5 size-5 shrink-0" aria-label={`Lançar ${r.description}`} />
-        <Line r={r} />
-      </label>
-      {children}
-      {on ? choices : null}
-    </li>
+    <Row
+      {...said(r)}
+      quiet={!on}
+      pick={{ name: `Lançar ${r.description}`, checked: on, onChange: () => toggle(r.line) }}
+      foot={
+        children || on ? (
+          <div className="flex flex-col gap-2 pb-2">
+            {children}
+            {on ? choices : null}
+          </div>
+        ) : null
+      }
+    />
   );
 }

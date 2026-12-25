@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
 import { pill } from "./button";
 import { LinkPending } from "./link-pending";
@@ -39,45 +39,59 @@ function useKept(line: React.RefObject<HTMLElement | null>, active?: string) {
   }, [line, active]);
 }
 
-/** The views of one page: links, in one line that scrolls sideways when it does not fit. */
+/** Which segment of a line had the thumb last, by the line's name: it may be another page that draws it now. */
+const last = new Map<string, string>();
+
+/** The thumb goes to the segment in use from the one before. The segment has its colour by itself, so that nothing depends on this. */
+function useThumb(line: React.RefObject<HTMLElement | null>, label: string, tabs: Pick<Tab, "label" | "active">[]) {
+  const active = tabs.findIndex((t) => t.active);
+  const before = tabs.findIndex((t) => t.label === last.get(label));
+  const name = tabs[active]?.label;
+  useLayoutEffect(() => {
+    if (!name) return;
+    last.set(label, name);
+    const [from, to] = [line.current?.children[before], line.current?.children[active]] as (HTMLElement | undefined)[];
+    const thumb = to?.querySelector<HTMLElement>("[data-thumb]");
+    if (!from || !to || !thumb || from === to || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const motion = { duration: 240, easing: "cubic-bezier(0.2, 0, 0, 1)" };
+    const at = (left: number, top: number, width: number, height: number) => ({ left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`, opacity: 1 });
+    to.animate([{ backgroundColor: "transparent" }, { backgroundColor: "transparent" }], motion);
+    thumb.animate([at(from.offsetLeft - to.offsetLeft, from.offsetTop - to.offsetTop, from.offsetWidth, from.offsetHeight), at(0, 0, to.offsetWidth, to.offsetHeight)], motion);
+    // Only a change of the one in use moves it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [label, name]);
+}
+const Thumb = () => <span aria-hidden data-thumb className="pointer-events-none absolute inset-0 -z-1 rounded-panel bg-night opacity-0" />;
+
+/** As wide as each other where they fit; never cut nor out of sight: with large text what does not fit goes to a second row. */
+const track = "relative flex max-w-full shrink-0 flex-wrap self-start rounded-panel bg-well p-1 narrow:w-full";
+const segment = (on: boolean, whole = false) =>
+  `press relative isolate inline-flex min-h-11 flex-1 basis-0 items-center justify-center rounded-panel px-[min(0.5rem,2vw)] text-center text-label leading-tight outline-offset-[-2px]! wide:min-w-28 wide:px-4 ${whole ? "wide:whitespace-nowrap" : "min-w-max whitespace-nowrap"} ${on ? "bg-night text-on-night" : "text-muted"}`;
+
+/** The views of one page, each with an address. */
 export function Tabs({ label, tabs }: { label: string; tabs: Tab[] }) {
-  const line = useInView(tabs);
-  useKept(line, tabs.find((t) => t.active)?.label);
-  return (
-    <nav ref={line} aria-label={label} className="relative -mx-(--gutter) flex shrink-0 gap-2 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none]">
-      {tabs.map((t) => (
-        <Link key={t.label} href={t.href} prefetch={ahead(t)} aria-current={t.active ? "page" : undefined} onClick={() => press(t.label)} className={`${pill(t.active)} whitespace-nowrap`}>
-          {t.label}
-          <LinkPending />
-        </Link>
-      ))}
-    </nav>
-  );
+  return <Line label={label} tabs={tabs} current="page" />;
 }
 
-const track = "relative flex max-w-full shrink-0 self-start overflow-x-auto rounded-full bg-well p-1 [scrollbar-width:none] narrow:w-full";
-const segment = (on: boolean) => `press relative inline-flex min-h-11 grow items-center justify-center rounded-full text-label outline-offset-[-2px]! wide:min-w-28 ${on ? "bg-night text-on-night" : "text-muted"}`;
-
 /**
- * The second level of choice, under the tabs or inside a block: one track, with the option in use as a night thumb. `stay`:
- * it changes only its own block, down a page, which does not go back to its top. `whole`: the options are too long for one
- * line of a phone, and none may be out of sight: their words take two lines, and with large text each its own row.
+ * The second level of choice, under the tabs or inside a block. `stay`: it changes only its own block, down a page, which
+ * does not go back to its top. `whole`: the options are too long for one line of a phone: their words take two lines, and
+ * with large text each its own row.
  */
-export function Segments({ label, tabs, stay = false, whole = false }: { label: string; tabs: Tab[]; stay?: boolean; whole?: boolean }) {
-  const line = useInView(tabs);
+export function Segments(of: { label: string; tabs: Tab[]; stay?: boolean; whole?: boolean }) {
+  return <Line {...of} current="true" />;
+}
+
+/** One track, with the option in use as a night thumb. */
+function Line({ label, tabs, stay = false, whole = false, current }: { label: string; tabs: Tab[]; stay?: boolean; whole?: boolean; current: "page" | "true" }) {
+  const line = useRef<HTMLElement>(null);
   useKept(line, tabs.find((t) => t.active)?.label);
+  useThumb(line, label, tabs);
   return (
-    <nav ref={line} aria-label={label} className={`${track} ${whole ? "flex-wrap rounded-panel!" : ""}`}>
+    <nav ref={line} aria-label={label} className={track}>
       {tabs.map((t) => (
-        <Link
-          key={t.label}
-          href={t.href}
-          prefetch={ahead(t)}
-          scroll={stay ? false : undefined}
-          aria-current={t.active ? "true" : undefined}
-          onClick={() => press(t.label)}
-          className={`${whole ? "basis-0 px-2 text-center leading-tight wide:px-4 wide:whitespace-nowrap" : "shrink-0 px-4 whitespace-nowrap"} ${segment(t.active)}`}
-        >
+        <Link key={t.label} href={t.href} prefetch={ahead(t)} scroll={stay ? false : undefined} aria-current={t.active ? current : undefined} onClick={() => press(t.label)} className={segment(t.active, whole)}>
+          <Thumb />
           {t.label}
           <LinkPending />
         </Link>
@@ -88,10 +102,13 @@ export function Segments({ label, tabs, stay = false, whole = false }: { label: 
 
 /** The same inside a dialog, which has no address: each is a button, and `choose` is told which was pressed. Large text takes two lines. */
 export function SegmentButtons({ label, options, choose }: { label: string; options: Pick<Tab, "label" | "active">[]; choose: (label: string) => void }) {
+  const line = useRef<HTMLDivElement>(null);
+  useThumb(line, label, options);
   return (
-    <div role="group" aria-label={label} className={track}>
+    <div ref={line} role="group" aria-label={label} className={track}>
       {options.map((o) => (
-        <button key={o.label} type="button" aria-pressed={o.active} onClick={() => choose(o.label)} className={`px-[min(1rem,4vw)] leading-tight ${segment(o.active)}`}>
+        <button key={o.label} type="button" aria-pressed={o.active} onClick={() => choose(o.label)} className={segment(o.active, true)}>
+          <Thumb />
           {o.label}
         </button>
       ))}

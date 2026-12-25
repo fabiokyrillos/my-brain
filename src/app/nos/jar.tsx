@@ -158,10 +158,10 @@ function OpenJar({ year, papers, closed }: { year: number; papers: JarPaper[]; c
                     <li key={p.id} className="col-span-2 min-w-0">
                       <Paper size="large" words={p} data-paper={p.id} className="animate-paper outline-offset-4">
                         <div className="-mb-3 flex flex-wrap items-center justify-between gap-x-4 *:focus-visible:outline-ink!">
-                          <button type="button" onClick={() => fold(p.id)} className={button.text}>
+                          <button type="button" onClick={() => fold(p.id)} className={button.tonal}>
                             Dobrar de novo
                           </button>
-                          <button type="button" aria-disabled={moving} aria-busy={leaving === p.id} onClick={() => takeOut(p)} className={button.text}>
+                          <button type="button" aria-disabled={moving} aria-busy={leaving === p.id} onClick={() => takeOut(p)} className={button.tonal}>
                             {leaving === p.id ? <Spinner size={16} /> : null}
                             Tirar do potinho
                           </button>

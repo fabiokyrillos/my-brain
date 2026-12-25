@@ -509,7 +509,7 @@ const Line = ({ t, at, meta, here, unseen, turnTo, rename, remove, changed, chil
             <span className="sr-only">Resposta nova</span>
           </>
         ) : null}
-        {t.id === here ? <Badge look="here">Aberta</Badge> : <Icon name="right" size={18} className="text-muted" />}
+        {t.id === here ? <Badge look="here">Aberta</Badge> : null}
       </span>
     }
     edit={editOf(t, rename, remove, (title) => changed(t.id, title))}
@@ -626,7 +626,7 @@ function Talks({ here, unseen, version, turnTo, rename, remove }: { version: str
         ) : null
       ) : (
         <>
-          <button type="button" onClick={() => turnTo(null)} className={`${button.primary}`}>
+          <button type="button" onClick={() => turnTo(null)} className={button.primary}>
             <ButtonIcon name="plus" />
             Nova conversa
           </button>

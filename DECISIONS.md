@@ -683,3 +683,10 @@ One line per decision, newest last.
 - 2026-12-25: A figure that stands out is a `Figure`, in three sizes, with its label in small capitals made by the stylesheet: the words stay as they are written, for a screen reader and for a search in the page.
 - 2026-12-25: What a month could not be compared with is one chip beside its figure, closed, whose reason names every month that is missing; a comparison that was made keeps its own line.
 - 2026-12-25: Side information that was open stays open until its screen is rebuilt: closing it would hide what is seen today.
+- 2026-12-25: Phase 37 was merged as one pull request, commit `6614403` of `main` (#584), with production built from it in one deployment.
+- 2026-12-25: A line that is pressed as a whole ends in a chevron and no other line does; what else may be done to it stands after the chevron, on its own ground.
+- 2026-12-25: An action is never underlined words: the small one is a `tonal` button, one step darker than the ground it stands on, which the ground itself says (`--tonal`).
+- 2026-12-25: A deletion that was armed waits until it is pressed again or left (a press elsewhere, Tab, Escape), with no clock, and a screen reader is told so (C51).
+- 2026-12-25: What is wrong in a form is said at the field and in the notice above the button; which field a refusal of the server is about is read from its sentence, in one table with a test, so that no action changed what it answers.
+- 2026-12-25: "Registros completos até …" is a badge beside the period, in the tabs that had the banner; the peach notice is only for something that changed or needs care.
+- 2026-12-25: The options of a track share its width where their words fit; where they do not, each keeps its words whole and the line breaks, and nothing scrolls sideways.

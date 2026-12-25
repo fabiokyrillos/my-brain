@@ -1,5 +1,7 @@
 "use client";
 
+import { lineAmount } from "@/components/amount-row";
+import { Row, Rows } from "@/components/block";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { button } from "@/components/button";
 import { LeaveButton, useCloseSheet } from "@/components/dialog";
@@ -192,8 +194,8 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
         <p className="text-meta text-muted">Data e valor não mudam em lote: cada lançamento tem os seus.</p>
       </div>
       <SheetFoot problem={problem}>
-        <LeaveButton className={`${button.text}`}>Cancelar</LeaveButton>
-        <WorkButton type="submit" kind="primary" pending={pending} disabled={!ready} className="max-w-full px-[min(1.25rem,5vw)]! disabled:cursor-default">
+        <LeaveButton className={button.tonal}>Cancelar</LeaveButton>
+        <WorkButton type="submit" kind="primary" pending={pending} disabled={!ready} className="max-w-full disabled:cursor-default">
           Conferir
         </WorkButton>
       </SheetFoot>
@@ -213,19 +215,16 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
         ))}
         {review.instalments ? <Notice kind="warning">{review.instalments}</Notice> : null}
         <Fold list label={count === 1 ? "Ver o lançamento" : `Ver os ${launched(count)}`}>
-          <ul className="divide-y divide-line">
+          <Rows>
             {checked.rows.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2">
-                <span className="flex min-w-0 flex-1 basis-32 flex-col wrap-anywhere">
-                  <span>{r.description}</span>
-                  <span className="text-meta text-muted">
-                    {r.day} · {r.category}
-                  </span>
-                </span>
-                <span className={`ml-auto font-semibold whitespace-nowrap ${r.kind === "income" ? "text-positive" : ""}`}>{r.kind === "income" ? signedMoney(r.amount) : formatMoney(r.amount)}</span>
-              </li>
+              <Row
+                key={r.id}
+                title={r.description}
+                meta={`${r.day} · ${r.category}`}
+                trail={<span className={`font-semibold whitespace-nowrap ${lineAmount} ${r.kind === "income" ? "text-positive" : ""}`}>{r.kind === "income" ? signedMoney(r.amount) : formatMoney(r.amount)}</span>}
+              />
             ))}
-          </ul>
+          </Rows>
         </Fold>
       </div>
       <SheetFoot problem={problem}>
@@ -236,11 +235,11 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
             setProblem(null);
             setChecked(null);
           }}
-          className={`${button.text}`}
+          className={button.tonal}
         >
           Voltar
         </button>
-        <WorkButton kind="primary" pending={pending} disabled={review.nothing} onClick={change} className="max-w-full px-[min(1.25rem,5vw)]! disabled:cursor-default">
+        <WorkButton kind="primary" pending={pending} disabled={review.nothing} onClick={change} className="max-w-full disabled:cursor-default">
           {count === 1 ? "Mudar 1 lançamento" : `Mudar ${launched(count)}`}
         </WorkButton>
       </SheetFoot>

@@ -1,3 +1,6 @@
+/** On a colour, a tonal button is that colour, darker. */
+const shade = "[--tonal:color-mix(in_srgb,var(--color-ink)_9%,transparent)]";
+
 /**
  * What a thing stands on: the one family of containers (docs/REDESIGN.md, 5.1). A list stands on the page itself (`ground`);
  * a set of figures, or one thing that is opened as a whole, is a `card`; a form inside a page, a table or side information a
@@ -5,17 +8,17 @@
  */
 const LOOKS = {
   ground: "",
-  card: "rounded-card raised",
-  well: "rounded-field bg-sunken",
+  card: "rounded-card raised [--tonal:var(--color-sunken)]",
+  well: "rounded-field bg-sunken [--tonal:var(--color-well)]",
   // What is quiet on paper has its own quiet on night.
-  panel: "rounded-panel bg-night text-on-night [&_.text-muted]:text-on-night-muted",
-  paper: "rounded-card bg-note",
+  panel: "rounded-panel bg-night text-on-night [--tonal:color-mix(in_srgb,var(--color-on-night)_16%,transparent)] [&_.text-muted]:text-on-night-muted",
+  paper: `rounded-card bg-note ${shade}`,
   /** All of it is only foreseen: its words say so too. */
-  forecast: "rounded-card foreseen",
+  forecast: `rounded-card foreseen ${shade}`,
   /** The day has come. */
-  today: "rounded-card border border-control bg-sun-tint",
+  today: `rounded-card border border-control bg-sun-tint ${shade}`,
   /** Something to be done about what it holds. */
-  warning: "rounded-card bg-warning-tint",
+  warning: `rounded-card bg-warning-tint ${shade}`,
 };
 const ROOM = { ground: "", card: "p-4 [--gutter:1rem]", well: "p-3 [--gutter:0.75rem]", panel: "p-6 [--gutter:1.5rem]", paper: "p-4", forecast: "p-4", today: "p-4", warning: "p-4" };
 export type Ground = keyof typeof LOOKS;

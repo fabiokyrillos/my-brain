@@ -23,6 +23,7 @@ import { IconButton } from "./icon-button";
 import { Icon } from "./icons";
 import { LinkPending } from "./link-pending";
 import { Notice } from "./notice";
+import { useProblems } from "./problems";
 import { Surface } from "./surface";
 
 /** Four to a row, fewer when the person's text is large. */
@@ -36,7 +37,7 @@ const cell = "justify-center px-1!";
  * arrows, and the chips of the filters come after it. `twelve`: what is chosen is seen month by month, so a single month
  * is the twelve that end with it, and the address keeps the month, which the other views go back to.
  */
-export function PeriodPicker({ path, period, today, months, keep = {}, only, twelve = false, beside }: {
+export function PeriodPicker({ path, period, today, months, keep = {}, only, twelve = false, beside, mark }: {
   path: string;
   period: Period;
   today: string;
@@ -46,6 +47,8 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
   only?: "month";
   twelve?: boolean;
   beside?: React.ReactNode;
+  /** What stands with the period while it holds, under it: a badge. */
+  mark?: React.ReactNode;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -55,6 +58,7 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
   const box = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const id = useId();
+  const problems = useProblems();
 
   const seen = (p: Period) => (twelve ? inView("meses", p) : p);
   const href = (p: Period) => `${path}?${new URLSearchParams({ ...keep, ...periodParams(p) })}`;
@@ -131,7 +135,7 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
         <div className="flex items-center justify-between gap-2 wide:justify-start">
           {back ? <Step href={href(back)} label={size[0]} icon="left" /> : null}
           {/* The longest month and its year stay in one line, whatever the size of the text. */}
-          <h2 className="@container min-w-0 flex-1 text-center wide:w-60 wide:flex-none">{name(only ? "justify-center fit-month whitespace-nowrap" : "justify-center")}</h2>
+          <h2 className="@container min-w-0 flex-1 text-center wide:w-60 wide:flex-none">{name(only ? "justify-center fit-month" : "justify-center")}</h2>
           {next ? <Step href={href(next)} label={size[1]} icon="right" /> : null}
         </div>
       ) : (
@@ -140,6 +144,8 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
           {beside}
         </div>
       )}
+
+      {mark ? <div className={`-my-2 flex ${beside === undefined ? "justify-center wide:justify-start" : ""}`}>{mark}</div> : null}
 
       {open ? (
         <Surface ref={box} on="well" id={id} role="group" aria-label={choose} className={`flex flex-col gap-5 ${only ? "wide:max-w-md" : "wide:grid wide:grid-cols-2 wide:gap-x-8"}`}>
@@ -179,7 +185,7 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
             </div>
           </div>
           {only ? (
-            <button type="button" onClick={close} className={`self-start ${button.text}`}>
+            <button type="button" onClick={close} className={`self-start ${button.tonal}`}>
               Fechar
             </button>
           ) : (
@@ -202,7 +208,9 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
                   const own = { from: String(data.get("inicio")), to: String(data.get("fim")) };
                   const wrong = !isDay(own.from) || !isDay(own.to) ? "Preencha as duas datas." : own.to < own.from ? "“Até” não pode ser antes de “De”." : null;
                   setRefused(wrong);
-                  if (wrong) return;
+                  const [from, to] = ["inicio", "fim"].map((name) => e.currentTarget.elements.namedItem(name) as HTMLInputElement);
+                  if (wrong) return problems.put(isDay(own.from) ? to : from, wrong);
+                  problems.clear();
                   const p = seen(own);
                   if (`${p.from} ${p.to}` === shown) return close();
                   start(() => router.push(href(own), { scroll: false }));
@@ -217,9 +225,10 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
                     <input type="date" name="fim" defaultValue={period.to} className={inputClass} />
                   </Field>
                 </div>
-                {refused ? <Notice kind="danger" role="alert">{refused}</Notice> : null}
+                {refused ? <Notice id={problems.notice} kind="danger" role="alert">{refused}</Notice> : null}
+                {problems.said}
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <button type="button" onClick={close} className={button.text}>
+                  <button type="button" onClick={close} className={button.tonal}>
                     Fechar
                   </button>
                   <button type="submit" aria-disabled={pending} className={button.secondary}>

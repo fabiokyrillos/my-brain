@@ -84,12 +84,12 @@ function Warranties({ of, warranties }: { of: string; warranties: Warranty[] }) 
   return (
     <div className="flex flex-col items-start">
       {warranties.map((w) => (
-        <Link key={w.id} href={`/registros?id=${w.id}`} className={`relative max-w-full wrap-anywhere ${button.text}`}>
+        <Link key={w.id} href={`/registros?id=${w.id}`} className={`relative max-w-full wrap-anywhere ${button.tonal}`}>
           {w.words}
           <LinkPending />
         </Link>
       ))}
-      <Link href={newExpiry(of)} className={`relative ${button.text}`}>
+      <Link href={newExpiry(of)} className={`relative ${button.tonal}`}>
         {warranties.length > 0 ? "Guardar outro" : "Guardar garantia"}
         <LinkPending />
       </Link>

@@ -29,10 +29,10 @@ const here = `-mx-3 rounded-card border bg-card px-[calc(0.75rem-1px)] py-[calc(
 /**
  * A line of a list of amounts, which leads somewhere when it has an `href`: a name, its `amount` in words, and under them a bar, its `value`
  * against the `largest` of the list, or a `bar` of its own. `of`: what the amount is a part of, "de R$ …", after it; `beside`: after the name; `meta`: a line under it; `under`: the last line, how many it is made of;
- * `away`: it leads to another page, and an arrow says so; `stay`: it changes this one, which does not move; `chosen`: it is the
- * one that the page shows, marked as the record that is open beside its list.
+ * `stay`: a press changes this page, which does not move; `chosen`: it is the one that the page shows, marked as the record that
+ * is open beside its list, and a press lets it go. A line that is pressed ends in a chevron, or in the "x" of what is let go.
  */
-export function AmountRow({ name, href, amount, of, tone = "", value = 0, largest = 0, bar, beside, meta, under, away = false, stay = false, chosen = false }: {
+export function AmountRow({ name, href, amount, of, tone = "", value = 0, largest = 0, bar, beside, meta, under, stay = false, chosen = false }: {
   name: string;
   href?: string;
   amount: string;
@@ -41,7 +41,6 @@ export function AmountRow({ name, href, amount, of, tone = "", value = 0, larges
   beside?: React.ReactNode;
   meta?: string;
   under?: React.ReactNode;
-  away?: boolean;
   stay?: boolean;
   chosen?: boolean;
 } & ({ value: number; largest: number; bar?: undefined } | { value?: undefined; largest?: undefined; bar: React.ReactNode })) {
@@ -71,7 +70,7 @@ export function AmountRow({ name, href, amount, of, tone = "", value = 0, larges
           ) : (
             <span className={tone}>{amount}</span>
           )}
-          {away ? <Icon name="right" size={18} className="text-muted" /> : null}
+          {href ? <Icon name={chosen ? "close" : "right"} size={18} className="text-muted" /> : null}
         </span>
       </div>
       {bar ?? <Length value={value} largest={largest} />}

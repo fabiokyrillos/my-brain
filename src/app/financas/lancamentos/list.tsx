@@ -99,7 +99,7 @@ export async function ListView({ db, categories, filters, later, count: counting
       {choosing || count > 0 || laterRows.length > 0 ? (
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4">
           <p className="min-w-0 flex-1 basis-24 text-label text-muted">{choosing ? "Escolha os que quer mudar." : launched(count)}</p>
-          <Link id={SELECT} href={to(choosing ? {} : { selecao: "1" })} replace={choosing} scroll={false} className={`ml-auto ${button.text}`}>
+          <Link id={SELECT} href={to(choosing ? {} : { selecao: "1" })} replace={choosing} scroll={false} className={`ml-auto ${button.tonal}`}>
             {choosing ? "Sair da seleção" : "Selecionar"}
             <LinkPending />
           </Link>

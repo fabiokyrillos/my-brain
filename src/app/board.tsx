@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Block, Empty } from "@/components/block";
+import { Block, Empty, Row, Rows, WaysBack } from "@/components/block";
 import { button } from "@/components/button";
 import { DeleteForm } from "@/components/delete-form";
 import { Disclosure } from "@/components/disclosure";
-import { inputClass } from "@/components/fields";
+import { Checked, inputClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Surface } from "@/components/surface";
@@ -33,7 +33,9 @@ export function Board({ open, ticked, tickedCount, max }: { open: Shown[]; ticke
         label: "Nova nota",
         form: (
           <NoticeForm action={addNote} submit={<SubmitButton className="self-end">Anotar</SubmitButton>}>
-            <textarea data-focus name="content" required maxLength={max} rows={2} aria-label="Nova nota no mural" className={inputClass} />
+            <Checked>
+              <textarea data-focus name="content" required maxLength={max} rows={2} aria-label="Nova nota no mural" className={inputClass} />
+            </Checked>
           </NoticeForm>
         ),
       }}
@@ -57,7 +59,9 @@ export function Board({ open, ticked, tickedCount, max }: { open: Shown[]; ticke
                 <div className="pr-2 pb-1 pl-1">
                   <NoticeForm action={editNote} submit={<SubmitButton className="self-end">Salvar</SubmitButton>}>
                     <input type="hidden" name="id" value={n.id} />
-                    <textarea data-focus name="content" defaultValue={n.content} required maxLength={max} rows={2} aria-label="Texto da nota" className={inputClass} />
+                    <Checked>
+                      <textarea data-focus name="content" defaultValue={n.content} required maxLength={max} rows={2} aria-label="Texto da nota" className={inputClass} />
+                    </Checked>
                   </NoticeForm>
                 </div>
               </Disclosure>
@@ -67,25 +71,29 @@ export function Board({ open, ticked, tickedCount, max }: { open: Shown[]; ticke
       ) : null}
 
       {tickedCount > 0 ? (
-        <button type="button" onClick={() => setShowTicked(!showTicked)} aria-expanded={showTicked} className={`self-start ${button.text}`}>
+        <button type="button" onClick={() => setShowTicked(!showTicked)} aria-expanded={showTicked} className={`self-start ${button.tonal}`}>
           {showTicked ? "Esconder concluídas" : `Ver concluídas (${tickedCount})`}
         </button>
       ) : null}
       {showTicked && tickedCount > 0 ? (
-        <ul aria-label="Notas concluídas" className="divide-y divide-line">
+        <Rows label="Notas concluídas">
           {ticked.map((n) => (
-            <li key={n.id} className="flex flex-col gap-1 py-2">
-              <div className="text-muted line-through decoration-1">{words(n)}</div>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <NoticeForm action={putNoteBack} submit={<SubmitButton kind="text">Voltar ao mural</SubmitButton>}>
-                  <input type="hidden" name="id" value={n.id} />
-                </NoticeForm>
-                <DeleteForm action={removeNote} id={n.id} />
-              </div>
-            </li>
+            <Row
+              key={n.id}
+              done
+              title={words(n)}
+              foot={
+                <WaysBack>
+                  <NoticeForm action={putNoteBack} submit={<SubmitButton kind="tonal">Voltar ao mural</SubmitButton>}>
+                    <input type="hidden" name="id" value={n.id} />
+                  </NoticeForm>
+                  <DeleteForm action={removeNote} id={n.id} />
+                </WaysBack>
+              }
+            />
           ))}
-          {tickedCount > ticked.length ? <li className="py-2 text-meta text-muted">Só as {ticked.length} mais recentes aparecem aqui.</li> : null}
-        </ul>
+          {tickedCount > ticked.length ? <Row quiet title={<span className="text-meta">Só as {ticked.length} mais recentes aparecem aqui.</span>} /> : null}
+        </Rows>
       ) : null}
     </Block>
   );

@@ -216,7 +216,7 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing 
         {month.partial ? <p className="text-meta text-muted">Registros incompletos neste mês.</p> : null}
         {month.ahead ? <p className="text-meta text-muted">Já lançado, por vir.</p> : null}
         {month.open ? (
-          <Link href={month.open.href} className={`${button.text} relative self-start`}>
+          <Link href={month.open.href} className={`${button.tonal} relative self-start`}>
             {month.open.label ?? `Abrir ${monthLabel(month.open.month)}`}
             <LinkPending />
           </Link>

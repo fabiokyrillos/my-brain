@@ -169,7 +169,7 @@ export function List({ session, read, asked, open, filtered, href }: { session: 
       {asked.before || read.older ? (
         <div className="flex justify-between">
           {asked.before ? (
-            <Link href={href({ ate: "" })} className={`relative ${button.text}`}>
+            <Link href={href({ ate: "" })} className={`relative ${button.tonal}`}>
               Mais recentes
               <LinkPending />
             </Link>
@@ -177,7 +177,7 @@ export function List({ session, read, asked, open, filtered, href }: { session: 
             <span />
           )}
           {read.older ? (
-            <Link href={href({ ate: markOf(read.older) })} className={`relative ${button.text}`}>
+            <Link href={href({ ate: markOf(read.older) })} className={`relative ${button.tonal}`}>
               Mais antigos
               <LinkPending />
             </Link>

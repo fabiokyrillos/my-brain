@@ -49,7 +49,7 @@ export default async function PendingPage() {
               <Row key={c.chore_id} title={c.title} meta={`Parada desde ${dayText(c.next_due_on)} · ${everyText(c.every_days)}`}>
                 <Ways>
                   <ChoreWays c={{ id: c.chore_id, title: c.title, every_days: c.every_days, next_due_on: c.next_due_on }} restart={addDays(today, c.every_days)} />
-                  <EditDialog look="link" name={`Editar: ${c.title}`} title="Editar tarefa" action={updateChore} fields={<ChoreFields c={c} members={members} owner={owners.get(c.chore_id)} focus="every_days" />}>
+                  <EditDialog look="tonal" name={`Editar: ${c.title}`} title="Editar tarefa" action={updateChore} fields={<ChoreFields c={c} members={members} owner={owners.get(c.chore_id)} focus="every_days" />}>
                     Editar
                   </EditDialog>
                 </Ways>
@@ -70,7 +70,7 @@ export default async function PendingPage() {
               >
                 <Ways>
                   <ReminderDone id={r.id} title={r.title} />
-                  <EditDialog look="link" name={`Adiar: ${r.title}`} title="Adiar lembrete" action={updateReminder} fields={<ReminderFields r={r} tz={tz} focus="date" />}>
+                  <EditDialog look="tonal" name={`Adiar: ${r.title}`} title="Adiar lembrete" action={updateReminder} fields={<ReminderFields r={r} tz={tz} focus="date" />}>
                     Adiar
                   </EditDialog>
                   <DeleteForm action={deleteReminder} id={r.id} />
@@ -94,7 +94,7 @@ export default async function PendingPage() {
                   <ProposalWays id={id} title={payload.title} />
                   {/* One of WhatsApp is not opened here. */}
                   {from?.channel === "app" ? (
-                    <OpenTalk to="read" conversation={from.id} className={button.text}>
+                    <OpenTalk to="read" conversation={from.id} className={button.tonal}>
                       Ver a conversa
                     </OpenTalk>
                   ) : null}
@@ -108,4 +108,4 @@ export default async function PendingPage() {
   );
 }
 
-const Ways = ({ children }: { children: React.ReactNode }) => <div className="flex flex-wrap items-start gap-x-4">{children}</div>;
+const Ways = ({ children }: { children: React.ReactNode }) => <div className="flex flex-wrap items-start gap-2 pt-1.5">{children}</div>;

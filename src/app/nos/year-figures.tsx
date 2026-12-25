@@ -8,7 +8,6 @@ import { AmountRow, amountSize } from "@/components/amount-row";
 import { Block, Empty, Row, Rows } from "@/components/block";
 import { Columns } from "@/components/columns";
 import { Totals } from "@/components/figure";
-import { Icon } from "@/components/icons";
 import { YearChoice, offeredYears } from "./year";
 
 /** "Em números": the year in money and trips. Every figure is a row of `year_review`, and each row leads to what it is made of. */
@@ -57,7 +56,7 @@ export async function YearInFigures({ session, year }: { session: Session; year:
                 <ul aria-label="Para onde foi">
                   {categories.map((r) => {
                     const { name, made, amount } = wordsOf(r);
-                    return <AmountRow away key={r.place} name={name} href={wayOf(r, ways)} amount={amount} value={r.amount} largest={categories[0].amount} under={made} />;
+                    return <AmountRow key={r.place} name={name} href={wayOf(r, ways)} amount={amount} value={r.amount} largest={categories[0].amount} under={made} />;
                   })}
                 </ul>
               </Block>
@@ -95,12 +94,7 @@ function Lines({ title, count, rows, ways, tone = "", under }: { title: string; 
                 title={name}
                 meta={made}
                 href={wayOf(r, ways)}
-                trail={
-                  <span className={`flex items-center gap-1 font-semibold whitespace-nowrap ${amountSize(amount)}`}>
-                    <span className={tone}>{amount}</span>
-                    <Icon name="right" size={18} className="text-muted" />
-                  </span>
-                }
+                trail={<span className={`font-semibold whitespace-nowrap ${tone} ${amountSize(amount)}`}>{amount}</span>}
               />
             );
           })}

@@ -22,7 +22,6 @@ export function LimitsBlock({ limits, month, categories }: { limits: Limit[]; mo
             const { amount, of, under } = limitWords(l, state);
             return (
               <AmountRow
-                away
                 key={l.category_id}
                 name={l.category}
                 href={listHref(period, { kind: "expense", category: categories.find((c) => c.id === l.category_id) })}
@@ -51,7 +50,7 @@ function SetLimits({ limits, categories }: { limits: Limit[]; categories: Catego
   const fields = categoriesOf(categories, "expense", (c) => of.has(c.id)).map((c) => ({ id: c.id, name: c.is_active ? c.name : `${c.name} (inativa)`, limit: of.get(c.id) ?? "" }));
   return (
     <EditDialog
-      look="link"
+      look="tonal"
       name="Definir tetos por categoria"
       title="Tetos por categoria"
       action={saveLimits}

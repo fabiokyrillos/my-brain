@@ -70,7 +70,7 @@ export function CalendarLink({ link }: { link: { read: string; made: string } | 
               <WorkButton className="cursor-pointer" pending={making} onClick={() => !deleting && setAsking("replace")}>
                 Trocar o link
               </WorkButton>
-              <WorkButton kind="text" className="text-danger" pending={deleting} onClick={() => !making && setAsking("delete")}>
+              <WorkButton kind="danger" pending={deleting} onClick={() => !making && setAsking("delete")}>
                 {deleting ? null : <Icon name="bin" size={18} />}
                 Apagar o link
               </WorkButton>
@@ -139,7 +139,7 @@ function Made({ address }: { address: string }) {
             <a href={subscribeAddress(address)} className={button.primary}>
               Assinar no iPhone
             </a>
-            <button type="button" onClick={copy} className={`${button.secondary}`}>
+            <button type="button" onClick={copy} className={button.secondary}>
               <Icon name="copy" size={20} />
               Copiar
             </button>

@@ -46,7 +46,7 @@ export function SubcategoryField({ category, value, onChange, legend = "Subcateg
     return (
       <>
         {sent}
-        <button type="button" onClick={() => setAsked(true)} className={`${button.text} self-start`}>
+        <button type="button" onClick={() => setAsked(true)} className={`${button.tonal} self-start`}>
           <Icon name="plus" size={18} />
           Criar subcategoria
         </button>

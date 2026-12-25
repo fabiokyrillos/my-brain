@@ -4,7 +4,6 @@ import { Badge } from "@/components/badge";
 import { Block, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { Figure, Figures, fitted } from "@/components/figure";
-import { Icon } from "@/components/icons";
 import { Notice } from "@/components/notice";
 import { Surface } from "@/components/surface";
 import { type Account, type AccountRow, FORECAST, NOT_READ, accountFoot, accountParts, accountTitle, accountWords, missingWords } from "@/lib/account";
@@ -42,7 +41,7 @@ export function AccountBlock({ account, month }: { account: Account | null; mont
         <Notice
           kind="warning"
           action={
-            <Link href="/financas/importar" className={`${button.text} py-3`}>
+            <Link href="/financas/importar" className={`${button.tonal} py-3`}>
               Importar fatura
             </Link>
           }
@@ -86,7 +85,7 @@ function sentenceSize({ state, forecast, out_total }: Account) {
   return fitted(certain.length > foreseen.length ? certain : foreseen, 0.8125);
 }
 
-/** One line; `light`: what is only foreseen. One that has an `href` leads to "Lançamentos", and an arrow says so. */
+/** One line; `light`: what is only foreseen. One that has an `href` leads to "Lançamentos". */
 function Line({ row: { name, under, total, words }, light, href }: { row: AccountRow; light: boolean; href?: string }) {
   const amount = total === null ? null : formatMoney(total);
   return (
@@ -96,10 +95,7 @@ function Line({ row: { name, under, total, words }, light, href }: { row: Accoun
       quiet={light}
       href={href}
       trail={
-        <span className="flex items-center gap-1">
-          {amount === null ? <span className="max-w-[50vw] text-meta text-muted">{words}</span> : <span className={`whitespace-nowrap ${amountSize(amount)} ${light ? "text-forecast" : "font-semibold"}`}>{amount}</span>}
-          {href ? <Icon name="right" size={18} className="shrink-0 text-muted" /> : null}
-        </span>
+        amount === null ? <span className="block max-w-[50vw] text-meta text-muted">{words}</span> : <span className={`whitespace-nowrap ${amountSize(amount)} ${light ? "text-forecast" : "font-semibold"}`}>{amount}</span>
       }
     />
   );

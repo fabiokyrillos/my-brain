@@ -53,7 +53,7 @@ export function AddPurchases({ trip, before, purchases }: { trip: string; before
   };
   return (
     <>
-      <button ref={trigger} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={`self-start px-[min(1.25rem,5vw)]! ${button.secondary}`}>
+      <button ref={trigger} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={`self-start ${button.secondary}`}>
         Adicionar compras
       </button>
       {open ? (
@@ -135,7 +135,7 @@ function Choose({ trip, before, purchases }: { trip: string; before: Days; purch
           <div className="flex flex-col items-start gap-1">
             <Empty>{none}</Empty>
             {view === BEFORE && free.length > inDays.length ? (
-              <button type="button" onClick={() => setView(ALL)} className={`${button.text}`}>
+              <button type="button" onClick={() => setView(ALL)} className={button.tonal}>
                 Ver todas
               </button>
             ) : null}
@@ -160,9 +160,9 @@ function Choose({ trip, before, purchases }: { trip: string; before: Days; purch
           <p role="status" className="text-label">
             {picked.length === 0 ? "Nenhuma compra escolhida" : counted(picked.length, "compra escolhida", "compras escolhidas")}
           </p>
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
             {/* With large text on a small screen the list needs its room: "Fechar", at the top, does the same. */}
-            <LeaveButton className={`${button.text} [@media(max-height:24rem)]:hidden`}>Cancelar</LeaveButton>
+            <LeaveButton className={`${button.tonal} [@media(max-height:24rem)]:hidden`}>Cancelar</LeaveButton>
             <WorkButton kind="primary" pending={pending} disabled={picked.length === 0} onClick={add} className="disabled:cursor-default">
               Adicionar à viagem
             </WorkButton>

@@ -45,7 +45,7 @@ import {
 import { TABS, address, listHref } from "@/lib/money-views";
 import { requireSession } from "@/lib/session";
 import { todayLocal } from "@/lib/time";
-import { CompleteNotice } from "../complete-until";
+import { CompleteMark } from "../complete-until";
 import { MoneyPage } from "../money-page";
 
 export const metadata: Metadata = { title: "Análise · My Brain" };
@@ -97,12 +97,13 @@ export default async function AnalysisPage({ searchParams }: { searchParams: Sea
             </Field>
           </div>
         </LiveForm>
+        {complete !== null && (cut || (count === 0 && isPartial(yearRange(year).to, complete))) ? (
+          <div className="flex flex-col items-start">
+            <CompleteMark until={complete} today={today} invoice={invoice} />
+            {shared.months.length > 0 ? <p className="text-meta text-muted">A comparação usa os mesmos meses dos dois anos: {shared.months.length === 1 ? "só " : ""}{monthsSpan(shared.months).slice(3)}.</p> : null}
+          </div>
+        ) : null}
         <Results className="flex flex-col gap-6">
-          {complete !== null && (cut || (count === 0 && isPartial(yearRange(year).to, complete))) ? (
-            <CompleteNotice until={complete} today={today} invoice={invoice}>
-              {shared.months.length > 0 ? ` A comparação usa os mesmos meses dos dois anos: ${shared.months.length === 1 ? "só " : ""}${monthsSpan(shared.months).slice(3)}.` : null}
-            </CompleteNotice>
-          ) : null}
           {complete === null ? (
             <Unread>Não consegui ler até que mês os registros estão completos, então não comparo os anos nem faço previsão. Tente de novo.</Unread>
           ) : count === 0 ? (
@@ -254,10 +255,7 @@ function Changes({ moved, year, categories }: { moved: Moved[]; year: number; ca
       meta={under(`${formatMoney(m.before ?? 0)} → ${formatMoney(m.after ?? 0)}`)}
       trail={
         <span className="flex flex-col items-end">
-          <span className={`flex items-center gap-1 ${trailing}`}>
-            {signedMoney(m.value)}
-            <Icon name="right" size={18} className="text-muted" />
-          </span>
+          <span className={trailing}>{signedMoney(m.value)}</span>
           <span className="flex items-center gap-1 text-meta text-muted">
             {m.value === 0 || (m.percent === null && m.before !== null) ? null : <Icon name="up" size={14} stroke={2.4} className={m.value < 0 ? "rotate-180" : ""} />}
             {m.before === null ? (

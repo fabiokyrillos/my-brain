@@ -17,7 +17,7 @@ export function Foot({ back, next }: { back: Way; next: Way }) {
   }, [back?.href, next?.href]);
   const way = (to: Way) =>
     to ? (
-      <Link href={to.href} onClick={() => (pressed.current = true)} className={`relative ${button.text}`}>
+      <Link href={to.href} onClick={() => (pressed.current = true)} className={`relative ${button.tonal}`}>
         {to.label}
         <LinkPending />
       </Link>
@@ -25,7 +25,7 @@ export function Foot({ back, next }: { back: Way; next: Way }) {
       <span />
     );
   return (
-    <nav ref={box} aria-label="Páginas da lista" className="flex flex-wrap justify-between gap-x-4">
+    <nav ref={box} aria-label="Páginas da lista" className="flex flex-wrap justify-between gap-2">
       {way(back)}
       {way(next)}
     </nav>

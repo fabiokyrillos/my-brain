@@ -82,7 +82,7 @@ export default async function TodayPage() {
       <Columns
         left={
           <>
-            <Block title="Para hoje" action={<Link href="/lembretes" className={button.text}>Ver lembretes</Link>}>
+            <Block title="Para hoje" action={<Link href="/lembretes" className={button.tonal}>Ver lembretes</Link>}>
               {things === 0 ? <Empty>Nada para hoje.</Empty> : null}
               <Rows>
                 {due.reminders.map((r) => (

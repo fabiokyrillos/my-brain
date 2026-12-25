@@ -34,7 +34,7 @@ export function ChooseCover({ city, has, stand }: { city: string; has: boolean; 
   };
   return (
     <>
-      <button ref={trigger} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={`${button.text}`}>
+      <button ref={trigger} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={button.tonal}>
         Escolher capa
       </button>
       {open ? (
@@ -162,7 +162,7 @@ function Ways({ city, has, stand, saved }: { city: string; has: boolean; stand: 
             <p className="text-meta wrap-anywhere text-muted">Foto: {found.credit}</p>
             <p className="text-meta wrap-anywhere text-muted">Da página “{found.page}”</p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <button ref={use} type="button" aria-disabled={busy !== null} aria-busy={busy === "use"} onClick={() => confirm(found)} className={`${button.primary}`}>
+              <button ref={use} type="button" aria-disabled={busy !== null} aria-busy={busy === "use"} onClick={() => confirm(found)} className={button.primary}>
                 {busy === "use" ? "Guardando…" : "Usar esta capa"}
               </button>
               <button
@@ -171,7 +171,7 @@ function Ways({ city, has, stand, saved }: { city: string; has: boolean; stand: 
                   if (!busy) setFound(null);
                   setProblem(null);
                 }}
-                className={`${button.text}`}
+                className={button.tonal}
               >
                 Agora não
               </button>
