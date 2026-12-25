@@ -650,3 +650,4 @@ One line per decision, newest last.
 - 2026-12-25: The member's session is renewed before the ZIP begins when it would end while it is sent: once it is on its way no new one can be given to the browser.
 - 2026-12-25: When the count of the files cannot be read, the page offers the file without it.
 - 2026-12-25: A photo of the old app that is only an address (`legacy_url`) has no file in Storage and is not counted.
+- 2026-12-25: In the week told on WhatsApp, late is only what has passed: a reminder due before the week once its moment has, a chore due before it once its day has, so a late chore always has its days. What is due on the Sunday itself and is still to come is in no part of the message. This replaces the "vence hoje" of the line of the same day.
