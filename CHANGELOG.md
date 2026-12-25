@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.13.0 · média · 2026-12-24
+Exportar meus dados
+- Em Conta e mais, "Exportar meus dados" baixa uma cópia do que você tem no My Brain: uma planilha por assunto e uma cópia exata de tudo. Anexos e fotos não vão, só a lista deles.
+- "Lembrar todo mês" cria um lembrete para você baixar de novo.
+- Conta e mais abre sem esperar a contagem do Para arrumar.
+
 ## 3.12.0 · média · 2026-12-24
 Para arrumar
 - Em Conta e mais, "Para arrumar" mostra o que pede acerto nos lançamentos: descrições escritas de mais de um jeito ou em mais de uma categoria, possíveis repetidos, recebimentos sem quem pagou e despesas sem subcategoria. Cada item se resolve ali, com desfazer.

@@ -8,6 +8,7 @@ import { afterTurn, runTool, tools } from "./tools";
 import { settlePdf, withFileWords } from "./sent-files";
 import type { SentPdf, Turn } from "./turn";
 import { saysWhere } from "@/lib/calendar";
+import { saysExport } from "@/lib/export";
 import { embedEntry } from "@/lib/data";
 import { RECORDS_COMPLETE_UNTIL, readCategories, readCompleteUntil } from "@/lib/finance";
 import { type HouseIds, type Removed, isMorningMessage, morningMessageNow, noHouseIds, readChores, readMembers } from "@/lib/house";
@@ -61,6 +62,8 @@ export type MessageData = {
   expiries?: boolean;
   /** The answer says where the link of the calendar is made: the way to it, before any other. */
   calendar?: boolean;
+  /** The answer says where a copy of the data is taken: the way to it, before any other. */
+  copy?: boolean;
   /** The answer says how many things ask to be put in order in the transactions: the way to them. */
   tidy?: boolean;
   /** On a person's message: it came with a photo. On an answer: it only says that one more photo is on a visit. */
@@ -173,7 +176,7 @@ export async function handleMessage(session: Session, text: string, conversation
     removed: turn.removed,
     us: turn.us,
     sources: sources.filter((id) => turn.found.has(id)),
-    ...(!failed && channel === "app" ? (saysWhere(reply) ? { calendar: true } : turn.tidy ? { tidy: true } : yearOf(turn.years) ?? chipOf(turn.totalled) ?? (turn.prices ? { prices: true } : turn.expiries ? { expiries: true } : null)) : null),
+    ...(!failed && channel === "app" ? (saysExport(reply) ? { copy: true } : saysWhere(reply) ? { calendar: true } : turn.tidy ? { tidy: true } : yearOf(turn.years) ?? chipOf(turn.totalled) ?? (turn.prices ? { prices: true } : turn.expiries ? { expiries: true } : null)) : null),
     ...(failed ? { failed: true } : {}),
   };
   // A photo whose caption told of no visit, or of one not recorded yet, waits; the question is one for the whole album.

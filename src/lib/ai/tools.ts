@@ -27,6 +27,7 @@ import { limitWords, limitsOverview } from "@/lib/limits";
 import { holdPhotos } from "@/lib/inbox";
 import { askedParams, countedMonths, orderParams } from "@/lib/money-views";
 import { differenceWords, priceWords, recurringChanges } from "@/lib/recurring";
+import { reminderRow } from "@/lib/reminders";
 import { NONE, NO_SUBCATEGORY, type Subcategory, matchSubcategory } from "@/lib/subcategories";
 import { type UsDone, undoUs } from "@/lib/us";
 import { type ReviewRow, WHOLE, blocksOf, readYear, readYearReview, wordsOf } from "@/lib/year-review";
@@ -457,24 +458,12 @@ async function searchEntries(turn: Turn, a: Args) {
   };
 }
 
-function reminderRow(turn: Turn, a: Args) {
-  const title = str(a.title, 200);
-  if (!title || !isDate(a.date)) return { error: "A reminder needs a title and a date." } as const;
-  if (isCardInstalment(`${title} ${str(a.notes) ?? ""}`)) {
-    return { error: "Reminders to pay a card instalment are never created." } as const;
-  }
+/** What the model asked for, by the rules of every reminder, and the entry of this turn that it came from. */
+function reminderOf(turn: Turn, a: Args) {
+  const made = reminderRow(turn, { title: str(a.title, 200), notes: str(a.notes, 1000), date: a.date, time: str(a.time), visibility: a.visibility, recurrence: a.recurrence });
+  if ("error" in made) return made;
   const entryId = typeof a.entry_id === "string" && turn.saved.includes(a.entry_id) ? a.entry_id : null;
-  return {
-    row: {
-      owner_id: turn.userId,
-      visibility: visibilityOf(a.visibility),
-      title,
-      notes: str(a.notes, 1000),
-      due_at: zonedInstant(a.date, str(a.time) ?? "09:00", turn.timezone).toISOString(),
-      recurrence: oneOf(RECURRENCE_KEYS, a.recurrence) ?? "none",
-      entry_id: entryId,
-    },
-  } as const;
+  return { row: { ...made.row, entry_id: entryId } };
 }
 
 /** What keeps an appointment that was only stated from getting a reminder: one for each entry of this turn, still to come. */
@@ -494,7 +483,7 @@ async function appointmentProblem(turn: Turn, row: { title: string; notes: strin
 async function setReminder(turn: Turn, a: Args) {
   const appointment = a.because === "appointment";
   // With one entry saved there is no doubt which it is.
-  const r = reminderRow(turn, appointment && !turn.saved.includes(String(a.entry_id)) && turn.saved.length === 1 ? { ...a, entry_id: turn.saved[0] } : a);
+  const r = reminderOf(turn, appointment && !turn.saved.includes(String(a.entry_id)) && turn.saved.length === 1 ? { ...a, entry_id: turn.saved[0] } : a);
   if ("error" in r) return r;
   const problem = appointment ? await appointmentProblem(turn, r.row, str(a.time)) : null;
   if (problem) return { error: problem };
@@ -506,7 +495,7 @@ async function setReminder(turn: Turn, a: Args) {
 }
 
 async function suggestReminder(turn: Turn, a: Args) {
-  const r = reminderRow(turn, a);
+  const r = reminderOf(turn, a);
   if ("error" in r) return r;
   if (ofExpiry(turn, r.row.entry_id)) return { error: NO_REMINDER };
   const { data, error } = await turn.db

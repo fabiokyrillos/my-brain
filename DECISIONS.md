@@ -606,3 +606,15 @@ One line per decision, newest last.
 - 2026-12-24: A row of `calendar_feed` of a kind that the file does not know is passed over, so that the SQL may come before the code.
 - 2026-12-24: The assistant says how many things there are to put in order and leads to the page; it has no tool that settles one.
 - 2026-12-24: The link "Abrir Para arrumar" goes before those of money: an answer about what to put in order is not an answer about a month.
+- 2026-12-24: Phase 29 was merged as one pull request, commit `3ba5d68` of `main` (#574). A PDF too large for the host, sent through WhatsApp: nothing is asked of the app.
+- 2026-12-24: "Conta e mais" no longer waits for the count of "Para arrumar" (this replaces the decision of Phase 29): its line is there, blank, and stays blank when the count fails, so that nothing moves.
+- 2026-12-24: The copy of the data is made while it is sent, from one answer of `export_data` asked for with the member's own session: nothing is stored, and only the packed `dados.json` is in memory until the sheets are written from it.
+- 2026-12-24: The answer is read as text and never as numbers of JavaScript, so that each number is written as the database gave it.
+- 2026-12-24: An answer that comes cut short ends the download as failed, never as a smaller file that looks whole.
+- 2026-12-24: Which columns get a name beside them is told by the ids themselves (the id of a row of another table, in the answer, that has a name), so that a table made later needs no change here; a column none of whose ids has a name in the answer gets none.
+- 2026-12-24: A text gets an apostrophe also when blanks or characters that are not seen come before the `=`, `+`, `-` or `@`: a spreadsheet may pass over them.
+- 2026-12-24: An account that is not a member is sent away from the page and from the file as one with no session is; it has no row in "Conta e mais".
+- 2026-12-24: "Baixar agora" is a plain link that the browser saves from, so it never says "Preparando…": the page cannot know when the file is there. A file that cannot be made leads back to the page, which says so.
+- 2026-12-24: "Lembrar todo mês" gives its reminder an id made of the member, the title and the day, so that two presses at once make one with no new SQL; when a reminder already done has that id, the next one is tried.
+- 2026-12-24: The rules of a new reminder left the assistant's tools for `src/lib/reminders.ts`, and both the tools and the page use them.
+- 2026-12-24: The assistant says where the copy is taken, with a link in the app, and has no tool that makes or sends it.

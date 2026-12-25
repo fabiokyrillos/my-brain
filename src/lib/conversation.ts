@@ -1,13 +1,14 @@
 import "server-only";
-import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Channel, MessageData } from "@/lib/ai/agent";
 import { CALENDAR } from "@/lib/calendar";
 import { DATES } from "@/lib/expiries";
+import { EXPORT } from "@/lib/export";
 import { fold, formatMoney, methodLabel, monthLabel, monthName, shortDate } from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, houseLabels, readList } from "@/lib/house";
+import { idFrom } from "@/lib/ids";
 import { TABS, monthHref } from "@/lib/money-views";
 import { type Session, readSession } from "@/lib/session";
 import { TIDY } from "@/lib/tidy";
@@ -40,7 +41,7 @@ export async function whatsappConversation(session: { supabase: SupabaseClient; 
     .maybeSingle();
   if (last && Date.now() - Date.parse(last.updated_at) <= SIX_HOURS) return last.id as string;
   // The photos of an album come at once: the new conversation has the id that the last one gives it, so they all start the same.
-  const id = createHash("sha256").update(`after ${last?.id ?? userId}`).digest("hex").replace(/^(.{8})(.{4})(.{4})(.{4})(.{12}).*$/, "$1-$2-$3-$4-$5");
+  const id = idFrom(`after ${last?.id ?? userId}`);
   return create(db, { id, owner_id: userId, channel: "whatsapp" });
 }
 
@@ -295,7 +296,7 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
     role: m.role,
     content: m.content,
     at: m.created_at,
-    page: m.role !== "assistant" ? null : m.data?.calendar ? { text: "Abrir Calendário", href: CALENDAR } : m.data?.tidy ? { text: "Abrir Para arrumar", href: TIDY } : m.data?.year ? { text: `Ver ${m.data.year} em números`, href: yearHref(m.data.year, "numeros") } : m.data?.month ? page(m.data.month, m.data.asked) : m.data?.prices ? { text: "Ver Futuro em Finanças", href: TABS.futuro } : m.data?.expiries ? { text: "Ver Datas em Casa", href: DATES } : null,
+    page: m.role !== "assistant" ? null : m.data?.copy ? { text: "Abrir Exportar meus dados", href: EXPORT } : m.data?.calendar ? { text: "Abrir Calendário", href: CALENDAR } : m.data?.tidy ? { text: "Abrir Para arrumar", href: TIDY } : m.data?.year ? { text: `Ver ${m.data.year} em números`, href: yearHref(m.data.year, "numeros") } : m.data?.month ? page(m.data.month, m.data.asked) : m.data?.prices ? { text: "Ver Futuro em Finanças", href: TABS.futuro } : m.data?.expiries ? { text: "Ver Datas em Casa", href: DATES } : null,
     cards: m.role === "assistant" ? cards(m) : [],
     sources: (m.role === "assistant" ? (m.data?.sources ?? []) : []).flatMap((id) => {
       const e = entryById.get(id);
