@@ -30,7 +30,7 @@ export function AccountBlock({ account, month }: { account: Account | null; mont
   const missing = missingWords(account.missing);
   const foot = accountFoot(account);
   return (
-    <Block title={title} count={state === "ahead" ? mark : undefined}>
+    <Block title={title} count={state === "ahead" ? mark : undefined} foreseen={state === "ahead"}>
       <div className="@container flex flex-col gap-1.5">
         <p style={fitted(total, 2)} className={`${figure} ${state === "ahead" ? "text-forecast" : ""}`}>
           {total}
@@ -52,7 +52,7 @@ export function AccountBlock({ account, month }: { account: Account | null; mont
         </Notice>
       ) : null}
       {accountParts(account).map((part) => (
-        <div key={part.title} className="pt-2">
+        <div key={part.title} className={part.marked && state !== "ahead" ? "mt-2 rounded-field foreseen px-3 pt-3 pb-1" : "pt-2"}>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h3>{part.title}</h3>
             {part.marked ? mark : null}

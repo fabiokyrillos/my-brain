@@ -15,7 +15,7 @@ const VERSION = process.env.APP_VERSION ?? "";
 export function VersionLink({ className = "" }: { className?: string }) {
   const here = usePathname() === "/novidades";
   return (
-    <Link href="/novidades" aria-current={here ? "page" : undefined} className={`relative inline-flex min-h-11 shrink-0 items-center text-meta text-muted ${className}`}>
+    <Link href="/novidades" aria-current={here ? "page" : undefined} className={`press relative inline-flex min-h-11 shrink-0 items-center text-meta text-muted ${className}`}>
       <span>
         My Brain {VERSION} · <span className="underline underline-offset-4">Novidades</span>
       </span>

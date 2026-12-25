@@ -178,6 +178,11 @@
   background-color: var(--color-card);
   box-shadow: var(--shadow-e1);
 }
+/* What is only foreseen, beside the word that says it. */
+@utility foreseen {
+  border: 1.5px dashed var(--color-forecast);
+  background-color: var(--color-forecast-tint);
+}
 /* The track of a bar that says how much: its edge is what is seen of it. */
 @utility track {
   background-color: var(--color-well);

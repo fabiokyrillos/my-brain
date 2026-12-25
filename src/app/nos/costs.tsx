@@ -105,7 +105,7 @@ function Figure({ cost }: { cost: Spend }) {
     <Block>
       <h2 className="text-label text-muted">Custo da viagem</h2>
       <p className="@container">
-        <span style={fitted(formatMoney(cost.total), 2.5)} className="font-display leading-[1.1] font-extrabold whitespace-nowrap">
+        <span style={fitted(formatMoney(cost.total), 2)} className="font-display leading-[1.1] font-extrabold whitespace-nowrap">
           {formatMoney(cost.total)}
         </span>
       </p>

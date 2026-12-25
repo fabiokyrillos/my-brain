@@ -88,7 +88,7 @@ export async function Record({ session, id, list }: { session: Session; id: stri
     </BackLink>
   );
   const close = (
-    <Link href={up} scroll={false} aria-label="Fechar o registro" title="Fechar o registro" className="relative -mr-2 grid size-11 shrink-0 place-items-center rounded-full narrow:hidden">
+    <Link href={up} scroll={false} aria-label="Fechar o registro" title="Fechar o registro" className="press relative -mr-2 grid size-11 shrink-0 place-items-center rounded-full narrow:hidden">
       <Icon name="close" />
       <LinkPending />
     </Link>

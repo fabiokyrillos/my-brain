@@ -211,7 +211,7 @@ export function Regions({ kind, page, visited: saved, options, today }: { kind: 
               <p role="status" className="pt-2 empty:hidden">
                 {outside ? `${territory(outside)}: não está na lista de países, então não dá para marcar.` : null}
               </p>
-              <a href="https://mapsvg.com" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center self-end text-meta text-muted underline underline-offset-4">
+              <a href="https://mapsvg.com" target="_blank" rel="noopener noreferrer" className="press inline-flex min-h-11 items-center self-end text-meta text-muted underline underline-offset-4">
                 Mapa: MapSVG
               </a>
             </div>

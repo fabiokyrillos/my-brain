@@ -43,7 +43,7 @@ export function NewEntry({ list, now, start }: { list: string; now: string; star
           </BackLink>
           <div className="flex min-h-11 items-center justify-between gap-3">
             <h1>Novo registro</h1>
-            <Link href={list} scroll={false} aria-label="Fechar o formulário" title="Fechar o formulário" className="relative -mr-2 grid size-11 shrink-0 place-items-center rounded-full narrow:hidden">
+            <Link href={list} scroll={false} aria-label="Fechar o formulário" title="Fechar o formulário" className="press relative -mr-2 grid size-11 shrink-0 place-items-center rounded-full narrow:hidden">
               <Icon name="close" />
               <LinkPending />
             </Link>

@@ -16,6 +16,7 @@ export function Block({
   opens,
   id,
   plain = false,
+  foreseen = false,
   children,
 }: {
   title?: string;
@@ -29,6 +30,8 @@ export function Block({
   id?: string;
   /** No ground of its own: it holds cards or other blocks. */
   plain?: boolean;
+  /** All of it is only foreseen: the ground and the dashed edge of a forecast. Its words say so too. */
+  foreseen?: boolean;
   children?: React.ReactNode;
 }) {
   // The heading takes the focus when the last item of the block leaves it.
@@ -54,7 +57,7 @@ export function Block({
       name
     );
   return (
-    <section id={id} className={`flex min-w-0 scroll-mt-4 flex-col ${plain ? "gap-3" : "gap-2 rounded-card raised p-4 [--gutter:1rem]"}`}>
+    <section id={id} className={`flex min-w-0 scroll-mt-4 flex-col ${plain ? "gap-3" : `gap-2 rounded-card p-4 [--gutter:1rem] ${foreseen ? "foreseen" : "raised"}`}`}>
       {many ? (
         <Controls head={heading} items={opens} />
       ) : opens ? (
@@ -261,7 +264,7 @@ export function Row({
     </div>
   );
   return (
-    <li id={id} className={`answers relative scroll-mt-4 rounded-field ${roomy ? "min-h-16 py-3" : "min-h-13 py-1"}`}>
+    <li id={id} className={`answers relative scroll-mt-4 ${roomy ? "min-h-16 py-3" : "min-h-13 py-1"}`}>
       {opens ? (
         <Disclosure head={line} label={opens.label} look={opens.look}>
           {opens.form}

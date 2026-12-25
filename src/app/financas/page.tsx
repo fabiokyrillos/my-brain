@@ -140,12 +140,12 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
               <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(16rem,50%-1rem)),1fr))] gap-3 gap-x-8">
                 <div className="@container min-w-0">
                   <dt className="text-label text-muted">{ahead ? "Gasto já lançado para o mês" : "Gasto no mês"}</dt>
-                  <dd style={fitted(formatMoney(spent.total), 2.5)} className={figure}>{formatMoney(spent.total)}</dd>
+                  <dd style={fitted(formatMoney(spent.total), 2)} className={figure}>{formatMoney(spent.total)}</dd>
                   {compared("expense", spent.total)}
                 </div>
                 <div className="@container min-w-0">
                   <dt className="text-label text-muted">{ahead ? "Recebido já lançado" : "Recebido"}</dt>
-                  <dd style={fitted(signedMoney(received.total), 2.5)} className={`${figure} text-positive`}>{signedMoney(received.total)}</dd>
+                  <dd style={fitted(signedMoney(received.total), 2)} className={`${figure} text-positive`}>{signedMoney(received.total)}</dd>
                   {compared("income", received.total)}
                 </div>
                 <Tile label={ahead ? "Lançamentos" : "Diferença"} value={ahead ? String(count) : formatMoney(difference(received.total, spent.total))} className="col-span-full" />

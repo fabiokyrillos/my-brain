@@ -48,7 +48,7 @@ export function AmountRow({ name, href, amount, of, tone = "", value = 0, larges
   // Of the two, the longer one says how large they are: the other may be of any length.
   const longest = of && of.length - 3 > amount.length ? of.slice(3) : amount;
   return (
-    <li className={`answers relative ${chosen ? here : "rounded-field py-1.5"}`}>
+    <li className={`answers relative ${chosen ? here : "py-1.5"}`}>
       <div className="flex min-h-8 flex-wrap items-center gap-x-3 py-1">
         <span className="min-w-0 flex-1 basis-24 wrap-anywhere">
           {href ? (

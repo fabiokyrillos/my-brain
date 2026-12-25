@@ -296,17 +296,17 @@ const COUNTS = ["", "", "", "três", "quatro", "cinco", "seis"];
 /** An estimate from the past, and written as one: never what will happen, nor when. */
 function Forecast({ every, today, complete }: { every: MonthTotals[]; today: string; complete: string }) {
   const f = forecast(every, today, complete);
-  const amount = (value: number) => <span className={trailing}>{formatMoney(value)}</span>;
+  const amount = (value: number) => <span className={`${trailing} text-forecast`}>{formatMoney(value)}</span>;
   const signed = (value: number) =>
     value < 0 ? (
       <span className={trailing}>
         <Late>{formatMoney(value)}</Late>
       </span>
     ) : (
-      <span className={trailing}>{signedMoney(value)}</span>
+      <span className={`${trailing} text-forecast`}>{signedMoney(value)}</span>
     );
   return (
-    <Block title="Previsão">
+    <Block title="Previsão" foreseen={f !== null}>
       {f ? (
         <>
           <p>

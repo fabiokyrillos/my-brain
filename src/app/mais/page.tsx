@@ -90,7 +90,7 @@ const Later = ({ words }: { words: Promise<string> }) => (
 const Arrived = async ({ words }: { words: Promise<string> }) => (await words) || BLANK;
 const BLANK = "\u00a0";
 
-const line = "relative flex min-h-13 items-center gap-3 py-1";
+const line = "press relative flex min-h-13 items-center gap-3 py-1";
 
 /** What a row of this page says: its icon, its name, which the whole row answers for, and a detail under it. */
 function Words({ icon, meta, children }: { icon: IconName; meta?: React.ReactNode; children: React.ReactNode }) {

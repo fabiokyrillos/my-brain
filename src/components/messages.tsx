@@ -155,7 +155,7 @@ function CardOf({ c, way }: { c: Card; way: Way }) {
     );
   }
   const words = c.href ? (
-    <Link href={c.href} replace={way.replace} onClick={way.leave} className="min-w-0 flex-1 basis-40 py-1.5 underline decoration-line underline-offset-4">
+    <Link href={c.href} replace={way.replace} onClick={way.leave} className="press min-w-0 flex-1 basis-40 py-1.5 underline decoration-control underline-offset-4">
       {c.text}
       {c.files ? (
         <span className="ml-2 inline-block">
