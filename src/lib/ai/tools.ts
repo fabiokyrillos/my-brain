@@ -2,6 +2,7 @@ import "server-only";
 import type OpenAI from "openai";
 import { backfillEmbeddings, confirmSuggestion, dismissSuggestion, embedEntry, setEntryPeople } from "@/lib/data";
 import { embed, toVector } from "@/lib/ai/openai";
+import { countWords } from "@/lib/tidy";
 import { addDays, dueWords, isDate, localParts, spokenWhen, startOfDay, todayLocal, zonedInstant } from "@/lib/time";
 import {
   AREA_KEYS,
@@ -274,6 +275,12 @@ const TOOLS: OpenAI.Responses.FunctionTool[] = [
       },
     },
   ),
+  tool("tidy_count", "How many things in the transactions ask to be put in order: descriptions written in more than one way, or in more than one category, possible duplicates, incomes with no payer, expenses with no subcategory.", {
+    type: "object",
+    additionalProperties: false,
+    required: [],
+    properties: {},
+  }),
   tool("expiries", "What expires (documents, insurance, warranties): each with its day, how far it is, whose it is, its files and its purchase. The first to expire first.", {
     type: "object",
     additionalProperties: false,
@@ -902,6 +909,14 @@ async function limits(turn: Turn, a: Args) {
   };
 }
 
+/** Only how many: the member settles each one in the app. */
+async function tidyCount(turn: Turn) {
+  const { data, error } = await turn.db.rpc("finance_tidy_count");
+  if (error) throw new Error(`finance_tidy_count failed: ${error.message}`);
+  turn.tidy = true;
+  return { count: data as number, text: countWords(data as number) };
+}
+
 async function priceChanges(turn: Turn) {
   const rows = await recurringChanges(turn.db);
   turn.prices = true;
@@ -1032,6 +1047,7 @@ const HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unknown>> = {
   year_review: yearReview,
   limits_overview: limits,
   recurring_changes: priceChanges,
+  tidy_count: tidyCount,
   finance_list: financeList,
   installments,
   ...HOUSE_HANDLERS,

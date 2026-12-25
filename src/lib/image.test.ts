@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import sharp from "sharp";
 import { asItWaits, copiesOf, isBare } from "./image.ts";
+import { heldAs } from "./shrink.ts";
 
 const WRITTEN = ["Marca Teste", "Modelo Teste", "2019:08:07 06:05:04", "Exif", "GPS", "ns.adobe.com", "Photoshop"];
 /** A picture of `format` that the camera held sideways: red at its left as it is stored, at its top once upright. */
@@ -45,6 +46,19 @@ test("a picture that is nothing else is made once: it goes from place to place a
   const waits = await asItWaits(await shot("jpeg"));
   assert.deepEqual(await bytesOf((await copiesOf(waits as Blob, 600))?.photo ?? null), await bytesOf(waits));
   await isClean(await bytesOf((await copiesOf(waits as Blob, 300))?.photo ?? null), 200, 300);
+});
+
+test("in the browser: how a WebP was held is read, and taken out, so that nothing but the canvas turns it", async () => {
+  const webp = async (orientation: number) => sharp({ create: { width: 30, height: 20, channels: 3, background: "red" } }).withMetadata({ orientation }).webp().toBuffer();
+  for (const held of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    const bytes = await webp(held);
+    assert.deepEqual([heldAs(bytes), (await sharp(bytes).metadata()).orientation, heldAs(bytes)], [held, 1, 1]);
+  }
+  assert.equal(heldAs(await sharp(await shot("jpeg")).webp().toBuffer()), 1, "one that says nothing");
+  assert.equal(heldAs(await shot("jpeg")), 1, "not a WebP");
+  assert.doesNotThrow(() => heldAs(Buffer.alloc(3)));
+  const cut = await webp(6);
+  for (let n = 0; n < cut.length; n++) assert.doesNotThrow(() => heldAs(Buffer.from(cut.subarray(0, n))), `cut at ${n}`);
 });
 
 test("what is not a picture alone", async () => {
