@@ -330,7 +330,7 @@ export async function TipView({ db, id, from }: { db: SupabaseClient; id: string
   const link = (value: string | null, label: string) => {
     const href = linkOf(value);
     return href ? (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={button.text}>
+      <a href={href} target="_blank" rel="noopener noreferrer" className={button.tonal}>
         {label}
       </a>
     ) : null;
@@ -359,7 +359,7 @@ export async function TipView({ db, id, from }: { db: SupabaseClient; id: string
             </div>
             <div>
               <EditDialog
-                look="link"
+                look="tonal"
                 title="Editar dica"
                 action={writeTip}
                 fields={<TipFields city={city} cities={cities} used={used} t={t} />}
@@ -432,7 +432,7 @@ export function Notes({ value }: { value?: string | null }) {
 export function EditCity({ city, countries, removable }: { city: City; countries: Country[]; removable?: boolean }) {
   return (
     <EditDialog
-      look="link"
+      look="tonal"
       title="Editar cidade"
       action={writeCity}
       fields={<CityForm city={city} countries={countries} />}

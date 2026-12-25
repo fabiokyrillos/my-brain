@@ -263,7 +263,7 @@ export async function PlaceView({ db, id, notice, editing, registering }: { db: 
             <div className="flex flex-wrap items-center gap-x-5">
               {p.has_pin ? (
                 <>
-                  <Link href={`/nos?ver=lugares&lista=mapa&foco=${id}`} className={button.text}>
+                  <Link href={`/nos?ver=lugares&lista=mapa&foco=${id}`} className={button.tonal}>
                     Ver no mapa
                   </Link>
                   <Credit />
@@ -275,7 +275,7 @@ export async function PlaceView({ db, id, notice, editing, registering }: { db: 
             <div>
               <EditDialog
                 key={id}
-                look="link"
+                look="tonal"
                 open={editing}
                 title="Editar lugar"
                 action={editPlace}

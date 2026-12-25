@@ -202,6 +202,11 @@
   border-width: 1.5px;
 }
 
+/* The fill of a tonal button: a step darker than what it stands on, which says how much (`--tonal`, of `Surface` and of a dialog). */
+@utility tonal {
+  background-color: var(--tonal, var(--color-well));
+}
+
 /*
  * What answers to a press. `press`: a thing pressed as a whole. A `<button>` and a `<summary>` have it by themselves (the
  * base layer). `answers`: a row or a card whose link or button is a `stretch`, which takes all of it.

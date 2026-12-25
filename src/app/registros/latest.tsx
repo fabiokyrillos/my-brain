@@ -28,7 +28,7 @@ export function Latest({ entries, timezone: tz }: { entries: Shown[]; timezone: 
   if (entries.length === 0) return null;
   const today = todayLocal(tz);
   return (
-    <Block title="Registros" action={<Link href="/registros" className={button.text}>Ver todos</Link>}>
+    <Block title="Registros" action={<Link href="/registros" className={button.tonal}>Ver todos</Link>}>
       <Rows>
         {entries.map((e) => (
           <Row

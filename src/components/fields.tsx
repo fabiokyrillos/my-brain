@@ -6,24 +6,36 @@ export const pairClass = "grid grid-cols-1 gap-3 sm:grid-cols-2";
 /** Two short fields side by side wherever both fit, a phone included; one under the other with large text. */
 export const sideClass = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(9rem,(100%-0.75rem)/2)),1fr))] gap-3";
 
-export const inputClass = "min-h-12 w-full min-w-0 rounded-field border border-control bg-card px-3 py-2.5 text-body";
+/** A field that was refused has its edge in the colour of a failure; what is wrong is said under it (`useProblems`). */
+const refused = "aria-invalid:edge aria-invalid:border-danger";
+export const inputClass = `min-h-12 w-full min-w-0 rounded-field border border-control bg-card px-3 py-2.5 text-body ${refused}`;
 
 /** The one amount of a form, as large as a figure. */
-export const amountClass = "min-w-0 flex-1 basis-[4.5em] rounded-field border border-control bg-card px-[min(0.75rem,3vw)] py-1 font-display text-figure-l text-[length:inherit]!";
+export const amountClass = `min-w-0 flex-1 basis-[4.5em] rounded-field border border-control bg-card px-[min(0.75rem,3vw)] py-1 font-display text-figure-l text-[length:inherit]! ${refused}`;
 /** A file to choose, with the button of the browser drawn as one of ours. */
-export const fileClass = "min-h-12 w-full min-w-0 rounded-field border border-control bg-card p-1.5 text-meta file:mr-3 file:min-h-9 file:rounded-full file:bg-sunken file:px-4 file:font-semibold";
+export const fileClass = `min-h-12 w-full min-w-0 rounded-field border border-control bg-card p-1.5 text-meta file:mr-3 file:min-h-9 file:rounded-full file:bg-sunken file:px-4 file:font-semibold ${refused}`;
 
 /** The same, for a select or a date: their words cannot wrap, so large text stops growing where "setembro de 2026" would be cut. */
 export const lineClass = `${inputClass} text-ellipsis fit-body/5.5`;
 
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="flex min-w-0 flex-col gap-1.5 text-label">
-      {label}
-      {children}
-    </label>
+    <Checked>
+      <label className="flex min-w-0 flex-col gap-1.5 text-label">
+        {label}
+        {children}
+      </label>
+    </Checked>
   );
 }
+
+/** What holds a field that is in no `Field`, and the place, under it, where its form says what is wrong with it (`useProblems`). */
+export const Checked = ({ className = "flex min-w-0 flex-col gap-1.5", children }: { className?: string; children: React.ReactNode }) => (
+  <div data-field className={className}>
+    {children}
+    <div data-problem className="w-full empty:hidden" />
+  </div>
+);
 
 /** A box to check, with its words beside it; the whole line answers to the finger. */
 export function CheckField({ name, value = "1", defaultChecked, children }: { name: string; value?: string; defaultChecked?: boolean; children: React.ReactNode }) {

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { shortMonth } from "@/lib/time";
-import { button } from "./button";
 import { Controls, Disclosure } from "./disclosure";
 import { type Edit, EditDialog } from "./edit-dialog";
 import { Icon } from "./icons";
@@ -98,7 +97,7 @@ export function Feature({ label, state, title, href, go, picture, over = false, 
       </h2>
       {children}
       {go ? (
-        <span aria-hidden className={`self-end ${button.text}`}>
+        <span aria-hidden className="inline-flex min-h-11 items-center gap-1.5 self-end text-label font-semibold">
           {go}
           <Icon name="right" size={18} />
         </span>
@@ -170,8 +169,10 @@ export function Rows({ label, children }: { label?: string; children: React.Reac
  * then an amount or a control. `href` makes the whole line a link. `edit`: the dialog that edits it, opened by a pencil at
  * its end, or by the whole line. `opens`: what opens under the line, by a "⋯" or, for one field, a pencil. `roomy`: the
  * row of the lists of Nós, with more air, each line of `meta` cut at the edge (not on a very narrow screen or with large
- * text), and a chevron when it leads somewhere. `picture`: a square of 48 px, or an `IconTile`, in the place of `lead`; `out`: `href` is a
- * file, or a page of another site, and opens in a new tab.
+ * text). `picture`: a square of 48 px, or an `IconTile`, in the place of `lead`; `out`: `href` is a
+ * file, or a page of another site, and opens in a new tab. A line that answers to a press as a whole ends in a chevron, and
+ * no other does; `control`, after it, is what else may be done to the thing. `done`: what is over, struck through, with
+ * its ways back in `foot`. `pick`: the whole line is the label of a mark, and `foot` is what the marked thing asks for.
  */
 export function Row({
   before,
@@ -185,6 +186,10 @@ export function Row({
   onPress,
   edit,
   opens,
+  leads = false,
+  control,
+  done = false,
+  pick,
   quiet = false,
   roomy = false,
   foot,
@@ -204,6 +209,12 @@ export function Row({
   /** `name`: what the control is called, "Editar: …". */
   edit?: Edit & { name: string; look?: "line" | "edit" };
   opens?: { form: React.ReactNode; look: "more" | "edit"; label: string };
+  /** Its title is a control of its own that answers for the whole line. */
+  leads?: boolean;
+  /** What may also be done to it, 8 px away from what the line does. */
+  control?: React.ReactNode;
+  done?: boolean;
+  pick?: { name: string; checked: boolean; onChange: () => void };
   /** Not current, or not certain yet: an inactive cost, a trip that is over, what is only foreseen. */
   quiet?: boolean;
   roomy?: boolean;
@@ -215,12 +226,20 @@ export function Row({
   children?: React.ReactNode;
 }) {
   const lines = roomy ? [meta].flat().filter(Boolean) : [];
+  const pressed = leads || !!href || !!onPress || edit?.look === "line";
+  const Line = pick ? "label" : "div";
+  const under = foot ? <div className="w-full min-w-0 wrap-anywhere">{foot}</div> : null;
   const line = (
-    <div className={`flex flex-wrap items-center gap-1 ${roomy ? "min-h-10" : "min-h-11"}`}>
+    <Line className={`flex flex-wrap items-center gap-1 ${roomy ? "min-h-10" : "min-h-11"}`}>
+      {pick ? (
+        <span className="grid min-h-11 w-8 shrink-0 items-center self-start">
+          <input type="checkbox" checked={pick.checked} onChange={pick.onChange} aria-label={pick.name} className="size-5" />
+        </span>
+      ) : null}
       {before ? <span className={`-ml-2 grid w-11 shrink-0 place-items-center self-start ${roomy ? "min-h-10" : "min-h-11"}`}>{before}</span> : null}
       {lead ? <span className={`grid w-11 shrink-0 place-items-center self-start ${roomy ? "min-h-10" : "min-h-11"} ${before ? "" : roomy ? "-ml-0.5" : "-ml-2"}`}>{lead}</span> : null}
       {picture ? <span className="mr-2 shrink-0 self-start">{picture}</span> : null}
-      <div className={`flex min-w-0 flex-1 flex-col wrap-anywhere ${roomy ? "basis-32 *:first:font-semibold" : "basis-16"} ${quiet ? "text-muted" : ""}`}>
+      <div className={`flex min-w-0 flex-1 flex-col wrap-anywhere ${roomy ? "basis-32 *:first:font-semibold" : "basis-16"} ${quiet || done ? "text-muted" : ""}`}>
         {href && out ? (
           <a href={href} target="_blank" rel="noreferrer" className="stretch">
             {title}
@@ -239,7 +258,7 @@ export function Row({
             {title}
           </EditDialog>
         ) : (
-          <span>{title}</span>
+          <span className={done ? "line-through decoration-1" : ""}>{title}</span>
         )}
         {roomy ? (
           lines.map((text, i) => (
@@ -252,10 +271,11 @@ export function Row({
         ) : null}
         {children}
       </div>
-      {trail || (roomy && href) ? (
-        <div className={`ml-auto shrink-0 text-right ${roomy ? "flex max-w-full flex-wrap items-center justify-end gap-1" : "pl-2"}`}>
-          {trail}
-          {roomy && href ? <Icon name="right" size={18} className="text-muted" /> : null}
+      {trail || pressed || control ? (
+        <div className={`ml-auto flex max-w-full shrink-0 items-center justify-end gap-1 text-right ${roomy ? "flex-wrap" : "pl-2"}`}>
+          {roomy ? trail : trail ? <div className="min-w-0">{trail}</div> : null}
+          {pressed ? <Icon name="right" size={18} className="text-muted" /> : null}
+          {control ? <div className="relative z-over ml-1">{control}</div> : null}
         </div>
       ) : null}
       {edit && edit.look !== "line" ? (
@@ -263,8 +283,8 @@ export function Row({
           <EditDialog {...edit} look="edit" />
         </div>
       ) : null}
-      {foot ? <div className="w-full min-w-0 wrap-anywhere">{foot}</div> : null}
-    </div>
+      {pick ? null : under}
+    </Line>
   );
   return (
     <li id={id} className={`answers relative scroll-mt-4 ${roomy ? "min-h-16 py-3" : "min-h-13 py-1"}`}>
@@ -275,9 +295,13 @@ export function Row({
       ) : (
         line
       )}
+      {pick ? under : null}
     </li>
   );
 }
+
+/** The controls of a `done` line, side by side: what puts it back, and what deletes it. */
+export const WaysBack = ({ children }: { children: React.ReactNode }) => <div className="flex flex-wrap items-start justify-between gap-3 pb-1.5">{children}</div>;
 
 const dayOverMonth = (date: string) =>
   [Number(date.slice(8, 10)), new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`)).replace(".", "")] as const;

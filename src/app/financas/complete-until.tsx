@@ -1,8 +1,9 @@
 "use client";
 
+import { Badge } from "@/components/badge";
 import { EditDialog } from "@/components/edit-dialog";
 import { Field, Select } from "@/components/fields";
-import { Notice } from "@/components/notice";
+import { Icon } from "@/components/icons";
 import { completeMonths, monthLabel } from "@/lib/finance";
 import { moveCompleteUntil } from "./actions";
 
@@ -23,12 +24,12 @@ async function save(_: string | null, form: FormData) {
 }
 
 /** "Registros completos": until which month everything is launched, moved by the person and by nothing else. */
-export function CompleteUntil({ until, today, invoice, look = "link", children }: Completeness & { look?: "link" | "line"; children: React.ReactNode }) {
+export function CompleteUntil({ until, today, invoice, look, children }: Completeness & { look: "mark" | "line"; children: React.ReactNode }) {
   const saved = until.slice(0, 7);
   return (
     <EditDialog
       look={look}
-      name={look === "link" ? "Mudar até que mês os registros estão completos" : undefined}
+      name={look === "mark" ? `Registros completos até ${monthLabel(saved)}. Mudar até que mês.` : undefined}
       title="Registros completos"
       action={save}
       about={<p>Até que mês tudo o que vocês gastaram e receberam já está lançado? Depois desse mês, os números vêm com o aviso e não entram nas comparações.</p>}
@@ -49,11 +50,12 @@ export function CompleteUntil({ until, today, invoice, look = "link", children }
   );
 }
 
-/** The notice of a page whose figures go past the complete records. */
-export function CompleteNotice({ children, ...complete }: Completeness & { children?: React.ReactNode }) {
-  return (
-    <Notice kind="warning" action={<CompleteUntil {...complete}>Mudar</CompleteUntil>}>
-      Registros completos só até {monthLabel(complete.until.slice(0, 7))}.{children}
-    </Notice>
-  );
-}
+/** Beside the period of a page whose figures go past the complete records: a quiet mark, which opens the same choice. */
+export const CompleteMark = (complete: Completeness) => (
+  <CompleteUntil look="mark" {...complete}>
+    <Badge look="line">
+      Registros completos até {monthLabel(complete.until.slice(0, 7))}
+      <Icon name="pencil" size={14} />
+    </Badge>
+  </CompleteUntil>
+);

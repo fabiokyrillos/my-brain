@@ -45,7 +45,7 @@ import {
 import { TABS, address, listHref } from "@/lib/money-views";
 import { requireSession } from "@/lib/session";
 import { todayLocal } from "@/lib/time";
-import { CompleteNotice } from "../complete-until";
+import { CompleteMark } from "../complete-until";
 import { MoneyPage } from "../money-page";
 
 export const metadata: Metadata = { title: "Análise · My Brain" };
@@ -97,12 +97,13 @@ export default async function AnalysisPage({ searchParams }: { searchParams: Sea
             </Field>
           </div>
         </LiveForm>
+        {complete !== null && (cut || (count === 0 && isPartial(yearRange(year).to, complete))) ? (
+          <div className="flex flex-col items-start">
+            <CompleteMark until={complete} today={today} invoice={invoice} />
+            {shared.months.length > 0 ? <p className="text-meta text-muted">A comparação usa os mesmos meses dos dois anos: {shared.months.length === 1 ? "só " : ""}{monthsSpan(shared.months).slice(3)}.</p> : null}
+          </div>
+        ) : null}
         <Results className="flex flex-col gap-6">
-          {complete !== null && (cut || (count === 0 && isPartial(yearRange(year).to, complete))) ? (
-            <CompleteNotice until={complete} today={today} invoice={invoice}>
-              {shared.months.length > 0 ? ` A comparação usa os mesmos meses dos dois anos: ${shared.months.length === 1 ? "só " : ""}${monthsSpan(shared.months).slice(3)}.` : null}
-            </CompleteNotice>
-          ) : null}
           {complete === null ? (
             <Unread>Não consegui ler até que mês os registros estão completos, então não comparo os anos nem faço previsão. Tente de novo.</Unread>
           ) : count === 0 ? (

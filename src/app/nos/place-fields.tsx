@@ -86,7 +86,7 @@ export function PlaceFields({ saved, usualCity }: { saved?: Saved; usualCity: st
         <span className="wrap-anywhere">Encontrado {from === "link" ? "no link" : "na busca"}{old ? ` · antes: ${name === "kind" ? PLACE_KINDS[old as PlaceKind] : old}` : ""}</span>
         <button
           type="button"
-          className={button.text}
+          className={button.tonal}
           onClick={() => {
             put(name, old);
             unmark(name);
@@ -126,7 +126,7 @@ export function PlaceFields({ saved, usualCity }: { saved?: Saved; usualCity: st
         <div className="min-w-0">
           {text("city", "Cidade", 80)}
           {noCity && usualCity ? (
-            <button type="button" onClick={() => put("city", usualCity)} className={button.text}>
+            <button type="button" onClick={() => put("city", usualCity)} className={button.tonal}>
               Usar {usualCity}
             </button>
           ) : null}

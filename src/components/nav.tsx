@@ -112,7 +112,7 @@ export function Nav({ member }: { member: React.ReactNode }) {
         </Link>
         <form action={signOut} className="flex flex-col items-start px-3 pt-4 max-lg:hidden">
           {member}
-          <SubmitButton kind="text" waiting="Saindo…">
+          <SubmitButton kind="tonal" waiting="Saindo…">
             Sair
           </SubmitButton>
         </form>

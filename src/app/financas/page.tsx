@@ -46,7 +46,7 @@ import { AccountBlock } from "./account";
 import { eachKind } from "./filters";
 import { LimitsBlock } from "./limits";
 import { MoneyPage } from "./money-page";
-import { PeriodNotice } from "./period-notice";
+import { PeriodNotice, periodMark } from "./period-notice";
 
 export const metadata: Metadata = { title: "Finanças · My Brain" };
 
@@ -101,7 +101,6 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
   const restTotal = sum(rest.map((c) => c.total));
   const categoryLine = (c: TotalRow) => (
     <AmountRow
-      away
       key={c.label}
       name={c.label}
       href={listHref(period, { kind: "expense", category: categories.find((o) => o.kind === "expense" && o.name === c.label) })}
@@ -117,7 +116,6 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
   const mostPaid = Math.max(...byPayer.map((p) => p.total), 0);
   const payerLine = (p: TotalRow) => (
     <AmountRow
-      away
       key={p.label}
       name={p.label || NO_PAYER}
       href={listHref(period, { kind: "income", payer: p.label })}
@@ -143,7 +141,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
 
   return (
     <MoneyPage>
-      <PeriodPicker only="month" path={TABS.mes} period={period} today={today} months={months.map((m) => m.month)} />
+      <PeriodPicker only="month" path={TABS.mes} period={period} today={today} months={months.map((m) => m.month)} mark={periodMark({ period, until: complete, today, invoice })} />
       <PeriodNotice period={period} until={complete} today={today} invoice={invoice} />
       <Columns
         left={

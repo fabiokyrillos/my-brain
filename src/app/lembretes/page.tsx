@@ -6,7 +6,7 @@ import { EXAMPLE } from "@/lib/talk";
 import { formatDateTime } from "@/lib/time";
 import { RECURRENCES } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
-import { Block, Late, Row, Rows } from "@/components/block";
+import { Block, Late, Row, Rows, WaysBack } from "@/components/block";
 import { ButtonIcon, button } from "@/components/button";
 import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
@@ -78,22 +78,25 @@ export default async function RemindersPage() {
       {done.length > 0 ? (
         <Block>
           <Fold label="Ver concluídos">
-            <ul className="divide-y divide-line">
+            <Rows>
               {done.map((r) => (
-                <li key={r.id} id={`lembrete-${r.id}`} className="flex flex-col gap-1 py-2">
-                  <span className="text-muted line-through decoration-1 wrap-anywhere">
-                    {r.title}
-                    <span className="inline-block w-full text-meta">{formatDateTime(r.due_at, tz)}</span>
-                  </span>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <NoticeForm action={reopenReminder} submit={<SubmitButton kind="text">Reabrir</SubmitButton>}>
-                      <input type="hidden" name="id" value={r.id} />
-                    </NoticeForm>
-                    <DeleteForm action={deleteReminder} id={r.id} />
-                  </div>
-                </li>
+                <Row
+                  key={r.id}
+                  id={`lembrete-${r.id}`}
+                  done
+                  title={r.title}
+                  meta={formatDateTime(r.due_at, tz)}
+                  foot={
+                    <WaysBack>
+                      <NoticeForm action={reopenReminder} submit={<SubmitButton kind="tonal">Reabrir</SubmitButton>}>
+                        <input type="hidden" name="id" value={r.id} />
+                      </NoticeForm>
+                      <DeleteForm action={deleteReminder} id={r.id} />
+                    </WaysBack>
+                  }
+                />
               ))}
-            </ul>
+            </Rows>
           </Fold>
         </Block>
       ) : null}

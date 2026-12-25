@@ -12,7 +12,6 @@ import { Field, inputClass } from "@/components/fields";
 import { IconButton } from "@/components/icon-button";
 import { useAskToLeave } from "@/components/leave";
 import { LeavePage } from "@/components/leave-page";
-import { Notice } from "@/components/notice";
 import { NoticeForm, type NoticeAction } from "@/components/notice-form";
 import { useTalk } from "@/components/shell";
 import { WorkButton } from "@/components/submit-button";
@@ -56,7 +55,6 @@ function Form({ list, now, start }: { list: string; now: string; start: Start | 
   const box = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLTextAreaElement>(null);
   /** Why the text was not taken. */
-  const [problem, setProblem] = useState<string | null>(null);
   /** The record that this form makes: however many times it is sent, it is one. */
   const id = useRef<string | null>(null);
   /** It was saved, and its page is on its way. A second press that was already going finds this. */
@@ -115,11 +113,9 @@ function Form({ list, now, start }: { list: string; now: string; start: Start | 
       data-unsaved={(files.length > 0 || reading) && !done ? "" : undefined}
       className="flex min-w-0 flex-col narrow:grow"
       onSubmitCapture={(e) => {
-        const wrong = textProblem(text.current?.value ?? "");
-        setProblem(wrong);
-        if (!wrong && !reading) return;
-        e.preventDefault();
-        if (wrong) text.current?.focus();
+        // The form says it at the field, before anything is sent.
+        text.current?.setCustomValidity(textProblem(text.current.value) ?? "");
+        if (reading) e.preventDefault();
       }}
     >
       <NoticeForm strip="pane" action={save} className="flex min-w-0 flex-col gap-3 narrow:grow" submit={<Save reading={reading} sending={sending} done={done} />}>
@@ -132,19 +128,9 @@ function Form({ list, now, start }: { list: string; now: string; start: Start | 
               defaultValue={start?.purchase ? `Garantia de ${start.purchase.description}` : undefined}
               rows={6}
               aria-required
-              aria-invalid={problem !== null}
-              aria-describedby={problem ? "texto-problema" : undefined}
-              onInput={() => problem && setProblem(null)}
               className={inputClass}
             />
           </Field>
-          {problem ? (
-            <div id="texto-problema">
-              <Notice kind="danger" role="alert">
-                {problem}
-              </Notice>
-            </div>
-          ) : null}
         </div>
         <div className="flex flex-col gap-1.5">
           <Field label="Resumo (opcional)">
@@ -190,7 +176,7 @@ function ToTalk({ list }: { list: string }) {
         startTransition(() => router.refresh());
       }}
       aria-haspopup="dialog"
-      className={`self-start ${button.text}`}
+      className={`self-start ${button.tonal}`}
     >
       Prefere contar na conversa?
     </LeaveButton>

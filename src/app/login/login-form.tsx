@@ -3,30 +3,39 @@
 import { Notice } from "@/components/notice";
 import { Field, inputClass } from "@/components/fields";
 import { SubmitButton } from "@/components/submit-button";
-import { useActionState } from "react";
+import { useProblems } from "@/components/problems";
+import { useActionState, useRef } from "react";
 import { signIn, type LoginState } from "./actions";
 
 const initialState: LoginState = { error: null };
 
 export function LoginForm() {
-  const [state, formAction] = useActionState(signIn, initialState);
+  const form = useRef<HTMLFormElement>(null);
+  const problems = useProblems();
+  const [state, formAction] = useActionState(async (previous: LoginState, typed: FormData) => {
+    const next = await signIn(previous, typed);
+    problems.answered(next.error, form.current);
+    return next;
+  }, initialState);
+  const notice = problems.saying(state.error);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form ref={form} action={formAction} noValidate onSubmit={problems.check} className="flex flex-col gap-4">
       <Field label="E-mail">
         <input name="email" type="email" autoComplete="email" required className={inputClass} />
       </Field>
       <Field label="Senha">
         <input name="password" type="password" autoComplete="current-password" required className={inputClass} />
       </Field>
-      {state.error ? (
-        <Notice kind="danger" role="alert">
-          {state.error}
+      {notice ? (
+        <Notice id={problems.notice} kind="danger" role="alert">
+          {notice}
         </Notice>
       ) : null}
       <SubmitButton kind="primary" waiting="Entrando…" className="min-h-12">
         Entrar
       </SubmitButton>
+      {problems.said}
     </form>
   );
 }

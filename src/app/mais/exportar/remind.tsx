@@ -20,7 +20,7 @@ export function Remind({ has }: { has: boolean }) {
       {has ? (
         <>
           <p>Você já tem esse lembrete.</p>
-          <Link href="/lembretes" className={`relative self-start ${button.text}`}>
+          <Link href="/lembretes" className={`relative self-start ${button.tonal}`}>
             Abrir Lembretes
             <Icon name="right" size={18} />
             <LinkPending />

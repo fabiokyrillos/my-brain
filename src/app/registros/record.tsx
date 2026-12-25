@@ -159,7 +159,7 @@ export async function Record({ session, id, list }: { session: Session; id: stri
                 {fullDay(expiry.expires_on)} · {warningWords(expiry.warn_days)}
               </p>
             )}
-            <EditDialog look="link" title="Editar registro" action={updateEntry} fields={<EntryFields e={e} tz={tz} people={names} toExpiry />}>
+            <EditDialog look="tonal" title="Editar registro" action={updateEntry} fields={<EntryFields e={e} tz={tz} people={names} toExpiry />}>
               Mudar a data
             </EditDialog>
           </div>
@@ -207,11 +207,10 @@ export async function Record({ session, id, list }: { session: Session; id: stri
                 href={listHref(monthRange(e.purchase.occurred_on.slice(0, 7)), { description: e.purchase.description })}
                 title={e.purchase.description}
                 meta={`Da compra · ${shortDay(e.purchase.occurred_on, today.slice(0, 4))}`}
-                trail={<Icon name="right" size={18} className="text-muted" />}
               />
             ) : null}
             {reminders.map((r) => (
-              <Row key={r.id} lead={<Icon name="clock" />} href={`/lembretes#lembrete-${r.id}`} title={r.title} meta={["Lembrete", formatDateTime(r.due_at, tz), r.done_at && "concluído"].filter(Boolean).join(" · ")} trail={<Icon name="right" size={18} className="text-muted" />} />
+              <Row key={r.id} lead={<Icon name="clock" />} href={`/lembretes#lembrete-${r.id}`} title={r.title} meta={["Lembrete", formatDateTime(r.due_at, tz), r.done_at && "concluído"].filter(Boolean).join(" · ")} />
             ))}
             {transactions.map((t) => (
               <Row
@@ -220,7 +219,6 @@ export async function Record({ session, id, list }: { session: Session; id: stri
                 href={monthHref(t.occurred_on.slice(0, 7), { q: t.description })}
                 title={t.description}
                 meta={["Lançamento", formatMoney(Number(t.amount)), shortDay(t.occurred_on, today.slice(0, 4))].join(" · ")}
-                trail={<Icon name="right" size={18} className="text-muted" />}
               />
             ))}
           </Rows>

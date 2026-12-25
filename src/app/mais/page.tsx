@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import type { Metadata } from "next";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CALENDAR } from "@/lib/calendar";
@@ -11,9 +10,8 @@ import { todayLocal } from "@/lib/time";
 import { signOut } from "../actions";
 import { CompleteUntil } from "../financas/complete-until";
 import { BackLink } from "@/components/back-link";
-import { Block } from "@/components/block";
+import { Block, Row, Rows } from "@/components/block";
 import { Icon, type IconName } from "@/components/icons";
-import { LinkPending } from "@/components/link-pending";
 import { Page, PageHead } from "@/components/page";
 import { SubmitButton } from "@/components/submit-button";
 import { Unread } from "@/components/unread";
@@ -38,34 +36,35 @@ export default async function MorePage() {
     <Page>
       <PageHead title={displayName} back={<BackLink href="/">Hoje</BackLink>} />
       <Block>
-        <ul className="divide-y divide-line">
+        <Rows>
           <Go href="/registros" icon="entries" title="Registros" />
           <Go href="/lembretes" icon="clock" title="Lembretes" meta={open} />
           {!member ? null : <Go href={CALENDAR} icon="calendar" title="Calendário" />}
-        </ul>
+        </Rows>
       </Block>
       <Block title="Atalhos">
-        <ul className="divide-y divide-line">
+        <Rows>
           <Go href="/financas/importar" icon="file" title="Importar fatura" />
-          <li className={`answers ${line}`}>
-            {until === null ? (
-              <div className="flex-1 py-2">
-                <Unread>Não consegui ler até que mês os registros estão completos. Tente de novo.</Unread>
-              </div>
-            ) : (
-              <Words icon="calendar" meta={`até ${monthLabel(until.slice(0, 7))}`}>
+          {until === null ? (
+            <Row title={<Unread>Não consegui ler até que mês os registros estão completos. Tente de novo.</Unread>} />
+          ) : (
+            <Row
+              leads
+              lead={<Icon name="calendar" />}
+              title={
                 <CompleteUntil look="line" until={until} today={todayLocal(timezone)} invoice={invoice}>
                   Registros completos
                 </CompleteUntil>
-              </Words>
-            )}
-          </li>
+              }
+              meta={`até ${monthLabel(until.slice(0, 7))}`}
+            />
+          )}
           {!member ? null : <Go href={TIDY} icon="check" title="Para arrumar" meta={<Later words={tidy} />} />}
           <Go href="/mais/subcategorias" icon="list" title="Subcategorias" />
           <Go href="/nos?ver=viagens&lista=cidades" icon="city" title="Cidades e dicas" />
           <Go href="/nos?ver=lugares&lista=mapa" icon="pin" title="Mapa de lugares" />
           {!member ? null : <Go href={EXPORT} icon="copy" title="Exportar meus dados" />}
-        </ul>
+        </Rows>
       </Block>
       <form action={signOut}>
         <SubmitButton waiting="Saindo…">Sair</SubmitButton>
@@ -90,34 +89,4 @@ const Later = ({ words }: { words: Promise<string> }) => (
 const Arrived = async ({ words }: { words: Promise<string> }) => (await words) || BLANK;
 const BLANK = "\u00a0";
 
-const line = "relative flex min-h-13 items-center gap-3 py-1";
-
-/** What a row of this page says: its icon, its name, which the whole row answers for, and a detail under it. */
-function Words({ icon, meta, children }: { icon: IconName; meta?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <>
-      {/* With large text a long word goes under the icon, where the line is whole; one longer than that line breaks, and none goes under the arrow. */}
-      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
-        <Icon name={icon} />
-        <span className="flex max-w-full min-w-0 grow basis-[min-content] flex-col wrap-break-word">
-          {children}
-          {meta ? <span className="text-meta text-muted">{meta}</span> : null}
-        </span>
-      </span>
-      <Icon name="right" size={18} className="text-muted" />
-    </>
-  );
-}
-
-function Go({ href, icon, title, meta }: { href: string; icon: IconName; title: string; meta?: React.ReactNode }) {
-  return (
-    <li>
-      <Link href={href} className={`press ${line}`}>
-        <Words icon={icon} meta={meta}>
-          {title}
-        </Words>
-        <LinkPending />
-      </Link>
-    </li>
-  );
-}
+const Go = ({ href, icon, title, meta }: { href: string; icon: IconName; title: string; meta?: React.ReactNode }) => <Row href={href} lead={<Icon name={icon} />} title={title} meta={meta} />;

@@ -21,7 +21,7 @@ export function FileRow({ name, type, size, thumb, href, trail }: { name: string
       picture={storedKind(type) === "pdf" ? <PdfTile /> : <Picture src={thumb} stand={PHOTO_STAND} className="size-12 rounded-field" />}
       title={name}
       meta={fileMeta({ mime_type: type, size_bytes: size })}
-      trail={<div className="relative z-over">{trail}</div>}
+      control={trail}
     />
   );
 }

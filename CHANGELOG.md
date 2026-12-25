@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.20.0 · média · 2026-12-25
+Linhas, botões e avisos com papel definido
+- O que abre algo parece que abre; o que é só informação, não.
+- O aviso "Registros completos até…" virou uma etiqueta discreta ao lado do mês.
+- Apagar não tem mais contagem de 4 segundos: o botão espera a sua confirmação.
+
 ## 3.19.0 · média · 2026-12-25
 Menos caixas
 - As listas saem das caixas e ficam direto no fundo; só o que é número ou destaque vira cartão.

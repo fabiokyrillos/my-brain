@@ -141,7 +141,7 @@ export async function ChoresView({ session, all, year }: { session: Session; all
                     <ChoreRow key={c.chore_id} c={c} house={house} meta={["inativa", everyText(c.every_days)]} />
                   ))}
                 </Rows>
-                <Link href={address({ all: !all })} scroll={false} className={button.text}>
+                <Link href={address({ all: !all })} scroll={false} className={button.tonal}>
                   {all ? "Só as ativas" : "Ver inativas"}
                 </Link>
               </Fold>
@@ -231,7 +231,7 @@ function Recent({ history, undoable, today }: { history: Done[]; undoable: Set<s
                   meta={r.members?.display_name ?? "sem autor"}
                   trail={
                     undoable.has(r.id) ? (
-                      <NoticeForm action={undoDone} submit={<SubmitButton kind="text">Desfazer</SubmitButton>}>
+                      <NoticeForm action={undoDone} submit={<SubmitButton kind="tonal">Desfazer</SubmitButton>}>
                         <input type="hidden" name="id" value={r.id} />
                       </NoticeForm>
                     ) : null
@@ -296,7 +296,7 @@ function ChoreRow({ c, house, ticks = false, lead, meta }: { c: Chore; house: Ho
             ) : null}
             <div>
               <EditDialog
-                look="link"
+                look="tonal"
                 title="Editar tarefa"
                 action={updateChore}
                 remove={{ action: deleteChore, id: c.chore_id, also: "Apaga também o histórico dela." }}

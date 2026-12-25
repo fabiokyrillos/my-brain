@@ -366,7 +366,7 @@ async function Itinerary({ db, t }: { db: SupabaseClient; t: Trip }) {
                 {city?.notes ? <p className="text-meta whitespace-pre-wrap wrap-anywhere text-muted">{city.notes}</p> : null}
                 <Bookings trip={id} list={of(s)} />
                 <div className="flex flex-wrap items-center gap-x-3">
-                  <Link href={cityOfStop(s.city_id, s.id)} className={button.text}>
+                  <Link href={cityOfStop(s.city_id, s.id)} className={button.tonal}>
                     Dicas da cidade
                   </Link>
                   {left > 0 ? <span className="text-meta text-muted">{left} a fazer</span> : null}
@@ -411,7 +411,7 @@ function Bookings({ trip, list }: { trip: string; list: Booking[] }) {
             {b.confirmation_code ? <span className="text-meta">Código: {b.confirmation_code}</span> : null}
             {b.notes ? <p className="pt-1 whitespace-pre-wrap">{b.notes}</p> : null}
             {link ? (
-              <a href={link} target="_blank" rel="noopener noreferrer" className={`self-start ${button.text}`}>
+              <a href={link} target="_blank" rel="noopener noreferrer" className={`self-start ${button.tonal}`}>
                 Abrir o link
               </a>
             ) : null}

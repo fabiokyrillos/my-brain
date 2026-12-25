@@ -32,7 +32,7 @@ export function Chosen({ chips, clear }: { chips: { of: string; label: string; h
       ))}
       {clear ? (
         <li key="clear" className="flex px-2">
-          <Link href={clear} scroll={false} onClick={() => document.querySelectorAll<HTMLFormElement>(`form[name=${FILTERS}]`).forEach((f) => f.reset())} className={`${button.text} whitespace-nowrap`}>
+          <Link href={clear} scroll={false} onClick={() => document.querySelectorAll<HTMLFormElement>(`form[name=${FILTERS}]`).forEach((f) => f.reset())} className={`${button.tonal} whitespace-nowrap`}>
             Limpar filtros
             <LinkPending />
           </Link>

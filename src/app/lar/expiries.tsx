@@ -54,7 +54,7 @@ export function ExpiriesToday({ expiries }: { expiries: Expiry[] }) {
     <Block
       title="Vencimentos"
       action={
-        <Link href={DATES} aria-label="Ver todos os vencimentos" className={button.text}>
+        <Link href={DATES} aria-label="Ver todos os vencimentos" className={button.tonal}>
           Ver todos
         </Link>
       }

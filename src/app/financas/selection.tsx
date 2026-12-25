@@ -113,7 +113,7 @@ export function Selection({
               say(null);
               setPicked(every ? new Set() : new Set([...picked, ...rows.map((r) => r.id)]));
             }}
-            className={`ml-auto ${button.text}`}
+            className={`ml-auto ${button.tonal}`}
           >
             {every ? "Tirar todos" : offer === 1 ? "Escolher" : `Escolher os ${thousands(offer)}`}
           </button>
@@ -139,7 +139,7 @@ export function Selection({
               )}
             </p>
           </div>
-          <WorkButton ref={edit} kind="primary" pending={opening} disabled={n > MANY} onClick={open} className="ml-auto max-w-full px-[min(1.25rem,5vw)]! disabled:cursor-default">
+          <WorkButton ref={edit} kind="primary" pending={opening} disabled={n > MANY} onClick={open} className="ml-auto max-w-full disabled:cursor-default">
             {n === 1 ? "Editar" : `Editar os ${thousands(n)}`}
           </WorkButton>
         </Surface>

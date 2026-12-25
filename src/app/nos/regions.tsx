@@ -1,11 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useOptimistic, useRef, useState, useTransition } from "react";
 import { Bar } from "@/components/bar";
 import { Block, Empty, Row, Rows } from "@/components/block";
-import { button } from "@/components/button";
 import { Stamp } from "@/components/card";
 import { Columns } from "@/components/columns";
 import { Combo } from "@/components/combo";
@@ -14,7 +12,6 @@ import { OFFLINE, useSay } from "@/components/done-line";
 import { type Edit, EditSheet } from "@/components/edit-dialog";
 import { Field, inputClass } from "@/components/fields";
 import { Figure } from "@/components/figure";
-import { Icon } from "@/components/icons";
 import { useLeave } from "@/components/leave";
 import { SearchField } from "@/components/live-form";
 import { Disc, RegionMap, Swatch } from "@/components/region-map";
@@ -133,15 +130,11 @@ export function Regions({ kind, page, visited: saved, options, today }: { kind: 
             </p>
             {trips.length > 0 ? (
               <div className="flex flex-col">
-                <ul aria-label="Viagens">
+                <Rows label="Viagens">
                   {trips.map((t) => (
-                    <li key={t.id}>
-                      <Link href={`/nos?ver=viagens&viagem=${t.id}`} className={button.text}>
-                        {t.title}
-                      </Link>
-                    </li>
+                    <Row key={t.id} href={`/nos?ver=viagens&viagem=${t.id}`} title={t.title} />
                   ))}
-                </ul>
+                </Rows>
                 <p className="text-meta text-muted">{trips.length === 1 ? "Está no mapa por causa desta viagem: só sai dele mudando a viagem." : "Está no mapa por causa destas viagens: só sai dele mudando as viagens."}</p>
               </div>
             ) : null}
@@ -253,7 +246,6 @@ export function Regions({ kind, page, visited: saved, options, today }: { kind: 
                           lead={<Sign kind={kind} code={v.code} flag={v.flag} />}
                           title={v.name}
                           meta={[v.since, where(v)].filter(Boolean).join(" · ")}
-                          trail={<Icon name="right" size={18} className="text-muted" />}
                           edit={{ ...dialog(v.code, false), name: v.name, look: "line" }}
                         />
                       ))}

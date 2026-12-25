@@ -1,15 +1,23 @@
 import { Icon, type IconName } from "./icons";
 
-const base = "press inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-[min(1.25rem,5.5vw)] py-2 text-center text-body leading-tight font-semibold aria-disabled:opacity-60 disabled:opacity-60";
+const off = "aria-disabled:opacity-60 disabled:opacity-60";
+const base = `press inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-[min(1.25rem,5vw)] py-2 text-center text-body leading-tight font-semibold ${off}`;
+/** Its corners are those of a pill of one line, also when its words take two. */
+const small = `press inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[1.375rem] px-[min(1rem,4vw)] py-1.5 text-center text-label leading-tight font-semibold ${off}`;
 
 /**
  * The looks of a button, for `<button>`, `SubmitButton` and links that act as one. Primary: the main action of a page,
- * one per page at most. Secondary: every other action, a form inside a page included. Text: a link or a small action.
+ * one per page at most. Secondary: every other action, a form inside a page included. Tonal: a small action, beside a
+ * heading, at the foot of a list or in a row. Danger: what deletes (`ConfirmButton`), and `armed` while its second press is
+ * awaited. Text: a link inside a sentence, or the way back.
  */
 export const button = {
   primary: `${base} bg-night text-on-night`,
   secondary: `${base} edge border-ink bg-card text-ink`,
-  text: "press inline-flex min-h-11 items-center gap-1.5 text-label underline underline-offset-4 aria-disabled:opacity-60 disabled:opacity-60",
+  tonal: `${small} tonal`,
+  danger: `${small} tonal text-danger`,
+  armed: `${small} bg-danger text-card`,
+  text: `press inline-flex min-h-11 items-center gap-1.5 text-label underline underline-offset-4 ${off}`,
 };
 export type ButtonKind = keyof typeof button;
 

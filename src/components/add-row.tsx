@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
+import { Checked } from "./fields";
 import { iconButton } from "./icon-button";
 import { Icon, Spinner } from "./icons";
 import { NoticeForm } from "./notice-form";
@@ -23,10 +24,12 @@ export function AddRow({ action, label, children }: { action: React.ComponentPro
           return answer;
         }}
       >
-        <div className="flex items-end gap-2">
-          <div className="flex min-w-0 flex-1 flex-wrap gap-2">{children}</div>
-          <Add label={label} />
-        </div>
+        <Checked>
+          <div className="flex items-end gap-2">
+            <div className="flex min-w-0 flex-1 flex-wrap gap-2">{children}</div>
+            <Add label={label} />
+          </div>
+        </Checked>
       </NoticeForm>
     </div>
   );

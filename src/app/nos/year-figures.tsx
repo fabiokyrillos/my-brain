@@ -57,7 +57,7 @@ export async function YearInFigures({ session, year }: { session: Session; year:
                 <ul aria-label="Para onde foi">
                   {categories.map((r) => {
                     const { name, made, amount } = wordsOf(r);
-                    return <AmountRow away key={r.place} name={name} href={wayOf(r, ways)} amount={amount} value={r.amount} largest={categories[0].amount} under={made} />;
+                    return <AmountRow key={r.place} name={name} href={wayOf(r, ways)} amount={amount} value={r.amount} largest={categories[0].amount} under={made} />;
                   })}
                 </ul>
               </Block>

@@ -1,12 +1,10 @@
-import Link from "next/link";
 import { formatMoney } from "@/lib/finance";
 import type { Spend } from "@/lib/trip-costs";
 import { COST_ORDERS, COST_ORDER_KEYS, type CostOrder, costMade, costMark, costRows, costWhen, looseWords, tripsHref, withoutCostWords } from "@/lib/trip-views";
 import type { Trip } from "@/lib/trips";
 import { AmountRow } from "@/components/amount-row";
 import { Badge } from "@/components/badge";
-import { Block, Empty } from "@/components/block";
-import { button } from "@/components/button";
+import { Block, Empty, Row, Rows } from "@/components/block";
 import { Fold } from "@/components/disclosure";
 import { Segments } from "@/components/tabs";
 
@@ -25,7 +23,6 @@ export function AllCosts({ trips, spent, loose, order, page }: { trips: Trip[]; 
     const mark = costMark(t);
     return (
       <AmountRow
-        away
         key={t.trip_id}
         name={t.title}
         href={page(t.trip_id)}
@@ -54,15 +51,13 @@ export function AllCosts({ trips, spent, loose, order, page }: { trips: Trip[]; 
         <div className="text-meta text-muted">
           <p>{withoutCostWords(without.length)}</p>
           <Fold list label="Ver quais" less="Esconder">
-            <ul aria-label="Viagens sem compras">
-              {without.map((t) => (
-                <li key={t.trip_id}>
-                  <Link href={page(t.trip_id)} className={`${button.text} text-ink wrap-anywhere`}>
-                    {t.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div className="text-body text-ink">
+              <Rows label="Viagens sem compras">
+                {without.map((t) => (
+                  <Row key={t.trip_id} href={page(t.trip_id)} title={t.title} />
+                ))}
+              </Rows>
+            </div>
           </Fold>
         </div>
       ) : null}

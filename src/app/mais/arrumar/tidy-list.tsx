@@ -216,7 +216,7 @@ function Settling({ row, category, remember }: { row: Shown; category: WithSubca
             kind="warning"
             action={
               row.list ? (
-                <Link href={row.list} className={button.text}>
+                <Link href={row.list} className={button.tonal}>
                   Abrir Lançamentos
                 </Link>
               ) : null
@@ -228,14 +228,14 @@ function Settling({ row, category, remember }: { row: Shown; category: WithSubca
       </div>
       <SheetFoot problem={problem}>
         {RIGHT[row.part] ? (
-          <WorkButton kind="text" pending={saying} onClick={right} className="mr-auto">
+          <WorkButton kind="tonal" pending={saying} onClick={right} className="mr-auto">
             {RIGHT[row.part]}
           </WorkButton>
         ) : null}
         {row.part === "duplicate" || tooMany ? null : (
           <>
-            <LeaveButton className={`${button.text}`}>Cancelar</LeaveButton>
-            <WorkButton type="submit" kind="primary" pending={saving} disabled={!choice.trim()} className="max-w-full px-[min(1.25rem,5vw)]! disabled:cursor-default">
+            <LeaveButton className={button.tonal}>Cancelar</LeaveButton>
+            <WorkButton type="submit" kind="primary" pending={saving} disabled={!choice.trim()} className="max-w-full disabled:cursor-default">
               {row.part === "spelling" ? "Usar em todos" : "Salvar"}
             </WorkButton>
           </>

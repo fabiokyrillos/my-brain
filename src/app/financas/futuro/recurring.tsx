@@ -103,21 +103,18 @@ function CostRow({ r, change, today, categories }: { r: Recurring; change?: Pric
       title={r.name}
       meta={whatOf(r)}
       trail={
-        <span className="flex items-center justify-end gap-1">
-          <span className={`flex flex-col items-end ${r.is_active ? "" : "text-muted"}`}>
-            {amount ? (
-              <>
-                <span className={`font-semibold whitespace-nowrap ${amountSize(amount.value)}`}>{amount.value}</span>
-                <span className="text-meta text-muted">{amount.note}</span>
-              </>
-            ) : (
-              <>
-                <span aria-hidden>—</span>
-                <span className="sr-only">sem valor ainda</span>
-              </>
-            )}
-          </span>
-          <Icon name="right" size={18} className="shrink-0 text-muted" />
+        <span className={`flex flex-col items-end ${r.is_active ? "" : "text-muted"}`}>
+          {amount ? (
+            <>
+              <span className={`font-semibold whitespace-nowrap ${amountSize(amount.value)}`}>{amount.value}</span>
+              <span className="text-meta text-muted">{amount.note}</span>
+            </>
+          ) : (
+            <>
+              <span aria-hidden>—</span>
+              <span className="sr-only">sem valor ainda</span>
+            </>
+          )}
         </span>
       }
       edit={{

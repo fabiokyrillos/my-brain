@@ -6,6 +6,7 @@ import { ActionStrip } from "./action-strip";
 import { useSaved } from "./disclosure";
 import { type Done, OFFLINE } from "./done-line";
 import { Notice } from "./notice";
+import { useProblems } from "./problems";
 import { settle } from "./unsaved";
 
 /**
@@ -43,10 +44,25 @@ export function useNoticeAction(action: NoticeAction, said: string) {
   );
 }
 
+/** Puts back in a form what was sent from it. */
+function typeAgain(form: HTMLFormElement, typed: FormData) {
+  const seen: Record<string, number> = {};
+  for (const field of form.elements) {
+    if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) continue;
+    if (field.type === "checkbox" || field.type === "radio") {
+      (field as HTMLInputElement).checked = typed.getAll(field.name).includes(field.value);
+      continue;
+    }
+    const value = typed.getAll(field.name)[(seen[field.name] = (seen[field.name] ?? -1) + 1)];
+    if (typeof value === "string") field.value = value;
+  }
+}
+
 /**
  * A form whose server action may answer with one line for the person ("já está na lista"), shown above `submit`, the
  * form's button. A line means that nothing was saved: what was typed stays (React empties a form after its action).
- * After a save the fields are mounted again with the saved values, and what the form was opened in closes.
+ * After a save the fields are mounted again with the saved values, and what the form was opened in closes. What is about
+ * one field is said at it too, and what a field asks for (`required`, a limit) is checked here, not by the browser's bubbles.
  */
 export function NoticeForm({
   action,
@@ -65,8 +81,14 @@ export function NoticeForm({
   strip?: "page" | "pane";
   children: React.ReactNode;
 }) {
-  const [state, run] = useNoticeAction(action, said);
   const form = useRef<HTMLFormElement>(null);
+  const problems = useProblems();
+  const [state, run] = useNoticeAction(async (previous, typed) => {
+    const answer = await action(previous, typed);
+    problems.answered(typeof answer === "string" ? answer : answer && "error" in answer ? String(answer.error) : null, form.current);
+    return answer;
+  }, said);
+  const notice = problems.saying(state.notice);
   /** The person has been in it since it was opened or last saved. */
   const touched = useRef(false);
   const touch = () => {
@@ -74,17 +96,7 @@ export function NoticeForm({
   };
 
   useLayoutEffect(() => {
-    if (!state.typed || !form.current) return;
-    const seen: Record<string, number> = {};
-    for (const field of form.current.elements) {
-      if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) continue;
-      if (field.type === "checkbox" || field.type === "radio") {
-        (field as HTMLInputElement).checked = state.typed.getAll(field.name).includes(field.value);
-        continue;
-      }
-      const value = state.typed.getAll(field.name)[(seen[field.name] = (seen[field.name] ?? -1) + 1)];
-      if (typeof value === "string") field.value = value;
-    }
+    if (state.typed && form.current) typeAgain(form.current, state.typed);
   }, [state]);
 
   // What it says while nobody has been in it is what is saved, also when that comes again with other values.
@@ -97,9 +109,9 @@ export function NoticeForm({
 
   const foot = (
     <>
-      {state.notice ? (
-        <Notice kind="danger" role="alert">
-          {state.notice}
+      {notice ? (
+        <Notice id={problems.notice} kind="danger" role="alert">
+          {notice}
         </Notice>
       ) : null}
       {submit}
@@ -107,9 +119,10 @@ export function NoticeForm({
   );
 
   return (
-    <form ref={form} action={run} onInputCapture={touch} onPointerDownCapture={touch} onKeyDownCapture={touch} className={className}>
+    <form ref={form} action={run} noValidate onSubmit={problems.check} onInputCapture={touch} onPointerDownCapture={touch} onKeyDownCapture={touch} className={className}>
       <Fragment key={state.saves}>{children}</Fragment>
       {strip ? <ActionStrip of={strip}>{foot}</ActionStrip> : foot}
+      {problems.said}
     </form>
   );
 }

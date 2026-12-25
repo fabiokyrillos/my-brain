@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { Badge } from "@/components/badge";
-import { Empty } from "@/components/block";
+import { Empty, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { IconButton } from "@/components/icon-button";
-import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { Picture } from "@/components/picture";
 import { PHOTO_STAND, placeStand } from "@/components/stand";
@@ -73,20 +72,13 @@ export function PlaceSheet({ pins, close }: { pins: Pin[]; close: () => void }) 
       {pin ? (
         <PlaceStory pin={pin} story={story} back={pins.length > 1 ? () => setChosen(null) : undefined} />
       ) : (
-        <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto px-4 pb-3">
-          {pins.map((p) => (
-            <li key={p.id} className="relative flex items-center gap-3 py-2">
-              <Picture src={null} stand={placeStand(p.kind)} className="size-11 shrink-0 rounded-field" />
-              <div className="flex min-w-0 flex-1 flex-col wrap-anywhere">
-                <button type="button" onClick={() => setChosen(p.id)} className="text-left font-semibold stretch">
-                  {p.name}
-                </button>
-                <span className="text-meta text-muted">{p.facts}</span>
-              </div>
-              <Icon name="right" size={18} className="shrink-0 text-muted" />
-            </li>
-          ))}
-        </ul>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3">
+          <Rows>
+            {pins.map((p) => (
+              <Row key={p.id} roomy picture={<Picture src={null} stand={placeStand(p.kind)} className="size-11 rounded-field" />} title={p.name} meta={p.facts} onPress={() => setChosen(p.id)} />
+            ))}
+          </Rows>
+        </div>
       )}
     </section>
   );
@@ -109,24 +101,16 @@ function PlaceStory({ pin, story, back }: { pin: Pin; story: Story | null | "fai
               {told ? <p className="font-semibold">{[told.average && `média ${told.average}`, counted(visits, "visita", "visitas")].filter(Boolean).join(" · ")}</p> : <span aria-hidden className={`h-4 w-40 ${wait}`} />}
               {told?.wished ? <Badge>Quero ir</Badge> : null}
             </div>
-            <ul className="divide-y divide-line">
+            <Rows>
               {told
-                ? told.last.map((v) => (
-                    <li key={v.id} className="flex min-h-13 flex-col justify-center py-1">
-                      <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                        {v.day}
-                        {v.rating ? <span className="text-label">{v.rating}</span> : null}
-                      </span>
-                      {v.dishes ? <span className="truncate text-meta text-muted">{v.dishes}</span> : null}
-                    </li>
-                  ))
+                ? told.last.map((v) => <Row key={v.id} title={v.day} meta={v.dishes ? <span className="block truncate">{v.dishes}</span> : null} trail={v.rating ? <span className="text-label">{v.rating}</span> : null} />)
                 : Array.from({ length: Math.min(visits, 3) }, (_, i) => (
                     <li key={i} aria-hidden className="flex min-h-13 flex-col justify-center gap-2 py-1">
                       <span className={`h-3 w-32 ${wait}`} />
                       <span className={`h-3 w-48 ${wait}`} />
                     </li>
                   ))}
-            </ul>
+            </Rows>
             {told ? null : (
               <p role="status" className="sr-only">
                 Lendo as visitas…
@@ -151,13 +135,13 @@ function PlaceStory({ pin, story, back }: { pin: Pin; story: Story | null | "fai
             <LinkPending />
           </Link>
           {visits === 0 || visits > 3 ? (
-            <Link href={href} className={`relative ${button.text}`}>
+            <Link href={href} className={`relative ${button.tonal}`}>
               {visits === 0 ? "Abrir o lugar" : `Ver as ${visits} visitas`}
               <LinkPending />
             </Link>
           ) : null}
           {back ? (
-            <button type="button" onClick={back} className={`${button.text}`}>
+            <button type="button" onClick={back} className={button.tonal}>
               Outros daqui
             </button>
           ) : null}

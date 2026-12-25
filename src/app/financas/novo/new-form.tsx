@@ -5,9 +5,10 @@ import { Notice } from "@/components/notice";
 import { ActionStrip } from "@/components/action-strip";
 import { WorkButton } from "@/components/submit-button";
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { useProblems } from "@/components/problems";
 import { sayOn } from "@/components/done-line";
-import { amountClass, Field, inputClass, lineClass, pairClass } from "@/components/fields";
+import { amountClass, Checked, Field, inputClass, lineClass, pairClass } from "@/components/fields";
 import { Surface } from "@/components/surface";
 import { PayerField } from "../payer-field";
 import { SubcategoryField, type WithSubcategories } from "../subcategory-field";
@@ -66,6 +67,17 @@ function Form({
   payers: string[];
 }) {
   const v = state.values;
+  const box = useRef<HTMLFormElement>(null);
+  const problems = useProblems();
+  const notice = problems.saying(state.error);
+  // The form is made again with each answer, and says it at the field that it is about.
+  const { answered } = problems;
+  const told = useRef(false);
+  useEffect(() => {
+    if (told.current) return;
+    told.current = true;
+    if (state.error) answered(state.error, box.current);
+  }, [state.error, answered]);
   const [kind, setKind] = useState<MoneyKind>(v.kind);
   const [category, setCategory] = useState(v.categoryId);
   const [subcategory, setSubcategory] = useState(v.subcategoryId);
@@ -85,7 +97,7 @@ function Form({
   const banks = [...BANKS, ...(v.bank && !(BANKS as readonly string[]).includes(v.bank) ? [v.bank] : [])];
 
   return (
-    <form action={action} className="flex grow flex-col gap-3 lg:max-w-2xl lg:grow-0">
+    <form ref={box} action={action} noValidate onSubmit={problems.check} className="flex grow flex-col gap-3 lg:max-w-2xl lg:grow-0">
       <div className="flex flex-wrap gap-2">
         {(Object.keys(MONEY_KINDS) as MoneyKind[]).map((k) => (
           <label
@@ -102,21 +114,23 @@ function Form({
           </label>
         ))}
       </div>
-      <Surface as="label" className="flex flex-col gap-1 text-label">
-        {card && split ? "Valor, da parcela ou total: diga abaixo" : "Valor"}
-        <span className="flex flex-wrap items-baseline gap-x-2 font-display text-figure-l fit-figure-l/11.5">
-          <span aria-hidden>R$</span>
-          <input
-            name="amount"
-            inputMode="decimal"
-            defaultValue={v.amount}
-            required
-            placeholder="0,00"
-            autoComplete="off"
-            className={amountClass}
-          />
-        </span>
-      </Surface>
+      <Checked>
+        <Surface as="label" className="flex flex-col gap-1 text-label">
+          {card && split ? "Valor, da parcela ou total: diga abaixo" : "Valor"}
+          <span className="flex flex-wrap items-baseline gap-x-2 font-display text-figure-l fit-figure-l/11.5">
+            <span aria-hidden>R$</span>
+            <input
+              name="amount"
+              inputMode="decimal"
+              defaultValue={v.amount}
+              required
+              placeholder="0,00"
+              autoComplete="off"
+              className={amountClass}
+            />
+          </span>
+        </Surface>
+      </Checked>
       <Field label="Descrição">
         <input name="description" defaultValue={v.description} required maxLength={300} className={inputClass} />
       </Field>
@@ -204,15 +218,16 @@ function Form({
       ) : null}
 
       <ActionStrip>
-        {state.error ? (
-          <Notice kind="danger" role="alert">
-            {state.error}
+        {notice ? (
+          <Notice id={problems.notice} kind="danger" role="alert">
+            {notice}
           </Notice>
         ) : null}
         <WorkButton type="submit" kind="primary" pending={pending} waiting="Lançando…" className="min-h-12">
           Lançar
         </WorkButton>
       </ActionStrip>
+      {problems.said}
     </form>
   );
 }

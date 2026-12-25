@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AddRow } from "@/components/add-row";
-import { Block, Empty, Row, Rows } from "@/components/block";
+import { Block, Empty, Row, Rows, WaysBack } from "@/components/block";
 import { Columns } from "@/components/columns";
 import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/disclosure";
@@ -104,22 +104,24 @@ async function ShoppingView({ db, timezone }: { db: Session["supabase"]; timezon
         bought.length > 0 ? (
           <Block>
             <Fold label="Ver comprados">
-              <ul className="divide-y divide-line">
+              <Rows>
                 {bought.map((i) => (
-                  <li key={i.id} className="flex flex-col gap-1 py-2">
-                    <span className="text-muted line-through decoration-1 wrap-anywhere">
-                      {i.name}
-                      <span className="inline-block w-full text-meta">{[i.quantity, dayText(localParts(i.bought_at, timezone).date)].filter(Boolean).join(" · ")}</span>
-                    </span>
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <NoticeForm action={returnToList} submit={<SubmitButton kind="text">Voltar para a lista</SubmitButton>}>
-                        <input type="hidden" name="id" value={i.id} />
-                      </NoticeForm>
-                      <DeleteForm action={deleteItem} id={i.id} />
-                    </div>
-                  </li>
+                  <Row
+                    key={i.id}
+                    done
+                    title={i.name}
+                    meta={[i.quantity, dayText(localParts(i.bought_at, timezone).date)].filter(Boolean).join(" · ")}
+                    foot={
+                      <WaysBack>
+                        <NoticeForm action={returnToList} submit={<SubmitButton kind="tonal">Voltar para a lista</SubmitButton>}>
+                          <input type="hidden" name="id" value={i.id} />
+                        </NoticeForm>
+                        <DeleteForm action={deleteItem} id={i.id} />
+                      </WaysBack>
+                    }
+                  />
                 ))}
-              </ul>
+              </Rows>
             </Fold>
           </Block>
         ) : null

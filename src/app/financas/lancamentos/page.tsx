@@ -30,7 +30,7 @@ import { eachKind, readFilters } from "../filters";
 import { KindAndCategory } from "../kind-category";
 import { MoneyPage } from "../money-page";
 import { PayerNames } from "../payer-field";
-import { PeriodNotice } from "../period-notice";
+import { PeriodNotice, periodMark } from "../period-notice";
 import { Chosen } from "./chosen";
 import { GroupsView } from "./groups";
 import { ListView } from "./list";
@@ -121,6 +121,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           today={today}
           months={months.map((m) => m.month)}
           twelve={view === "meses"}
+          mark={periodMark({ period, until: complete, today, invoice })}
           keep={{ ...askedParams(asked), ...stays }}
           beside={
             <Chosen
