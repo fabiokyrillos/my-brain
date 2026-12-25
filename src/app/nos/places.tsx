@@ -260,7 +260,7 @@ export async function PlaceView({ db, id, notice, editing, registering }: { db: 
                 {maps ? <OutLink href={maps} icon="pin">Maps</OutLink> : null}
               </div>
             ) : null}
-            <div className="flex flex-wrap items-center gap-x-5">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               {p.has_pin ? (
                 <>
                   <Link href={`/nos?ver=lugares&lista=mapa&foco=${id}`} className={button.tonal}>

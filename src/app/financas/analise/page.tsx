@@ -255,10 +255,7 @@ function Changes({ moved, year, categories }: { moved: Moved[]; year: number; ca
       meta={under(`${formatMoney(m.before ?? 0)} → ${formatMoney(m.after ?? 0)}`)}
       trail={
         <span className="flex flex-col items-end">
-          <span className={`flex items-center gap-1 ${trailing}`}>
-            {signedMoney(m.value)}
-            <Icon name="right" size={18} className="text-muted" />
-          </span>
+          <span className={trailing}>{signedMoney(m.value)}</span>
           <span className="flex items-center gap-1 text-meta text-muted">
             {m.value === 0 || (m.percent === null && m.before !== null) ? null : <Icon name="up" size={14} stroke={2.4} className={m.value < 0 ? "rotate-180" : ""} />}
             {m.before === null ? (

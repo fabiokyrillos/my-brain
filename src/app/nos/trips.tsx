@@ -365,7 +365,7 @@ async function Itinerary({ db, t }: { db: SupabaseClient; t: Trip }) {
                 {s.notes ? <p className="whitespace-pre-wrap wrap-anywhere">{s.notes}</p> : null}
                 {city?.notes ? <p className="text-meta whitespace-pre-wrap wrap-anywhere text-muted">{city.notes}</p> : null}
                 <Bookings trip={id} list={of(s)} />
-                <div className="flex flex-wrap items-center gap-x-3">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <Link href={cityOfStop(s.city_id, s.id)} className={button.tonal}>
                     Dicas da cidade
                   </Link>

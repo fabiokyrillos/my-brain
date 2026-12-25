@@ -129,7 +129,7 @@ function PlaceStory({ pin, story, back }: { pin: Pin; story: Story | null | "fai
         )}
       </div>
       {story === null ? null : (
-        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line px-4 py-2">
           <Link href={visits === 0 ? `${href}&registrar=1` : href} className={`relative ${button.primary}`}>
             {visits === 0 ? "Registrar visita" : "Abrir o lugar"}
             <LinkPending />

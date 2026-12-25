@@ -8,7 +8,6 @@ import { AmountRow, amountSize } from "@/components/amount-row";
 import { Block, Empty, Row, Rows } from "@/components/block";
 import { Columns } from "@/components/columns";
 import { Totals } from "@/components/figure";
-import { Icon } from "@/components/icons";
 import { YearChoice, offeredYears } from "./year";
 
 /** "Em números": the year in money and trips. Every figure is a row of `year_review`, and each row leads to what it is made of. */
@@ -95,12 +94,7 @@ function Lines({ title, count, rows, ways, tone = "", under }: { title: string; 
                 title={name}
                 meta={made}
                 href={wayOf(r, ways)}
-                trail={
-                  <span className={`flex items-center gap-1 font-semibold whitespace-nowrap ${amountSize(amount)}`}>
-                    <span className={tone}>{amount}</span>
-                    <Icon name="right" size={18} className="text-muted" />
-                  </span>
-                }
+                trail={<span className={`font-semibold whitespace-nowrap ${tone} ${amountSize(amount)}`}>{amount}</span>}
               />
             );
           })}

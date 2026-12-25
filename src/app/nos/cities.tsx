@@ -219,7 +219,7 @@ export async function CityView({ db, id, f, from }: { db: SupabaseClient; id: st
                   label="Mudar a cidade ou a capa"
                   head={<Name className="text-title-1 font-extrabold">{c.name}</Name>}
                 >
-                  <div className="flex flex-wrap gap-x-5">
+                  <div className="flex flex-wrap gap-2">
                     <ChooseCover city={id} has={Boolean(cover)} stand={cityStand(c)} />
                     <EditCity city={city} countries={countries} removable={c.stops === 0 && c.tips === 0} />
                   </div>
@@ -353,7 +353,7 @@ export async function TipView({ db, id, from }: { db: SupabaseClient; id: string
             </div>
             {t.body ? <p className="whitespace-pre-wrap wrap-anywhere">{t.body}</p> : null}
             {t.notes ? <p className="text-meta whitespace-pre-wrap wrap-anywhere text-muted">Notas: {t.notes}</p> : null}
-            <div className="flex flex-wrap gap-x-5">
+            <div className="flex flex-wrap gap-2">
               {link(t.source_url, "De onde veio")}
               {link(t.maps_url, "Ver no mapa")}
             </div>

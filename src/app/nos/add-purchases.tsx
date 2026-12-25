@@ -160,7 +160,7 @@ function Choose({ trip, before, purchases }: { trip: string; before: Days; purch
           <p role="status" className="text-label">
             {picked.length === 0 ? "Nenhuma compra escolhida" : counted(picked.length, "compra escolhida", "compras escolhidas")}
           </p>
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
             {/* With large text on a small screen the list needs its room: "Fechar", at the top, does the same. */}
             <LeaveButton className={`${button.tonal} [@media(max-height:24rem)]:hidden`}>Cancelar</LeaveButton>
             <WorkButton kind="primary" pending={pending} disabled={picked.length === 0} onClick={add} className="disabled:cursor-default">
