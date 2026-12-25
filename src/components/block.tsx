@@ -198,7 +198,7 @@ export function Row({
   /** `name`: what the control is called, "Editar: …". */
   edit?: Edit & { name: string; look?: "line" | "edit" };
   opens?: { form: React.ReactNode; look: "more" | "edit"; label: string };
-  /** No longer current: an inactive cost, a trip that is over. */
+  /** Not current, or not certain yet: an inactive cost, a trip that is over, what is only foreseen. */
   quiet?: boolean;
   roomy?: boolean;
   /** Its last line, as wide as the row: under its words and its amount. */

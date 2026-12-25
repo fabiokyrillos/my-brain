@@ -651,3 +651,11 @@ One line per decision, newest last.
 - 2026-12-25: When the count of the files cannot be read, the page offers the file without it.
 - 2026-12-25: A photo of the old app that is only an address (`legacy_url`) has no file in Storage and is not counted.
 - 2026-12-25: In the week told on WhatsApp, late is only what has passed: a reminder due before the week once its moment has, a chore due before it once its day has, so a late chore always has its days. What is due on the Sunday itself and is still to come is in no part of the message. This replaces the "vence hoje" of the line of the same day.
+- 2026-12-25: Phase 32.1 was merged as one pull request, commit `edb3126` of `main` (#579), with production built from it in one deployment.
+- 2026-12-25: What leaves the account in a month is told beside what was spent, never in its place: a purchase on a card is spent on its day and leaves with its statement. Every figure of it is one that `account_month` gives; nothing is added up in code, not even the invoices of a forecast.
+- 2026-12-25: For a past month nothing is estimated: a bank with fewer statements than in the months around it is named in a notice. A forecast exists only for a month that is not over, and has the mark "Previsto".
+- 2026-12-25: In "Sai da conta" only the rows of what was paid with no card open a list: a statement and a forecast have none that adds up to their figure.
+- 2026-12-25: A forecast that adds up to zero or less (a refund already launched) has no rows and no words; the figure of the block, which is the function's, still has it.
+- 2026-12-25: When `account_month` cannot be read the block keeps its title and says so, and the rest of "Mês" stands; it is not asked for an account that is not a member.
+- 2026-12-25: The assistant answers "quanto gastei" with what was bought (`finance_totals`) and "quanto sai da conta", "quanto vou pagar de fatura" and "quanto sobrou na conta" with what is paid (`account_month`); "quanto sobrou" alone is still the balance of `finance_totals`. The answer has the same way to "Mês" as any other of one month.
+- 2026-12-25: The action of a notice may take two lines, and its sides stop growing with the text at 5% of the window: at 200% on a narrow phone "Importar fatura" passed the edge.

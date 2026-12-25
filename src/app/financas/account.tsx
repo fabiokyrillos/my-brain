@@ -35,13 +35,15 @@ export function AccountBlock({ account, month }: { account: Account | null; mont
         <p style={fitted(total, 2.5)} className={figure}>
           {total}
         </p>
-        <p className="text-meta text-muted">{accountWords(account)}</p>
+        <p style={sentenceSize(account)} className="text-meta text-muted">
+          {accountWords(account)}
+        </p>
       </div>
       {missing ? (
         <Notice
           kind="warning"
           action={
-            <Link href="/financas/importar" className={button.text}>
+            <Link href="/financas/importar" className={`${button.text} py-3`}>
               Importar fatura
             </Link>
           }
@@ -73,6 +75,13 @@ export function AccountBlock({ account, month }: { account: Account | null; mont
   );
 }
 
+/** The sentence of the current month has two amounts, each in one line: with large text it stops growing where the longer would pass the edge. */
+function sentenceSize({ state, forecast, out_total }: Account) {
+  if (state !== "current" || !forecast) return undefined;
+  const [certain, foreseen] = [formatMoney(out_total), formatMoney(forecast.total)];
+  return fitted(certain.length > foreseen.length ? certain : foreseen, 0.8125);
+}
+
 /** One line; `light`: what is only foreseen. One that has an `href` leads to "Lançamentos", and an arrow says so. */
 function Line({ row: { name, under, total, words }, light, href }: { row: AccountRow; light: boolean; href?: string }) {
   const amount = total === null ? null : formatMoney(total);
@@ -84,7 +93,7 @@ function Line({ row: { name, under, total, words }, light, href }: { row: Accoun
       href={href}
       trail={
         <span className="flex items-center gap-1">
-          {amount === null ? <span className="text-meta text-muted">{words}</span> : <span className={`whitespace-nowrap ${amountSize(amount)} ${light ? "text-muted" : "font-bold"}`}>{amount}</span>}
+          {amount === null ? <span className="max-w-[50vw] text-meta text-muted">{words}</span> : <span className={`whitespace-nowrap ${amountSize(amount)} ${light ? "text-muted" : "font-bold"}`}>{amount}</span>}
           {href ? <Icon name="right" size={18} className="shrink-0 text-muted" /> : null}
         </span>
       }
