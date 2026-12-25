@@ -2,17 +2,22 @@ import { Readable, pipeline } from "node:stream";
 import { crc32, createDeflateRaw, createInflateRaw } from "node:zlib";
 
 // A ZIP written by hand as it is sent, with no dependency: nothing of it is kept but the list of its files, which goes at
-// its end. The size of a file is known only when it is all written, so it comes after it. Tested in zip.test.ts.
+// its end. The size of a text is known only when it is all written, so it comes after it. Tested in zip.test.ts.
 
-/** A file of the ZIP. `kept`: takes what the file became, packed, for who reads it again (`unpacked`). */
-export type ZipFile = { name: string; text: Iterable<string> | AsyncIterable<string>; kept?: Buffer[] };
+/** A text, packed as it is written. `kept`: takes what it became, for who reads it again (`unpacked`). */
+type TextFile = { name: string; text: Iterable<string> | AsyncIterable<string>; kept?: Buffer[] };
+/** A file of the ZIP: a text, or the bytes of one that goes as it is. */
+export type ZipFile = TextFile | { name: string; bytes: Uint8Array };
 
-/** Its size comes after it (bit 3), and its name is in UTF-8 (bit 11). */
-const FLAGS = 0x0808;
-const DEFLATED = 8;
+/** Its name is in UTF-8 (bit 11). */
+const NAMED = 0x0800;
+/** Also, its size comes after it (bit 3). */
+const FLAGS = NAMED | 0x0008;
+const [STORED, DEFLATED] = [0, 8];
 const VERSION = 20;
-/** Above this a ZIP is written in another way. The database cannot give an answer as large. */
+/** Above these a ZIP is written in another way. Neither is reached in the time that the host lets an answer take. */
 const MOST = 0xffffffff;
+const MOST_FILES = 0xfffe;
 /** What is packed at a time, in characters. */
 const PIECE = 64 * 1024;
 
@@ -25,7 +30,7 @@ function record(mark: number, ...numbers: [value: number, bytes: 2 | 4][]) {
 }
 
 /** `day` and `time` ("2026-12-24", "22:05"): what each file says of when it was made. */
-export async function* zip(files: Iterable<ZipFile> | AsyncIterable<ZipFile>, day: string, time: string): AsyncGenerator<Buffer> {
+export async function* zip(files: Iterable<ZipFile> | AsyncIterable<ZipFile>, day: string, time: string): AsyncGenerator<Uint8Array> {
   const [year, month, date] = day.split("-").map(Number);
   const [hour, minute] = time.split(":").map(Number);
   const made: [number, 2][] = [
@@ -34,10 +39,25 @@ export async function* zip(files: Iterable<ZipFile> | AsyncIterable<ZipFile>, da
   ];
   const list: Buffer[] = [];
   let at = 0;
+  const listed = (name: Buffer, start: number, how: { flags: number; method: number; crc: number; packed: number; size: number }) => {
+    if (at > MOST || how.size > MOST || list.length === MOST_FILES) throw new Error("too large for a ZIP");
+    const { flags, method, crc, packed, size } = how;
+    list.push(Buffer.concat([record(0x02014b50, [VERSION, 2], [VERSION, 2], [flags, 2], [method, 2], ...made, [crc, 4], [packed, 4], [size, 4], [name.length, 2], [0, 2], [0, 2], [0, 2], [0, 2], [0, 4], [start, 4]), name]));
+  };
 
   for await (const file of files) {
     const name = Buffer.from(file.name);
     const start = at;
+    if ("bytes" in file) {
+      const { bytes } = file;
+      const how = { flags: NAMED, method: STORED, crc: crc32(bytes), packed: bytes.length, size: bytes.length };
+      const head = Buffer.concat([record(0x04034b50, [VERSION, 2], [NAMED, 2], [STORED, 2], ...made, [how.crc, 4], [how.packed, 4], [how.size, 4], [name.length, 2], [0, 2]), name]);
+      yield head;
+      if (bytes.length > 0) yield bytes;
+      at += head.length + bytes.length;
+      listed(name, start, how);
+      continue;
+    }
     let [crc, size, packed] = [0, 0, 0];
     const bytes = async function* () {
       for await (const text of pieces(file.text)) {
@@ -61,16 +81,15 @@ export async function* zip(files: Iterable<ZipFile> | AsyncIterable<ZipFile>, da
     const foot = record(0x08074b50, [crc, 4], [packed, 4], [size, 4]);
     yield foot;
     at += head.length + packed + foot.length;
-    if (at > MOST || size > MOST) throw new Error("too large for a ZIP");
-    list.push(Buffer.concat([record(0x02014b50, [VERSION, 2], [VERSION, 2], [FLAGS, 2], [DEFLATED, 2], ...made, [crc, 4], [packed, 4], [size, 4], [name.length, 2], [0, 2], [0, 2], [0, 2], [0, 2], [0, 4], [start, 4]), name]));
+    listed(name, start, { flags: FLAGS, method: DEFLATED, crc, packed, size });
   }
 
-  const listed = Buffer.concat(list);
-  yield Buffer.concat([listed, record(0x06054b50, [0, 2], [0, 2], [list.length, 2], [list.length, 2], [listed.length, 4], [at, 4], [0, 2])]);
+  const all = Buffer.concat(list);
+  yield Buffer.concat([all, record(0x06054b50, [0, 2], [0, 2], [list.length, 2], [list.length, 2], [all.length, 4], [at, 4], [0, 2])]);
 }
 
 /** Small texts put together, so that each is not packed by itself. */
-async function* pieces(texts: ZipFile["text"]) {
+async function* pieces(texts: TextFile["text"]) {
   let held = "";
   for await (const text of texts) {
     held += text;

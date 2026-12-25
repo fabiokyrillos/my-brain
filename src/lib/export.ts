@@ -161,7 +161,7 @@ export function fieldsOf(row: string) {
 const FORMULA = /^[\s\p{C}]*[=+\-@]/u;
 
 const quoted = (text: string) => (/[;"\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
-const textCell = (text: string) => quoted(FORMULA.test(text) ? `'${text}` : text);
+export const textCell = (text: string) => quoted(FORMULA.test(text) ? `'${text}` : text);
 
 /** A value of the answer as a sheet of Brazil reads it. */
 export function cellOf(raw: string) {

@@ -2,6 +2,10 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.16.0 · média · 2026-12-25
+Anexos e fotos para guardar fora
+- Em Exportar meus dados, "Baixar anexos e fotos" baixa as fotos e os arquivos anexados, como estão guardados.
+
 ## 3.15.0 · média · 2026-12-25
 A semana no WhatsApp
 - Todo domingo às 19h, cada um recebe no WhatsApp a semana que começa: compromissos e lembretes, as tarefas da casa, datas, viagem e vencimentos.
