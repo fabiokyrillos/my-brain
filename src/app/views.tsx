@@ -4,7 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { Tabs } from "@/components/tabs";
 import { type MoneyTab, tabHref } from "@/lib/money-views";
-import { TAB_LABELS, TRIP_TABS, tripPage } from "@/lib/trip-views";
+import { TAB_LABELS, TRIP_TABS, tripPage } from "@/lib/trip-address";
 import { kept, readLeft, remember, tabOf, watch } from "@/lib/tab-memory";
 
 /**

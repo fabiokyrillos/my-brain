@@ -17,7 +17,12 @@ export function PageLoading({ title = "", head, back, root, page, tabs, blocks, 
 }
 
 /** In the place of a name that only the page knows. */
-export const NameToCome = () => <span aria-hidden className={`inline-block h-6 w-48 max-w-full ${shape}`} />;
+export const NameToCome = () => (
+  <>
+    <span className="sr-only">Carregando…</span>
+    <span aria-hidden className={`inline-block h-6 w-48 max-w-full ${shape}`} />
+  </>
+);
 
 /** `blocks`: how many rows each block will have; 0 stands for one large figure. `columns`: two of them on a computer, where the block number `full` takes both. */
 export function Shapes({ page, blocks, columns = false, full = blocks.indexOf(0) }: { page: string; blocks: number[]; columns?: boolean; full?: number }) {

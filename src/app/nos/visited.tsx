@@ -3,7 +3,7 @@ import { houseToday } from "@/lib/house";
 import { monthLabel } from "@/lib/finance";
 import type { RegionKind } from "@/lib/regions";
 import { readCountries, readMarks, readVisited, regionName, tripsOfRegions, visitedPage } from "@/lib/trips";
-import { tripsHref } from "@/lib/trip-views";
+import { tripsHref } from "@/lib/trip-address";
 import { BRAZIL_STATES } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
 import { PageHead } from "@/components/page";

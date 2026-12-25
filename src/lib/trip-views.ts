@@ -1,22 +1,15 @@
 import { formatMoney, monthLabel } from "./finance.ts";
 import { counted, fold } from "./text.ts";
 import { type Spend, purchaseCount, toCome } from "./trip-costs.ts";
+import type { CostOrder, TripsViewKey } from "./trip-address.ts";
 import type { Trip } from "./trips.ts";
 
 /**
- * The four views of "Viagens", their addresses, and the rows of "Custos": which come first and what they say. Every amount
+ * The four views of "Viagens" (their addresses: trip-address.ts) and the rows of "Custos": which come first and what they say. Every amount
  * and count is one that `trip_spend` gives; nothing is added up here. No secrets; tested in trip-views.test.ts.
  */
 
-export const TRIP_VIEWS = { proximas: "Próximas", feitas: "Feitas", custos: "Custos", mapa: "Mapa" } as const;
-export type TripsViewKey = keyof typeof TRIP_VIEWS;
-export const TRIP_VIEW_KEYS = Object.keys(TRIP_VIEWS) as TripsViewKey[];
-
-export const COST_ORDERS = { cara: "Mais cara", recente: "Mais recente" } as const;
-export type CostOrder = keyof typeof COST_ORDERS;
-export const COST_ORDER_KEYS = Object.keys(COST_ORDERS) as CostOrder[];
-
-export const tripsHref = (view: TripsViewKey, order: CostOrder = "cara") => `/nos?ver=viagens&visao=${view}${view === "custos" && order !== "cara" ? `&ordem=${order}` : ""}`;
+export * from "./trip-address.ts";
 
 type Status = Pick<Trip, "status">;
 /** The one that "Viagens" opens on: what is on or ahead, a trip without a date too, else what is over. */
@@ -51,11 +44,3 @@ export function costMade(cost: Spend) {
 export const withoutCostWords = (n: number) => `${counted(n, "viagem", "viagens")} ainda sem compras ligadas.`;
 export const looseWords = (n: number) =>
   `${n === 1 ? "1 compra da categoria Viagens não é" : `${n} compras da categoria Viagens não são`} de nenhuma viagem. Entre em uma viagem e use “Adicionar compras”.`;
-
-export const TRIP_TABS = ["geral", "roteiro", "checklist", "custos"] as const;
-export type TripTab = (typeof TRIP_TABS)[number];
-export const TAB_LABELS: Record<TripTab, string> = { geral: "Visão geral", roteiro: "Roteiro", checklist: "Checklist", custos: "Custos" };
-
-/** `subcategory`: the id of the one whose purchases "Custos" shows. */
-export const tripPage = (id: string, tab?: TripTab, subcategory?: string) =>
-  `/nos?ver=viagens&viagem=${id}${tab && tab !== "geral" ? `&aba=${tab}` : ""}${subcategory ? `&subcategoria=${encodeURIComponent(subcategory)}` : ""}`;

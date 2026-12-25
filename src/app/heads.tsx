@@ -5,7 +5,7 @@ import { BackLink } from "@/components/back-link";
 import { NameToCome } from "@/components/loading";
 import { PageHead } from "@/components/page-head";
 import { useMemberName } from "@/components/shell";
-import { tripsHref } from "@/lib/trip-views";
+import { tripsHref } from "@/lib/trip-address";
 import { TripTabs, UsTabs } from "./views";
 
 /**
