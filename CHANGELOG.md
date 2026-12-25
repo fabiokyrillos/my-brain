@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.15.0 · média · 2026-12-25
+A semana no WhatsApp
+- Todo domingo às 19h, cada um recebe no WhatsApp a semana que começa: compromissos e lembretes, as tarefas da casa, datas, viagem e vencimentos.
+- Só entra o que cada um pode ver. Dinheiro não entra.
+
 ## 3.14.0 · média · 2026-12-25
 Conversas, viagens e fatura
 - Conversas: dá para buscar pelo título e pelo que foi dito, renomear e apagar. Apagar uma conversa não apaga o que ela guardou.
