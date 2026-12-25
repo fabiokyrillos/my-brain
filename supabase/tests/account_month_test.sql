@@ -1,14 +1,16 @@
--- What leaves the account in a month (migration 20261225141117_phase34_account_month.sql), on invented rows. Run against
--- the local stack: npx supabase test db
+-- What leaves the account in a month (migrations 20261225141117_phase34_account_month.sql and
+-- 20261225153856_phase34_1_given_up_and_cards_total.sql), on invented rows. Run against the local stack: npx supabase test db
 -- No check depends on the day it runs: what is past stands in 2001, what is ahead in 2091 and 2092, and the current month
--- is told from today itself. Only the averages of the costs of every month stand in the months just before this one.
+-- is told from today itself. Only the averages of the costs of every month, and the last statement of a card that was given
+-- up, stand in the months just before this one.
 begin;
-select plan(84);
+select plan(112);
 
 create temp table t on commit drop as
 select public.finance_today() as today, date_trunc('month', public.finance_today())::date as m0,
        (date_trunc('month', public.finance_today()) - interval '1 month')::date as m1,
        (date_trunc('month', public.finance_today()) - interval '2 months')::date as m2,
+       (date_trunc('month', public.finance_today()) - interval '3 months')::date as m3,
        (date_trunc('month', public.finance_today()) + interval '1 month - 1 day')::date as last;
 grant select on t to authenticated;
 
@@ -58,6 +60,15 @@ create function pg_temp.ahead(m date) returns text language sql as $$
 $$;
 create function pg_temp.lacks(m date) returns text language sql as $$
   select coalesce(string_agg(concat(x.value ->> 'bank', ' ', x.value ->> 'have', '/', x.value ->> 'usual'), ', ' order by x.ordinality), '-') from jsonb_array_elements(public.account_month(m) -> 'missing') with ordinality x
+$$;
+
+-- What the invoices of a month are foreseen to be, and whether that and the total are each the sum of their parts.
+create function pg_temp.foreseen(m date) returns text language sql as $$
+  select concat_ws(' ', trim_scale((f ->> 'cards_total')::numeric),
+    case when (f ->> 'cards_total')::numeric = (select coalesce(sum((c ->> 'total')::numeric), 0) from jsonb_array_elements(f -> 'cards') c) + (f #>> '{other_cards,total}')::numeric + (f #>> '{card_recurring,total}')::numeric
+           and (f ->> 'total')::numeric = (f ->> 'cards_total')::numeric + (f #>> '{direct_later,total}')::numeric + (f #>> '{direct_recurring,total}')::numeric
+         then 'adds up' else 'does not add up' end)
+  from (select public.account_month(m) -> 'forecast' as f) x
 $$;
 
 -- 0. Who may run it.
@@ -267,6 +278,75 @@ select is((select pg_temp.said(today, 'forecast', 'other_cards') from t), '{"tot
 select pg_temp.cost('Teste Agua', 'pix'), pg_temp.cost('Teste Luz', 'pix');
 select pg_temp.paid('Teste Agua', m1, 70), pg_temp.paid('Teste Luz', m1, 80), pg_temp.paid('Teste Luz', m0, 81) from t;
 select is((select pg_temp.said(today, 'forecast', 'direct_recurring') from t), '{"total": 70, "items": 1}'::jsonb, 'a cost of every month not launched yet in this one, by its average; the one launched is not');
+
+-- 10. A card that was given up: the last statement of its bank was due on the day before the third month back. That of the
+-- card in use was due on the first day of that month. Each closes ten days before it is due.
+select pg_temp.clear();
+select pg_temp.statement(101, 'Banco Largado', m3 - 1, m3 - 11, 90) from t;
+select pg_temp.card('Na fatura', m3 - 12, 90, 'Banco Largado', '1010', 101) from t;
+-- What is left of it, on the first day of a month: before its closing, so due in that same month.
+select pg_temp.card('Parcela', m0, 1000, 'Banco Largado', '1010'), pg_temp.card('Parcela', '2091-02-01', 2000, 'Banco Largado', '1010') from t;
+select pg_temp.card('Sem banco', m1, 7), pg_temp.card('Sem banco', '2091-01-15', 8) from t;
+select pg_temp.cost('Teste Filmes', 'credit_card');
+select pg_temp.card('Teste Filmes', m2, 40, 'Banco Largado', '1010') from t;
+select is((select pg_temp.ahead(today) from t), '- | 7/1 | 40/1 | 0/0 | 0/0 | 47', 'only a bank given up: none is expected and none has a statement in the month, so it is open, and the rows of that bank are not in it');
+select is(pg_temp.ahead('2091-02-01'), '- | 8/1 | 40/1 | 0/0 | 0/0 | 48', 'nor in a month to come, which is open too');
+select is((select pg_temp.lacks(today) from t), '-', 'and it is not said to lack one');
+
+select pg_temp.statement(102, 'Banco Uso', m3, m3 - 10, 80) from t;
+select pg_temp.card('Na fatura', m3 - 11, 80, 'Banco Uso', '2020', 102) from t;
+-- On the first day of the month before: before the closing, so due a month later.
+select pg_temp.card('Parcela', m1, 5, 'Banco Uso', '2020'), pg_temp.card('Parcela', '2091-01-01', 6, 'Banco Uso', '2020'), pg_temp.card('Parcela', '2101-04-01', 9, 'Banco Uso', '2020') from t;
+select is((select pg_temp.ahead(today) from t), 'Banco Uso 5/1 | 7/1 | 40/1 | 0/0 | 0/0 | 52', 'a bank whose last statement was due three months back is expected in the current month');
+select is(pg_temp.ahead('2091-02-01'), 'Banco Uso 6/1 | 8/1 | 40/1 | 0/0 | 0/0 | 54', 'and in one to come');
+select is(pg_temp.ahead('2101-05-01'), 'Banco Uso 9/1 | 0/0 | 40/1 | 0/0 | 0/0 | 49', 'however far');
+select is(pg_temp.ahead('2101-06-01'), '- | 0/0 | 40/1 | 0/0 | 0/0 | 40', 'and it keeps a month open with no row of its own');
+
+-- A past month looks three months each way, as before.
+select is((select pg_temp.lacks(m3) from t), 'Banco Largado 0/1', 'in the month after its last statement the bank given up is named');
+select is((select pg_temp.lacks(m1) from t), 'Banco Largado 0/1, Banco Uso 0/1', 'and three months after it, still');
+update public.statement_imports set (invoice_due_on, invoice_closed_on) = (select (m3 - interval '1 month')::date - 1, (m3 - interval '1 month')::date - 11 from t) where id = pg_temp.id(101);
+select is((select pg_temp.lacks(m1) from t), 'Banco Uso 0/1', 'four months after it, no longer');
+select is((select pg_temp.said(m1, 'forecast') from t), 'null'::jsonb, 'and nothing is estimated for a past month');
+update public.statement_imports set (invoice_due_on, invoice_closed_on) = (select m3 - 1, m3 - 11 from t) where id = pg_temp.id(101);
+
+-- The statement of the bank in use comes: nothing else is waited for.
+select pg_temp.statement(103, 'Banco Uso', m0, m0 - 10, 85) from t;
+select pg_temp.card('Na fatura', m1, 85, 'Banco Uso', '2020', 103) from t;
+select is((select pg_temp.ahead(today) from t), '- | 0/0 | 0/0 | 0/0 | 0/0 | 0', 'the bank in use complete and the other given up: no invoice is foreseen, nor another purchase, nor a cost on a card');
+select is((select pg_temp.foreseen(today) from t), '0 adds up', 'and in one figure, none');
+select is((select pg_temp.said(today, 'total') from t), '85'::jsonb, 'the total is that of the statement');
+select is(pg_temp.ahead('2091-02-01'), 'Banco Uso 6/1 | 8/1 | 40/1 | 0/0 | 0/0 | 54', 'a month to come still waits for it');
+select pg_temp.statement(104, 'Banco Uso', '2091-02-01', '2091-01-22', 86);
+select is(pg_temp.ahead('2091-02-01'), '- | 0/0 | 0/0 | 0/0 | 0/0 | 0', 'until it has come for that month too');
+-- One of the bank given up comes after all.
+select pg_temp.statement(105, 'Banco Largado', m0, m0 - 10, 1) from t;
+select is((select pg_temp.ahead('2091-02-01')), 'Banco Largado 2000/1 | 8/1 | 40/1 | 0/0 | 0/0 | 2048', 'a new statement of the bank given up, and it is expected again');
+
+-- 11. The invoices foreseen, in one figure.
+select pg_temp.clear();
+select is(pg_temp.foreseen('2091-02-01'), '0 adds up', 'nothing known: zero');
+select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(pg_temp.said('2091-02-01', 'forecast')) k), 'card_recurring cards cards_total direct_later direct_recurring other_cards total', 'the forecast has the keys it had, and that one');
+select is(pg_temp.said('2001-06-01', 'forecast'), 'null'::jsonb, 'a past month has none');
+select pg_temp.cost('Teste Filmes', 'credit_card'), pg_temp.cost('Teste Agua', 'pix');
+select pg_temp.card('Teste Filmes', m2, 40.40), pg_temp.paid('Teste Agua', m1, 70.07) from t;
+select pg_temp.statement(111, 'Banco Um', m2, m2 - 10, 1), pg_temp.statement(112, 'Banco Dois', m2, m2 - 10, 2) from t;
+select pg_temp.card('Na fatura', m2 - 11, 1, 'Banco Um', '1111', 111), pg_temp.card('Na fatura', m2 - 11, 2, 'Banco Dois', '2222', 112) from t;
+select pg_temp.card('Do mes', m1, 100.10, 'Banco Um', '1111'), pg_temp.card('Do mes', m1, 20.20, 'Banco Dois', '2222'), pg_temp.card('Mao', m1, 3.30) from t;
+select pg_temp.card('Do mes', '2091-01-01', 200.20, 'Banco Um', '1111'), pg_temp.card('Do mes', '2091-01-01', 30.30, 'Banco Dois', '2222'), pg_temp.card('Mao', '2091-01-31', 4.40);
+select pg_temp.paid('Ja lancado', '2091-02-10', 500.05);
+select pg_temp.paid('Ainda vem', d::date, 3) from t, generate_series(today + 1, last, interval '1 day') d;
+select is(pg_temp.ahead('2091-02-01'), 'Banco Um 200.2/1, Banco Dois 30.3/1 | 4.4/1 | 40.4/1 | 500.05/1 | 70.07/1 | 845.42', 'a month to come with something in every part');
+select is(pg_temp.foreseen('2091-02-01'), '275.3 adds up', 'its invoices: the banks, the other purchases and the costs on a card, and nothing paid with no card');
+select is(pg_temp.said('2091-02-01', 'total'), '845.42'::jsonb, 'the total of the month is as it was');
+select is((select pg_temp.ahead(today) from t), (select format('Banco Um 100.1/1, Banco Dois 20.2/1 | 3.3/1 | 40.4/1 | %s/%s | 70.07/1 | %s', 3 * (last - today), last - today, 234.07 + 3 * (last - today)) from t), 'the current month, too');
+select is((select pg_temp.foreseen(today) from t), '164 adds up', 'its invoices still to come');
+select pg_temp.statement(113, 'Banco Um', m0, m0 - 10, 99.90) from t;
+select pg_temp.card('Na fatura', m1, 99.90, 'Banco Um', '1111', 113) from t;
+select is((select pg_temp.foreseen(today) from t), '63.9 adds up', 'one statement of two has come: what is foreseen is the rest');
+select is((select pg_temp.said(today, 'invoices_total') from t), '99.90'::jsonb, 'and what came stands by itself');
+select pg_temp.card('Estorno', m1, -80, 'Banco Dois', '2222') from t;
+select is((select pg_temp.foreseen(today) from t), '-16.1 adds up', 'a refund larger than the rest: below zero, as it is');
 
 select * from finish();
 rollback;
