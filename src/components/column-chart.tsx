@@ -8,6 +8,7 @@ import { button, pill } from "./button";
 import { Late } from "./block";
 import { Fold } from "./disclosure";
 import { LinkPending } from "./link-pending";
+import { Surface } from "./surface";
 
 export type ChartMonth = {
   month: string;
@@ -192,7 +193,7 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing 
         </p>
       ) : null}
 
-      <div className="flex max-w-md flex-col gap-1 rounded-field bg-sunken p-3">
+      <Surface on="well" className="flex max-w-md flex-col gap-1">
         <p className="font-semibold first-letter:uppercase">{month.name}</p>
         <dl className="flex flex-col gap-1 fit-in-body/9">
           {view.series.map((name, i) => (
@@ -220,7 +221,7 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing 
             <LinkPending />
           </Link>
         ) : null}
-      </div>
+      </Surface>
 
       <Fold label="Ver os números em tabela">
         <table className="w-full text-right text-meta tabular-nums">

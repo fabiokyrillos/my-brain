@@ -10,6 +10,7 @@ import { Icon } from "@/components/icons";
 import { Notice } from "@/components/notice";
 import { Sheet, SheetFoot, sheetBody, tall } from "@/components/sheet";
 import { WorkButton } from "@/components/submit-button";
+import { Surface } from "@/components/surface";
 import { type Card, type Summary, launched, offeredOf, thousands } from "@/lib/bulk";
 import { type Category, categoriesOf, formatMoney, signedMoney } from "@/lib/finance";
 import { PAYMENT_METHODS } from "@/lib/vocab";
@@ -258,7 +259,7 @@ const About = ({ summary: s }: { summary: Summary }) => (
 
 /** One thing that changes: how it is today, and how it would be. */
 const Change = ({ card, count }: { card: Card; count: number }) => (
-  <section className="flex flex-col gap-1 rounded-card bg-sunken p-3 wrap-anywhere">
+  <Surface as="section" on="well" className="flex flex-col gap-1 wrap-anywhere">
     <h3>{card.name}</h3>
     <p>
       <span className="text-meta text-muted">Hoje </span>
@@ -275,5 +276,5 @@ const Change = ({ card, count }: { card: Card; count: number }) => (
     </p>
     {card.already ? <p className="text-meta text-muted">{card.already}</p> : null}
     {card.note ? <p className="text-meta text-muted">{card.note}</p> : null}
-  </section>
+  </Surface>
 );

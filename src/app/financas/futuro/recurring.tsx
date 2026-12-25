@@ -5,6 +5,7 @@ import { Block, Empty, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { Fold } from "@/components/disclosure";
 import { Field, Select, inputClass, sideClass } from "@/components/fields";
+import { Figure, Figures } from "@/components/figure";
 import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { NoticeForm } from "@/components/notice-form";
@@ -33,7 +34,6 @@ import {
 import { longDay } from "@/lib/time";
 import { PAYMENT_METHODS } from "@/lib/vocab";
 import { deleteRecurring, saveRecurring, setRecurringActive } from "../actions";
-import { Beside, figure, fitted } from "../figures";
 import { Some } from "./some";
 
 /** The costs that stand before the fold. */
@@ -63,15 +63,8 @@ export async function RecurringBlock({ db }: { db: SupabaseClient }) {
     >
       {rows.length === 0 ? <Empty>Nenhuma recorrência cadastrada. Os custos que se repetem todo mês aparecem aqui.</Empty> : null}
       {active.length > 0 ? (
-        <div className="@container flex flex-col gap-1 pb-1">
-          {totals.monthly_average > 0 ? (
-            <p className="flex flex-wrap items-baseline gap-x-3">
-              <span style={fitted(average, 2.5)} className={figure}>
-                {average}
-              </span>
-              <span className="text-label text-muted">em um mês médio</span>
-            </p>
-          ) : null}
+        <div className="flex flex-col gap-1 pb-1">
+          {totals.monthly_average > 0 ? <Figure as="words" value={average} beside="em um mês médio" /> : null}
           <p className="text-label text-muted">
             {paid.said}
             {paid.amount ? (
@@ -168,12 +161,12 @@ function Price({ change }: { change: PriceChange }) {
 function About({ r, change, today }: { r: Recurring; change?: PriceChange; today: string }) {
   const { said, missed } = paidWords(r);
   const figures = [
-    ...(r.average !== null ? [{ label: "Em média", value: formatMoney(r.average), beside: "por mês" }] : []),
-    ...(r.last_amount !== null && r.last_on ? [{ label: "Último", value: formatMoney(r.last_amount), beside: longDay(r.last_on, today.slice(0, 4)) }] : []),
+    ...(r.average !== null ? [{ label: "Em média", value: formatMoney(r.average), note: "por mês" }] : []),
+    ...(r.last_amount !== null && r.last_on ? [{ label: "Último", value: formatMoney(r.last_amount), note: longDay(r.last_on, today.slice(0, 4)) }] : []),
   ];
   return (
     <div className="flex flex-col gap-3 pb-2">
-      {figures.length > 0 ? <Beside figures={figures} most={1.75} /> : null}
+      {figures.length > 0 ? <Figures size="m" figures={figures} /> : null}
       {change ? (
         <div>
           <Price change={change} />

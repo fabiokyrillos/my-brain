@@ -1,9 +1,9 @@
 "use client";
 
+import { IconButton } from "@/components/icon-button";
 import { FileButtons, SendFiles, type Sent, problemsOf } from "@/components/send-files";
 import { useEffect, useRef, useState } from "react";
 import { Block, Rows } from "@/components/block";
-import { Icon } from "@/components/icons";
 import { useLeaveChosen } from "@/components/leave";
 import { Notice } from "@/components/notice";
 import { FILES_FULL, FILES_HINT, FILES_PER_ENTRY, PHOTO_TYPE } from "@/lib/files";
@@ -92,19 +92,17 @@ export function ChosenFiles({ choice: { files, notice, reading, add, remove }, f
                 size={f.parts.blobs[0].size}
                 thumb={f.thumb}
                 trail={
-                  <button
-                    type="button"
-                    aria-label={`Tirar o arquivo ${f.name}`}
+                  <IconButton
+                    name={`Tirar o arquivo ${f.name}`}
+                    icon="close"
+                    size={20}
                     aria-disabled={fixed}
                     onClick={(e) => {
                       if (fixed) return;
                       if (document.activeElement === e.currentTarget) leaves(i);
                       remove(f);
                     }}
-                    className="grid size-11 place-items-center rounded-full aria-disabled:opacity-60"
-                  >
-                    <Icon name="close" size={20} />
-                  </button>
+                  />
                 }
               />
             ))}

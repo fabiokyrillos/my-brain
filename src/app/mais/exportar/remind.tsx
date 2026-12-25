@@ -16,7 +16,7 @@ import { remindMonthly } from "./actions";
 /** "Para não esquecer": one press makes the reminder. `has`: the member has it already. */
 export function Remind({ has }: { has: boolean }) {
   return (
-    <Block title="Para não esquecer">
+    <Block on="card" title="Para não esquecer">
       {has ? (
         <>
           <p>Você já tem esse lembrete.</p>

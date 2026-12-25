@@ -4,6 +4,7 @@ import { button } from "@/components/button";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmButton } from "@/components/confirm-button";
+import { Surface } from "@/components/surface";
 import { download, shrink } from "@/lib/shrink";
 import { oldPhotoBytes, oldPhotoOriginal, reduceOldPhoto, removeUnopened } from "./tip-actions";
 
@@ -83,7 +84,7 @@ export function OldPhotos({ ids, weight }: { ids: string[]; weight: string }) {
   const failed = (run?.results.length ?? 0) - small;
 
   return (
-    <section className="flex flex-col gap-3 rounded-card bg-warning-tint p-4">
+    <Surface as="section" on="warning" className="flex flex-col gap-3">
       {going ? (
         <>
           <p role="status">
@@ -155,6 +156,6 @@ export function OldPhotos({ ids, weight }: { ids: string[]; weight: string }) {
           ) : null}
         </>
       )}
-    </section>
+    </Surface>
   );
 }

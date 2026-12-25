@@ -3,9 +3,12 @@ import Link from "next/link";
 import { Block, Empty } from "@/components/block";
 import { Columns } from "@/components/columns";
 import { Fold } from "@/components/disclosure";
+import { Figure } from "@/components/figure";
 import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { PeriodPicker } from "@/components/period-picker";
+import { Surface } from "@/components/surface";
+import { Uncompared } from "@/components/uncompared";
 import { launched, thousands } from "@/lib/bulk";
 import {
   type Filters,
@@ -30,6 +33,7 @@ import {
   sum,
   total,
   totals,
+  uncomparedWords,
 } from "@/lib/finance";
 import { readAccount } from "@/lib/account";
 import { TABS, listHref } from "@/lib/money-views";
@@ -39,7 +43,6 @@ import { counted } from "@/lib/text";
 import { addDays, todayLocal } from "@/lib/time";
 import { AmountRow, lineAmount } from "@/components/amount-row";
 import { AccountBlock } from "./account";
-import { Tile, figure, fitted } from "./figures";
 import { eachKind } from "./filters";
 import { LimitsBlock } from "./limits";
 import { MoneyPage } from "./money-page";
@@ -125,8 +128,18 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
       under={counted(p.items, "recebimento", "recebimentos")}
     />
   );
-  const compared = (kind: "expense" | "income", after: number) =>
-    others.map((o, i) => <Compared key={o.words} kind={kind} other={o} before={otherTotals[i]?.[kind === "expense" ? 0 : 1] ?? null} after={after} />);
+  /** Under a figure, how it stands to the same one of other months; beside it, one chip for all that it could not be compared with. */
+  const compared = (kind: "expense" | "income", after: number) => {
+    const each = others.map((other, i) => {
+      const before = otherTotals[i]?.[kind === "expense" ? 0 : 1];
+      return { other, before, said: before && before.items > 0 ? comparedWords(before.total, after, other.name) : null };
+    });
+    const why = uncomparedWords(each.filter((e) => !e.said).map((e) => e.other));
+    return {
+      beside: why ? <Uncompared why={why} /> : null,
+      children: each.map(({ other, before, said }) => (said && before ? <Compared key={other.words} kind={kind} said={said} against={`${other.words} · ${formatMoney(before.total)}`} /> : null)),
+    };
+  };
 
   return (
     <MoneyPage>
@@ -135,20 +148,12 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
       <Columns
         left={
           <>
-            <section aria-label="Totais do mês" className="flex flex-col gap-3 rounded-card raised p-4">
+            <Surface as="section" aria-label="Totais do mês" className="flex flex-col gap-3">
               {/* The two figures stand side by side, never three in a row, where each has room for what it is compared with. */}
               <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(16rem,50%-1rem)),1fr))] gap-3 gap-x-8">
-                <div className="@container min-w-0">
-                  <dt className="text-label text-muted">{ahead ? "Gasto já lançado para o mês" : "Gasto no mês"}</dt>
-                  <dd style={fitted(formatMoney(spent.total), 2)} className={figure}>{formatMoney(spent.total)}</dd>
-                  {compared("expense", spent.total)}
-                </div>
-                <div className="@container min-w-0">
-                  <dt className="text-label text-muted">{ahead ? "Recebido já lançado" : "Recebido"}</dt>
-                  <dd style={fitted(signedMoney(received.total), 2)} className={`${figure} text-positive`}>{signedMoney(received.total)}</dd>
-                  {compared("income", received.total)}
-                </div>
-                <Tile label={ahead ? "Lançamentos" : "Diferença"} value={ahead ? String(count) : formatMoney(difference(received.total, spent.total))} className="col-span-full" />
+                <Figure label={ahead ? "Gasto já lançado para o mês" : "Gasto no mês"} value={formatMoney(spent.total)} {...compared("expense", spent.total)} />
+                <Figure label={ahead ? "Recebido já lançado" : "Recebido"} value={signedMoney(received.total)} tone="text-positive" {...compared("income", received.total)} />
+                <Figure on="well" size="m" label={ahead ? "Lançamentos" : "Diferença"} value={ahead ? String(count) : formatMoney(difference(received.total, spent.total))} className="col-span-full" />
               </dl>
               {later ? (
                 <div className="flex flex-col gap-1 text-meta text-muted">
@@ -163,7 +168,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
                     ))}
                 </div>
               ) : null}
-            </section>
+            </Surface>
             {!member ? null : <AccountBlock account={account} month={month} />}
           </>
         }
@@ -201,13 +206,13 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
           </>
         }
       />
-      <Link href={listHref(period)} className="press relative flex min-h-13 items-center gap-x-3 rounded-card raised px-4 py-2 font-semibold">
+      <Surface as={Link} room="px-4 py-2" href={listHref(period)} className="press relative flex min-h-13 items-center gap-x-3 font-semibold">
         <span className="min-w-0 flex-1 wrap-anywhere">
           {count === 0 ? `Ver os lançamentos de ${named}` : count === 1 ? `Ver o lançamento de ${named}` : `Ver os ${thousands(count)} lançamentos de ${named}`}
         </span>
         <Icon name="right" size={18} className="shrink-0 text-muted" />
         <LinkPending />
-      </Link>
+      </Surface>
     </MoneyPage>
   );
 }
@@ -218,25 +223,17 @@ function Share({ part, whole }: { part: number; whole: number }) {
   return text ? <span className="text-meta text-muted"> {text}</span> : null;
 }
 
-/** One line under a figure of a month: how it stands to the same figure of another period. `before`: null when it was not read. */
-function Compared({ kind, other, before, after }: { kind: "expense" | "income"; other: ReturnType<typeof comparisons>[number]; before: TotalRow | null; after: number }) {
-  const said = before && before.items > 0 ? comparedWords(before.total, after, other.name) : null;
+/** One line under a figure of a month: how it stands to the same figure `against` another period, which it names. */
+function Compared({ kind, said, against }: { kind: "expense" | "income"; said: NonNullable<ReturnType<typeof comparedWords>>; against: string }) {
   // Spending less and receiving more are good; the arrow and the words say it too.
-  const tone = !said || said.way === "same" ? "" : (said.way === "less") === (kind === "expense") ? "text-positive" : "text-warning";
+  const tone = said.way === "same" ? "" : (said.way === "less") === (kind === "expense") ? "text-positive" : "text-warning";
   return (
     <dd className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 text-meta">
-      {said ? (
-        <span className={`flex items-center gap-1 font-semibold ${tone}`}>
-          <Icon name="up" size={16} stroke={2.6} className={{ more: "", less: "rotate-180", same: "rotate-90" }[said.way]} />
-          {said.text}
-        </span>
-      ) : (
-        <span className="text-muted">sem comparação · {other.known ? "sem registros" : "registros incompletos"}</span>
-      )}
-      <span className="text-muted">
-        {other.words}
-        {said && before ? ` · ${formatMoney(before.total)}` : ""}
+      <span className={`flex items-center gap-1 font-semibold ${tone}`}>
+        <Icon name="up" size={16} stroke={2.6} className={{ more: "", less: "rotate-180", same: "rotate-90" }[said.way]} />
+        {said.text}
       </span>
+      <span className="text-muted">{against}</span>
     </dd>
   );
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { type Limit, emptyPart } from "@/lib/limits";
 import { Icon } from "./icons";
 import { LinkPending } from "./link-pending";
+import { chosenEdge, holdsFocus } from "./surface";
 
 /** An amount at the end of a line of a list: with large text it stops growing where seven figures would pass the edge. */
 export const lineAmount = "fit-body/6";
@@ -23,8 +24,7 @@ export const Used = ({ limit }: { limit: Pick<Limit, "left_amount" | "monthly_li
 );
 
 /** The look of the chosen line: over the padding of its block, so that its words and its amount stay where they were. */
-const here =
-  "-mx-3 overflow-hidden rounded-card border border-ink bg-card px-[calc(0.75rem-1px)] py-[calc(0.375rem-1px)] before:absolute before:inset-y-0 before:left-0 before:w-1.5 before:bg-night has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ink";
+const here = `-mx-3 rounded-card border bg-card px-[calc(0.75rem-1px)] py-[calc(0.375rem-1px)] ${chosenEdge} ${holdsFocus}`;
 
 /**
  * A line of a list of amounts, which leads somewhere when it has an `href`: a name, its `amount` in words, and under them a bar, its `value`

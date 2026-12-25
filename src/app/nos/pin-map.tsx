@@ -1,5 +1,6 @@
 "use client";
 
+import { Surface } from "@/components/surface";
 import { useEffect, useRef, useState } from "react";
 import type { LayerGroup, Map as LeafletMap } from "leaflet";
 import { type Pin, PlaceSheet } from "./place-sheet";
@@ -130,7 +131,7 @@ export function PinMap({ pins, focus }: { pins: Pin[]; focus: string }) {
     >
       <div className="flex flex-col gap-1 wide:h-112 wide:flex-row wide:gap-4">
         {/* Its own stacking context: Leaflet's layers would cover the sticky navigation. */}
-        <div ref={box} role="region" aria-label="Mapa dos lugares" className="isolate h-[55dvh] max-h-96 min-h-64 w-full min-w-0 rounded-card border border-line bg-sunken wide:h-auto wide:max-h-none wide:flex-1" />
+        <Surface on="well" room="" ref={box} role="region" aria-label="Mapa dos lugares" className="isolate h-[55dvh] max-h-96 min-h-64 w-full min-w-0 border border-line wide:h-auto wide:max-h-none wide:flex-1" />
         {shown ? <PlaceSheet key={open} pins={here} close={close} /> : null}
       </div>
       <p className="flex flex-wrap items-center gap-x-4 text-meta text-muted">

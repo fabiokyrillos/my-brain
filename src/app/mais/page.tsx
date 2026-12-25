@@ -11,6 +11,7 @@ import { todayLocal } from "@/lib/time";
 import { signOut } from "../actions";
 import { CompleteUntil } from "../financas/complete-until";
 import { BackLink } from "@/components/back-link";
+import { Block } from "@/components/block";
 import { Icon, type IconName } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { Page, PageHead } from "@/components/page";
@@ -36,16 +37,15 @@ export default async function MorePage() {
   return (
     <Page>
       <PageHead title={displayName} back={<BackLink href="/">Hoje</BackLink>} />
-      <section className="rounded-card raised px-4 py-2">
+      <Block>
         <ul className="divide-y divide-line">
           <Go href="/registros" icon="entries" title="Registros" />
           <Go href="/lembretes" icon="clock" title="Lembretes" meta={open} />
           {!member ? null : <Go href={CALENDAR} icon="calendar" title="Calendário" />}
         </ul>
-      </section>
-      <section className="rounded-card raised p-4 pb-2">
-        <h2>Atalhos</h2>
-        <ul className="mt-2 divide-y divide-line">
+      </Block>
+      <Block title="Atalhos">
+        <ul className="divide-y divide-line">
           <Go href="/financas/importar" icon="file" title="Importar fatura" />
           <li className={`answers ${line}`}>
             {until === null ? (
@@ -66,7 +66,7 @@ export default async function MorePage() {
           <Go href="/nos?ver=lugares&lista=mapa" icon="pin" title="Mapa de lugares" />
           {!member ? null : <Go href={EXPORT} icon="copy" title="Exportar meus dados" />}
         </ul>
-      </section>
+      </Block>
       <form action={signOut}>
         <SubmitButton waiting="Saindo…">Sair</SubmitButton>
       </form>

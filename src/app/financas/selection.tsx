@@ -8,6 +8,7 @@ import { OFFLINE, sayOn, useSay } from "@/components/done-line";
 import { useLeave } from "@/components/leave";
 import { useTalk } from "@/components/shell";
 import { WorkButton } from "@/components/submit-button";
+import { Surface } from "@/components/surface";
 import { MANY, SELECTION_CHANGED, type Summary, amountsOf, thousands } from "@/lib/bulk";
 import type { Category } from "@/lib/finance";
 import { LIST } from "@/lib/money-views";
@@ -124,7 +125,7 @@ export function Selection({
       </p>
       {/* First for the keyboard, so that it need not go through the whole list; at the foot for the eye. */}
       {n > 0 ? (
-        <div className={`sticky z-picked order-last flex flex-wrap items-center gap-x-4 gap-y-1 rounded-card raised py-2 pr-2 pl-[min(1rem,4vw)] ${news ? "bottom-[calc(var(--bar)+4.25rem)]" : "bottom-[calc(var(--bar)+0.5rem)]"}`}>
+        <Surface room="py-2 pr-2 pl-[min(1rem,4vw)]" className={`sticky z-picked order-last flex flex-wrap items-center gap-x-4 gap-y-1 ${news ? "bottom-[calc(var(--bar)+4.25rem)]" : "bottom-[calc(var(--bar)+0.5rem)]"}`}>
           <div className="min-w-0 flex-1 basis-28 wrap-anywhere">
             <p className="fit-body/8 font-semibold">{n === 1 ? "1 escolhido" : `${thousands(n)} escolhidos`}</p>
             <p className="flex flex-wrap gap-x-3 text-label fit-label/5.25">
@@ -141,7 +142,7 @@ export function Selection({
           <WorkButton ref={edit} kind="primary" pending={opening} disabled={n > MANY} onClick={open} className="ml-auto max-w-full px-[min(1.25rem,5vw)]! disabled:cursor-default">
             {n === 1 ? "Editar" : `Editar os ${thousands(n)}`}
           </WorkButton>
-        </div>
+        </Surface>
       ) : null}
 
       {later.length > 0 ? (

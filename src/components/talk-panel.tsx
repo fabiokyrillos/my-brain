@@ -10,6 +10,7 @@ import { Saved } from "./disclosure";
 import { type Done, DoneLine, OFFLINE } from "./done-line";
 import { type Edit, EditDialog } from "./edit-dialog";
 import { Field, inputClass } from "./fields";
+import { iconButton } from "./icon-button";
 import { Icon, Spinner } from "./icons";
 import { SearchField } from "./live-form";
 import { Messages, whenSaid } from "./messages";
@@ -260,8 +261,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
   const [lately, many] = [sent ? sent.at : latest?.at, (talk?.count ?? 0) + (sent ? 1 : 0)];
   const title = talk?.title ?? (sending ? titleOf(sending.text) : place.id ? "Conversa" : "Nova conversa");
   const elsewhere = unseen.some((u) => u.conversation !== place.id);
-  // With large text on a narrow phone the three of them leave room for the title.
-  const round = "relative grid size-[max(44px,min(2.75rem,13vw))] shrink-0 place-items-center rounded-full";
+  const round = `relative ${iconButton.bare}`;
 
   return (
     <dialog
@@ -402,7 +402,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
               // The field keeps the focus, and a phone its keyboard, while the button is pressed.
               onMouseDown={(e) => e.preventDefault()}
               onClick={(e) => pending && e.preventDefault()}
-              className="grid size-12 shrink-0 place-items-center rounded-full bg-night text-sun aria-disabled:opacity-60"
+              className={iconButton.main}
             >
               {pending ? <Spinner /> : <Icon name="up" stroke={2.6} />}
             </button>

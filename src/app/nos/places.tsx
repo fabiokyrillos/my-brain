@@ -131,7 +131,7 @@ export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: stri
         {f.query || kind ? (
           <>
             {places.length > 0 && f.list !== "mapa" ? (
-              <Block plain title="Lugares" count={counted(places.length, "lugar", "lugares")}>
+              <Block cards title="Lugares" count={counted(places.length, "lugar", "lugares")}>
                 {cards}
               </Block>
             ) : null}
@@ -159,7 +159,7 @@ export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: stri
           </>
         ) : f.list === "mapa" && places.length > 0 ? null : (
           <Block
-            plain={places.length > 0}
+            cards={places.length > 0}
             title={f.list === "mapa" ? undefined : LIST_LABELS[f.list]}
             count={places.length > 0 ? counted(places.length, "lugar", "lugares") : undefined}
             opens={f.list === "quero" ? wish : visit}
@@ -299,12 +299,13 @@ export async function PlaceView({ db, id, notice, editing, registering }: { db: 
           </section>
         }
         right={
-          <Block plain title="Visitas" count={p.visits > 0 ? visitsText(p.visits) : undefined} opens={{ label: "Nova visita", main: true, open: registering, form: <VisitForm placeId={id} /> }}>
+          <Block cards title="Visitas" count={p.visits > 0 ? visitsText(p.visits) : undefined} opens={{ label: "Nova visita", main: true, open: registering, form: <VisitForm placeId={id} /> }}>
             {row.place_visits.length === 0 ? <Empty>Nenhuma visita ainda. Registre a primeira em “Nova visita”.</Empty> : null}
             <ul className="flex flex-col gap-3">
               {row.place_visits.map(({ visit_photos: photos, ...v }) => (
                 <li key={v.id}>
                   <Block
+                    on="card"
                     title={dayWords(v.visited_on)}
                     action={
                       <span className="flex items-center gap-1">

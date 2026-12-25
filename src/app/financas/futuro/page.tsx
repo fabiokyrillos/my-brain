@@ -5,6 +5,7 @@ import { Block, Empty, Row } from "@/components/block";
 import { button } from "@/components/button";
 import { ColumnChart } from "@/components/column-chart";
 import { DeleteForm } from "@/components/delete-form";
+import { Figure } from "@/components/figure";
 import { Segments } from "@/components/tabs";
 import { PLAN_ORDERS, type Plan, type PlanOrder, aheadWords, formatMoney, monthLabel, monthsAhead, orderPlans, paidOf, plans } from "@/lib/finance";
 import { TABS, address } from "@/lib/money-views";
@@ -12,7 +13,6 @@ import { requireSession } from "@/lib/session";
 import { todayLocal } from "@/lib/time";
 import { oneOf } from "@/lib/vocab";
 import { deletePlan } from "../actions";
-import { Figure, Figures } from "../figures";
 import { MoneyPage } from "../money-page";
 import { RecurringBlock } from "./recurring";
 import { Some } from "./some";
@@ -49,14 +49,14 @@ async function PlansBlocks({ db, all, order, period, today }: { db: SupabaseClie
   const to = (of: PlanOrder, finished: boolean) => address(TABS.futuro, { ...period, todas: finished ? "1" : "", ordem: of === "termina" ? "" : of });
   return (
     <>
-      <Block title="Já comprometido nos próximos meses">
+      <Block on={months.length > 0 ? "card" : "ground"} title="Já comprometido nos próximos meses">
         {months.length === 0 ? (
           <Empty>Nada lançado para os próximos meses. As parcelas de uma compra parcelada aparecem aqui.</Empty>
         ) : (
           <>
-            <Figures>
+            <dl className="pb-1">
               <Figure label="Ao todo" value={formatMoney(ahead.total)} beside={`até ${monthLabel(months[months.length - 1].month)}`} />
-            </Figures>
+            </dl>
             <ColumnChart
               key={drawn.map((m) => m.month).join()}
               start={0}

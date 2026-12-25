@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
+import { iconButton } from "./icon-button";
 import { Icon, Spinner } from "./icons";
 import { NoticeForm } from "./notice-form";
 
@@ -40,7 +41,7 @@ function Add({ label }: { label: string }) {
       aria-disabled={pending}
       aria-busy={pending}
       onClick={(e) => pending && e.preventDefault()}
-      className="grid size-12 shrink-0 place-items-center rounded-full bg-night text-sun aria-disabled:opacity-60"
+      className={iconButton.main}
     >
       {pending ? <Spinner /> : <Icon name="plus" stroke={2.6} />}
     </button>

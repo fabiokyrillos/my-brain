@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Badge } from "@/components/badge";
 import { Empty } from "@/components/block";
 import { button } from "@/components/button";
+import { IconButton } from "@/components/icon-button";
 import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { Picture } from "@/components/picture";
@@ -13,6 +14,7 @@ import { counted } from "@/lib/text";
 import type { Story } from "@/lib/us";
 import type { PlaceKind } from "@/lib/vocab";
 import { placeStory } from "./actions";
+import { peekCard } from "@/components/surface";
 
 /** What the map knows of a place before its pin is pressed. `pictured`: it has a small photo. */
 export type Pin = { id: string; name: string; facts: string; kind: PlaceKind; wished: boolean; visits: number; pictured: boolean; latitude: number; longitude: number };
@@ -34,7 +36,6 @@ function useStory(pin: Pin | undefined): Story | null | "failed" | undefined {
   return pin && read?.id === pin.id ? read.story : undefined;
 }
 
-const round = "grid size-11 shrink-0 place-items-center rounded-full";
 const wait = "block rounded-full bg-well";
 
 /**
@@ -55,7 +56,7 @@ export function PlaceSheet({ pins, close }: { pins: Pin[]; close: () => void }) 
     <section
       aria-labelledby={id}
       data-sheet
-      className={`narrow:sticky narrow:bottom-(--bar) narrow:z-peek narrow:-mx-(--gutter) narrow:rounded-t-panel narrow:border-t narrow:shadow-e3 narrow:transition-transform narrow:duration-slow narrow:ease-enter narrow:starting:translate-y-full wide:w-90 wide:rounded-card wide:border flex shrink-0 flex-col overflow-hidden border-line bg-card ${pin && pin.visits > 0 ? "narrow:h-[min(400px,55dvh)]" : "narrow:max-h-[min(400px,55dvh)]"}`}
+      className={`${peekCard} narrow:transition-transform narrow:duration-slow narrow:ease-enter narrow:starting:translate-y-full ${pin && pin.visits > 0 ? "narrow:h-[min(400px,55dvh)]" : "narrow:max-h-[min(400px,55dvh)]"}`}
     >
       <div className="flex items-start gap-3 py-2 pr-2 pl-4">
         <div className="flex min-w-0 flex-1 items-center gap-3 self-center pt-1">
@@ -67,9 +68,7 @@ export function PlaceSheet({ pins, close }: { pins: Pin[]; close: () => void }) 
             {pin ? <p className="text-meta text-muted">{pin.facts}</p> : null}
           </div>
         </div>
-        <button type="button" aria-label="Fechar" onClick={close} className={round}>
-          <Icon name="close" />
-        </button>
+        <IconButton name="Fechar" icon="close" onClick={close} />
       </div>
       {pin ? (
         <PlaceStory pin={pin} story={story} back={pins.length > 1 ? () => setChosen(null) : undefined} />

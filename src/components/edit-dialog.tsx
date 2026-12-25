@@ -8,6 +8,7 @@ import { LeaveButton, useCloseSheet, useLeaveSheet } from "./dialog";
 import { type Removal, formOf, idForm } from "./delete-form";
 import { Saved, useSaved } from "./disclosure";
 import { type Done, useSay } from "./done-line";
+import { iconButton } from "./icon-button";
 import { Icon } from "./icons";
 import { useLeave } from "./leave";
 import { LinkPending } from "./link-pending";
@@ -38,11 +39,10 @@ export type Edit = {
   open?: boolean;
 };
 
-const round = "relative z-over grid size-11 shrink-0 place-items-center rounded-full";
 const LOOKS = {
   /** The whole row, which is `relative`, answers to the press. */
   line: "text-left stretch",
-  edit: round,
+  edit: `relative z-over ${iconButton.bare}`,
   link: `${button.text}`,
   button: `${button.secondary}`,
 };

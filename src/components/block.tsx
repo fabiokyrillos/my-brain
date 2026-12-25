@@ -6,8 +6,12 @@ import { type Edit, EditDialog } from "./edit-dialog";
 import { Icon } from "./icons";
 import { LinkPending } from "./link-pending";
 import type { Opens } from "./page";
+import { type Ground, Surface } from "./surface";
 
-/** A section of a page: a white card with its heading at the left and at most one control at the right. */
+/**
+ * A section of a page: its heading at the left and at most one control at the right, then what it holds. A list stands on
+ * the page itself; `on` gives another ground to what is no list (`Surface`).
+ */
 export function Block({
   title,
   count,
@@ -15,8 +19,8 @@ export function Block({
   action,
   opens,
   id,
-  plain = false,
-  foreseen = false,
+  on = "ground",
+  cards = false,
   children,
 }: {
   title?: string;
@@ -28,10 +32,9 @@ export function Block({
   /** One control and the form it opens; or two, for a block that holds two kinds of thing. */
   opens?: Opens | Opens[];
   id?: string;
-  /** No ground of its own: it holds cards or other blocks. */
-  plain?: boolean;
-  /** All of it is only foreseen: the ground and the dashed edge of a forecast. Its words say so too. */
-  foreseen?: boolean;
+  on?: Ground;
+  /** It holds cards or other blocks, which stand further apart than rows. */
+  cards?: boolean;
   children?: React.ReactNode;
 }) {
   // The heading takes the focus when the last item of the block leaves it.
@@ -57,7 +60,7 @@ export function Block({
       name
     );
   return (
-    <section id={id} className={`flex min-w-0 scroll-mt-4 flex-col ${plain ? "gap-3" : `gap-2 rounded-card p-4 [--gutter:1rem] ${foreseen ? "foreseen" : "raised"}`}`}>
+    <Surface as="section" on={on} id={id} className={`flex min-w-0 scroll-mt-4 flex-col ${cards ? "gap-3" : "gap-2"}`}>
       {many ? (
         <Controls head={heading} items={opens} />
       ) : opens ? (
@@ -71,7 +74,7 @@ export function Block({
         </div>
       ) : null}
       {children}
-    </section>
+    </Surface>
   );
 }
 
@@ -103,17 +106,17 @@ export function Feature({ label, state, title, href, go, picture, over = false, 
     </div>
   );
   return (
-    <section className={`answers relative flex min-w-0 gap-4 rounded-card raised p-4 ${over ? "flex-col wide:flex-row wide:items-center" : "flex-wrap items-start"}`}>
+    <Surface as="section" pressable className={`flex min-w-0 gap-4 ${over ? "flex-col wide:flex-row wide:items-center" : "flex-wrap items-start"}`}>
       {picture}
       {words}
-    </section>
+    </Surface>
   );
 }
 
 /** A card that is a link as a whole: its name, with a chevron, and what it shows of the page it leads to. */
 export function LinkBlock({ title, href, children }: { title: string; href: string; children: React.ReactNode }) {
   return (
-    <section className="answers relative flex min-w-0 flex-col gap-3 rounded-card raised p-4">
+    <Surface as="section" pressable className="flex min-w-0 flex-col gap-3">
       <div className="flex min-h-8 items-center justify-between gap-3">
         <h2 className="min-w-0">
           <Link href={href} className="stretch">
@@ -124,7 +127,7 @@ export function LinkBlock({ title, href, children }: { title: string; href: stri
         <Icon name="right" />
       </div>
       {children}
-    </section>
+    </Surface>
   );
 }
 
@@ -135,7 +138,7 @@ export function LinkBlock({ title, href, children }: { title: string; href: stri
 export function DateFeature({ date, label, title, meta, state, today, edit }: { date: string; label: string; title: string; meta: string; state?: React.ReactNode; today: boolean; edit: Edit & { name: string } }) {
   const [day, month] = dayOverMonth(date);
   return (
-    <section className={`answers relative flex min-w-0 flex-wrap items-start gap-4 rounded-card p-4 ${today ? "border border-control bg-sun-tint" : "raised"}`}>
+    <Surface as="section" on={today ? "today" : "card"} pressable className="flex min-w-0 flex-wrap items-start gap-4">
       <span className={`flex size-16 shrink-0 flex-col items-center justify-center rounded-field leading-none ${today ? "bg-card" : "bg-sunken"}`}>
         <span className="font-display text-title-1 leading-none font-extrabold">{day}</span>
         <span className="text-nav text-muted uppercase">{month}</span>
@@ -150,7 +153,7 @@ export function DateFeature({ date, label, title, meta, state, today, edit }: { 
         <p>{meta}</p>
         {state}
       </div>
-    </section>
+    </Surface>
   );
 }
 

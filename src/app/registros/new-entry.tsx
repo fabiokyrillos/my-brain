@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
@@ -10,10 +9,9 @@ import { button } from "@/components/button";
 import { LeaveButton } from "@/components/dialog";
 import { sayOn } from "@/components/done-line";
 import { Field, inputClass } from "@/components/fields";
-import { Icon } from "@/components/icons";
+import { IconButton } from "@/components/icon-button";
 import { useAskToLeave } from "@/components/leave";
 import { LeavePage } from "@/components/leave-page";
-import { LinkPending } from "@/components/link-pending";
 import { Notice } from "@/components/notice";
 import { NoticeForm, type NoticeAction } from "@/components/notice-form";
 import { useTalk } from "@/components/shell";
@@ -43,10 +41,7 @@ export function NewEntry({ list, now, start }: { list: string; now: string; star
           </BackLink>
           <div className="flex min-h-11 items-center justify-between gap-3">
             <h1>Novo registro</h1>
-            <Link href={list} scroll={false} aria-label="Fechar o formulário" title="Fechar o formulário" className="press relative -mr-2 grid size-11 shrink-0 place-items-center rounded-full narrow:hidden">
-              <Icon name="close" />
-              <LinkPending />
-            </Link>
+            <IconButton href={list} scroll={false} name="Fechar o formulário" title="Fechar o formulário" icon="close" className="-mr-2 narrow:hidden" />
           </div>
           {start?.purchase ? <p className="wrap-anywhere text-muted">Da compra: {purchaseWords(start.purchase, now)}</p> : null}
         </div>

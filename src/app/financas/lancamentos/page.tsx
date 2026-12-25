@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Select, pairClass } from "@/components/fields";
+import { Totals } from "@/components/figure";
 import { LiveForm, LiveSearch, Results, SearchBar } from "@/components/live-form";
 import { PeriodPicker } from "@/components/period-picker";
 import { Segments } from "@/components/tabs";
@@ -25,7 +26,6 @@ import { requireSession } from "@/lib/session";
 import { counted } from "@/lib/text";
 import { todayLocal } from "@/lib/time";
 import { type MoneyKind, PAYMENT_METHODS } from "@/lib/vocab";
-import { Totals } from "../figures";
 import { eachKind, readFilters } from "../filters";
 import { KindAndCategory } from "../kind-category";
 import { MoneyPage } from "../money-page";
@@ -137,7 +137,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
               label: `${[t.kind === "expense" ? "Gasto" : "Recebido", state === "ahead" && "já lançado", among].filter(Boolean).join(" ")}${among ? "," : ""} ${inPeriod(period)}${until}`,
               value: t.kind === "expense" ? formatMoney(t.total) : signedMoney(t.total),
               tone: t.kind === "expense" ? "" : "text-positive",
-              beside: t.items === 0 ? "nenhum lançamento" : `em ${launched(t.items)}${inHowMany}`,
+              note: t.items === 0 ? "nenhum lançamento" : `em ${launched(t.items)}${inHowMany}`,
             }))}
           />
           <Segments stay label="Como ver" tabs={offered.map((v) => ({ href: listHref(chosen, asked, v, { order }), label: VIEWS[v], active: v === view }))} />

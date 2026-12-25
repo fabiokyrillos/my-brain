@@ -19,9 +19,11 @@ import {
 import { inView } from "@/lib/money-views";
 import { button, pill } from "./button";
 import { Field, inputClass, pairClass } from "./fields";
+import { IconButton } from "./icon-button";
 import { Icon } from "./icons";
 import { LinkPending } from "./link-pending";
 import { Notice } from "./notice";
+import { Surface } from "./surface";
 
 /** Four to a row, fewer when the person's text is large. */
 const grid = "grid grid-cols-[repeat(auto-fill,minmax(max(3.25rem,(100%-1.5rem)/4),1fr))] gap-2";
@@ -140,7 +142,7 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
       )}
 
       {open ? (
-        <div ref={box} id={id} role="group" aria-label={choose} className={`flex flex-col gap-5 rounded-card raised p-4 ${only ? "wide:max-w-md" : "wide:grid wide:grid-cols-2 wide:gap-x-8"}`}>
+        <Surface ref={box} on="well" id={id} role="group" aria-label={choose} className={`flex flex-col gap-5 ${only ? "wide:max-w-md" : "wide:grid wide:grid-cols-2 wide:gap-x-8"}`}>
           <div className="flex flex-col gap-5">
             <div role="group" aria-labelledby={`${id}-year`} className="flex flex-col gap-2">
               <p id={`${id}-year`} className="text-label">Ano</p>
@@ -227,17 +229,12 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
               </form>
             </div>
           )}
-        </div>
+        </Surface>
       ) : null}
     </div>
   );
 }
 
 function Step({ href, label, icon }: { href: string; label: string; icon: "left" | "right" }) {
-  return (
-    <Link href={href} aria-label={label} className="press relative grid size-[44px] shrink-0 place-items-center rounded-full edge border-ink">
-      <Icon name={icon} />
-      <LinkPending />
-    </Link>
-  );
+  return <IconButton look="step" href={href} name={label} icon={icon} />;
 }

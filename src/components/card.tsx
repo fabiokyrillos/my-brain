@@ -4,6 +4,7 @@ import { shortDay } from "@/lib/time";
 import { Badge } from "./badge";
 import { Icon, type IconName } from "./icons";
 import { LinkPending } from "./link-pending";
+import { Surface, chosenEdge, holdsFocus } from "./surface";
 
 /** A list of things known by their picture: one column on a phone, two or three where the page has the room. `one`: always one, for what is known by its words. */
 export function Cards({ one = false, children }: { one?: boolean; children: React.ReactNode }) {
@@ -13,7 +14,7 @@ export function Cards({ one = false, children }: { one?: boolean; children: Reac
 /** One of them, a link as a whole: the picture (88 px) at the left, the name, a line of facts for each of `lines`, and an `amount` as the last of them. */
 export function Card({ href, picture, title, lines, amount, badge }: { href: string; picture: React.ReactNode; title: string; lines: (string | null | undefined | false)[]; amount?: string; badge?: React.ReactNode }) {
   return (
-    <li className="answers relative flex min-w-0 flex-wrap items-start gap-3 rounded-card raised p-2">
+    <Surface as="li" pressable room="p-2" className="flex min-w-0 flex-wrap items-start gap-3">
       {picture}
       <div className="flex min-w-0 flex-1 basis-36 flex-col items-start gap-0.5 py-1 pr-1 wrap-anywhere">
         <h3 className="max-w-full font-display text-title-2 text-ink">
@@ -30,26 +31,32 @@ export function Card({ href, picture, title, lines, amount, badge }: { href: str
         {amount ? <p className="fit-label/6 font-semibold whitespace-nowrap">{amount}</p> : null}
         {badge}
       </div>
-    </li>
+    </Surface>
   );
 }
 
-/** The icon of a kind in a tile, at the left of a card or of a row. */
-export const IconTile = ({ icon, }: { icon: IconName }) => (
-  <span className="grid size-10 shrink-0 place-items-center self-start rounded-field bg-sunken">
-    <Icon name={icon} />
+/** A small tile that says what a thing is: the icon of its kind, two letters. `on`: white, where the ground is that of the tile. */
+export const Stamp = ({ size = "size-10", on = "well", className = "", children }: { size?: string; on?: "well" | "card"; className?: string; children: React.ReactNode }) => (
+  <span aria-hidden className={`grid shrink-0 place-content-center place-items-center rounded-field ${on === "card" ? "bg-card" : "bg-sunken"} ${size} ${className}`}>
+    {children}
   </span>
+);
+/** The icon of a kind in a tile, at the left of a card or of a row. */
+export const IconTile = ({ icon, on }: { icon: IconName; on?: "well" | "card" }) => (
+  <Stamp on={on} className="self-start">
+    <Icon name={icon} />
+  </Stamp>
 );
 
 /**
- * The same for what is known by its words (a record): the icon of its kind (`icon`) in a tile, the
+ * What is known by its words (a record), a row of a list: the icon of its kind (`icon`) in a tile, the
  * title in two lines at most, a line of facts, `foot` when there is more to say, and a chevron. `here`: it is the one open
  * beside the list.
  */
-export function WordCard({ href, icon, title, line, foot, here = false }: { href: string; icon: IconName; title: string; line: string; foot?: React.ReactNode; here?: boolean }) {
+export function WordRow({ href, icon, title, line, foot, here = false }: { href: string; icon: IconName; title: string; line: string; foot?: React.ReactNode; here?: boolean }) {
   return (
     <li
-      className={`answers relative flex min-w-0 flex-wrap items-center gap-3 overflow-hidden rounded-card raised p-3 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ink ${here ? "border-ink pl-4 before:absolute before:inset-y-0 before:left-0 before:w-1.5 before:bg-night" : ""}`}
+      className={`answers relative flex min-w-0 flex-wrap items-center gap-3 py-2.5 ${holdsFocus} ${here ? `-mx-3 rounded-card border bg-card px-3 ${chosenEdge}` : ""}`}
     >
       <IconTile icon={icon} />
       <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1 wrap-anywhere">
@@ -70,7 +77,7 @@ export function WordCard({ href, icon, title, line, foot, here = false }: { href
 /** A version of the app, to read: its number, how big it is and its day, then its name and what changed. `current`: the one in use. */
 export function VersionCard({ version, size, date, name, lines, current }: Release & { current: boolean }) {
   return (
-    <li className="flex min-w-0 flex-col gap-2 rounded-card raised p-4 wrap-anywhere">
+    <Surface as="li" className="flex min-w-0 flex-col gap-2 wrap-anywhere">
       <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1">
         <h2>{version}</h2>
         <Badge look="line">{size}</Badge>
@@ -83,7 +90,7 @@ export function VersionCard({ version, size, date, name, lines, current }: Relea
           <li key={line}>{line}</li>
         ))}
       </ul>
-    </li>
+    </Surface>
   );
 }
 
@@ -117,7 +124,7 @@ export function Tile({ href, picture, title, lines }: { href: string; picture: R
 /** The first of the tiles, when one matters more than the others: across two columns, on night, its picture (120 px) at the left. */
 export function MainTile({ href, picture, label, title, lines }: { href: string; picture: React.ReactNode; label: string; title: string; lines: (string | false)[] }) {
   return (
-    <li className="answers relative col-span-2 flex min-w-0 flex-wrap items-center gap-4 self-start rounded-card bg-night p-4 text-on-night">
+    <Surface as="li" on="panel" pressable room="p-4" className="col-span-2 flex min-w-0 flex-wrap items-center gap-4 self-start">
       {picture}
       <div className="flex min-w-0 flex-1 basis-36 flex-col gap-1 wrap-anywhere">
         <p className="text-meta">{label}</p>
@@ -133,6 +140,6 @@ export function MainTile({ href, picture, label, title, lines }: { href: string;
           </p>
         ))}
       </div>
-    </li>
+    </Surface>
   );
 }

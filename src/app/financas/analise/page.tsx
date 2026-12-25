@@ -5,8 +5,10 @@ import { ColumnChart, type ChartView } from "@/components/column-chart";
 import { Columns } from "@/components/columns";
 import { Fold } from "@/components/disclosure";
 import { Field, Select } from "@/components/fields";
+import { Figure } from "@/components/figure";
 import { Icon } from "@/components/icons";
 import { LiveForm, LiveSearch, Results } from "@/components/live-form";
+import { Surface } from "@/components/surface";
 import { Unread } from "@/components/unread";
 import {
   type MonthTotals,
@@ -44,7 +46,6 @@ import { TABS, address, listHref } from "@/lib/money-views";
 import { requireSession } from "@/lib/session";
 import { todayLocal } from "@/lib/time";
 import { CompleteNotice } from "../complete-until";
-import { figure } from "../figures";
 import { MoneyPage } from "../money-page";
 
 export const metadata: Metadata = { title: "Análise · My Brain" };
@@ -170,7 +171,7 @@ function Comparison({ every, year, other, count, shared, moved, categories, toda
       right={
         <>
           <div className="narrow:order-2">
-            <Block title={`Mês a mês, ${span}`}>
+            <Block on="card" title={`Mês a mês, ${span}`}>
               {a.any || b.any ? <Months every={every} now={now} then={then} year={year} other={other} /> : <Empty>Nenhum lançamento nestes meses.</Empty>}
             </Block>
           </div>
@@ -194,18 +195,15 @@ function Answer({ year, other, span, now, then, missing, empty, any }: { year: n
   const inThat = `(${left.missing || before.missing ? `${before.label.toLowerCase()} ` : ""}${before.text})`;
   const compared = moreOrLess(before.value, left.value);
   return (
-    <section aria-label="Quanto sobrou" className="@container flex flex-col gap-2 rounded-card raised p-4">
+    <Surface as="section" aria-label="Quanto sobrou" className="@container flex flex-col gap-2">
       {any ? (
-        <>
-          <h2 className="text-label text-muted">
-            {left.label} em {year}, {span}
-          </h2>
-          {/* As large as its line lets it be, beside the mark. */}
-          <p style={{ fontSize: `min(2rem, (100cqw - 2.25rem) / ${left.text.length * 0.58 + 0.6})` }} className={`flex items-center gap-2 ${figure} ${left.missing ? "text-danger" : left.value > 0 ? "text-positive" : ""}`}>
-            {left.missing ? <Icon name="danger" size={28} stroke={2.4} /> : null}
-            {left.missing ? left.text : signedMoney(left.value)}
-          </p>
-        </>
+        <Figure
+          as="heading"
+          label={`${left.label} em ${year}, ${span}`}
+          value={left.missing ? left.text : signedMoney(left.value)}
+          tone={left.missing ? "text-danger" : left.value > 0 ? "text-positive" : ""}
+          mark={left.missing ? <Icon name="danger" size={28} stroke={2.4} /> : null}
+        />
       ) : null}
       <p className="fit-in-body/10">{missing ?? uncut(compared === "igual" ? `O mesmo que em ${other} ${inThat}.` : `${compared} que em ${other} ${inThat}.`)}</p>
       {missing ? null : empty.map((line) => <p key={line} className="text-meta text-muted">{line}</p>)}
@@ -221,7 +219,7 @@ function Answer({ year, other, span, now, then, missing, empty, any }: { year: n
           ))}
         </Rows>
       ) : null}
-    </section>
+    </Surface>
   );
 }
 
@@ -306,7 +304,7 @@ function Forecast({ every, today, complete }: { every: MonthTotals[]; today: str
       <span className={`${trailing} text-forecast`}>{signedMoney(value)}</span>
     );
   return (
-    <Block title="Previsão" foreseen={f !== null}>
+    <Block title="Previsão" on={f ? "forecast" : "ground"}>
       {f ? (
         <>
           <p>

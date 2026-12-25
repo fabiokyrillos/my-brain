@@ -26,6 +26,7 @@ import { CheckField, Field, Select, inputClass, pairClass } from "@/components/f
 import { LiveForm, LiveSearch, Results, SearchBar, SearchField } from "@/components/live-form";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
+import { Surface } from "@/components/surface";
 import { Segments } from "@/components/tabs";
 import { TipTick, Tick } from "@/components/tick";
 import { CategoryChoice } from "./category-choice";
@@ -95,7 +96,7 @@ export async function CitiesView({ db, query }: { db: SupabaseClient; query: str
     <>
       <OldPhotos ids={old.ids} weight={weight} />
       <Block
-        plain
+        cards
         title="Cidades"
         count={shown.length > 0 ? counted(shown.length, "cidade", "cidades") : undefined}
         opens={{
@@ -340,7 +341,7 @@ export async function TipView({ db, id, from }: { db: SupabaseClient; id: string
       <Top from={from} title={t.title} back={<BackLink href={from.stop ? cityOfStop(city, from.stop, from.tab) : cityPage(city)}>{cityName ?? "Voltar"}</BackLink>} />
       <Columns
         left={
-          <section className="flex flex-col gap-2 rounded-card raised p-4">
+          <Surface as="section" className="flex flex-col gap-2">
             <div className="flex items-start gap-1">
               <div className="-ml-2">
                 <TipTick id={id} title={t.title} done={t.status === "done"} />
@@ -367,7 +368,7 @@ export async function TipView({ db, id, from }: { db: SupabaseClient; id: string
                 Editar a dica
               </EditDialog>
             </div>
-          </section>
+          </Surface>
         }
         right={
           <Block title="Fotos">

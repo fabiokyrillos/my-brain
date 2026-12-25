@@ -8,9 +8,9 @@ import type { Session } from "@/lib/session";
 import { addDays, isDate, localParts, startOfDay, todayLocal } from "@/lib/time";
 import { AREAS, type Area, KINDS, type Kind, VISIBILITIES } from "@/lib/vocab";
 import { Badge, FileCount } from "@/components/badge";
-import { Block, Empty } from "@/components/block";
+import { Block, Empty, Rows } from "@/components/block";
 import { button } from "@/components/button";
-import { Cards, WordCard } from "@/components/card";
+import { WordRow } from "@/components/card";
 import { LinkPending } from "@/components/link-pending";
 import { OpenTalk } from "@/components/shell";
 import { KIND_ICONS } from "@/components/stand";
@@ -125,7 +125,7 @@ export function List({ session, read, asked, open, filtered, href }: { session: 
     const others = e.owner_id !== userId;
     const expiry = read.expiries.get(e.id);
     return (
-      <WordCard
+      <WordRow
         key={e.id}
         href={href({ id: e.id, ate: asked.before ? markOf(asked.before) : "" })}
         here={e.id === open}
@@ -158,12 +158,12 @@ export function List({ session, read, asked, open, filtered, href }: { session: 
       <Empty>{filtered ? "Nenhum registro com estes filtros. Mude ou limpe os filtros." : "Nenhum registro antes deste."}</Empty>
     );
   }
-  if (asked.q) return <Cards one>{read.entries.map(card)}</Cards>;
+  if (asked.q) return <Rows>{read.entries.map(card)}</Rows>;
   return (
     <>
       {groups(read.entries, read.all, today, tz).map((g) => (
-        <Block key={g.key} plain title={g.name} count={String(g.count)}>
-          <Cards one>{g.rows.map(card)}</Cards>
+        <Block key={g.key} title={g.name} count={String(g.count)}>
+          <Rows>{g.rows.map(card)}</Rows>
         </Block>
       ))}
       {asked.before || read.older ? (

@@ -69,6 +69,10 @@
   --text-meta: 0.8125rem;
   --text-meta--line-height: 1.125rem;
   --text-meta--font-weight: 400;
+  --text-overline: 0.75rem; /* what a figure is, over it, in capitals */
+  --text-overline--line-height: 1rem;
+  --text-overline--letter-spacing: 0.06em;
+  --text-overline--font-weight: 700;
   --text-nav: 0.75rem;
   --text-nav--line-height: 0.875rem;
   --text-nav--font-weight: 600;
@@ -219,6 +223,7 @@
 }
 @utility answers {
   transition:
+    box-shadow var(--transition-duration-fast) var(--ease-standard),
     scale var(--transition-duration-instant) var(--ease-standard),
     opacity var(--transition-duration-instant) var(--ease-standard);
   &:has(.stretch:active) {
@@ -228,6 +233,10 @@
   @media (hover: hover) and (pointer: fine) {
     &:has(.stretch:hover) {
       background-image: linear-gradient(var(--hover), var(--hover));
+      /* A card lifts. */
+      &.raised {
+        box-shadow: var(--shadow-e2);
+      }
     }
   }
 }

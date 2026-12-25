@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { Dialog, LeaveButton, dialogTitle } from "./dialog";
+import { iconButton } from "./icon-button";
 import { Icon } from "./icons";
 import { Notice } from "./notice";
 
@@ -22,7 +23,7 @@ export function Sheet({ title, closed, children }: { title: React.ReactNode; clo
         <h2 id={id} className={`min-w-0 ${dialogTitle}`}>
           {title}
         </h2>
-        <LeaveButton aria-label="Fechar" className="relative z-over grid size-11 shrink-0 place-items-center rounded-full">
+        <LeaveButton aria-label="Fechar" className={`relative z-over ${iconButton.bare}`}>
           <Icon name="close" />
         </LeaveButton>
       </div>

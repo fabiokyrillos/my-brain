@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { button } from "./button";
+import { iconButton } from "./icon-button";
 import { Icon, Spinner } from "./icons";
 
 /**
@@ -69,7 +70,7 @@ export function ConfirmButton({
         arm(false);
       }}
       aria-label={bare ? bin : undefined}
-      className={`${bare ? "grid size-11 place-items-center rounded-full" : `${button.text} text-left`} text-danger ${className}`}
+      className={`${bare ? iconButton.bare : `${button.text} text-left`} text-danger ${className}`}
     >
       {busy ? <Spinner size={16} /> : <Icon name="bin" size={bare ? 20 : 18} />}
       {bare ? null : <span className="min-w-0">{busy ? "Excluindo…" : armed ? confirmLabel : label}</span>}

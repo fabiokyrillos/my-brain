@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createContext, useContext, useEffect, useId, useRef, useState, useTransition } from "react";
 import { button } from "./button";
 import { inputClass } from "./fields";
+import { iconButton } from "./icon-button";
 import { Icon, Spinner } from "./icons";
 
 const PAUSE = 300;
@@ -218,7 +219,7 @@ export function SearchBar({ value, label, placeholder, active, children }: { val
           aria-controls={id}
           aria-label={active > 0 ? `Filtrar (${active})` : "Filtrar"}
           onClick={() => setOpen(!open)}
-          className={`press grid size-12 shrink-0 place-items-center rounded-full border ${active > 0 ? "border-night bg-night text-on-night" : "border-control bg-card"}`}
+          className={active > 0 ? iconButton.fieldOn : iconButton.field}
         >
           <Icon name="filter" />
         </button>

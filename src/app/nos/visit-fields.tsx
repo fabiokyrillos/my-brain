@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { button } from "@/components/button";
 import { Field, inputClass } from "@/components/fields";
+import { Surface } from "@/components/surface";
 import { PlaceFields } from "./place-fields";
 
 /** The place of a visit: one from the list, or a new name with what is known of it. */
@@ -34,7 +35,7 @@ export function DishFields({ saved = [] }: { saved?: Dish[] }) {
     <fieldset className="flex flex-col gap-2">
       <legend className="pb-1.5 text-label">Pratos</legend>
       {rows.map(({ key, dish }) => (
-        <div key={key} className="flex flex-wrap items-center gap-2 rounded-field bg-sunken p-2">
+        <Surface on="well" room="p-2" key={key} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="item_id" value={dish?.id ?? ""} />
           <input name="item_name" defaultValue={dish?.name} maxLength={120} placeholder="Prato" aria-label="Prato" className={`${inputClass} flex-1 basis-32`} />
           <input
@@ -57,7 +58,7 @@ export function DishFields({ saved = [] }: { saved?: Dish[] }) {
           <button type="button" onClick={() => setRows(rows.filter((r) => r.key !== key))} className={button.text}>
             Tirar
           </button>
-        </div>
+        </Surface>
       ))}
       <button
         type="button"

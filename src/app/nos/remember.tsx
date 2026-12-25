@@ -20,7 +20,7 @@ export function Remember({ year, papers, first }: { year: number; papers: PaperW
   if (words.id !== shown) setShown(words.id);
 
   return (
-    <Block plain title="Para lembrar" count="um momento, ao acaso">
+    <Block cards title="Para lembrar" count="um momento, ao acaso">
       <div aria-live="polite" className="narrow:-mx-(--gutter) narrow:overflow-x-clip narrow:px-(--gutter)">
         <Paper size="large" words={words} />
       </div>
