@@ -88,9 +88,11 @@ const plain = (character: string) => {
   const at = WITH.indexOf(small);
   return at < 0 || [...small].length !== 1 ? small : WITHOUT[at];
 };
+const LEAD = 16;
 /**
  * The piece of a message that a search found, in parts, those that are the words in bold: found again as the search
  * compares. The asterisks that made a figure bold in the answer are left out, unless they are what was searched for.
+ * Little is left before the first of them, or on a narrow screen the two lines of a piece end before it.
  */
 export function wordParts(piece: string, words: string): { text: string; bold: boolean }[] {
   // Cut, it may have one of a pair without the other.
@@ -111,6 +113,11 @@ export function wordParts(piece: string, words: string): { text: string; bold: b
     }
   }
   add(letters.length, false);
+  const lead = [...parts[0]?.text ?? ""];
+  if (parts.length > 1 && !parts[0].bold && lead.length > LEAD + 1) {
+    const end = lead.slice(-LEAD).join(""), space = end.trimEnd().indexOf(" ");
+    parts[0].text = `…${lead.at(-LEAD - 1) === " " ? end : end.slice(space + 1)}`;
+  }
   return parts;
 }
 

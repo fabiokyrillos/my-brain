@@ -274,7 +274,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Wi
       <ActionStrip>
         <p className="text-label">
           {chosen.length} {chosen.length === 1 ? "linha marcada" : "linhas marcadas"} ·{" "}
-          <span className="font-bold">{formatMoney(sum)}</span>
+          <span className="font-bold whitespace-nowrap">{formatMoney(sum)}</span>
         </p>
         {uncategorised > 0 ? (
           <Notice kind="warning">

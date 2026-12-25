@@ -118,6 +118,13 @@ test("a sign, a quote and an emoji are characters like any other", () => {
   assert.equal(bold("festa 🎉🎉 ontem", "🎉🎉"), "festa [🎉🎉] ontem");
 });
 
+test("what comes before the first of the words is short, and starts at a word", () => {
+  assert.equal(bold("…ar o material de limpeza e depois a revisão do carro", "revisão"), "…e depois a [revisão] do carro");
+  assert.equal(bold("…um dois três quatro cinco revisão", "revisão"), "…quatro cinco [revisão]");
+  assert.equal(bold("a".repeat(40) + "revisão", "revisão"), `…${"a".repeat(16)}[revisão]`);
+  assert.equal(bold("revisão " + "b ".repeat(30) + "revisão", "revisão").startsWith("[revisão] b b"), true);
+});
+
 test("words that are not in the piece leave it with no bold", () => {
   assert.equal(bold("cortado antes das pala…", "palavras"), "cortado antes das pala…");
   assert.equal(bold("nada", ""), "nada");
