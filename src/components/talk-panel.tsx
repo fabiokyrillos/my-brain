@@ -57,6 +57,9 @@ type Props = {
   leave: () => void;
 };
 
+/** Said when the server could read nothing of the conversations, not even which one is open. */
+export const UNREAD = "Não consegui carregar a conversa. Tente de novo.";
+
 /**
  * The open conversation: a head, what was said, and the field at the foot; or the list of all of them. One `<dialog>` for both screens: a modal sheet on a
  * phone, a panel at the right on a computer. Its place, size and motion are in `globals.css`, under `[data-talk]`.
@@ -331,11 +334,11 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
         ) : (
           <>
             {talk?.more ? <p className="pb-3 text-meta text-muted">As mensagens mais antigas desta conversa não aparecem aqui.</p> : null}
-            {!ready || (place.id && !talk && !failed && !sent) ? <p className="text-muted">Carregando a conversa…</p> : null}
-            {place.id && !talk && failed ? (
+            {(!ready && !failed) || (ready && place.id && !talk && !failed && !sent) ? <p className="text-muted">Carregando a conversa…</p> : null}
+            {failed && (!ready || (place.id && !talk)) ? (
               <div className="flex flex-col items-start gap-3">
                 <Notice kind="danger" role="alert">
-                  Não consegui abrir a conversa.
+                  {ready ? "Não consegui abrir a conversa." : UNREAD}
                 </Notice>
                 <WorkButton pending={false} onClick={retry}>
                   Tentar de novo

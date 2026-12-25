@@ -118,7 +118,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Wi
     return (
       <div role="status" className="flex flex-col items-start gap-1 rounded-card bg-surface p-4">
         <p className="font-bold">
-          Importação feita: {result.count} {result.count === 1 ? "lançamento gravado" : "lançamentos gravados"}.
+          {result.count === null ? "Importação feita. Só não consegui contar os lançamentos." : `Importação feita: ${result.count} ${result.count === 1 ? "lançamento gravado" : "lançamentos gravados"}.`}
         </p>
         <Link href={listHref(monthRange(result.month))} className={button.text}>
           Ver {monthLabel(result.month)}

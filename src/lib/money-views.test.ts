@@ -1,7 +1,7 @@
 // What the addresses of Finanças say, and where each one of before leads, on invented names. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NOBODY, monthsOf } from "./finance.ts";
+import { NOBODY, monthsOf, readPeriod } from "./finance.ts";
 import {
   type Asked,
   PAGE,
@@ -124,7 +124,7 @@ test("the way to Lançamentos: the period, what is asked for, and the view", () 
   assert.equal(listHref(month, { kind: "expense", category: categories[1] }), "/financas/lancamentos?mes=2031-03&tipo=expense&categoria=b");
   assert.equal(new URL(listHref(month, { kind: "income", payer: "" }), "http://x").searchParams.get("de"), NOBODY);
   assert.equal(listHref(year, { query: "a b" }, "meses"), "/financas/lancamentos?inicio=2031-01-01&fim=2031-12-31&q=a+b&visao=meses");
-  assert.equal(listHref(month, {}, "meses"), "/financas/lancamentos?inicio=2030-04-01&fim=2031-03-31&visao=meses");
+  assert.equal(listHref(month, {}, "meses"), "/financas/lancamentos?mes=2031-03&visao=meses");
   assert.equal(listHref(month, {}, "grupos", { by: "descricao" }), "/financas/lancamentos?mes=2031-03&visao=grupos&por=descricao");
 });
 
@@ -184,6 +184,18 @@ test("month by month, what is inside one month becomes the twelve that end with 
   assert.deepEqual(inView("meses", { from: "2031-12-05", to: "2031-12-09" }), { from: "2031-01-01", to: "2031-12-31" });
   for (const p of [year, { from: "2031-01-20", to: "2031-02-10" }]) assert.deepEqual(inView("meses", p), p);
   for (const view of ["lista", "grupos"] as const) assert.deepEqual(inView(view, month), month);
+});
+
+test("from a list to Mês a mês and back, the period is the one that the list had", () => {
+  const days = { from: "2031-12-05", to: "2031-12-09" };
+  for (const had of [month, year, days, { from: "2031-01-20", to: "2031-02-10" }]) {
+    const at = params(listHref(had, { kind: "expense" }, "meses", { order: "largest" }).split("?")[1]);
+    const chosen = readPeriod(at, "2031-06-10");
+    assert.deepEqual(chosen, had);
+    assert.equal(listHref(chosen, { kind: "expense" }, "lista", { order: "largest" }), listHref(had, { kind: "expense" }, "lista", { order: "largest" }));
+  }
+  // An address of before, with the twelve months written in it, still shows them.
+  assert.deepEqual(inView("meses", readPeriod(params("inicio=2030-04-01&fim=2031-03-31&visao=meses"), "2031-06-10")), { from: "2030-04-01", to: "2031-03-31" });
 });
 
 test("the tabs: the period goes along, and Mês takes only one month", () => {

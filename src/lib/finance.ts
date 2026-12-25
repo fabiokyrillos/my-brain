@@ -12,19 +12,21 @@ import { PAYMENT_METHODS, type MoneyKind, type Order, type PaymentMethod } from 
  * and the browser uses the words and the money's format too.
  */
 
-/** What stands for the day until when the records are complete only when `finance_settings` cannot be read. */
+/** What the assistant takes for the day until when the records are complete when `finance_settings` cannot be read. A page says that it could not. */
 export const RECORDS_COMPLETE_UNTIL = "2026-06-30";
 
 /**
  * The last day of the last month whose records are complete, as the owner says in "Registros completos"; later months
- * hold only what was entered since. Read once per request, and given to whatever judges.
+ * hold only what was entered since. Read once per request, and given to whatever judges. Null when it could not be read:
+ * then nothing is compared, and nothing says that a month is complete, or that it is not.
  */
-export async function readCompleteUntil(db: SupabaseClient): Promise<string> {
-  const { data } = await db.from("finance_settings").select("records_complete_until").maybeSingle();
-  return (data?.records_complete_until as string | undefined) ?? RECORDS_COMPLETE_UNTIL;
+export async function readCompleteUntil(db: SupabaseClient): Promise<string | null> {
+  const { data, error } = await db.from("finance_settings").select("records_complete_until").maybeSingle();
+  if (error) console.error("finance_settings failed", error.code);
+  return (data?.records_complete_until as string | undefined) ?? null;
 }
 
-/** The day the latest imported invoice is due, or null: a help to who chooses that month, never a suggestion of one. */
+/** The day the latest imported invoice is due, or null, also when it could not be read: a help to who chooses that month, never a suggestion of one. */
 export async function lastInvoice(db: SupabaseClient): Promise<string | null> {
   const { data } = await db.from("statement_imports").select("invoice_due_on").order("invoice_due_on", { ascending: false }).limit(1).maybeSingle();
   return (data?.invoice_due_on as string | undefined) ?? null;
@@ -207,8 +209,9 @@ export const escapeLike = (value: string) => value.replace(/[\\%_]/g, (c) => `\\
 export type Category = { id: string; kind: MoneyKind; name: string; is_active: boolean; /** By name, "Outros" the last. */ subcategories: Subcategory[] };
 
 export async function readCategories(db: SupabaseClient): Promise<Category[]> {
-  const { data } = await db.from("categories").select("id, kind, name, is_active, subcategories(id, name)").order("name");
-  return ((data ?? []) as Category[]).map((c) => ({ ...c, subcategories: inOrder(c.subcategories) }));
+  const { data, error } = await db.from("categories").select("id, kind, name, is_active, subcategories(id, name)").order("name");
+  if (error) throw new Error(`categories failed: ${error.message}`);
+  return (data as Category[]).map((c) => ({ ...c, subcategories: inOrder(c.subcategories) }));
 }
 
 /** The categories of a kind to choose from: the active ones and those `kept` for another reason, by name. */
@@ -217,14 +220,15 @@ export const categoriesOf = (categories: Category[], kind: MoneyKind, kept: (c: 
 
 /** The inactive categories, by id, that a row of the period has, ones still to come too. */
 export async function inactiveIn(db: SupabaseClient, p: Period) {
-  const { data } = await db
+  const { data, error } = await db
     .from("categories")
     .select("id, transactions!inner(id)")
     .eq("is_active", false)
     .gte("transactions.occurred_on", p.from)
     .lte("transactions.occurred_on", p.to)
     .limit(1, { referencedTable: "transactions" });
-  return new Set((data ?? []).map((c) => c.id as string));
+  if (error) throw new Error(`inactive categories failed: ${error.message}`);
+  return new Set(data.map((c) => c.id as string));
 }
 
 /** The category whose name matches what the person said, or null; never a guess. */
@@ -324,6 +328,23 @@ export function comparedMonths(year: number, other: number, today: string, until
   const count = upTo(until);
   return { count, cut: count < upTo("9999-12-31") };
 }
+
+/**
+ * Of the first `count` months of two years, those that have records in both (1 is January): only they are compared, as a
+ * month without a row is not one in which nothing was spent. `inARow`: with no month missing between them.
+ */
+export function sharedMonths(every: Pick<MonthTotals, "month">[], year: number, other: number, count: number) {
+  const has = new Set(every.map((m) => m.month));
+  const [here, there] = [monthsIn(year, count), monthsIn(other, count)];
+  const months = here.flatMap((m, i) => (has.has(m) && has.has(there[i]) ? [i + 1] : []));
+  return { months, inARow: months.length > 0 && months[months.length - 1] - months[0] === months.length - 1 };
+}
+
+/** Those months in words: "em outubro", "de outubro a dezembro", "em janeiro, março e abril". */
+export const monthsSpan = (months: number[]) => {
+  const [first, last] = [months[0], months[months.length - 1]];
+  return months.length > 1 && last - first === months.length - 1 ? `de ${NAMES[first - 1]} a ${NAMES[last - 1]}` : `em ${listOf(months.map((m) => NAMES[m - 1]))}`;
+};
 
 /** "de janeiro a junho", or "em janeiro". */
 export const monthSpan = (count: number) => (count === 1 ? `em ${NAMES[0]}` : `de ${NAMES[0]} a ${NAMES[count - 1]}`);
@@ -697,7 +718,7 @@ export async function setSubcategory(db: SupabaseClient, ids: string[], subcateg
 /** What a copy takes from a transaction, "Duplicar"; null when there is nothing to copy: gone, an instalment or a refund. */
 export async function readForCopy(db: SupabaseClient, id: string) {
   if (!isId(id)) return null;
-  const { data } = await db
+  const { data, error } = await db
     .from("transactions")
     .select("id, kind, occurred_on, description, amount, category_id, subcategory_id, payment_method, bank, counterparty")
     .eq("id", id)
@@ -705,6 +726,7 @@ export async function readForCopy(db: SupabaseClient, id: string) {
     .is("installment_number", null)
     .gt("amount", 0)
     .maybeSingle();
+  if (error) throw new Error(`transaction to copy failed: ${error.message}`);
   return data && { ...data, kind: data.kind as MoneyKind, amount: Number(data.amount) };
 }
 

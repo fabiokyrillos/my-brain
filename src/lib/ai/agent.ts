@@ -240,9 +240,9 @@ async function runModel(session: Session, turn: Turn, conversationId: string, ow
   const said = (read ?? []) as Said[];
   const recent = latest(own ? upTo(said, own) : said);
   [turn.categories, turn.completeUntil, turn.chores, turn.members, turn.places, turn.trips, turn.cities, turn.tipCategories] = await Promise.all([
-    readCategories(session.supabase),
-    readCompleteUntil(session.supabase),
     // Only for the tool descriptions: the handlers read again, so a failure here does not stop the turn.
+    readCategories(session.supabase).catch(() => []),
+    readCompleteUntil(session.supabase).then((until) => until ?? RECORDS_COMPLETE_UNTIL),
     readChores(session.supabase).catch(() => []),
     readMembers(session.supabase).catch(() => []),
     readPlaces(session.supabase).catch(() => []),

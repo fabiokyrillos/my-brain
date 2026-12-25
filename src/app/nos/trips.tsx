@@ -31,7 +31,7 @@ import { formatMoney } from "@/lib/finance";
 import { photoLinks } from "@/lib/photos";
 import { readCityRows, tipsLeft } from "@/lib/tips";
 import { countLoose, purchaseCount, readSpend } from "@/lib/trip-costs";
-import { type CostOrder, TRIP_VIEWS, TRIP_VIEW_KEYS, type TripsViewKey, openingView, tripsHref } from "@/lib/trip-views";
+import { type CostOrder, TRIP_VIEWS, TRIP_VIEW_KEYS, type TripTab, type TripsViewKey, openingView, tripPage, tripsHref } from "@/lib/trip-views";
 import type { RegionKind } from "@/lib/regions";
 import { counted, isId } from "@/lib/text";
 import { linkOf } from "@/lib/us";
@@ -51,9 +51,10 @@ import { NoticeForm, type NoticeAction } from "@/components/notice-form";
 import { Picture } from "@/components/picture";
 import { RegionMap } from "@/components/region-map";
 import { cityStand } from "@/components/stand";
-import { Segments, Tabs } from "@/components/tabs";
+import { Segments } from "@/components/tabs";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
+import { TripTabs } from "../views";
 import { AllCosts } from "./all-costs";
 import { Checklist, ChecklistProgress, CopyChecklist } from "./checklist";
 import { CitiesView, Notes, cityOfStop, join } from "./cities";
@@ -168,9 +169,6 @@ function Been({ visited }: { visited: Visited[] }) {
   );
 }
 
-/** `subcategory`: the id of the one whose purchases "Custos" shows. */
-const tripPage = (id: string, tab?: TripTab, subcategory?: string) =>
-  `/nos?ver=viagens&viagem=${id}${tab && tab !== "geral" ? `&aba=${tab}` : ""}${subcategory ? `&subcategoria=${encodeURIComponent(subcategory)}` : ""}`;
 const tripCount = (n: number) => counted(n, "viagem", "viagens");
 const CITIES_SHOWN = 6;
 
@@ -211,10 +209,6 @@ function NextTrip({ t, picture }: { t: Trip; picture: React.ReactNode }) {
   );
 }
 
-export const TRIP_TABS = ["geral", "roteiro", "checklist", "custos"] as const;
-export type TripTab = (typeof TRIP_TABS)[number];
-const TAB_LABELS: Record<TripTab, string> = { geral: "Visão geral", roteiro: "Roteiro", checklist: "Checklist", custos: "Custos" };
-
 /** One trip, with its own head and tabs in the place of those of Nós. `subcategory`: the one that the address names, for "Custos". */
 export async function TripView({ db, id, tab, subcategory }: { db: SupabaseClient; id: string; tab: TripTab; subcategory: string }) {
   const trips = isId(id) ? await readTrips(db) : [];
@@ -249,7 +243,7 @@ export async function TripView({ db, id, tab, subcategory }: { db: SupabaseClien
         />
         <p className="text-muted first-letter:uppercase">{tripDates(t)}</p>
       </div>
-      <Tabs label="Partes da viagem" tabs={TRIP_TABS.map((x) => ({ href: tripPage(id, x), label: TAB_LABELS[x], active: x === tab }))} />
+      <TripTabs />
       {tab === "geral" ? <Overview db={db} t={t} /> : null}
       {tab === "roteiro" ? <Itinerary db={db} t={t} /> : null}
       {tab === "checklist" ? <Items db={db} t={t} others={trips.filter((x) => x.trip_id !== id && x.checklist_total > 0)} /> : null}

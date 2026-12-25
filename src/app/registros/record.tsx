@@ -6,6 +6,7 @@ import { type Expiry, type Purchase, fullDay, readExpiries, stateTitle, warningW
 import { formatMoney, monthRange } from "@/lib/finance";
 import { listHref, monthHref } from "@/lib/money-views";
 import type { Session } from "@/lib/session";
+import { rows } from "@/lib/house";
 import { isId } from "@/lib/text";
 import { formatDateTime, localMinute, shortDay, todayLocal } from "@/lib/time";
 import { AREAS, KINDS, type Kind, VISIBILITIES } from "@/lib/vocab";
@@ -45,15 +46,15 @@ type Entry = {
 
 async function read({ supabase: db, userId }: Session, id: string) {
   if (!isId(id)) return null;
-  const [{ data, error }, { data: reminders }, { data: transactions }] = await Promise.all([
+  const [{ data, error }, reminders, transactions] = await Promise.all([
     db
       .from("entries")
       .select(`id, owner_id, visibility, occurred_at, created_at, source, kind, area, summary, raw_text, expires_on, warn_days, purchase:transactions!entries_transaction_id_fkey(id, description, occurred_on), entry_people(people(id, name)), attachments(${FILE_COLUMNS})`)
       .eq("id", id)
       .order("created_at", { referencedTable: "attachments" })
       .maybeSingle(),
-    db.from("reminders").select("id, title, due_at, done_at").eq("entry_id", id).order("due_at"),
-    db.from("transactions").select("id, description, amount, occurred_on").eq("entry_id", id).order("occurred_on"),
+    rows<{ id: string; title: string; due_at: string; done_at: string | null }>(db.from("reminders").select("id, title, due_at, done_at").eq("entry_id", id).order("due_at"), "reminders of a record"),
+    rows<{ id: string; description: string; amount: number; occurred_on: string }>(db.from("transactions").select("id, description, amount, occurred_on").eq("entry_id", id).order("occurred_on"), "transactions of a record"),
   ]);
   if (error) throw new Error("could not read the record");
   if (!data) return null;
@@ -71,8 +72,8 @@ async function read({ supabase: db, userId }: Session, id: string) {
     people: entry.entry_people.flatMap((p) => p.people ?? []).sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
     /** Null for the member's own. */
     by: owner && ((owner.data?.display_name as string | undefined) ?? "outra pessoa"),
-    reminders: reminders ?? [],
-    transactions: transactions ?? [],
+    reminders,
+    transactions,
   };
 }
 

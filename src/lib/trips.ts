@@ -67,7 +67,8 @@ export async function firstCities(db: Db) {
 }
 /** One stop with the title of its trip; null when it does not exist. */
 export async function readStop(db: Db, id: string) {
-  const { data } = await db.from("trip_stops").select("trip_id, city_id, trips(title)").eq("id", id).maybeSingle();
+  const { data, error } = await db.from("trip_stops").select("trip_id, city_id, trips(title)").eq("id", id).maybeSingle();
+  if (error) throw new Error(`stop failed: ${error.message}`);
   const row = data as unknown as { trip_id: string; city_id: string; trips: { title: string } } | null;
   return row && { trip_id: row.trip_id, city_id: row.city_id, trip: row.trips.title };
 }
@@ -364,7 +365,7 @@ export async function undoTrip(db: Db, d: TripDone): Promise<string | null> {
 export async function tripChips(db: Db, done: TripDone[]) {
   const ids = (...kinds: TripDone["did"][]) => done.filter((d) => kinds.includes(d.did)).map((d) => d.id);
   const pick = async <T>(table: string, columns: string, list: string[]) =>
-    new Map((list.length ? (((await db.from(table).select(columns).in("id", list)).data ?? []) as unknown as (T & { id: string })[]) : []).map((r) => [r.id, r]));
+    new Map((list.length ? await rows<T & { id: string }>(db.from(table).select(columns).in("id", list), table) : []).map((r) => [r.id, r]));
   const regions = ids("mark", "unmark");
   const [trips, stops, bookings, items, marks, countries] = await Promise.all([
     ids("trip").length ? readTrips(db) : [],

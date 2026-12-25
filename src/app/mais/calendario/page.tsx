@@ -3,7 +3,7 @@ import { BackLink } from "@/components/back-link";
 import { Empty } from "@/components/block";
 import { Page, PageHead } from "@/components/page";
 import { madeWords, readWords } from "@/lib/calendar";
-import { memberName, requireSession } from "@/lib/session";
+import { isMember, requireSession } from "@/lib/session";
 import { todayLocal } from "@/lib/time";
 import { CalendarLink } from "./calendar-link";
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Calendário · My Brain" };
 /** The secret link by which a calendar reads what has a day here: each member makes, replaces and deletes their own. */
 export default async function CalendarPage() {
   const { supabase: db, userId, timezone } = await requireSession();
-  const member = (await memberName()) !== null;
+  const member = await isMember();
   return (
     <Page>
       <PageHead title="Calendário" back={<BackLink href="/mais">Conta e mais</BackLink>} />

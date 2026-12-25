@@ -52,18 +52,29 @@ test("CRLF line ends and a BOM are read", () => {
 });
 
 test("a wrong header is refused", () => {
-  fails(file(line()).replace("occurred_on,", "date,"), /^Linha 1: o cabeçalho/);
+  fails(file(line()).replace("occurred_on,", "date,"), /^Linha 1: as colunas/);
   fails(HEADER.replace(",reason", "") + "\n" + line() + "\n", /^Linha 1/);
 });
 
-test("the three forms of the header are read; any other is refused, naming them", () => {
+test("what is no statement is refused in words of the app, with no name of a column", () => {
+  const named = new RegExp([...COLUMNS, ...INVOICE_COLUMNS, SUBCATEGORY_COLUMN, "credit_card", "import", "skip"].map((w) => `\\b${w}\\b`).join("|"));
+  const refused = (text: string, message: RegExp) =>
+    assert.throws(() => parseStatement(text), (e: unknown) => e instanceof StatementError && message.test(e.message) && !named.test(e.message));
+  for (const other of ["%PDF-1.7\n1 0 obj \"a\"b", "\uFFFDPNG\r\n\u0000\u0000", "data;valor\n01/02/2031;10,00", '"nome","total"\n"a","1"', "<!DOCTYPE html>\n<p>"]) refused(other, /^Este arquivo não parece a fatura do cartão\. /);
+  refused("", /^O arquivo está vazio/);
+  refused(file(line()).replace("occurred_on,", ""), /^Linha 1: as colunas/);
+  refused(file(line({ payment_method: "pix" })), /^Linha 2: a forma de pagamento é "pix", e não cartão de crédito/);
+  refused(file(line({ action: "maybe" })), /^Linha 2: não entendi se a linha é para importar ou ignorar \("maybe"\)/);
+});
+
+test("the three forms of the header are read; any other is refused", () => {
   const old = parseStatement(file(line()));
   assert.deepEqual([old.invoiceTotal, old.invoiceClosedOn], [null, null]);
   const now = parseStatement(file15(row15(), row15()));
   assert.deepEqual([now.invoiceTotal, now.invoiceClosedOn, now.rows.length], ["310.45", "2026-11-28", 2]);
   const last = parseStatement(file16(`${row15()},Livros`, `${row15()},`));
   assert.deepEqual([last.invoiceTotal, last.invoiceClosedOn, last.rows.length], ["310.45", "2026-11-28", 2]);
-  const both = /^Linha 1: o cabeçalho não é o esperado \(occurred_on, .*, reason; ou estas e, no fim, invoice_total, invoice_closed_on; ou todas essas e, por último, subcategory\)/;
+  const both = /^Linha 1: as colunas não são as da fatura/;
   fails(`${HEADER},invoice_total\n${line()},310.45\n`, both);
   fails(`${HEADER},invoice_closed_on,invoice_total\n${row15()}\n`, both);
   fails(`${HEADER},${INVOICE_COLUMNS.join(",")},more\n${row15()},x\n`, both);
@@ -159,7 +170,7 @@ test("only one of the two instalment fields set is refused", () => {
 test("other fields are checked", () => {
   fails(file(line({ payment_method: "pix" })), /^Linha 2: a forma de pagamento/);
   fails(file(line({ card_last4: "12" })), /^Linha 2: o final do cartão/);
-  fails(file(line({ action: "maybe" })), /^Linha 2: a ação/);
+  fails(file(line({ action: "maybe" })), /^Linha 2: não entendi se a linha/);
   fails(file(line() + ",extra"), /^Linha 2: tem 14 colunas/);
   fails(file(line({ description: '"aberto' })), /aspas/);
 });

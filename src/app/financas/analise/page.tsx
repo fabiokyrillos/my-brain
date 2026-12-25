@@ -7,6 +7,7 @@ import { Fold } from "@/components/disclosure";
 import { Field, Select } from "@/components/fields";
 import { Icon } from "@/components/icons";
 import { LiveForm, LiveSearch, Results } from "@/components/live-form";
+import { Unread } from "@/components/unread";
 import {
   type MonthTotals,
   type Moved,
@@ -26,10 +27,12 @@ import {
   monthName,
   monthRange,
   monthSpan,
+  monthsSpan,
   moreOrLess,
   percentText,
   readCategories,
   readCompleteUntil,
+  sharedMonths,
   signedMoney,
   spanWords,
   sum,
@@ -63,13 +66,16 @@ export default async function AnalysisPage({ searchParams }: { searchParams: Sea
   // A year says nothing beside itself: the address, and the fields that follow it, go to the year before.
   if (other === year) redirect(address(TABS.analise, { ano: String(year), com: String(year - 1), ...period }));
 
-  const complete = await readCompleteUntil(db);
-  const { count, cut } = comparedMonths(year, other, today, complete);
+  const [complete, every, categories, invoice] = await Promise.all([readCompleteUntil(db), everyMonth(db), readCategories(db), lastInvoice(db)]);
+  const { count, cut } = complete === null ? { count: 0, cut: false } : comparedMonths(year, other, today, complete);
+  const shared = sharedMonths(every, year, other, count);
+  const monthIn = (y: number, m: number) => monthRange(`${y}-${String(m).padStart(2, "0")}`);
+  // The database adds up a range: with a month missing between those compared, "Onde mudou" has no figure to show.
   const byCategory = (y: number): Promise<TotalRow[]> =>
-    count === 0
+    !shared.inARow
       ? Promise.resolve([])
-      : totals(db, { from: yearRange(y).from, to: monthRange(`${y}-${String(count).padStart(2, "0")}`).to, kind: "expense", category: null, method: null, query: null }, "category");
-  const [every, before, after, categories, invoice] = await Promise.all([everyMonth(db), byCategory(other), byCategory(year), readCategories(db), lastInvoice(db)]);
+      : totals(db, { from: monthIn(y, shared.months[0]).from, to: monthIn(y, shared.months[shared.months.length - 1]).to, kind: "expense", category: null, method: null, query: null }, "category");
+  const [before, after] = await Promise.all([byCategory(other), byCategory(year)]);
 
   const years = [...new Set([...every.map((m) => Number(m.month.slice(0, 4))), year, other])].sort();
   const options = (list: number[]) => Object.fromEntries(list.map((y) => [y, String(y)]));
@@ -91,17 +97,19 @@ export default async function AnalysisPage({ searchParams }: { searchParams: Sea
           </div>
         </LiveForm>
         <Results className="flex flex-col gap-6">
-          {cut || (count === 0 && isPartial(yearRange(year).to, complete)) ? (
+          {complete !== null && (cut || (count === 0 && isPartial(yearRange(year).to, complete))) ? (
             <CompleteNotice until={complete} today={today} invoice={invoice}>
-              {count > 0 ? ` A comparação usa os mesmos meses dos dois anos: ${count === 1 ? "só janeiro" : monthSpan(count).slice(3)}.` : null}
+              {shared.months.length > 0 ? ` A comparação usa os mesmos meses dos dois anos: ${shared.months.length === 1 ? "só " : ""}${monthsSpan(shared.months).slice(3)}.` : null}
             </CompleteNotice>
           ) : null}
-          {count === 0 ? (
+          {complete === null ? (
+            <Unread>Não consegui ler até que mês os registros estão completos, então não comparo os anos nem faço previsão. Tente de novo.</Unread>
+          ) : count === 0 ? (
             <Empty>
               Ainda não há um mês completo para comparar {year} com {other}. Escolha outro ano.
             </Empty>
           ) : (
-            <Comparison every={every} year={year} other={other} count={count} moved={whatMoved(before, after)} categories={categories} today={today} complete={complete} />
+            <Comparison every={every} year={year} other={other} count={count} shared={shared} moved={shared.inARow ? whatMoved(before, after) : null} categories={categories} today={today} complete={complete} />
           )}
         </Results>
       </LiveSearch>
@@ -109,31 +117,41 @@ export default async function AnalysisPage({ searchParams }: { searchParams: Sea
   );
 }
 
-function Comparison({ every, year, other, count, moved, categories, today, complete }: {
+/** `count`: the months that could be compared; `shared`: those of them that have records in both years, which are the ones that are. `moved`: null when there is no figure of them by category. */
+function Comparison({ every, year, other, count, shared, moved, categories, today, complete }: {
   every: MonthTotals[];
   year: number;
   other: number;
   count: number;
-  moved: Moved[];
+  shared: ReturnType<typeof sharedMonths>;
+  moved: Moved[] | null;
   categories: Category[];
   today: string;
   complete: string;
 }) {
-  const [now, then] = [firstMonths(every, year, count), firstMonths(every, other, count)];
+  const whole = [firstMonths(every, year, count), firstMonths(every, other, count)];
+  // With no month in both, each year stands by itself, and nothing is compared.
+  const any = shared.months.length > 0;
+  const [now, then] = any ? whole.map((months) => shared.months.map((m) => months[m - 1])) : whole;
   const of = (months: MonthTotals[]) => ({
     received: sum(months.map((m) => m.received)),
     spent: sum(months.map((m) => m.spent)),
     any: months.some((m) => every.includes(m)),
   });
   const [a, b] = [of(now), of(then)];
-  const span = monthSpan(count);
+  const span = any ? monthsSpan(shared.months) : monthSpan(count);
   // Months without a row are not months in which nothing was spent.
   const nothing = !a.any ? year : !b.any ? other : null;
-  const empty = ([[other, then], [year, now]] as const).flatMap(([y, months]) => {
+  const empty = ([[other, whole[1]], [year, whole[0]]] as const).flatMap(([y, months]) => {
     const names = months.filter((m) => !every.includes(m)).map((m) => monthName(m.month));
     return names.length > 0 ? [`Sem lançamentos em ${y}: ${listOf(names)}.`] : [];
   });
-  const missing = nothing ? `Nenhum lançamento em ${nothing}, ${span}: não há o que comparar.` : null;
+  if (any && empty.length > 0) empty.push("Esses meses ficam fora da comparação.");
+  const missing = nothing
+    ? `Nenhum lançamento em ${nothing}, ${span}: não há o que comparar.`
+    : any
+      ? null
+      : `Nenhum mês tem lançamentos em ${other} e em ${year}, ${span}: não há o que comparar.`;
 
   return (
     <Columns
@@ -157,7 +175,7 @@ function Comparison({ every, year, other, count, moved, categories, today, compl
             </Block>
           </div>
           <div className="narrow:order-3">
-            <Block title={`Onde mudou, ${span}`}>{missing ? <Empty>{missing}</Empty> : <Changes moved={moved} year={year} categories={categories} />}</Block>
+            <Block title={`Onde mudou, ${span}`}>{missing ? <Empty>{missing}</Empty> : moved === null ? <Empty>Os meses comparados não são seguidos, e ainda não sei somar as categorias só deles.</Empty> : <Changes moved={moved} year={year} categories={categories} />}</Block>
           </div>
         </>
       }

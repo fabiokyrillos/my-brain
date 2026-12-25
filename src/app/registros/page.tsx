@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { peopleOf } from "@/lib/entries";
 import { readStart } from "@/lib/expiries";
-import { memberName, requireSession } from "@/lib/session";
+import { isMember, requireSession } from "@/lib/session";
+import { rows } from "@/lib/house";
 import { isId } from "@/lib/text";
 import { localMinute } from "@/lib/time";
 import { AREAS, AREA_KEYS, KINDS, KIND_KEYS, oneOf } from "@/lib/vocab";
@@ -37,8 +38,8 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
   const session = await requireSession();
   const sp = await searchParams;
   const param = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim() : "");
-  const { data: known } = await session.supabase.from("people").select("id, name, entry_people!inner()").limit(1000);
-  const people = peopleOf(known ?? []);
+  const known = await rows<{ id: string; name: string }>(session.supabase.from("people").select("id, name, entry_people!inner()").limit(1000), "people");
+  const people = peopleOf(known);
   const person = people.find((p) => p.ids.includes(param("person"))) ?? null;
   const asked: Asked = {
     q: param("q"),
@@ -52,7 +53,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
   };
   const { q, from, to, area, kind } = asked;
   const open = param("id") || null;
-  const member = (await memberName()) !== null;
+  const member = await isMember();
   /** The form of a new record, in the place of one that is open. */
   const writing = member && !open && param("novo") !== "";
   /** What it was opened for, which the address keeps with everything else. */

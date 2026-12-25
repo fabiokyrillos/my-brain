@@ -23,7 +23,8 @@ export async function MonthsView({ db, asked, kind: chosen, filters, rows, perio
   /** Of the list, which a month leads to. */
   order: Order;
   today: string;
-  complete: string;
+  /** Null when it could not be read: then no month is told apart, and the page says why. */
+  complete: string | null;
   /** Something is asked for beside the period and the kind. */
   among: boolean;
 }) {
@@ -67,7 +68,7 @@ export async function MonthsView({ db, asked, kind: chosen, filters, rows, perio
               month: m.month,
               name: m.name,
               empty: m.items === 0 && !isAhead(m.month),
-              partial: !isAhead(m.month) && isPartial(monthRange(m.month).to, complete),
+              partial: complete !== null && !isAhead(m.month) && isPartial(monthRange(m.month).to, complete),
               ahead: isAhead(m.month),
               open: m.items === 0 ? undefined : { month: m.month, label: `Ver ${m.month.slice(0, 4) === now.slice(0, 4) ? monthName(m.month) : m.name} na lista`, href: listHref(partOf(m.month, period), asked, "lista", { order }) },
             }))}

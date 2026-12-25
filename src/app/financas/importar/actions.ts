@@ -94,7 +94,10 @@ export async function previewStatement(_prev: PreviewState, formData: FormData):
     throw error;
   }
 
-  const categories = (await readCategories(db)).filter((c) => c.kind === "expense");
+  const unread = { error: "Não consegui comparar o arquivo com os lançamentos. Tente de novo.", preview: null };
+  const read = await readCategories(db).catch(() => null);
+  if (!read) return unread;
+  const categories = read.filter((c) => c.kind === "expense");
   const kinds = statement.rows.map((r) => ({ row: r, kind: kindOf(r) }));
   const checked = kinds.filter((k) => k.kind === "purchase" || k.kind === "earlier").map((k) => k.row);
 
@@ -117,7 +120,7 @@ export async function previewStatement(_prev: PreviewState, formData: FormData):
       .order("created_at", { ascending: false }),
   ]);
   const imported = await Promise.all((before.data ?? []).map(async (i) => ({ at: i.created_at as string, cards: (await readImported(db, i.id))?.cards })));
-  if (check.error || before.error || imported.some((i) => !i.cards)) return { error: "Não consegui comparar o arquivo com os lançamentos. Tente de novo.", preview: null };
+  if (check.error || before.error || imported.some((i) => !i.cards)) return unread;
   const cards = cardsOf(statement.rows.map((r) => r.cardLast4));
   const earlier = earlierImport(cards, imported.map((i) => ({ at: i.at, cards: i.cards ?? [] })));
   const status = new Map(((check.data ?? []) as Check[]).map((c) => [c.row_no, c]));
@@ -185,7 +188,7 @@ type Row = {
 /** The same as the browser sends it: a subcategory still to be made comes by its name. */
 export type ApplyRow = Row & { new_subcategory: string | null };
 export type ApplyInput = { bank: string; invoiceDueOn: string; invoiceTotal: string | null; invoiceClosedOn: string | null; fileName: string; rows: ApplyRow[] };
-export type ApplyResult = { error: string } | { count: number; month: string };
+export type ApplyResult = { error: string } | { /** Null when it was imported and could not be counted. */ count: number | null; month: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const text = (v: unknown, max: number) => (typeof v === "string" && v.trim().length <= max ? v.trim() : null);
@@ -202,7 +205,9 @@ export async function applyStatement(input: ApplyInput): Promise<ApplyResult> {
   if (input.rows.length === 0) return { error: "Nenhuma linha marcada." };
   if (input.rows.length > MAX_ROWS) return refused;
 
-  const expense = new Map((await readCategories(db)).filter((c) => c.kind === "expense").map((c) => [c.id, c.subcategories]));
+  const categories = await readCategories(db).catch(() => null);
+  if (!categories) return { error: "Não consegui ler as categorias, e nada foi salvo. Tente de novo." };
+  const expense = new Map(categories.filter((c) => c.kind === "expense").map((c) => [c.id, c.subcategories]));
   const rows: (Row & { fresh: string })[] = [];
   for (const r of input.rows) {
     const description = text(r?.description, MAX_DESCRIPTION);
@@ -270,10 +275,10 @@ export async function applyStatement(input: ApplyInput): Promise<ApplyResult> {
     if (made.size > 0) refresh();
     return { error: `A importação falhou e ${made.size > 0 ? "nenhum lançamento foi gravado" : "nada foi salvo"}. Tente de novo.` };
   }
-  const { count } = await db.from("transactions").select("id", { count: "exact", head: true }).eq("import_id", id);
+  const { count, error: uncounted } = await db.from("transactions").select("id", { count: "exact", head: true }).eq("import_id", id);
   refresh();
   const latest = rows.map((r) => r.occurred_on).sort().at(-1) as string;
-  return { count: count ?? 0, month: latest.slice(0, 7) };
+  return { count: uncounted ? null : (count ?? 0), month: latest.slice(0, 7) };
 }
 
 /** "Desfazer importação": deleting the import deletes its transactions and plans (on delete cascade). */

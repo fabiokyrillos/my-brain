@@ -3,7 +3,7 @@
 import { button } from "./button";
 
 /**
- * Shown by the error boundaries. A send can reach the server and save the message while the phone never gets the
+ * Shown when there is not even the frame of the app to show a failure in. A send can reach the server and save the message while the phone never gets the
  * answer (a dropped connection, a tab put in the background), so the person reloads before sending again.
  * There is deliberately no automatic retry: it could save the same message twice.
  */
@@ -12,8 +12,8 @@ export function ReloadNotice() {
     <main id="conteudo" className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-6 px-(--gutter) pt-6 pb-(--bar)">
       <h1>A página não carregou</h1>
       <p>
-        Se você tinha acabado de enviar uma mensagem, ela pode já ter sido guardada. Recarregue a página para ver antes
-        de enviar de novo.
+        Não consegui abrir o app. Recarregue a página. Se você tinha acabado de salvar alguma coisa, veja se ela já está
+        aqui antes de salvar de novo.
       </p>
       <button
         type="button"

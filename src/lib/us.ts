@@ -378,7 +378,7 @@ export async function undoUs(db: Db, d: UsDone): Promise<string | null> {
 export async function usChips(db: Db, done: UsDone[]) {
   const ids = (...kinds: UsDone["did"][]) => done.filter((d) => kinds.includes(d.did)).map((d) => d.id);
   const pick = async <T>(table: string, columns: string, list: string[]) =>
-    new Map((list.length ? (((await db.from(table).select(columns).in("id", list)).data ?? []) as unknown as (T & { id: string })[]) : []).map((r) => [r.id, r]));
+    new Map((list.length ? await rows<T & { id: string }>(db.from(table).select(columns).in("id", list), table) : []).map((r) => [r.id, r]));
   const [trip, tip, note, moments, visits, places] = await Promise.all([
     tripChips(db, done.filter(isTripDone)),
     tipChips(db, done.filter(isTipDone)),

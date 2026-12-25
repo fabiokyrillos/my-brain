@@ -103,8 +103,8 @@ export async function undoNote(db: Db, d: NoteDone): Promise<string | null> {
 
 /** The chip of each thing done, like `tripChips`. */
 export async function noteChips(db: Db, done: NoteDone[]) {
-  const { data } = done.length ? await db.from("board_notes").select("id, content, done_at").in("id", done.map((d) => d.id)) : { data: [] };
-  const notes = new Map((data ?? []).map((n) => [n.id as string, n as Pick<Note, "content" | "done_at">]));
+  const read = done.length ? await rows<Pick<Note, "id" | "content" | "done_at">>(db.from("board_notes").select("id, content, done_at").in("id", done.map((d) => d.id)), "notes") : [];
+  const notes = new Map(read.map((n) => [n.id, n]));
   return (d: NoteDone): { text: string; href: string } | { undone: string } => {
     const n = notes.get(d.id);
     if (!n) return { undone: "Nota desfeita." };

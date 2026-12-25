@@ -72,7 +72,8 @@ export type CoverChoice = { id: string; tip: string; url: string | null; chosen:
 
 /** All of them, to choose from, with their links made in one call. */
 export async function coverChoices(db: Db, city: string): Promise<CoverChoice[]> {
-  const [photos, { data }] = await Promise.all([tipPhotosOf(db, city), db.from("cities").select("cover_photo_id").eq("id", city).maybeSingle()]);
+  const [photos, { data, error }] = await Promise.all([tipPhotosOf(db, city), db.from("cities").select("cover_photo_id").eq("id", city).maybeSingle()]);
+  if (error) throw new Error(`cover failed: ${error.message}`);
   const link = await photoLinks(db, photos.map((p) => p.thumb));
   return photos.map((p) => ({ id: p.id, tip: p.tip, url: link(p.thumb), chosen: p.id === data?.cover_photo_id }));
 }

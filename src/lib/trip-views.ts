@@ -51,3 +51,11 @@ export function costMade(cost: Spend) {
 export const withoutCostWords = (n: number) => `${counted(n, "viagem", "viagens")} ainda sem compras ligadas.`;
 export const looseWords = (n: number) =>
   `${n === 1 ? "1 compra da categoria Viagens não é" : `${n} compras da categoria Viagens não são`} de nenhuma viagem. Entre em uma viagem e use “Adicionar compras”.`;
+
+export const TRIP_TABS = ["geral", "roteiro", "checklist", "custos"] as const;
+export type TripTab = (typeof TRIP_TABS)[number];
+export const TAB_LABELS: Record<TripTab, string> = { geral: "Visão geral", roteiro: "Roteiro", checklist: "Checklist", custos: "Custos" };
+
+/** `subcategory`: the id of the one whose purchases "Custos" shows. */
+export const tripPage = (id: string, tab?: TripTab, subcategory?: string) =>
+  `/nos?ver=viagens&viagem=${id}${tab && tab !== "geral" ? `&aba=${tab}` : ""}${subcategory ? `&subcategoria=${encodeURIComponent(subcategory)}` : ""}`;
