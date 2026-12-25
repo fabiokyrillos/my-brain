@@ -161,7 +161,7 @@ export function fieldsOf(row: string) {
 const FORMULA = /^[\s\p{C}]*[=+\-@]/u;
 
 const quoted = (text: string) => (/[;"\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
-const textCell = (text: string) => quoted(FORMULA.test(text) ? `'${text}` : text);
+export const textCell = (text: string) => quoted(FORMULA.test(text) ? `'${text}` : text);
 
 /** A value of the answer as a sheet of Brazil reads it. */
 export function cellOf(raw: string) {
@@ -310,7 +310,7 @@ export function readMe({ name, now, timeZone, tables }: { name: string; now: Dat
     "",
     "O que não tem",
     "",
-    "Os arquivos: dos anexos e das fotos vai só a lista.",
+    "Anexos e fotos: ficam no outro arquivo, o de Baixar anexos e fotos.",
     "O que é só da outra pessoa da casa.",
     "",
     "Este arquivo tem dados pessoais e valores: guarde em lugar seguro.",

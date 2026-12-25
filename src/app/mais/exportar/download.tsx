@@ -3,13 +3,15 @@
 import { useState } from "react";
 import { button } from "@/components/button";
 import { Notice } from "@/components/notice";
-import { EXPORT, EXPORT_FILE } from "@/lib/export";
+import { EXPORT } from "@/lib/export";
+
+type Props = { href: string; look: "primary" | "secondary"; failed: boolean; children: React.ReactNode };
 
 /**
- * The link to the file, which the browser saves by itself: the page stays, and cannot know when the file is there. One
+ * The link to a file, which the browser saves by itself: the page stays, and cannot know when the file is there. One
  * that could not be made leads back here, `failed`, until it is asked for again.
  */
-export function Download({ failed }: { failed: boolean }) {
+export function Download({ href, look, failed, children }: Props) {
   const [again, setAgain] = useState(false);
   const press = () => {
     if (!failed) return;
@@ -24,8 +26,8 @@ export function Download({ failed }: { failed: boolean }) {
         </Notice>
       ) : null}
       {/* Not a `Link`, which would ask for the file ahead. */}
-      <a href={EXPORT_FILE} onClick={press} className={`${button.primary} self-start`}>
-        Baixar agora
+      <a href={href} onClick={press} className={`${button[look]} self-start`}>
+        {children}
       </a>
     </>
   );
