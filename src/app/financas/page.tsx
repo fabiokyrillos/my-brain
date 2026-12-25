@@ -17,10 +17,9 @@ import {
   everyMonth,
   formatMoney,
   lastInvoice,
-  monthLabel,
-  monthName,
   monthOf,
   monthRange,
+  namedMonth,
   payers,
   periodState,
   readCategories,
@@ -32,12 +31,14 @@ import {
   total,
   totals,
 } from "@/lib/finance";
+import { readAccount } from "@/lib/account";
 import { TABS, listHref } from "@/lib/money-views";
 import { limitsOverview } from "@/lib/limits";
 import { memberName, requireSession } from "@/lib/session";
 import { counted } from "@/lib/text";
 import { addDays, todayLocal } from "@/lib/time";
 import { AmountRow, lineAmount } from "@/components/amount-row";
+import { AccountBlock } from "./account";
 import { Tile, figure, fitted } from "./figures";
 import { eachKind } from "./filters";
 import { LimitsBlock } from "./limits";
@@ -61,7 +62,21 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
   const whole: Filters = { ...period, kind: null, category: null, method: null, query: null, includeFuture: ahead };
   const later = state === "current" && period.to > today;
 
-  const [member, categories, limits, complete, invoice, months] = await Promise.all([memberName(), readCategories(db), limitsOverview(db, month), readCompleteUntil(db), lastInvoice(db), everyMonth(db)]);
+  const member = await memberName();
+  const [categories, limits, complete, invoice, months, account] = await Promise.all([
+    readCategories(db),
+    limitsOverview(db, month),
+    readCompleteUntil(db),
+    lastInvoice(db),
+    everyMonth(db),
+    // Its block says when it could not be read, and the rest of the page stands.
+    member === null
+      ? null
+      : readAccount(db, month).catch((error) => {
+          console.error(error);
+          return null;
+        }),
+  ]);
   const others = comparisons(month, today, complete);
   const [spent, received, byCategory, byPayer, laterTotals, otherTotals] = await Promise.all([
     total(db, { ...whole, kind: "expense" }),
@@ -73,7 +88,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
   ]);
 
   const count = spent.items + received.items;
-  const named = month.slice(0, 4) === today.slice(0, 4) ? monthName(month) : monthLabel(month);
+  const named = namedMonth(month, today);
 
   const largest = Math.max(...byCategory.map((c) => c.total), 0);
   // The last category is not worth a line that stands for it.
@@ -118,35 +133,38 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
       <PeriodNotice period={period} until={complete} today={today} invoice={invoice} />
       <Columns
         left={
-          <section aria-label="Totais do mês" className="flex flex-col gap-3 rounded-block bg-surface p-4">
-            {/* The two figures stand side by side, never three in a row, where each has room for what it is compared with. */}
-            <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(16rem,50%-1rem)),1fr))] gap-3 gap-x-8">
-              <div className="@container min-w-0">
-                <dt className="text-label text-muted">{ahead ? "Gasto já lançado para o mês" : "Gasto no mês"}</dt>
-                <dd style={fitted(formatMoney(spent.total), 2.5)} className={figure}>{formatMoney(spent.total)}</dd>
-                {compared("expense", spent.total)}
-              </div>
-              <div className="@container min-w-0">
-                <dt className="text-label text-muted">{ahead ? "Recebido já lançado" : "Recebido"}</dt>
-                <dd style={fitted(signedMoney(received.total), 2.5)} className={`${figure} text-positive`}>{signedMoney(received.total)}</dd>
-                {compared("income", received.total)}
-              </div>
-              <Tile label={ahead ? "Lançamentos" : "Diferença"} value={ahead ? String(count) : formatMoney(difference(received.total, spent.total))} className="col-span-full" />
-            </dl>
-            {later ? (
-              <div className="flex flex-col gap-1 text-meta text-muted">
-                <p>Os totais contam só até hoje.</p>
-                {laterTotals
-                  .filter((t) => t.items > 0)
-                  .map((t) => (
-                    <p key={t.kind}>
-                      {t.kind === "expense" ? "Ainda por vir neste mês: " : "Ainda por receber neste mês: "}
-                      <span className="font-bold whitespace-nowrap text-ink">{formatMoney(t.total)}</span> em {launched(t.items)}.
-                    </p>
-                  ))}
-              </div>
-            ) : null}
-          </section>
+          <>
+            <section aria-label="Totais do mês" className="flex flex-col gap-3 rounded-block bg-surface p-4">
+              {/* The two figures stand side by side, never three in a row, where each has room for what it is compared with. */}
+              <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(16rem,50%-1rem)),1fr))] gap-3 gap-x-8">
+                <div className="@container min-w-0">
+                  <dt className="text-label text-muted">{ahead ? "Gasto já lançado para o mês" : "Gasto no mês"}</dt>
+                  <dd style={fitted(formatMoney(spent.total), 2.5)} className={figure}>{formatMoney(spent.total)}</dd>
+                  {compared("expense", spent.total)}
+                </div>
+                <div className="@container min-w-0">
+                  <dt className="text-label text-muted">{ahead ? "Recebido já lançado" : "Recebido"}</dt>
+                  <dd style={fitted(signedMoney(received.total), 2.5)} className={`${figure} text-positive`}>{signedMoney(received.total)}</dd>
+                  {compared("income", received.total)}
+                </div>
+                <Tile label={ahead ? "Lançamentos" : "Diferença"} value={ahead ? String(count) : formatMoney(difference(received.total, spent.total))} className="col-span-full" />
+              </dl>
+              {later ? (
+                <div className="flex flex-col gap-1 text-meta text-muted">
+                  <p>Os totais contam só até hoje.</p>
+                  {laterTotals
+                    .filter((t) => t.items > 0)
+                    .map((t) => (
+                      <p key={t.kind}>
+                        {t.kind === "expense" ? "Ainda por vir neste mês: " : "Ainda por receber neste mês: "}
+                        <span className="font-bold whitespace-nowrap text-ink">{formatMoney(t.total)}</span> em {launched(t.items)}.
+                      </p>
+                    ))}
+                </div>
+              ) : null}
+            </section>
+            {member === null ? null : <AccountBlock account={account} month={month} />}
+          </>
         }
         right={
           <>
