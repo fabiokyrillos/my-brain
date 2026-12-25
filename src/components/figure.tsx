@@ -29,6 +29,7 @@ export type FigureOf = {
 /**
  * A figure that stands out, drawn in one way only: what it is, the value in one line, and what is said of it. `as`: a
  * `term` of a `Figures` or of another `<dl>`; a `heading`, when it names its block; `words`, alone. `on`: a ground of its own.
+ * It is as wide as its place, never as its words: in a line that shares its room, it is given a width.
  */
 export function Figure({ label, value, size = "l", like = value, tone = "", mark, beside, note, as = "term", on = "ground", className = "", children }: FigureOf & { as?: "term" | "heading" | "words"; on?: Ground; className?: string; children?: React.ReactNode }) {
   const [Label, Line] = ({ term: ["dt", "dd"], heading: ["h2", "p"], words: ["p", "p"] } as const)[as];

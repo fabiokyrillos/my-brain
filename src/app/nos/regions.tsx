@@ -306,7 +306,7 @@ function HowMany({ kind, total, groups, only }: { kind: RegionKind; total: numbe
   const what = `${n === 1 ? words.one : words.many}`;
   return (
     <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-      <Figure as="words" value={String(n)} beside={<span className="text-title-2">{only ? `${what} ${only.within}` : kind === "state" ? `de ${all} estados` : what}</span>} />
+      <Figure as="words" className="flex-1 basis-40" value={String(n)} beside={<span className="text-title-2">{only ? `${what} ${only.within}` : kind === "state" ? `de ${all} estados` : what}</span>} />
       {only ? (
         <p className="text-muted">de {total} no total</p>
       ) : kind === "state" ? (
