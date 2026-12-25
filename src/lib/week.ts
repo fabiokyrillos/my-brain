@@ -3,7 +3,7 @@ import { counted } from "./text.ts";
 
 /**
  * The words of the week that each member gets on WhatsApp on Sunday evening, made from the answer of `weekly_summary`
- * (migration 20261225045105) and nothing else. Every number is the database's: here nothing is counted, added or left
+ * (migration 20261225124039) and nothing else. Every number is the database's: here nothing is counted, added or left
  * out, and no money is ever told. No secret; tested in week.test.ts.
  */
 
@@ -78,8 +78,7 @@ function agenda(w: Week, timeZone: string) {
 }
 
 function choreLines({ week, week_more, late, late_list, done, caught_up }: Week["chores"]) {
-  // The database counts as late what is due today, on the day before the week: it has no days yet.
-  const oldest = late_list.map((c) => `${titleWords(c.title)} (${c.days_late === 0 ? "vence hoje" : daysWords(c.days_late)})`).join(", ");
+  const oldest = late_list.map((c) => `${titleWords(c.title)} (${daysWords(c.days_late)})`).join(", ");
   const toDo = [
     ...week.map((c) => row(dayWords(c.on_day), c)),
     ...more(week_more),

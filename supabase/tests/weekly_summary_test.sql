@@ -1,7 +1,9 @@
--- The week told on WhatsApp (migration 20261225045105_phase32_weekly_summary.sql), on invented rows.
+-- The week told on WhatsApp (migrations 20261225045105_phase32_weekly_summary.sql and
+-- 20261225124039_phase32_1_late_is_past.sql), on invented rows. What is late depends on today and on the hour, so a row
+-- that must be late, or not, stands by them, and the file passes on any day of the week, at any hour.
 -- Run against the local stack: npx supabase test db
 begin;
-select plan(79);
+select plan(102);
 
 insert into auth.users (id) values
   ('00000000-0000-0000-0000-0000000000a1'),
@@ -67,13 +69,14 @@ insert into public.reminders (owner_id, visibility, title, due_at, done_at)
 select (select id from m where k = v.who), v.vis, v.title, v.due, v.done
 from (values
   ('ana', 'private', 'Ana domingo 23:50', pg_temp.at(-1, '23:50'), null::timestamptz),
+  ('ana', 'private', 'Ana atrasado', now() - interval '1 hour', null),
   ('ana', 'private', 'Ana segunda 00:10', pg_temp.at(0, '00:10'), null),
   ('ana', 'private', 'Ana domingo fim', pg_temp.at(6, '23:50'), null),
   ('ana', 'private', 'Ana depois', pg_temp.at(7, '00:10'), null),
   ('ana', 'private', 'Ana feito', pg_temp.at(2, '10:00'), now()),
   ('ana', 'household', 'Nosso', pg_temp.at(3, '10:00'), null),
   ('bruno', 'private', 'Bruno', pg_temp.at(4, '10:00'), null),
-  ('bruno', 'private', 'Bruno atrasado', pg_temp.at(-9, '10:00'), null)
+  ('bruno', 'private', 'Bruno atrasado', now() - interval '2 days', null)
 ) v (who, vis, title, due, done);
 insert into public.entries (id, owner_id, visibility, kind, raw_text, summary, occurred_at)
 select pg_temp.id(v.n), (select id from m where k = v.who), v.vis, v.kind, v.raw, v.summary, v.at
@@ -97,6 +100,7 @@ select is(public.weekly_summary((select monday from w)) - array['reminders','rem
   (select jsonb_build_object('from', monday, 'to', monday + 6, 'today', today) from w), 'the ten parts, the two ends of the week and today');
 select is(pg_temp.of(pg_temp.week('reminders')), 'Ana segunda 00:10, Do dia, Da véspera, Nosso, Ana domingo fim', 'the open reminders of the week that Ana may read, in order, from 00:00 of Monday to 24:00 of Sunday');
 select is(pg_temp.of(pg_temp.week('reminders'), 'household'), 'false, false, false, true, false', 'and which are of the house');
+delete from public.reminders where title = 'Ana domingo 23:50';
 select is(pg_temp.week('reminders_late'), '1', 'what is before the week is only counted, and that of the other member is not');
 select is(pg_temp.of(pg_temp.week('appointments')), 'Consulta, Só o texto, Lembrete na véspera', 'her appointments: not one that a reminder of its day tells, nor another kind, nor another week');
 select is(pg_temp.week('appointments') -> 0 -> 'at', 'null', 'noon is no time');
@@ -110,7 +114,9 @@ select is(pg_temp.of(pg_temp.week('appointments')), 'Só o texto, Do Bruno', 'hi
 select is(pg_temp.of(pg_temp.week('appointments'), 'on_day'), (select concat_ws(', ', monday + 2, monday + 5) from w), '15:30 of Tuesday in Recife is Wednesday in Tokyo');
 insert into public.reminders (title, due_at) values ('Domingo tarde', pg_temp.at(-1, '14:00')), ('Domingo cedo', pg_temp.at(-1, '11:00'));
 select is(pg_temp.of(pg_temp.week('reminders')), 'Domingo tarde, Nosso, Bruno', 'Sunday 14:00 in Recife is Monday in Tokyo, and 11:00 is not');
-select is(pg_temp.week('reminders_late'), '2', 'which is late there');
+delete from public.reminders where title = 'Domingo cedo';
+insert into public.reminders (title, due_at) values ('Ontem', now() - interval '1 day');
+select is(pg_temp.week('reminders_late'), '2', 'a second late one is counted');
 
 -- More than fit.
 insert into public.reminders (title, due_at) select 'Muitos ' || n, pg_temp.at(1, '10:00') + n * interval '1 minute' from generate_series(1, 9) n;
@@ -142,15 +148,15 @@ select is(pg_temp.of(pg_temp.week('expiries')), 'Vence dela, Vence nosso', 'what
 select pg_temp.sign_in('b1');
 select is(pg_temp.of(pg_temp.week('expiries')), 'Vence nosso', 'and not what is private of the other');
 
-insert into public.chores (id, title, every_days, next_due_on, is_active) select pg_temp.id(100 + v.n), v.title, 7, monday + v.d, v.active
-from w, (values (1, 'Atrasada 3', -3, true), (2, 'Atrasada 9', -9, true), (3, 'Segunda', 0, true), (4, 'Domingo', 6, true), (5, 'Depois', 7, true), (6, 'Parada', 1, false), (7, 'Parada atrasada', -30, false)) v (n, title, d, active);
+insert into public.chores (id, title, every_days, next_due_on, is_active) select pg_temp.id(100 + v.n), v.title, 7, v.due, v.active
+from w, lateral (values (1, 'Atrasada 3', today - 3, true), (2, 'Atrasada 9', today - 9, true), (3, 'Segunda', monday, true), (4, 'Domingo', monday + 6, true), (5, 'Depois', monday + 7, true), (6, 'Parada', monday + 1, false), (7, 'Parada atrasada', today - 30, false)) v (n, title, due, active);
 select is(pg_temp.of(pg_temp.week('chores') -> 'week'), 'Segunda, Domingo', 'the active chores due in the week');
 select is(pg_temp.week('chores') -> 'week_more', '0', 'with no more');
 select is(pg_temp.week('chores') -> 'late', '2', 'the active ones due before it');
 select is(pg_temp.of(pg_temp.week('chores') -> 'late_list'), 'Atrasada 9, Atrasada 3', 'the oldest first');
-select is(pg_temp.of(pg_temp.week('chores') -> 'late_list', 'days_late'), (select concat_ws(', ', today - monday + 9, today - monday + 3) from w), 'with the days until today');
+select is(pg_temp.of(pg_temp.week('chores') -> 'late_list', 'days_late'), '9, 3', 'with the days until today');
 insert into public.chores (title, every_days, next_due_on) select 'Mais ' || n, 7, monday + 2 from w, generate_series(1, 7) n;
-insert into public.chores (title, every_days, next_due_on) select 'Velha ' || n, 7, monday - 20 - n from w, generate_series(1, 4) n;
+insert into public.chores (title, every_days, next_due_on) select 'Velha ' || n, 7, today - 20 - n from w, generate_series(1, 4) n;
 select is(jsonb_array_length(pg_temp.week('chores') -> 'week'), 8, 'eight are told');
 select is(pg_temp.week('chores') -> 'week_more', '1', 'and the ninth counted');
 select is(pg_temp.of(pg_temp.week('chores') -> 'late_list'), 'Velha 4, Velha 3, Velha 2, Velha 1, Atrasada 9', 'the five oldest');
@@ -170,6 +176,71 @@ select is(pg_temp.week('shopping'), '2', 'what is still to be bought');
 select is(pg_temp.week('pending'), '2', 'what waits for his word');
 select pg_temp.sign_in('a1');
 select is(pg_temp.week('pending'), '0', 'and not for hers');
+
+-- What is late: only what has passed. On rows of its own.
+reset role;
+delete from public.reminders;
+delete from public.chores;
+create function pg_temp.week_of(d date, k text) returns jsonb language sql stable as $$ select public.weekly_summary(d) -> k $$;
+insert into public.reminders (owner_id, visibility, title, due_at, done_at)
+select (select id from m where k = v.who), v.vis, v.title, v.due, v.done
+from (values
+  ('ana', 'private', 'Há uma hora', now() - interval '1 hour', null::timestamptz),
+  ('ana', 'private', 'Daqui a uma hora', now() + interval '1 hour', null),
+  ('ana', 'private', 'Véspera da outra semana', pg_temp.at(6, '23:50'), null),
+  ('ana', 'private', 'Feito', now() - interval '2 hours', now()),
+  ('bruno', 'private', 'Do Bruno, há uma hora', now() - interval '1 hour', null)
+) v (who, vis, title, due, done);
+set local role authenticated;
+select pg_temp.sign_in('a1');
+select is(pg_temp.week('reminders_late'), '1', 'the open one of an hour ago: not one in an hour, nor one done, nor one private of the other');
+select is(pg_temp.week_of((select monday + 7 from w), 'reminders_late'), '1', 'nor, for the week after, the one of its eve at 23:50, which is still to come');
+insert into public.reminders (title, due_at) values ('Véspera', pg_temp.at(-1, '23:50'));
+select is(pg_temp.week('reminders_late'), case when pg_temp.at(-1, '23:50') < now() then '2' else '1' end::jsonb, 'the eve of the coming week at 23:50 is late only once it has passed');
+select pg_temp.sign_in('b1');
+insert into public.reminders (title, due_at) values ('Antes, em Tóquio', pg_temp.at(-15, '11:00')), ('Já segunda, em Tóquio', pg_temp.at(-15, '14:00'));
+select is(pg_temp.week_of((select monday - 14 from w), 'reminders_late'), '1', 'in a week already past, late is what is before its Monday where he lives');
+select is(pg_temp.of(pg_temp.week_of((select monday - 14 from w), 'reminders')), 'Já segunda, em Tóquio', 'and what is in it is told in it');
+
+insert into public.chores (title, every_days, next_due_on, is_active)
+select v.title, 7, v.due, v.active from w, lateral (values ('Ontem', today - 1, true), ('Hoje', today, true), ('Véspera', monday - 1, true), ('Parada', today - 1, false)) v (title, due, active);
+select is(pg_temp.week('chores') -> 'late', '1', 'one of yesterday is late: not one of today, nor one of the eve of the week, today or still to come, nor one that is stopped');
+select is(pg_temp.of(pg_temp.week('chores') -> 'late_list'), 'Ontem', 'and it alone is told');
+select is(pg_temp.of(pg_temp.week('chores') -> 'late_list', 'days_late'), '1', 'one day late');
+select is(pg_temp.week('chores') -> 'week', '[]', 'what is due before the week and is not late is in no part of it');
+insert into public.chores (title, every_days, next_due_on) select 'Há ' || n, 7, today - n from w, generate_series(2, 7) n;
+select is(pg_temp.week('chores') -> 'late', '7', 'all the late ones are counted');
+select is(pg_temp.of(pg_temp.week('chores') -> 'late_list'), 'Há 7, Há 6, Há 5, Há 4, Há 3', 'the five oldest are told');
+select is(pg_temp.of(pg_temp.week('chores') -> 'late_list', 'days_late'), '7, 6, 5, 4, 3', 'each with its days');
+
+-- A week already past, asked again.
+reset role;
+delete from public.chores;
+insert into public.chores (title, every_days, next_due_on) select v.title, 7, monday + v.d from w, (values ('Antes dela', -15), ('Segunda dela', -14), ('Domingo dela', -8)) v (title, d);
+set local role authenticated;
+select is(pg_temp.of(pg_temp.week_of((select monday - 14 from w), 'chores') -> 'week'), 'Segunda dela, Domingo dela', 'a week already past: what is due inside it is in it');
+select is(pg_temp.of(pg_temp.week_of((select monday - 14 from w), 'chores') -> 'late_list'), 'Antes dela', 'and is not late for it');
+select is(pg_temp.week_of((select monday - 14 from w), 'chores') -> 'late', '1', 'nor counted');
+select is(pg_temp.of(pg_temp.week_of((select monday - 14 from w), 'chores') -> 'late_list', 'days_late'), (select (today - monday + 15)::text from w), 'the days of the one before it run to today');
+
+-- The two days on which a week is told, whatever day it is: here today is what the test says, until the rollback.
+reset role;
+delete from public.chores;
+insert into public.chores (title, every_days, next_due_on) select v.title, 7, monday + v.d from w, (values ('Sábado', -2), ('Domingo', -1), ('Segunda', 0), ('Terça', 1)) v (title, d);
+create function pg_temp.today_is(d date) returns void language plpgsql as $$
+begin execute format('create or replace function public.finance_today() returns date language sql stable set search_path = '''' as %L', format('select %L::date', d)); end $$;
+select pg_temp.today_is(monday) from w;
+set local role authenticated;
+select is(pg_temp.week('today'), (select to_jsonb(monday) from w), 'the Monday morning, when the week starts today');
+select is(pg_temp.of(pg_temp.week('chores') -> 'late_list'), 'Sábado, Domingo', 'what is due before today is late');
+select is(pg_temp.of(pg_temp.week('chores') -> 'late_list', 'days_late'), '2, 1', 'yesterday by one day');
+select is(pg_temp.of(pg_temp.week('chores') -> 'week'), 'Segunda, Terça', 'and what is due today is in the week');
+reset role;
+select pg_temp.today_is(monday - 1) from w;
+set local role authenticated;
+select is(pg_temp.of(pg_temp.week('chores') -> 'late_list'), 'Sábado', 'the Sunday before: what is due that same day is not late');
+select is(pg_temp.week('chores') -> 'late', '1', 'nor counted');
+select is(pg_temp.of(pg_temp.week('chores') -> 'week'), 'Segunda, Terça', 'nor in the week');
 
 -- Who and when.
 select throws_ok($$select public.weekly_summary((select monday + 1 from w))$$, '22023', null, 'a Tuesday is refused');

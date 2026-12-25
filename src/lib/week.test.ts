@@ -123,11 +123,11 @@ test("each count with none, one and two", () => {
   assert.deepEqual([1, 2].map((n) => body(chores({ done: n }))), ["*Casa*\n1 tarefa feita na última semana", "*Casa*\n2 tarefas feitas na última semana"]);
 });
 
-test("the late chores: one, several, a day, and one that is due today", () => {
+test("the late chores: one, several, and by a day", () => {
   const late = (...days: number[]) => body(chores({ late: days.length, late_list: days.map((days_late, i) => ({ title: `T${i}`, days_late })) }));
   assert.equal(late(9), "*Casa*\n1 atrasada: T0 (9 dias)");
   assert.equal(late(2, 1), "*Casa*\n2 atrasadas. As mais antigas: T0 (2 dias), T1 (1 dia)");
-  assert.equal(late(2, 0), "*Casa*\n2 atrasadas. As mais antigas: T0 (2 dias), T1 (vence hoje)");
+  assert.equal(late(1), "*Casa*\n1 atrasada: T0 (1 dia)");
 });
 
 test("the house: its title says the week only when something is due in it, and what was done stands apart", () => {
