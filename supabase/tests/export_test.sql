@@ -61,8 +61,8 @@ select is(public.export_data() ->> 'member', '00000000-0000-0000-0000-0000000000
 select is((public.export_data() ->> 'exported_at')::timestamptz, now(), 'and now');
 select results_eq(
   $$select k collate "C" from jsonb_object_keys(public.export_data() -> 'tables') k order by 1$$,
-  $$select c.relname::text collate "C" from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname <> 'calendar_links' order by 1$$,
-  'every table of the app but the one of the calendar links');
+  $$select c.relname::text collate "C" from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname not in ('calendar_links', 'weekly_summaries') order by 1$$,
+  'every table of the app but the one of the calendar links and the one that no member reads');
 select is(jsonb_typeof(public.export_data() -> 'tables' -> 'trips'), 'array', 'a table with no row is there');
 select is(jsonb_array_length(public.export_data() -> 'tables' -> 'trips'), 0, 'as an empty list');
 

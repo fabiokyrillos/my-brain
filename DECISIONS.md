@@ -631,3 +631,12 @@ One line per decision, newest last.
 - 2026-12-25: A subcategory chosen by hand that the new category lacks is emptied and stays so: the one of the file does not come in its place.
 - 2026-12-25: Two names of a subcategory that differ only in capitals are one; that differ in an accent, two, as in the rest of the app.
 - 2026-12-25: Everything in the request of an import is checked before the first subcategory is made. If the import then fails, the subcategories made stay, empty, and the words say only that no transaction was saved.
+- 2026-12-25: Phase 31 was merged as one pull request, commit `6ffd98b` of `main` (#576), with production built from it in one deployment.
+- 2026-12-25: The week told on WhatsApp is claimed with the secret key and read as the member, in a session of theirs, so that what is in it is decided by the same rules as on the pages; the secret key never calls `weekly_summary`.
+- 2026-12-25: The message of the week is kept in the member's conversation before it is handed to n8n; one that cannot be kept is not sent, and is not tried again that week.
+- 2026-12-25: A week may take twenty seconds and no more: the reminders claimed in the same call wait for it, and are not claimed twice.
+- 2026-12-25: The log of a week that was not told has where it stopped and a code, never the message of an error, which may quote a title.
+- 2026-12-25: The server puts the numbers of `weekly_summary` in words and counts nothing; a chore that the database counts as late with no day of delay yet (due on the Sunday itself) is said to be "vence hoje".
+- 2026-12-25: WhatsApp has no escape: in a title told in the week, an asterisk or an underscore that could open or close a bold or an italic becomes a character that looks like it, and a line break a space. What is stored in the record is not changed.
+- 2026-12-25: An appointment with no time stands in the week at noon, where the database keeps it, with no hour written.
+- 2026-12-25: The assistant is told that "Sua semana" announces nothing to be done, so that "feito" after it, or quoting it, means what it would without it.
