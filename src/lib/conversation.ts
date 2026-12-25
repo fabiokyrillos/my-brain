@@ -14,7 +14,7 @@ import { type Session, readSession } from "@/lib/session";
 import { TIDY } from "@/lib/tidy";
 import { formatDate, formatDateTime, localParts, relativeDay, todayLocal } from "@/lib/time";
 import { usChips } from "@/lib/us";
-import { type Card, type LastTalk, OPEN_COOKIE, type Reading, type Shown, type Talk, type TalkPage, readOpenCookie, stillOpen, titleOf } from "@/lib/talk";
+import { type Card, FOUND_MAX, FOUND_SHOWN, type FoundTalks, type LastTalk, OPEN_COOKIE, type Reading, type Shown, type Talk, type TalkPage, readOpenCookie, stillOpen, titleOf } from "@/lib/talk";
 import { isId } from "@/lib/text";
 import { yearHref } from "@/lib/year-review";
 
@@ -96,7 +96,8 @@ const talks = <Q extends string>({ supabase, userId }: Session, columns: Q) =>
     .limit(1, { referencedTable: "first" })
     .order("updated_at", { ascending: false });
 type Row = { id: string; title: string | null; updated_at: string; first: { content: string }[] };
-const nameOf = (c: Row) => titleOf(c.title || (c.first[0]?.content ?? "")) || "Conversa";
+const named = (title: string | null, first: string | undefined) => titleOf(title || (first ?? "")) || "Conversa";
+const nameOf = (c: Row) => named(c.title, c.first[0]?.content);
 
 const isWaiting = (last: { role: string; created_at: string } | null | undefined, at: number) => last?.role === "user" && at - Date.parse(last.created_at) < UNDER_WAY;
 
@@ -161,15 +162,70 @@ export async function readTalkPage(session: Session, before: string | null): Pro
   if (error) throw new Error("could not read the conversations");
   const all = data as unknown as (Row & { said: { count: number }[] })[];
   const page = all.slice(0, LISTED);
-  const today = todayLocal(session.timezone);
+  const when = whenUsed(session.timezone);
   return {
-    talks: page.map((c) => {
-      const { date, time } = localParts(c.updated_at, session.timezone);
-      const near = relativeDay(date, today);
-      return { id: c.id, title: nameOf(c), day: near === "hoje" || near === "ontem" ? near : formatDate(c.updated_at, session.timezone), time, count: c.said[0]?.count ?? 0 };
-    }),
+    talks: page.map((c) => ({ id: c.id, title: nameOf(c), ...when(c.updated_at), count: c.said[0]?.count ?? 0 })),
     next: all.length > LISTED ? page[page.length - 1].updated_at : null,
   };
+}
+
+/** The day and the time of a line of the list. */
+function whenUsed(timezone: string) {
+  const today = todayLocal(timezone);
+  return (at: string) => {
+    const { date, time } = localParts(at, timezone);
+    const near = relativeDay(date, today);
+    return { day: near === "hoje" || near === "ontem" ? near : formatDate(at, timezone), time };
+  };
+}
+
+/** The conversations that have the words, in the title or in a message, newest first. What was searched for is never in an error. */
+export async function searchTalks(session: Session, words: string): Promise<FoundTalks> {
+  const { data, error } = await session.supabase.rpc("talk_search", { p_query: words, p_limit: FOUND_MAX });
+  if (error) throw new Error(`could not search the conversations (${error.code})`);
+  const found = data as { id: string; title: string | null; first: string; updated_at: string; said: number; hit: string | null; hit_at: string | null }[];
+  const when = whenUsed(session.timezone);
+  return {
+    talks: found.slice(0, FOUND_SHOWN).map((c) => ({ id: c.id, title: named(c.title, c.first), ...when(c.updated_at), count: c.said, piece: c.hit, at: c.hit_at })),
+    count: found.length,
+  };
+}
+
+/** The member's own conversation of the app: no other is ever renamed or deleted. */
+const own = ({ userId }: Session, id: string) => ({ id, owner_id: userId, channel: "app" });
+
+/** Gives a conversation the title that a person wrote; an empty one leaves it to its first message. It keeps its place in the list. The title as it is shown, or null when there is no such conversation. */
+export async function renameTalk(session: Session, id: string, title: string) {
+  const { data, error } = await session.supabase.from("conversations").update({ title: title || null }).match(own(session, id)).select("id");
+  if (error) throw new Error("could not rename the conversation");
+  if (data.length === 0) return null;
+  const { data: now } = await talks(session, "channel").eq("id", id).maybeSingle();
+  return now ? nameOf(now as unknown as Row) : named(title, undefined);
+}
+
+/**
+ * Deletes a conversation with its messages, and nothing that it saved. Not while an answer is on its way: nor when
+ * something was written in it since it was looked at, which changes `updated_at` first (`touchTalk`).
+ */
+export async function deleteTalk(session: Session, id: string): Promise<"deleted" | "waiting" | "gone"> {
+  const { supabase: db } = session;
+  const at = Date.now();
+  const { data: c, error } = await db
+    .from("conversations")
+    .select("updated_at, said:messages(role, created_at)")
+    .match(own(session, id))
+    .in("said.role", ["user", "assistant"])
+    .order("created_at", { referencedTable: "said", ascending: false })
+    .limit(1, { referencedTable: "said" })
+    .maybeSingle();
+  if (error) throw new Error("could not read the conversation");
+  if (!c) return "gone";
+  if (isWaiting(c.said[0], at)) return "waiting";
+  const { data, error: refused } = await db.from("conversations").delete().match(own(session, id)).eq("updated_at", c.updated_at).select("id");
+  if (refused) throw new Error("could not delete the conversation");
+  if (data.length > 0) return "deleted";
+  const { data: still } = await db.from("conversations").select("id").match(own(session, id)).maybeSingle();
+  return still ? "waiting" : "gone";
 }
 
 type Message = { id: string; role: "user" | "assistant"; content: string; data: MessageData; created_at: string };

@@ -36,8 +36,14 @@ export type Answer = { id: string; content: string };
 /** What every answer of the server says. `open`: the conversation asked for, or null when it is a new one. */
 export type Reading = { member: string; timezone: string; at: number; open: Talk | null; last: LastTalk | null };
 
+/** One conversation of the list. `day`: "hoje", "ontem" or the date. */
+export type TalkLine = { id: string; title: string; day: string; time: string; count: number };
 /** Some of the member's conversations, newest first, for the list. `next`: where the following ones begin. */
-export type TalkPage = { talks: { id: string; title: string; day: string; time: string; count: number }[]; next: string | null };
+export type TalkPage = { talks: TalkLine[]; next: string | null };
+/** One that has the words searched for. `piece`: what the newest message with them says around them, null when only the title has them; `at`: when that message was said. */
+export type FoundTalk = TalkLine & { piece: string | null; at: string | null };
+/** `count`: how many have them, up to `FOUND_MAX`; of them, only the newest are in `talks`. */
+export type FoundTalks = { talks: FoundTalk[]; count: number };
 
 /** How long a conversation stays open after its last message, or after the person chose it. Later, a new one begins. */
 export const OPEN_FOR = 30 * 60 * 1000;
@@ -58,6 +64,59 @@ export function titleOf(text: string) {
   const space = letters[TITLE] === " " ? cut.length : cut.lastIndexOf(" ");
   return `${cut.slice(0, space > TITLE / 2 ? space : cut.length).replace(/[\s,;:.–—-]+$/, "")}…`;
 }
+
+/** A title that a person writes, in one line. */
+export const writtenTitle = (text: string) => text.replace(/\s+/g, " ").trim();
+/** Why such a title is not accepted, or null. It is measured as `titleOf` does, so a title that the app cut may be saved as it is shown. */
+export const titleProblem = (text: string) => ([...writtenTitle(text).replace(/…$/, "").trimEnd()].length > TITLE ? `O título tem até ${TITLE} letras.` : null);
+
+/** What the search takes: the function of the database finds nothing under two characters, and says at most so many. */
+export const searches = (words: string) => [...words.trim()].length >= 2;
+export const FOUND_SHOWN = 20;
+export const FOUND_MAX = 50;
+/** The line above what was found. */
+export function foundWords(count: number, words: string) {
+  const said = `com “${words.trim()}”`;
+  if (count === 0) return `Nenhuma conversa ${said}.`;
+  return count === 1 ? `1 conversa ${said}` : `${count} conversas ${count >= FOUND_MAX ? "ou mais " : ""}${said}`;
+}
+
+const [WITH, WITHOUT] = ["áàâãäéèêëíìîïóòôõöúùûüçñ", "aaaaaeeeeiiiiooooouuuucn"];
+/** One character as the database compares it (`public.fold`): one stays one, so a place in the text is the same in both. */
+const plain = (character: string) => {
+  const small = character.toLowerCase();
+  const at = WITH.indexOf(small);
+  return at < 0 || [...small].length !== 1 ? small : WITHOUT[at];
+};
+/**
+ * The piece of a message that a search found, in parts, those that are the words in bold: found again as the search
+ * compares. The asterisks that made a figure bold in the answer are left out, unless they are what was searched for.
+ */
+export function wordParts(piece: string, words: string): { text: string; bold: boolean }[] {
+  // Cut, it may have one of a pair without the other.
+  const line = words.includes("*") ? piece : /^…|…$/.test(piece) ? piece.replaceAll("**", "") : withoutBold(piece);
+  const letters = [...line];
+  const [text, needle] = [letters.map(plain), [...writtenTitle(words)].map(plain)];
+  const parts: { text: string; bold: boolean }[] = [];
+  let from = 0;
+  const add = (to: number, bold: boolean) => {
+    if (to > from) parts.push({ text: letters.slice(from, to).join(""), bold });
+    from = to;
+  };
+  for (let i = 0; needle.length > 0 && i + needle.length <= text.length; ) {
+    if (!needle.every((c, n) => text[i + n] === c)) i++;
+    else {
+      add(i, false);
+      add((i += needle.length), true);
+    }
+  }
+  add(letters.length, false);
+  return parts;
+}
+
+/** What deleting a conversation says while the second press is awaited. */
+export const deletedWords = (count: number) => `${count === 1 ? "A mensagem some" : `As ${count} mensagens somem`}. O que ela guardou no app continua.`;
+export const NOT_YET = "Espere a resposta chegar para excluir.";
 
 /** A pair of two asterisks around words of one line: the one thing of Markdown that an answer has. */
 const BOLD = /\*\*(?=[^\s*])([^\n]*?[^\s*])\*\*/g;

@@ -1,7 +1,7 @@
 // When a conversation is still open, its title, its times, and the bold of an answer. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { boldForWhatsapp, boldParts, firstLine, openCookie, readOpenCookie, saysWhen, stillOpen, titleOf, waitingWords, withoutBold } from "./talk.ts";
+import { boldForWhatsapp, boldParts, deletedWords, firstLine, foundWords, openCookie, readOpenCookie, saysWhen, searches, stillOpen, titleOf, titleProblem, waitingWords, withoutBold, wordParts, writtenTitle } from "./talk.ts";
 
 const MINUTE = 60_000;
 
@@ -86,4 +86,56 @@ test("the words of an answer under way change with the time", () => {
   assert.deepEqual(words(3), { text: "Buscando nas suas informações…", next: 8000 });
   assert.deepEqual(words(8), { text: "Montando a resposta…", next: 20_000 });
   assert.deepEqual(words(20), { text: "Está demorando mais que o normal. Ainda estou aqui.", next: null });
+});
+
+test("a title that a person writes is one line of at most 48 letters", () => {
+  assert.equal(writtenTitle("  Obra\n da   sala \t"), "Obra da sala");
+  assert.equal(titleProblem("a".repeat(48)), null);
+  assert.equal(titleProblem(`  ${"é".repeat(24)}\n${"b".repeat(23)}  `), null);
+  assert.equal(titleProblem("a".repeat(49)), "O título tem até 48 letras.");
+  assert.equal(titleProblem("🎉".repeat(48)), null);
+  assert.equal(titleProblem(""), null);
+});
+
+test("a title that the app cut may be saved as it is shown", () => {
+  const cut = titleOf("a".repeat(80));
+  assert.equal([...cut].length, 49);
+  assert.equal(titleProblem(cut), null);
+});
+
+const bold = (piece: string, words: string) => wordParts(piece, words).map((p) => (p.bold ? `[${p.text}]` : p.text)).join("");
+
+test("the words are bold in the piece whatever their capitals and accents", () => {
+  assert.equal(bold("Levei o carro à revisão hoje", "REVISAO"), "Levei o carro à [revisão] hoje");
+  assert.equal(bold("O cafe e o CAFÉ", "café"), "O [cafe] e o [CAFÉ]");
+  assert.equal(bold("…são duas peças…", " pecas "), "…são duas [peças]…");
+});
+
+test("a sign, a quote and an emoji are characters like any other", () => {
+  assert.equal(bold("deu 10% de desconto", "0%"), "deu 1[0%] de desconto");
+  assert.equal(bold("o nome_do arquivo", "e_d"), "o nom[e_d]o arquivo");
+  assert.equal(bold(`disse "sim" e saiu`, `"sim"`), `disse ["sim"] e saiu`);
+  assert.equal(bold("festa 🎉🎉 ontem", "🎉🎉"), "festa [🎉🎉] ontem");
+});
+
+test("words that are not in the piece leave it with no bold", () => {
+  assert.equal(bold("cortado antes das pala…", "palavras"), "cortado antes das pala…");
+  assert.equal(bold("nada", ""), "nada");
+});
+
+test("the asterisks of a figure in bold are not shown, even when the cut left only one side", () => {
+  assert.equal(bold("Foram **R$ 10,00** no mês", "10,00"), "Foram R$ [10,00] no mês");
+  assert.equal(bold("…0,00** no mercado", "mercado"), "…0,00 no [mercado]");
+  assert.equal(bold("a ** b", "**"), "a [**] b");
+});
+
+test("what was found is said with its number, and what deleting takes with its own", () => {
+  assert.equal(foundWords(0, "luz"), "Nenhuma conversa com “luz”.");
+  assert.equal(foundWords(1, " luz "), "1 conversa com “luz”");
+  assert.equal(foundWords(25, "luz"), "25 conversas com “luz”");
+  assert.equal(foundWords(50, "luz"), "50 conversas ou mais com “luz”");
+  assert.equal(searches(" a "), false);
+  assert.equal(searches("ab"), true);
+  assert.equal(deletedWords(1), "A mensagem some. O que ela guardou no app continua.");
+  assert.equal(deletedWords(3), "As 3 mensagens somem. O que ela guardou no app continua.");
 });

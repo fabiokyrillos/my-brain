@@ -1,8 +1,9 @@
 import { handleMessage } from "@/lib/ai/agent";
-import { dropIfEmpty, readTalkPage, readTalks, startTalk, touchTalk } from "@/lib/conversation";
+import { deleteTalk, dropIfEmpty, readTalkPage, readTalks, renameTalk, startTalk, touchTalk } from "@/lib/conversation";
 import { requireSession } from "@/lib/session";
-import { MESSAGE_MAX } from "@/lib/talk";
+import { MESSAGE_MAX, NOT_YET, titleProblem, writtenTitle } from "@/lib/talk";
 import { isId } from "@/lib/text";
+import { answer, notOurs, readBody } from "./answer";
 
 /**
  * The conversations of the app, for the panel that every page has. It is a route handler and not a server action because
@@ -12,8 +13,9 @@ import { isId } from "@/lib/text";
 // The agent may call the model several times for one message.
 export const maxDuration = 60;
 
-const answer = (body: object, status = 200) => Response.json(body, { status, headers: { "cache-control": "private, no-store" } });
 const NO_SUCH = "Não encontrei essa conversa. Comece uma nova.";
+/** The same, for one to be renamed or deleted. */
+const GONE = "Não encontrei essa conversa.";
 
 /** With `conversa`, that conversation, "ultima" for the one used last, or none; with `antes`, some of the list (empty: the latest). */
 export async function GET(request: Request) {
@@ -34,12 +36,11 @@ export async function GET(request: Request) {
 
 /** One message from the person, for the conversation it names, or for a new one; answers with it, the assistant's reply in it. */
 export async function POST(request: Request) {
-  // A form of another site cannot send this type.
-  if (!request.headers.get("content-type")?.startsWith("application/json")) return answer({ error: "Pedido inválido." }, 415);
+  const body = await readBody<{ text: unknown; conversation: unknown }>(request);
+  if (!body) return notOurs();
   const session = await requireSession();
-  const body = (await request.json().catch(() => null)) as { text?: unknown; conversation?: unknown } | null;
-  const text = typeof body?.text === "string" ? body.text.trim() : "";
-  const given = body?.conversation ?? null;
+  const text = typeof body.text === "string" ? body.text.trim() : "";
+  const given = body.conversation ?? null;
   if (!text) return answer({ error: "Escreva a mensagem." }, 400);
   if (text.length > MESSAGE_MAX) return answer({ error: `Mensagem longa demais (até ${MESSAGE_MAX.toLocaleString("pt-BR")} caracteres).` }, 400);
   if (given !== null && !(typeof given === "string" && isId(given))) return answer({ error: NO_SUCH }, 404);
@@ -56,5 +57,40 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("sending a message failed", error);
     return answer({ error: "Não consegui guardar a mensagem. Verifique a conexão e tente de novo." }, 500);
+  }
+}
+
+/** The title a person writes for one of their conversations; answers with it as it is shown, and with the one used last. */
+export async function PATCH(request: Request) {
+  const body = await readBody<{ conversation: unknown; title: unknown }>(request);
+  if (!body) return notOurs();
+  const session = await requireSession();
+  if (typeof body.title !== "string") return answer({ error: "Pedido inválido." }, 400);
+  const problem = titleProblem(body.title);
+  if (problem) return answer({ error: problem }, 400);
+  if (typeof body.conversation !== "string" || !isId(body.conversation)) return answer({ error: GONE }, 404);
+  try {
+    const title = await renameTalk(session, body.conversation, writtenTitle(body.title));
+    return title === null ? answer({ error: GONE }, 404) : answer({ ...(await readTalks(session, null)), title });
+  } catch (error) {
+    console.error("renaming a conversation failed", error);
+    return answer({ error: "Não consegui salvar o título. Tente de novo." }, 500);
+  }
+}
+
+/** Deletes one of the person's conversations, and nothing that it saved; answers with the one that is now the last. */
+export async function DELETE(request: Request) {
+  const body = await readBody<{ conversation: unknown }>(request);
+  if (!body) return notOurs();
+  const session = await requireSession();
+  if (typeof body.conversation !== "string" || !isId(body.conversation)) return answer({ error: GONE }, 404);
+  try {
+    const done = await deleteTalk(session, body.conversation);
+    if (done === "gone") return answer({ error: GONE }, 404);
+    if (done === "waiting") return answer({ error: NOT_YET }, 409);
+    return answer(await readTalks(session, null));
+  } catch (error) {
+    console.error("deleting a conversation failed", error);
+    return answer({ error: "Não consegui excluir a conversa. Tente de novo." }, 500);
   }
 }

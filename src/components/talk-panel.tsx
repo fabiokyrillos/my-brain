@@ -1,20 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
-import { EXAMPLES, type LastTalk, type Talk, type TalkPage, askTalk, titleOf, withoutBold } from "@/lib/talk";
+import { EXAMPLES, FOUND_SHOWN, type FoundTalks, type LastTalk, type Talk, type TalkLine, type TalkPage, askTalk, deletedWords, foundWords, searches, titleOf, titleProblem, withoutBold, wordParts } from "@/lib/talk";
 import { counted } from "@/lib/text";
 import { Badge } from "./badge";
 import { Row, Rows } from "./block";
 import { ButtonIcon, button, pill } from "./button";
-import { OFFLINE } from "./done-line";
+import { Saved } from "./disclosure";
+import { type Done, DoneLine, OFFLINE } from "./done-line";
+import { type Edit, EditDialog } from "./edit-dialog";
+import { Field, inputClass } from "./fields";
 import { Icon, Spinner } from "./icons";
+import { SearchField } from "./live-form";
 import { Messages, whenSaid } from "./messages";
 import { Notice } from "./notice";
 import type { Place, Sending } from "./shell";
 import { WorkButton } from "./submit-button";
 
 type Props = {
-  ref: React.Ref<{ aim: (to: "write" | "read") => void }>;
+  /** `at`: the moment of the message to read, in the place of the newest answer. */
+  ref: React.Ref<{ aim: (to: "write" | "read", at?: string | null) => void }>;
   /** Docked when the page was made by the server. */
   first: boolean;
   /** `sheet`: a phone's, over the page, which waits behind it. `docked`: beside the page, on a computer. */
@@ -36,8 +41,11 @@ type Props = {
   /** The list of the conversations is in the place of the open one. */
   list: boolean;
   setList: (list: boolean) => void;
-  /** Opens another conversation, or a new one. */
-  turnTo: (id: string | null) => void;
+  /** Opens another conversation, at the message of a moment when one is given, or a new one. */
+  turnTo: (id: string | null, at?: string | null) => void;
+  /** The title as it is shown once it was changed, or why it was not. */
+  rename: (id: string, title: string) => Promise<{ title: string } | { error: string }>;
+  remove: (id: string) => Promise<{ error: string } | null>;
   retry: () => void;
   error: string | null;
   draft: string;
@@ -53,15 +61,17 @@ type Props = {
  * The open conversation: a head, what was said, and the field at the foot; or the list of all of them. One `<dialog>` for both screens: a modal sheet on a
  * phone, a panel at the right on a computer. Its place, size and motion are in `globals.css`, under `[data-talk]`.
  */
-export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked, timezone, sending, last, unseen, list, setList, turnTo, retry, error, draft, example, type, fill, send, close, leave }: Props) {
+export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked, timezone, sending, last, unseen, list, setList, turnTo, rename, remove, retry, error, draft, example, type, fill, send, close, leave }: Props) {
   const box = useRef<HTMLDialogElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
-  const id = useId();
   const pressedOut = useRef(false);
   const shown = mode !== "away";
   // Only for the server's HTML: were it to follow the cookie as the page is renewed, a panel just closed would open again.
   const [opened] = useState(first);
+
+  /** What was done to a conversation, by its pencil: said at the foot of the panel until something else is done in it. */
+  const [done, setDone] = useState<Done | null>(null);
 
   // The browser's own state of the dialog follows `mode`. The attribute is written by hand on a computer: `show()` would
   // take the focus.
@@ -105,12 +115,26 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
   /** When the message was sent whose answer is not here: a page read meanwhile may bring it before the answer to the send does. */
   const underWay = sending ? (sent || latest?.role === "user" ? sending.at : null) : talk?.waiting ? asked : null;
 
+  /** The message that a search found, by its moment, until the conversation is here to be put at it. */
+  const spot = useRef<string | null>(null);
+  const land = () => {
+    const [list, at] = [scroller.current, spot.current];
+    if (!list || !at || !talk) return false;
+    spot.current = null;
+    const found = [...list.querySelectorAll<HTMLElement>("[data-at]")].find((m) => m.dataset.at === at);
+    if (!found) return false;
+    list.scrollTop = found.offsetTop - 12;
+    placed.current = list.scrollTop;
+    if (list.contains(document.activeElement) || document.activeElement === document.body) found.focus({ preventScroll: true });
+    return true;
+  };
+
   /** Where the list was last put by code: once the person scrolls away from there, an answer does not move it. */
   const placed = useRef(0);
   /** The last thing the person said at the top, and its answer under it. */
   const settle = () => {
     const list = scroller.current;
-    if (!list) return;
+    if (!list || land()) return;
     const last = [...list.querySelectorAll<HTMLElement>("[data-sent]")].at(-1);
     if (last) {
       const over = last.previousElementSibling;
@@ -191,9 +215,13 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
   }, [fit, list]);
 
   useImperativeHandle(ref, () => ({
-    aim(to) {
+    aim(to, at = null) {
+      setDone(null);
+      spot.current = at;
       const answers = scroller.current?.querySelectorAll<HTMLElement>("[data-answer]");
-      if (to === "read") (answers?.[answers.length - 1] ?? scroller.current)?.focus({ preventScroll: true });
+      if (at && !talk) scroller.current?.focus({ preventScroll: true });
+      else if (at && land()) return;
+      else if (to === "read") (answers?.[answers.length - 1] ?? scroller.current)?.focus({ preventScroll: true });
       else {
         const box = field.current;
         box?.focus();
@@ -205,6 +233,23 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
       }
     },
   }));
+
+  // Once the open one was deleted, the keyboard goes to the field of the new one.
+  const dropped = useRef(false);
+  useEffect(() => {
+    if (dropped.current && place.id === null) field.current?.focus({ preventScroll: true });
+    dropped.current = false;
+  }, [place]);
+  const turnList = () => {
+    setDone(null);
+    setList(!list);
+  };
+  const drop = async (id: string) => {
+    dropped.current = id === place.id;
+    const failed = await remove(id);
+    if (failed) dropped.current = false;
+    return failed;
+  };
 
   const way = { leave, replace: mode === "sheet" };
   const fresh = ready && place.id === null && !sending;
@@ -220,13 +265,15 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
       ref={box}
       open={opened}
       data-talk
-      aria-labelledby={id}
+      aria-label={list ? "Conversas" : title}
+      // A dialog inside it has a "cancel" and a "close" of its own.
       onCancel={(e) => {
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         close();
       }}
       // The browser may close it by itself (a second Escape).
-      onClose={() => mode === "sheet" && close()}
+      onClose={(e) => mode === "sheet" && e.target === e.currentTarget && close()}
       onKeyDown={(e) => mode === "docked" && e.key === "Escape" && close()}
       onPointerDown={(e) => (pressedOut.current = e.target === e.currentTarget)}
       onClick={(e) => mode === "sheet" && pressedOut.current && e.target === e.currentTarget && close()}
@@ -234,18 +281,22 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
     >
       <span aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line lg:hidden" />
       <div className="flex shrink-0 items-center gap-1 border-b border-line px-2 py-1.5 lg:py-3">
-        <button type="button" aria-label={list ? "Voltar à conversa" : `Todas as conversas${elsewhere ? ", resposta nova" : ""}`} onClick={() => setList(!list)} className={round}>
+        <button type="button" aria-label={list ? "Voltar à conversa" : `Todas as conversas${elsewhere ? ", resposta nova" : ""}`} onClick={turnList} className={round}>
           <Icon name={list ? "left" : "list"} />
           {elsewhere && !list ? <Dot className="absolute top-1 right-1" /> : null}
         </button>
         {list ? (
-          <h2 id={id} className="min-w-0 flex-1">
-            Conversas
-          </h2>
+          <h2 className="min-w-0 flex-1">Conversas</h2>
         ) : (
-          <div className="min-w-0 flex-1">
-            <h2 id={id} className="line-clamp-3 text-body leading-tight">
-              {title}
+          <div className="relative flex min-h-11 min-w-0 flex-1 flex-col justify-center">
+            <h2 className={`text-body leading-tight ${talk ? "" : "line-clamp-3"}`}>
+              {talk ? (
+                <Saved.Provider value={setDone}>
+                  <OpenTitle key={talk.id} talk={talk} rename={rename} remove={drop} />
+                </Saved.Provider>
+              ) : (
+                title
+              )}
             </h2>
             {lately ? (
               <p className="text-meta text-muted">
@@ -274,7 +325,9 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
       >
         <div aria-hidden className="pointer-events-none absolute top-(--answer-from,0px) left-0 h-full w-px" />
         {list ? (
-          <Talks here={place.id} unseen={unseen} version={`${last?.id} ${last?.answer?.id} ${last?.waiting}`} turnTo={turnTo} />
+          <Saved.Provider value={setDone}>
+            <Talks here={place.id} unseen={unseen} version={`${last?.id} ${last?.answer?.id} ${last?.waiting}`} turnTo={turnTo} rename={rename} remove={drop} />
+          </Saved.Provider>
         ) : (
           <>
             {talk?.more ? <p className="pb-3 text-meta text-muted">As mensagens mais antigas desta conversa não aparecem aqui.</p> : null}
@@ -295,6 +348,9 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
           </>
         )}
       </div>
+      <div role="status" className={done ? `shrink-0 px-3 ${list ? "pb-[max(0.5rem,env(safe-area-inset-bottom))]" : "pb-2"}` : ""}>
+        {done ? <DoneLine text={done.text} undoing={false} /> : null}
+      </div>
       <p role="status" className="sr-only">
         {pending ? "Pensando" : null}
       </p>
@@ -306,6 +362,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            setDone(null);
             send();
           }}
           className="flex shrink-0 flex-col gap-2 border-t border-line px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]"
@@ -329,6 +386,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
                 // On a computer Enter sends, as the line under the field says; on a phone it breaks the line.
                 if (e.shiftKey || (mode === "sheet" && !e.metaKey && !e.ctrlKey)) return;
                 e.preventDefault();
+                setDone(null);
                 send();
               }}
               className="max-h-34 min-h-12 min-w-0 flex-1 resize-none rounded-block border border-control bg-white px-4 py-3 placeholder:whitespace-nowrap"
@@ -377,13 +435,100 @@ function Fresh({ typed, fill }: { typed: boolean; fill: (text: string) => void }
   );
 }
 
+/** The one field of the dialog of a conversation. */
+function TitleField({ title }: { title: string }) {
+  const hint = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <Field label="Título">
+        <input name="title" defaultValue={title} autoComplete="off" aria-describedby={hint} onInput={(e) => e.currentTarget.setCustomValidity(titleProblem(e.currentTarget.value) ?? "")} className={inputClass} />
+      </Field>
+      <p id={hint} className="text-meta text-muted">
+        Até 48 letras. Vazio, volta a ser o começo da conversa.
+      </p>
+    </div>
+  );
+}
+
+/** The dialog of one conversation. `changed`: told the new title, or null once it was deleted, for the list. */
+const editOf = (c: { id: string; title: string; count: number }, rename: Props["rename"], remove: Props["remove"], changed?: (title: string | null) => void): Edit & { name: string } => ({
+  name: `Renomear ou apagar: ${c.title}`,
+  title: "Conversa",
+  action: async (_, form) => {
+    const now = await rename(c.id, String(form.get("title") ?? ""));
+    if ("error" in now) return now;
+    changed?.(now.title);
+    return { done: { text: "Título salvo." } };
+  },
+  fields: <TitleField title={c.title} />,
+  remove: {
+    id: c.id,
+    label: "Excluir conversa",
+    also: deletedWords(c.count),
+    said: "Conversa excluída.",
+    action: async () => {
+      const failed = await remove(c.id);
+      if (!failed) changed?.(null);
+      return failed;
+    },
+  },
+});
+
+/** The title of the open conversation, which opens its dialog. */
+const OpenTitle = ({ talk, rename, remove }: { talk: Talk } & Pick<Props, "rename" | "remove">) => (
+  <EditDialog look="line" {...editOf(talk, rename, remove)}>
+    <span className="line-clamp-3">{talk.title}</span>
+  </EditDialog>
+);
+
+type LineProps = {
+  t: TalkLine;
+  /** The moment of the message that a search found in it. */
+  at?: string | null;
+  meta?: string;
+  here: string | null;
+  changed: (id: string, title: string | null) => void;
+  children?: React.ReactNode;
+} & Pick<Props, "unseen" | "turnTo" | "rename" | "remove">;
+
+/** One conversation, in the list or among what was found. */
+const Line = ({ t, at, meta, here, unseen, turnTo, rename, remove, changed, children }: LineProps) => (
+  <Row
+    roomy
+    onPress={() => turnTo(t.id, at)}
+    title={t.title}
+    meta={meta}
+    trail={
+      <span className="flex items-center gap-2">
+        {unseen.some((u) => u.conversation === t.id) ? (
+          <>
+            <Dot />
+            <span className="sr-only">Resposta nova</span>
+          </>
+        ) : null}
+        {t.id === here ? <Badge look="accent">Aberta</Badge> : <Icon name="right" size={18} className="text-muted" />}
+      </span>
+    }
+    edit={editOf(t, rename, remove, (title) => changed(t.id, title))}
+  >
+    {children}
+  </Row>
+);
+
+/** After the last letter, before the search is asked. */
+const PAUSE = 250;
+
 /**
  * Every conversation, newest first, by day, some at a time. Read when it is opened; and the first ones again when what
- * is known of the last one changes (`version`).
+ * is known of the last one changes (`version`). With words in its search, what was found is in its place, and the list
+ * waits as it was.
  */
-function Talks({ here, unseen, version, turnTo }: { here: string | null; unseen: { conversation: string }[]; version: string; turnTo: (id: string | null) => void }) {
+function Talks({ here, unseen, version, turnTo, rename, remove }: { version: string } & Pick<LineProps, "here" | "unseen" | "turnTo" | "rename" | "remove">) {
   const [all, setAll] = useState<TalkPage>({ talks: [], next: null });
   const [state, setState] = useState<"reading" | "failed" | "idle">("reading");
+  const [found, setFound] = useState<(FoundTalks & { words: string }) | null>(null);
+  const [lost, setLost] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
 
   const read = useCallback(async (before: string) => {
     setState("reading");
@@ -392,7 +537,7 @@ function Talks({ here, unseen, version, turnTo }: { here: string | null; unseen:
       if (!got) return;
       if (!got.ok) return setState("failed");
       const { talks, next } = got.body;
-      const isNew = (t: TalkPage["talks"][number]) => !talks.some((n) => n.id === t.id);
+      const isNew = (t: TalkLine) => !talks.some((n) => n.id === t.id);
       setAll((had) => (before ? { talks: [...had.talks.filter(isNew), ...talks], next } : { talks: [...talks, ...had.talks.filter(isNew)], next: had.talks.length > talks.length ? had.next : next }));
       setState("idle");
     } catch {
@@ -404,57 +549,113 @@ function Talks({ here, unseen, version, turnTo }: { here: string | null; unseen:
     read("");
   }, [version, read]);
 
+  /** What is searched for now, and the number of the question: an answer to an older one is not listened to. */
+  const asked = useRef({ words: "", n: 0 });
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const search = async () => {
+    const { words, n } = asked.current;
+    if (!searches(words)) return;
+    const got = await askTalk<FoundTalks>("/api/conversa/busca", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ words }) }).catch(() => null);
+    if (asked.current.n !== n) return;
+    setLost(!got?.ok);
+    if (got?.ok) setFound({ ...got.body, words });
+  };
+  const typed = (words: string) => {
+    asked.current = { words, n: asked.current.n + 1 };
+    clearTimeout(timer.current);
+    if (searches(words)) timer.current = setTimeout(search, PAUSE);
+    else {
+      setFound(null);
+      setLost(false);
+    }
+  };
+
+  /** The place of a line that was deleted: the keyboard goes to the one that takes it. */
+  const gone = useRef<number | null>(null);
+  useEffect(() => {
+    if (gone.current === null) return;
+    const lines = box.current?.querySelectorAll<HTMLElement>("li");
+    const next = lines?.[Math.min(gone.current, lines.length - 1)]?.querySelector("button") ?? box.current?.querySelector<HTMLElement>("input");
+    if (!box.current?.contains(document.activeElement)) next?.focus({ preventScroll: true });
+    gone.current = null;
+  }, [all, found]);
+  const changed = (id: string, title: string | null) => {
+    const after = <T extends TalkLine>(talks: T[]) => (title === null ? talks.filter((t) => t.id !== id) : talks.map((t) => (t.id === id ? { ...t, title } : t)));
+    if (title === null) gone.current = Math.max((found ?? all).talks.findIndex((t) => t.id === id), 0);
+    setAll((had) => ({ ...had, talks: after(had.talks) }));
+    setFound((had) => had && { ...had, talks: after(had.talks) });
+    // What has the words may be another now.
+    asked.current.n++;
+    search();
+  };
+
+  const line = { here, unseen, turnTo, rename, remove, changed };
   const days = [...new Set(all.talks.map((t) => t.day))];
   return (
-    <div className="flex flex-col gap-4">
-      <button type="button" onClick={() => turnTo(null)} className={`${button.primary} cursor-pointer`}>
-        <ButtonIcon name="plus" />
-        Nova conversa
-      </button>
-      {days.map((day) => (
-        <section key={day}>
-          <h3 className="first-letter:uppercase">{day}</h3>
-          <Rows>
-            {all.talks
-              .filter((t) => t.day === day)
-              .map((t) => (
-                <Row
-                  key={t.id}
-                  roomy
-                  onPress={() => turnTo(t.id)}
-                  title={t.title}
-                  meta={`${t.time} · ${counted(t.count, "mensagem", "mensagens")}`}
-                  trail={
-                    <span className="flex items-center gap-2">
-                      {unseen.some((u) => u.conversation === t.id) ? (
-                        <>
-                          <Dot />
-                          <span className="sr-only">Resposta nova</span>
-                        </>
-                      ) : null}
-                      {t.id === here ? <Badge look="accent">Aberta</Badge> : <Icon name="right" size={18} className="text-muted" />}
-                    </span>
-                  }
-                />
-              ))}
-          </Rows>
-        </section>
-      ))}
-      <p role="status" className="text-muted empty:hidden">
-        {state === "reading" && days.length === 0 ? "Carregando…" : state === "idle" && days.length === 0 ? "Nenhuma conversa ainda." : null}
-      </p>
-      {state === "failed" ? (
+    <div ref={box} className="flex flex-col gap-4">
+      <SearchField round name="conversa" value="" label="Buscar nas conversas" clear="Limpar a busca" typed={typed} />
+      {lost ? (
         <Notice kind="danger" role="alert">
-          {OFFLINE}
+          Não consegui buscar. Tente de novo.
         </Notice>
       ) : null}
-      {state === "failed" || all.next ? (
-        <div>
-          <WorkButton pending={state === "reading"} onClick={() => read(all.talks.length > 0 ? (all.next ?? "") : "")}>
-            {state === "failed" ? "Tentar de novo" : "Ver mais antigas"}
-          </WorkButton>
-        </div>
-      ) : null}
+      <div role="status" className={found ? "text-meta text-muted" : "-mt-4"}>
+        {found ? <p className="wrap-anywhere">{foundWords(found.count, found.words)}</p> : null}
+        {found && found.count > FOUND_SHOWN ? <p>As {FOUND_SHOWN} mais recentes. Escreva mais para afinar.</p> : null}
+      </div>
+      {found ? (
+        found.talks.length > 0 ? (
+          <Rows label="Conversas encontradas">
+            {found.talks.map((t) => (
+              <Line key={t.id} t={t} at={t.at} {...line}>
+                {t.piece ? (
+                  <span className="line-clamp-2 text-meta text-muted">
+                    {wordParts(t.piece, found.words).map((p, i) => (p.bold ? <strong key={i} className="font-bold text-ink">{p.text}</strong> : p.text))}
+                  </span>
+                ) : null}
+                <span className="text-meta text-muted">
+                  {t.day}, {t.time} · {counted(t.count, "mensagem", "mensagens")}
+                </span>
+              </Line>
+            ))}
+          </Rows>
+        ) : null
+      ) : (
+        <>
+          <button type="button" onClick={() => turnTo(null)} className={`${button.primary} cursor-pointer`}>
+            <ButtonIcon name="plus" />
+            Nova conversa
+          </button>
+          {days.map((day) => (
+            <section key={day}>
+              <h3 className="first-letter:uppercase">{day}</h3>
+              <Rows>
+                {all.talks
+                  .filter((t) => t.day === day)
+                  .map((t) => (
+                    <Line key={t.id} t={t} meta={`${t.time} · ${counted(t.count, "mensagem", "mensagens")}`} {...line} />
+                  ))}
+              </Rows>
+            </section>
+          ))}
+          <p role="status" className="text-muted empty:hidden">
+            {state === "reading" && days.length === 0 ? "Carregando…" : state === "idle" && days.length === 0 ? "Nenhuma conversa ainda." : null}
+          </p>
+          {state === "failed" ? (
+            <Notice kind="danger" role="alert">
+              {OFFLINE}
+            </Notice>
+          ) : null}
+          {state === "failed" || all.next ? (
+            <div>
+              <WorkButton pending={state === "reading"} onClick={() => read(all.talks.length > 0 ? (all.next ?? "") : "")}>
+                {state === "failed" ? "Tentar de novo" : "Ver mais antigas"}
+              </WorkButton>
+            </div>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }
