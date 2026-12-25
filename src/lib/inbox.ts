@@ -10,7 +10,7 @@ import { PHOTOS_PER_VISIT, PHOTO_LINE, RECENT, WAITS_FOR, type Waiting, oneMore,
 
 /**
  * The photos that came through WhatsApp and are on no visit or record yet: the files under `inbox/<member id>/` of the
- * bucket `place-photos`, each as it came, and nothing else. Everything runs as the member. Never log a path.
+ * bucket `place-photos`, each as `asItWaits` makes it, with no data of the camera, and nothing else. Everything runs as the member. Never log a path.
  */
 
 type Db = SupabaseClient;

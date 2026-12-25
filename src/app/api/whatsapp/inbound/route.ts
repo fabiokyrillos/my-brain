@@ -73,7 +73,7 @@ export async function POST(request: Request) {
     if (came.is === "pdf") {
       pdf = { called: photoName(externalId), name: came.name, file: new Blob([bytes], { type: PDF_TYPE }) };
     } else {
-      const file = await asItWaits(bytes, came.type);
+      const file = await asItWaits(bytes);
       if (!file) return reply(DID_NOT_COME);
       photo = { name: photoName(externalId), file };
     }

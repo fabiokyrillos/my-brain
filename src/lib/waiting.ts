@@ -58,7 +58,7 @@ export const DID_NOT_COME = "Essa foto não chegou inteira. Pode mandar de novo?
 const TOO_BIG = "Essa foto é grande demais para eu guardar (o limite é 5 MB).";
 
 /** What a message brought: from here on, nothing says whether a photo was sent as one or as a file. */
-export type Came = { is: "photo"; type: string } | { is: "pdf"; name: string } | { refused: string };
+export type Came = { is: "photo" } | { is: "pdf"; name: string } | { refused: string };
 
 /**
  * What the bytes are, whatever the message says, or why they are not kept, in words. `file`: what the message says of what
@@ -69,7 +69,7 @@ export function whatCame(bytes: Uint8Array, file: { name: string | null; type: s
   if (picture === "other") return { refused: NOT_OPENED };
   if (picture) {
     const problem = file ? fileProblem({ name: sentName(file.name, "O arquivo"), kind: "photo", size: bytes.length }, 0) : bytes.length > MAX_PHOTO_BYTES ? TOO_BIG : null;
-    return problem ? { refused: problem } : { is: "photo", type: `image/${picture}` };
+    return problem ? { refused: problem } : { is: "photo" };
   }
   if (file && (startsAsPdf(bytes) || !file.type?.startsWith("image/"))) {
     const name = sentName(file.name);
