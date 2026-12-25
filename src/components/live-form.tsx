@@ -173,7 +173,7 @@ export function SearchField({ name, value, label, placeholder = label, from = 1,
         className={`${inputClass} pr-10 ${round ? "rounded-full! pl-[44px]! text-ellipsis placeholder-shown:pr-3! placeholder-shown:[&::-webkit-search-cancel-button]:hidden" : ""} ${clear ? "peer pr-[48px]! placeholder:fit-body/5.2 [&::-webkit-search-cancel-button]:hidden" : ""}`}
       />
       {clear ? (
-        <button type="button" aria-label={clear} onClick={empty} className="absolute inset-y-0 right-0.5 my-auto grid size-[44px] place-items-center rounded-full text-muted peer-placeholder-shown:hidden">
+        <button type="button" aria-label={clear} onClick={empty} className={`${iconButton.inField} absolute inset-y-0 right-0.5 my-auto peer-placeholder-shown:hidden`}>
           <Icon name="close" size={20} />
         </button>
       ) : null}

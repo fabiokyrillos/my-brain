@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { sayOn } from "@/components/done-line";
-import { Icon } from "@/components/icons";
+import { CornerDisc, iconButton } from "@/components/icon-button";
 import { useAskToLeave, useLeaveChosen } from "@/components/leave";
 import { Notice } from "@/components/notice";
 import { NoticeForm, type NoticeAction } from "@/components/notice-form";
@@ -137,11 +137,9 @@ export function PhotoChoice() {
                   if (document.activeElement === e.currentTarget) leaves(i);
                   remove(p);
                 }}
-                className="absolute -top-2 -right-2 grid size-11 place-items-start justify-items-end rounded-full disabled:opacity-60"
+                className={iconButton.corner}
               >
-                <span className="grid size-7 place-items-center rounded-full border border-control bg-card">
-                  <Icon name="close" size={16} />
-                </span>
+                <CornerDisc icon="close" />
               </button>
             </li>
           ))}

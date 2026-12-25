@@ -19,6 +19,10 @@ export const iconButton = {
   field: `${round} size-12 border border-control bg-card`,
   /** The same with something in use behind it. */
   fieldOn: `${round} size-12 bg-night text-on-night`,
+  /** On the corner of a picture: a small disc to the eye, 44 px to the finger. Its icon is in a `CornerDisc`. */
+  corner: "press absolute -top-2 -right-2 grid size-11 place-items-start justify-items-end rounded-full disabled:opacity-60",
+  /** Inside a field, whose padding is of one size. */
+  inField: `${round} size-[44px] text-muted`,
   /** To the one before or after what is between the two: of one size, so that the name between them keeps its room. */
   step: `${round} size-[44px] edge border-ink`,
 };
@@ -50,3 +54,9 @@ export function IconButton({ name, icon, look = "bare", size, stroke, className 
     </button>
   );
 }
+
+export const CornerDisc = ({ icon }: { icon: IconName }) => (
+  <span className="grid size-7 place-items-center rounded-full border border-control bg-card">
+    <Icon name={icon} size={16} />
+  </span>
+);
