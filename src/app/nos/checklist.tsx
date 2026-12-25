@@ -231,9 +231,11 @@ export function CopyChecklist({ trip, sources }: { trip: string; sources: { id: 
 /** How far a checklist is, as a bar and in words. `name`: said before them where no heading does. */
 export function ChecklistProgress({ done, total, name }: { done: number; total: number; name?: string }) {
   return (
-    <div className="flex items-center gap-3">
-      <Bar done={done} total={total} />
-      <span className="shrink-0 text-label">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="min-w-12 flex-1">
+        <Bar done={done} total={total} />
+      </div>
+      <span className="max-w-full shrink-0 text-label">
         {name ? `${name}: ` : ""}
         {done} de {total}
       </span>

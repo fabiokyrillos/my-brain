@@ -8,8 +8,8 @@ const LOOKS = {
   here: "bg-night px-2 text-on-night",
   /** The rest, without a ground of its own. */
   quiet: "px-1.5 text-muted",
-  /** The same among other small words, on any ground: only its line. */
-  line: "border border-line px-2 text-muted",
+  /** The same among other small words, on any ground: only its line. In two lines where one does not fit. */
+  line: "max-w-full border border-line px-2 text-muted",
   /** What is only foreseen. */
   forecast: "edge border-dashed border-forecast bg-forecast-tint px-2 text-forecast",
   /** A name among several. */
@@ -23,7 +23,7 @@ const LOOKS = {
  * is pressed has them, and it is never a pill. Never a zero.
  */
 export function Badge({ look = "strong", children }: { look?: keyof typeof LOOKS; children: React.ReactNode }) {
-  return <span className={`inline-flex min-h-6 shrink-0 items-center gap-1.5 rounded-tag text-label ${look === "ink" ? "" : "whitespace-nowrap"} ${LOOKS[look]}`}>{look === "name" ? <span className="truncate">{children}</span> : children}</span>;
+  return <span className={`inline-flex min-h-6 shrink-0 items-center gap-1.5 rounded-tag text-label ${look === "ink" || look === "line" ? "" : "whitespace-nowrap"} ${LOOKS[look]}`}>{look === "name" ? <span className="truncate">{children}</span> : children}</span>;
 }
 
 /** How many files a record has: a paperclip and the number. Nothing for none. */

@@ -6,7 +6,7 @@ import { useTalk } from "./shell";
 /** How many things wait for a decision. Never a zero. */
 export const Waiting = ({ n, className = "" }: { n: number; className?: string }) =>
   n > 0 ? (
-    <span aria-hidden className={`grid h-5 min-w-5 place-items-center rounded-full bg-night px-1.5 text-nav font-bold text-on-night ${className}`}>
+    <span aria-hidden className={`grid tally place-items-center rounded-full bg-night font-bold text-on-night ${className}`}>
       {n > 9 ? "9+" : n}
     </span>
   ) : null;
