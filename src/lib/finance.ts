@@ -120,6 +120,8 @@ const NAMES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julh
 /** "2026-03" → "março", and "mar" for where there is little room. */
 export const monthName = (month: string) => NAMES[Number(month.slice(5, 7)) - 1];
 export const monthShort = (month: string) => monthName(month).slice(0, 3);
+/** "março", and "março de 2027" when it is not of the year of `today`. */
+export const namedMonth = (month: string, today: string) => (month.slice(0, 4) === today.slice(0, 4) ? monthName(month) : monthLabel(month));
 
 export const yearRange = (year: number): Period => ({ from: `${year}-01-01`, to: `${year}-12-31` });
 

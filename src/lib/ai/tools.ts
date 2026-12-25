@@ -18,6 +18,7 @@ import {
   oneOf,
   visibilityOf,
 } from "@/lib/vocab";
+import { accountFoot, accountParts, accountTitle, accountWords, missingWords, readAccount } from "@/lib/account";
 import { undoRecord } from "@/lib/entry-files";
 import { WARN, detailWords, fullDay, readExpiries, rowWords, saidDay, savedWords } from "@/lib/expiries";
 import { HAS_FILES } from "@/lib/files";
@@ -189,6 +190,12 @@ function financeTools(categories: finance.Category[]) {
       additionalProperties: false,
       required: ["month"],
       properties: { month: nullable({ type: "string", description: "The month, YYYY-MM. Null is the current one." }) },
+    }),
+    tool("account_month", "What leaves the bank account in a month, which is not what was bought in it: the card invoices due in the month, what was paid with no card, what came in and what is left. For the current month and one still to come, also a forecast of what is already known. For what is paid of invoices, or what is left in the account; what was bought or spent is finance_totals.", {
+      type: "object",
+      additionalProperties: false,
+      required: ["month"],
+      properties: { month: nullable({ type: "string", description: "The month in which it is paid, YYYY-MM. Null is the current one." }) },
     }),
     tool("recurring_changes", "The subscriptions and monthly costs whose steady price went up or down in the current month or the two before it: from what to what, and since when.", {
       type: "object",
@@ -898,6 +905,40 @@ async function limits(turn: Turn, a: Args) {
   };
 }
 
+/** What leaves the account in a month, as the block of "Mês" says it: no figure but those of `account_month`. */
+async function accountMonth(turn: Turn, a: Args) {
+  const month = str(a.month, 7) ?? houseToday().slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(month) || !finance.isDay(`${month}-01`)) return { error: "A month is written YYYY-MM." };
+  const account = await readAccount(turn.db, month);
+  turn.totalled.push({ month, asked: {} });
+  const { state, forecast } = account;
+  const missing = missingWords(account.missing);
+  const foot = accountFoot(account);
+  const notes = [
+    ...(missing ? [`Say this too, in one short line: ${missing}`] : []),
+    ...(state === "past" && account.invoices.length === 0 && !missing ? [`Say this too: ${accountWords(account)}`] : []),
+    ...(account.invoices_without_total > 0 ? ["An invoice with no total is in no sum: say so."] : []),
+    ...(forecast && forecast.total > 0 ? ["What is in forecast is foreseen, not certain: say it as such. The everyday purchases not launched yet are not in it: say so in one short line."] : []),
+  ];
+  return {
+    month: finance.monthLabel(month),
+    state,
+    title: accountTitle(state, month, account.today),
+    total: money(account.total),
+    ...(state === "ahead" ? {} : { certain: money(account.out_total) }),
+    ...(forecast ? { foreseen: money(forecast.total) } : {}),
+    invoices_total: money(account.invoices_total),
+    paid_with_no_card: money(account.direct_total),
+    ...(foot ? { came_in: money(foot.income.value), left: { said: foot.left.label, ...money(foot.left.value) } } : {}),
+    parts: accountParts(account).map((p) => ({
+      part: p.title,
+      forecast: p.forecast,
+      rows: p.rows.map((r) => ({ name: r.name, said: r.under, ...(r.total === null ? { amount_text: r.words } : money(r.total)) })),
+    })),
+    ...(notes.length ? { notes } : {}),
+  };
+}
+
 /** Only how many: the member settles each one in the app. */
 async function tidyCount(turn: Turn) {
   const { data, error } = await turn.db.rpc("finance_tidy_count");
@@ -1035,6 +1076,7 @@ const HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unknown>> = {
   finance_totals: financeTotals,
   year_review: yearReview,
   limits_overview: limits,
+  account_month: accountMonth,
   recurring_changes: priceChanges,
   tidy_count: tidyCount,
   finance_list: financeList,
