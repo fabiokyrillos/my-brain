@@ -17,10 +17,13 @@ export type WithSubcategories = { id: string; name: string; subcategories: Subca
  * "Subcategoria (opcional)", under the category it is of: one of its subcategories, or a new one, made when its pill is
  * pressed and then chosen. A category that has none has only the control that shows the field. Give it the id of the
  * category as its `key`: the choices, and what was typed, are of that one. `value`: an id, or "" for none.
+ * With `later` nothing is made here: a new one is chosen by its name (`fresh`), and whoever asks makes it when it is saved.
  */
-export function SubcategoryField({ category, value, onChange, legend = "Subcategoria (opcional)", name = "subcategory_id" }: { category: WithSubcategories | undefined; value: string; onChange: (id: string) => void; legend?: string; name?: string }) {
+export function SubcategoryField({ category, value, onChange, legend = "Subcategoria (opcional)", name = "subcategory_id", later }: { category: WithSubcategories | undefined; value: string; onChange: (id: string) => void; legend?: string; name?: string; later?: { fresh: string; onFresh: (name: string) => void; note: (name: string) => string } }) {
   const [text, setText] = useState("");
   const [asked, setAsked] = useState(false);
+  /** One was taken away here: the field stays where it was, also in a category that has none. */
+  const [dropped, setDropped] = useState(false);
   // Made here: the page that brings them all may come after the answer.
   const [made, setMade] = useState<Subcategory[]>([]);
   const [making, setMaking] = useState<string | null>(null);
@@ -38,7 +41,8 @@ export function SubcategoryField({ category, value, onChange, legend = "Subcateg
   const sent = <input type="hidden" name={name} value={value} />;
   if (!category) return sent;
   const all = [...category.subcategories, ...made.filter((m) => category.subcategories.every((s) => s.id !== m.id))];
-  if (all.length === 0 && !asked) {
+  const fresh = later && !value ? later.fresh : "";
+  if (all.length === 0 && !asked && !dropped && !fresh) {
     return (
       <>
         {sent}
@@ -50,13 +54,18 @@ export function SubcategoryField({ category, value, onChange, legend = "Subcateg
     );
   }
 
-  const chosen = all.find((s) => s.id === value)?.name ?? null;
-  const { found, count, fresh, taken } = findSubcategories(all, chosen, text);
+  const chosen = (all.find((s) => s.id === value)?.name ?? fresh) || null;
+  const offer = findSubcategories(all, chosen, text);
   const choose = (picked: string) => {
     setError(null);
     const known = all.find((s) => s.name === picked);
     if (known) {
       onChange(known.id);
+      setText("");
+      return;
+    }
+    if (later) {
+      later.onFresh(picked);
       setText("");
       return;
     }
@@ -78,19 +87,23 @@ export function SubcategoryField({ category, value, onChange, legend = "Subcateg
       label="Buscar ou criar"
       text={text}
       onText={setText}
-      chosen={chosen ? [chosen] : []}
-      offered={found}
+      chosen={chosen ? [fresh ? `${fresh} (nova)` : chosen] : []}
+      offered={offer.found}
       listed="Subcategorias"
-      fresh={fresh}
-      taken={taken}
-      found={foundWords(count, "subcategoria")}
+      fresh={offer.fresh}
+      taken={offer.taken}
+      found={foundWords(offer.count, "subcategoria")}
       longest={SUBCATEGORY_LENGTH}
       making={making}
       focus={asked}
       onChoose={choose}
-      onDrop={() => onChange("")}
+      onDrop={() => {
+        setDropped(true);
+        onChange("");
+      }}
     >
       {sent}
+      {later && fresh ? <p className="text-meta text-muted wrap-anywhere">{later.note(fresh)}</p> : null}
       {error ? (
         <Notice kind="danger" role="alert">
           {error}

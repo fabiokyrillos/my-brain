@@ -53,9 +53,9 @@ export function Messages({ messages, sent, asked, timezone, way }: { messages: S
         <Fragment key={m.id}>
           {time(i)}
           {m.role === "user" ? (
-            <Said>{m.content}</Said>
+            <Said at={m.at}>{m.content}</Said>
           ) : (
-            <li data-answer tabIndex={-1} className="flex flex-col items-start gap-2 outline-offset-4 *:max-w-[88%]">
+            <li data-answer data-at={m.at} tabIndex={-1} className="flex flex-col items-start gap-2 outline-offset-4 *:max-w-[88%]">
               <div className={answered}>
                 {m.content.split(/\n\s*\n/).map((paragraph, n) => (
                   <p key={n} className="whitespace-pre-wrap">
@@ -97,9 +97,9 @@ export function Messages({ messages, sent, asked, timezone, way }: { messages: S
   );
 }
 
-/** What the person said. */
-const Said = ({ children }: { children: React.ReactNode }) => (
-  <li data-sent className="max-w-[82%] self-end rounded-bubble rounded-br-tail bg-ink px-4 py-2.5 whitespace-pre-wrap text-white">
+/** What the person said. `at`: when, by which a search finds it (`data-at`, as in an answer). */
+const Said = ({ at, children }: { at?: string; children: React.ReactNode }) => (
+  <li data-sent data-at={at} tabIndex={-1} className="max-w-[82%] self-end rounded-bubble rounded-br-tail bg-ink px-4 py-2.5 whitespace-pre-wrap text-white outline-offset-4">
     {children}
   </li>
 );

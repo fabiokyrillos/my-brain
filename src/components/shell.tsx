@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
-import { type Answer, type LastTalk, MESSAGE_MAX, OPEN_COOKIE, OPEN_FOR, type Reading, type Talk, askTalk, openCookie, readOpenCookie, stillOpen } from "@/lib/talk";
+import { type Answer, type LastTalk, MESSAGE_MAX, NOT_YET, OPEN_COOKIE, OPEN_FOR, type Reading, type Talk, askTalk, openCookie, readOpenCookie, stillOpen } from "@/lib/talk";
 import { forget } from "@/lib/tab-memory";
 import { DEFAULT_TIMEZONE } from "@/lib/time";
 import { OFFLINE } from "./done-line";
@@ -155,6 +155,13 @@ const ask = async (which: string | null) => {
   return got?.ok ? got.body : null;
 };
 
+/** Renames or deletes one. Its answer, or `error`, in words. */
+async function changeTalk<T extends object>(method: "PATCH" | "DELETE", body: object): Promise<T | { error: string }> {
+  const got = await askTalk<T>("/api/conversa", { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+  if (!got) return { error: OFFLINE };
+  return got.ok ? got.body : { error: got.body.error ?? OFFLINE };
+}
+
 export function ShellProvider({ docked: first, children }: { docked: boolean; children: React.ReactNode }) {
   const router = useRouter();
   const signedOut = usePathname() === "/login";
@@ -223,9 +230,13 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
         });
         setDraft((typed) => typed || keptDraft(next.member));
       }
-      const { place, talk, lastAt, marks } = held.current;
+      const { place, talk, last, lastAt, marks } = held.current;
       if (next.open && next.open.id === place.id && !(talk?.id === place.id && talk.at > next.open.at)) hold({ talk: next.open, asked: stillAsked(next.open, held.current.asked), failed: false });
-      if (next.at >= lastAt) hold({ last: next.last, lastAt: next.at, lastHere: Date.now(), marks: next.last ? withAnswer(marks, next.last.id, next.last.answer) : marks });
+      if (next.at < lastAt) return;
+      // The last one was deleted, and one said before it is the last now: its answer is no news.
+      const before = last && next.last && next.last.id !== last.id && next.at - next.last.ago < lastAt - last.ago && next.last.answer;
+      const known = before && !isKnown(marks, before.id) ? { ...marks, seen: [...marks.seen, before.id] } : marks;
+      hold({ last: next.last, lastAt: next.at, lastHere: Date.now(), marks: next.last ? withAnswer(known, next.last.id, next.last.answer) : marks });
     },
     [hold, stay],
   );
@@ -284,6 +295,40 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     setError(null);
     hold({ place: { key: ++keys.current, id: null }, talk: null, failed: false });
   }, [hold, stay]);
+
+  // One conversation changed, by its pencil ---------------------------------------------------------------------------
+
+  /** Gives it the title that was written. Answers with the title as it is shown now, or with why it could not. */
+  const rename = useCallback(
+    async (id: string, written: string) => {
+      const got = await changeTalk<Reading & { title: string }>("PATCH", { conversation: id, title: written });
+      if ("error" in got) return got;
+      take(got);
+      // Of now, so that a reading asked for before does not bring the old one back.
+      const { talk } = held.current;
+      if (talk?.id === id) hold({ talk: { ...talk, title: got.title, at: Math.max(talk.at, got.at) } });
+      renew(got.at);
+      return { title: got.title };
+    },
+    [take, hold, renew],
+  );
+  /** Deletes it. Were it the open one, a new one takes its place, and the device forgets it. Answers with why it could not, or null. */
+  const remove = useCallback(
+    async (id: string) => {
+      if (held.current.sends.some((s) => s.conversation === id)) return { error: NOT_YET };
+      const got = await changeTalk<Reading>("DELETE", { conversation: id });
+      if ("error" in got) return got;
+      hold({ marks: withSeen(held.current.marks, id) });
+      if (held.current.place.id === id) {
+        begin();
+        setList(false);
+      }
+      take(got);
+      renew(got.at);
+      return null;
+    },
+    [take, hold, renew, begin],
+  );
 
   /** What opens when no conversation is named: where an answer is on its way; the one in use, or used last, for half an hour; or a new one. */
   const choose = useCallback(() => {
@@ -379,7 +424,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
 
   // In view or not --------------------------------------------------------------------------------------------------
 
-  const panel = useRef<{ aim: (to: How["to"]) => void }>(null);
+  const panel = useRef<{ aim: (to: How["to"], at?: string | null) => void }>(null);
   const opener = useRef<HTMLElement | null>(null);
   /** The sheet has an entry of its own in the browser's history, so that "back" puts it away and not the page. */
   const entry = useRef<string | null>(null);
@@ -427,15 +472,15 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     panel.current?.aim(to);
   }, [go, choose, begin, example]);
 
-  /** Inside the panel: another conversation, a new one, or an example in the field. */
+  /** Inside the panel: another conversation (`at`: at the message of that moment, when it is shown), a new one, or an example in the field. */
   const turnTo = useCallback(
-    (id: string | null) => {
+    (id: string | null, at: string | null = null) => {
       flushSync(() => {
         setList(false);
         if (id) go(id);
         else begin();
       });
-      panel.current?.aim(id ? "read" : "write");
+      panel.current?.aim(id ? "read" : "write", at);
     },
     [go, begin],
   );
@@ -574,6 +619,8 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
             list={list}
             setList={setList}
             turnTo={turnTo}
+            rename={rename}
+            remove={remove}
             retry={() => place.id && go(place.id)}
             error={error}
             draft={draft}

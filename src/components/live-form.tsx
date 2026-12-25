@@ -136,14 +136,31 @@ export function LiveForm({ path, name, submit = "Buscar", className, children }:
   );
 }
 
-/** The text of a `LiveForm`, with a spinner while the answer is on its way. `from`: how many letters it takes to search. `round`: a full pill with a magnifier (`SearchBar`). `typed`: for a list that the browser has whole, which it filters by itself, without a `LiveForm`. */
-export function SearchField({ name, value, label, placeholder = label, from = 1, round = false, typed, className = "" }: { name: string; value: string; label: string; placeholder?: string; from?: number; round?: boolean; typed?: (text: string) => void; className?: string }) {
+/** The text of a `LiveForm`, with a spinner while the answer is on its way. `from`: how many letters it takes to search. `round`: a full pill with a magnifier (`SearchBar`). `typed`: for a list that the browser has whole, which it filters by itself, without a `LiveForm`, or that asks by itself. `clear`: the name of a "×" of its own, which a keyboard reaches, in the place of the browser's; Escape does the same. */
+export function SearchField({ name, value, label, placeholder = label, from = 1, round = false, typed, clear, className = "" }: { name: string; value: string; label: string; placeholder?: string; from?: number; round?: boolean; typed?: (text: string) => void; clear?: string; className?: string }) {
   const { busy } = useContext(Live);
   const mine = useContext(Form) === busy;
+  const field = useRef<HTMLInputElement>(null);
+  const empty = () => {
+    if (!field.current) return;
+    field.current.value = "";
+    field.current.focus();
+    typed?.("");
+  };
   return (
-    <div className={`relative min-w-0 ${className}`}>
-      {round ? <Icon name="search" size={20} className="pointer-events-none absolute inset-y-0 left-4 z-1 my-auto text-muted" /> : null}
+    <div
+      className={`relative min-w-0 ${className}`}
+      onKeyDown={(e) => {
+        if (!clear || e.key !== "Escape" || !field.current?.value) return;
+        // Only the search is given up, not what the field is in.
+        e.preventDefault();
+        e.stopPropagation();
+        empty();
+      }}
+    >
+      {round ? <Icon name="search" size={20} className="pointer-events-none absolute inset-y-0 left-[16px] z-1 my-auto text-muted" /> : null}
       <input
+        ref={field}
         type="search"
         name={name}
         defaultValue={value}
@@ -152,8 +169,13 @@ export function SearchField({ name, value, label, placeholder = label, from = 1,
         placeholder={placeholder}
         aria-label={label}
         autoComplete="off"
-        className={`${inputClass} pr-10 ${round ? "rounded-full! pl-11! text-ellipsis placeholder-shown:pr-3! placeholder-shown:[&::-webkit-search-cancel-button]:hidden" : ""}`}
+        className={`${inputClass} pr-10 ${round ? "rounded-full! pl-[44px]! text-ellipsis placeholder-shown:pr-3! placeholder-shown:[&::-webkit-search-cancel-button]:hidden" : ""} ${clear ? "peer pr-[48px]! placeholder:text-[min(1rem,5.2vw)] [&::-webkit-search-cancel-button]:hidden" : ""}`}
       />
+      {clear ? (
+        <button type="button" aria-label={clear} onClick={empty} className="absolute inset-y-0 right-0.5 my-auto grid size-[44px] cursor-pointer place-items-center rounded-full text-muted peer-placeholder-shown:hidden">
+          <Icon name="close" size={20} />
+        </button>
+      ) : null}
       {mine ? (
         <span className="absolute inset-y-0 right-3 grid place-items-center text-muted">
           <Spinner />

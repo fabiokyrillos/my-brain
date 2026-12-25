@@ -618,3 +618,16 @@ One line per decision, newest last.
 - 2026-12-24: "Lembrar todo mês" gives its reminder an id made of the member, the title and the day, so that two presses at once make one with no new SQL; when a reminder already done has that id, the next one is tried.
 - 2026-12-24: The rules of a new reminder left the assistant's tools for `src/lib/reminders.ts`, and both the tools and the page use them.
 - 2026-12-24: The assistant says where the copy is taken, with a link in the app, and has no tool that makes or sends it.
+- 2026-12-25: Phase 30 was merged as one pull request, commit `8fe7fef` of `main` (#575). The sheets of the copy stay as they are; whether they open by a double click on the owner's computer, the owner will say. "Preparando…" that is never shown is accepted.
+- 2026-12-25: The words searched for in the conversations go in the body of a POST, so that they are in no address and in no log of one.
+- 2026-12-25: The search asks the database for 50 conversations and shows 20, so that the count above them is true; at 50 it says "50 conversas ou mais".
+- 2026-12-25: The piece of a result starts at most 16 letters before the first of the words: with the 40 of the database, the two lines of a narrow screen ended before them.
+- 2026-12-25: A title typed by a member is one line of at most 48 letters, counted as `titleOf` counts; one that the app cut, with its "…", may be saved as it is shown.
+- 2026-12-25: A conversation is deleted only if nothing was written in it since it was read, so that a message that arrives in between is never lost unseen; while its answer is on its way, it is not deleted.
+- 2026-12-25: After the open conversation is deleted the panel shows "Nova conversa"; the answer of an older one that so becomes the last is not news.
+- 2026-12-25: The "x" of "Custos" makes a purchase of no trip only when its date would give it back to this trip; otherwise it only takes it back.
+- 2026-12-25: What was done to the purchases of a trip carries how each one stood (by hand, of none, by its date), and "Desfazer" puts each back so. When one of several fails, all are put back, also the one whose answer was lost; when that cannot be done, the words say to look at the list.
+- 2026-12-25: In the review of a statement a new subcategory, of the file or typed there, is made only on "Importar": the page promises that nothing is saved before.
+- 2026-12-25: A subcategory chosen by hand that the new category lacks is emptied and stays so: the one of the file does not come in its place.
+- 2026-12-25: Two names of a subcategory that differ only in capitals are one; that differ in an accent, two, as in the rest of the app.
+- 2026-12-25: Everything in the request of an import is checked before the first subcategory is made. If the import then fails, the subcategories made stay, empty, and the words say only that no transaction was saved.

@@ -1,7 +1,7 @@
 // The statement parser and the sorting into four kinds, on invented files. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { COLUMNS, INVOICE_COLUMNS, StatementError, cardsOf, centsToAmount, earlierImport, finals, isInvoice, kindOf, otherInvoice, parseCsv, parseStatement, tally } from "./statement.ts";
+import { COLUMNS, INVOICE_COLUMNS, NOTHING, SUBCATEGORY_COLUMN, StatementError, afterCategory, cardsOf, centsToAmount, earlierImport, finals, givenBy, isInvoice, kindOf, otherInvoice, parseCsv, parseStatement, tally } from "./statement.ts";
 
 const HEADER = COLUMNS.join(",");
 type Cells = Partial<Record<(typeof COLUMNS)[number], string>>;
@@ -25,6 +25,8 @@ const file = (...rows: string[]) => [HEADER, ...rows].join("\n") + "\n";
 /** The second form: the same columns and, at the end, the total and the closing day. */
 const row15 = (total = "310.45", closed = "2026-11-28", cells: Cells = {}) => `${line(cells)},${total},${closed}`;
 const file15 = (...rows: string[]) => [`${HEADER},${INVOICE_COLUMNS.join(",")}`, ...rows].join("\n") + "\n";
+/** The third: those and, after them, the subcategory. */
+const file16 = (...rows: string[]) => [`${HEADER},${INVOICE_COLUMNS.join(",")},${SUBCATEGORY_COLUMN}`, ...rows].join("\n") + "\n";
 const fails = (text: string, message: RegExp) =>
   assert.throws(() => parseStatement(text), (e: unknown) => e instanceof StatementError && message.test(e.message));
 
@@ -54,15 +56,51 @@ test("a wrong header is refused", () => {
   fails(HEADER.replace(",reason", "") + "\n" + line() + "\n", /^Linha 1/);
 });
 
-test("both forms of the header are read; any other is refused, naming both", () => {
+test("the three forms of the header are read; any other is refused, naming them", () => {
   const old = parseStatement(file(line()));
   assert.deepEqual([old.invoiceTotal, old.invoiceClosedOn], [null, null]);
   const now = parseStatement(file15(row15(), row15()));
   assert.deepEqual([now.invoiceTotal, now.invoiceClosedOn, now.rows.length], ["310.45", "2026-11-28", 2]);
-  const both = /^Linha 1: o cabeçalho não é o esperado \(occurred_on, .*, reason; ou estas e, no fim, invoice_total, invoice_closed_on\)/;
+  const last = parseStatement(file16(`${row15()},Livros`, `${row15()},`));
+  assert.deepEqual([last.invoiceTotal, last.invoiceClosedOn, last.rows.length], ["310.45", "2026-11-28", 2]);
+  const both = /^Linha 1: o cabeçalho não é o esperado \(occurred_on, .*, reason; ou estas e, no fim, invoice_total, invoice_closed_on; ou todas essas e, por último, subcategory\)/;
   fails(`${HEADER},invoice_total\n${line()},310.45\n`, both);
   fails(`${HEADER},invoice_closed_on,invoice_total\n${row15()}\n`, both);
   fails(`${HEADER},${INVOICE_COLUMNS.join(",")},more\n${row15()},x\n`, both);
+  fails(`${HEADER},subcategory\n${line()},Livros\n`, both);
+  fails(`${HEADER},subcategory,${INVOICE_COLUMNS.join(",")}\n${line()},Livros,310.45,2026-11-28\n`, both);
+  fails(`${HEADER},${INVOICE_COLUMNS.join(",")},subcategory,more\n${row15()},Livros,x\n`, both);
+});
+
+test("the subcategory of a row: trimmed, may be empty, at most 40 letters; the other forms have none", () => {
+  const of = (cell: string) => parseStatement(file16(`${row15()},${cell}`)).rows[0].subcategory;
+  assert.deepEqual(["Livros", "  Livros ", "", "   ", '"Papel, caneta"', "x".repeat(40)].map(of), ["Livros", "Livros", "", "", "Papel, caneta", "x".repeat(40)]);
+  fails(file16(`${row15()},`, `${row15()},${"x".repeat(41)}`), /^Linha 3: a subcategoria passa de 40 letras/);
+  for (const text of [file(line()), file15(row15())]) assert.equal(parseStatement(text).rows[0].subcategory, "");
+});
+
+test("the same rows with and without the subcategory differ in nothing else", () => {
+  const cells = [{ amount: "12.34" }, { installment_number: "1", installments: "3" }];
+  const [before, now] = [file15(...cells.map((c) => row15(undefined, undefined, c))), file16(...cells.map((c) => `${row15(undefined, undefined, c)},Livros`))].map(parseStatement);
+  assert.deepEqual({ ...now, rows: now.rows.map((r) => ({ ...r, subcategory: "" })) }, before);
+});
+
+test("a name of the file in a category: the one it has, whatever the capitals, else a new one", () => {
+  const all = [{ id: "books", name: "Livros" }, { id: "ice", name: "Gelo É" }];
+  assert.deepEqual(givenBy("LIVROS", all), { id: "books", fresh: "" });
+  assert.deepEqual(givenBy("gelo é", all), { id: "ice", fresh: "" });
+  assert.deepEqual(givenBy("gelo e", all), { id: "", fresh: "gelo e" });
+  assert.deepEqual(givenBy("Livros", []), { id: "", fresh: "Livros" });
+  assert.deepEqual(givenBy("", all), NOTHING);
+});
+
+test("after a change of category: what was chosen by hand is emptied, and with nothing chosen the file says it again", () => {
+  const other = [{ id: "rent", name: "Aluguel" }];
+  assert.equal(afterCategory(undefined, other), undefined);
+  assert.deepEqual(afterCategory({ id: "books", fresh: "" }, other), NOTHING);
+  assert.deepEqual(afterCategory({ id: "", fresh: "Mapas" }, other), NOTHING);
+  assert.deepEqual(afterCategory(NOTHING, other), NOTHING);
+  assert.deepEqual(afterCategory({ id: "rent", fresh: "" }, other), { id: "rent", fresh: "" });
 });
 
 test("a row with the columns of the other form is refused", () => {

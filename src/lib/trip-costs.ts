@@ -26,8 +26,8 @@ export type Purchase = {
   installments_paid: number;
   /** The trip it is of, by hand or by its date. */
   trip_id: string | null;
-  /** Given by hand, or there by its date; null when it is of no trip. */
-  how: "linked" | "dates" | null;
+  /** Given by hand, or there by its date; of no trip because someone said so ("none"), or because nobody has said (null). */
+  how: "linked" | "dates" | "none" | null;
   /** What each instalment is; null for a purchase in one payment. */
   each: number | null;
 };
@@ -37,7 +37,7 @@ export type Spend = { trip_id: string; total: number; paid: number; purchases: n
 
 /**
  * The purchases of a trip, newest first; or, with `addable`, those that can be given to it: the ones of "Viagens" that
- * are of no trip yet, and the ones that another trip has only by its dates.
+ * are of no trip, also when someone said so, and the ones that another trip has only by its dates.
  */
 export async function readPurchases(db: Db, trip: string, addable = false): Promise<Purchase[]> {
   const all = db.rpc("trip_purchases").select("transaction_id, plan_id, first_on, description, total, installments, installments_paid, trip_id, how");
@@ -111,9 +111,9 @@ export function chosenRow(asked: string, rows: TotalRow[], of: Subcategories): T
 export const ofRow = <T extends Bought>(purchases: T[], row: TotalRow | null, of: Subcategories) =>
   row ? purchases.filter((p) => (of.get(p.transaction_id)?.name ?? NONE.name) === row.label) : purchases;
 
-/** How many purchases of "Viagens" are of no trip. */
+/** How many purchases of "Viagens" are of no trip and nobody has said that they are of none. */
 export async function countLoose(db: Db) {
-  const { count, error } = await db.rpc("trip_purchases", undefined, { head: true, count: "exact" }).is("trip_id", null);
+  const { count, error } = await db.rpc("trip_purchases", undefined, { head: true, count: "exact" }).is("trip_id", null).is("how", null);
   if (error) throw new Error("trip_purchases failed");
   return count ?? 0;
 }
@@ -172,39 +172,52 @@ async function inBatches<T, R>(list: T[], size: number, run: (some: T[]) => Prom
   return all;
 }
 
-/** The trip that each purchase was given to by hand, null for none; a purchase that is gone is not there. */
-async function givenTo(db: Db, ids: string[]) {
-  const found = await inBatches(ids, 50, (some) => rows<{ id: string; trip_id: string | null }>(db.from("transactions").select("id, trip_id").in("id", some), "transactions"));
-  return new Map(found.map((t) => [t.id, t.trip_id]));
+/** What is stored of a purchase: the trip it was given to by hand, or that it is of no trip; with neither, its date says. */
+type Standing = { trip: string | null; none: boolean };
+/** How "Desfazer" leaves a purchase: given by hand to the trip of the page, of no trip, or as its date says. */
+export type Back = { id: string; to: "hand" | "none" | "dates" };
+const BY_DATE: Standing = { trip: null, none: false };
+const OF_NONE: Standing = { trip: null, none: true };
+const same = (a: Standing, b: Standing) => a.trip === b.trip && a.none === b.none;
+/** The way back to where a purchase of no other trip stood. */
+const wayBack = (id: string, was: Standing): Back => ({ id, to: was.trip ? "hand" : was.none ? "none" : "dates" });
+
+/** How each stands; a purchase that is gone is not there. */
+async function standings(db: Db, ids: string[]) {
+  const found = await inBatches(ids, 50, (some) => rows<{ id: string; trip_id: string | null; trip_none: boolean }>(db.from("transactions").select("id, trip_id, trip_none").in("id", some), "transactions"));
+  return new Map(found.map((t) => [t.id, { trip: t.trip_id, none: t.trip_none }]));
 }
 
-/** Gives each to the trip, or takes it back with null; false for each that failed. */
-const give = (db: Db, ids: string[], trip: string | null) =>
-  inBatches(ids, AT_ONCE, (some) =>
-    Promise.all(
-      some.map(async (id) => {
-        const { error } = await db.rpc("set_purchase_trip", { p_transaction_id: id, p_trip_id: trip });
-        if (error) console.error("set_purchase_trip failed", error.code);
-        return !error;
-      }),
-    ),
-  );
+/** Writes one purchase, whole; false when it failed, or when nobody knows. */
+async function write(db: Db, id: string, { trip, none }: Standing) {
+  const { error } = none ? await db.rpc("set_purchase_no_trip", { p_transaction_id: id }) : await db.rpc("set_purchase_trip", { p_transaction_id: id, p_trip_id: trip });
+  if (error) console.error(none ? "set_purchase_no_trip failed" : "set_purchase_trip failed", error.code);
+  return !error;
+}
+const writeAll = async (db: Db, list: { id: string; to: Standing }[]) => !(await inBatches(list, AT_ONCE, (some) => Promise.all(some.map((c) => write(db, c.id, c.to))))).includes(false);
+
+const UNKNOWN = "Não consegui concluir. Veja na lista como ficou e tente de novo.";
+/** Writes all or none. When one fails every one is put back as it was, that one too: it may have been written and its answer lost. The words for the person, or null. */
+async function move(db: Db, list: { id: string; to: Standing; was: Standing }[], failed: string) {
+  if (await writeAll(db, list)) return null;
+  return (await writeAll(db, list.map(({ id, was }) => ({ id, to: was })))) ? `${failed} Nada mudou; tente de novo.` : UNKNOWN;
+}
 
 /**
- * Gives purchases to a trip, all or none. One already given to it is left as it is, and one that was given to another
- * trip in the meantime is not taken from it: `left` counts these and those that are gone.
+ * Gives purchases to a trip, all or none; one said to be of no trip too. One already given to it is left as it is, and one
+ * that was given to another trip in the meantime is not taken from it: `left` counts these and those that are gone.
  */
-export async function addPurchases(db: Db, trip: string, asked: string[]): Promise<{ added: string[]; already: number; left: number } | Refused> {
+export async function addPurchases(db: Db, trip: string, asked: string[]): Promise<{ added: Back[]; already: number; left: number } | Refused> {
   const ids = [...new Set(asked)];
-  const now = await givenTo(db, ids);
-  const added = ids.filter((id) => now.get(id) === null);
-  const already = ids.filter((id) => now.get(id) === trip).length;
-  const done = await give(db, added, trip);
-  if (done.includes(false)) {
-    await give(db, added.filter((_, i) => done[i]), null);
-    return { error: "Não consegui adicionar as compras. Nada mudou; tente de novo." };
-  }
-  return { added, already, left: ids.length - added.length - already };
+  const now = await standings(db, ids);
+  const free = ids.flatMap((id) => {
+    const was = now.get(id);
+    return was && was.trip === null ? [{ id, was, to: { trip, none: false } }] : [];
+  });
+  const already = ids.filter((id) => now.get(id)?.trip === trip).length;
+  const error = await move(db, free, "Não consegui adicionar as compras.");
+  if (error) return { error };
+  return { added: free.map(({ id, was }) => wayBack(id, was)), already, left: ids.length - free.length - already };
 }
 
 /** What the person reads after it. */
@@ -214,21 +227,46 @@ export function addedWords({ added, already, left }: { added: number; already: n
   return [done, out].filter(Boolean).join(". ");
 }
 
-/** Takes back what was given to this trip, all or none; one that has left it since is left alone. */
-export async function takePurchases(db: Db, trip: string, asked: string[]): Promise<{ taken: string[] } | Refused> {
-  const now = await givenTo(db, asked);
-  const taken = asked.filter((id) => now.get(id) === trip);
-  const done = await give(db, taken, null);
-  if (done.includes(false)) {
-    await give(db, taken.filter((_, i) => done[i]), trip);
-    return { error: "Não consegui tirar da viagem. Nada mudou; tente de novo." };
+type Found = Pick<Purchase, "trip_id" | "how">;
+const FAILED = "Não consegui tirar da viagem.";
+
+/**
+ * Takes one purchase out of a trip, whichever way it is there. One that its date puts in it is said to be of no trip; one
+ * given by hand is taken back, and is of no trip too when its date would still put it in this one. All of it or none.
+ * `back` is null when it had left already.
+ */
+export async function takeOut(db: Db, trip: string, id: string): Promise<{ text: string; back: Back | null } | Refused> {
+  /** Which trip it is of, by the rule of the database. */
+  const find = async () => (await rows<Found>(db.rpc("trip_purchases").select("trip_id, how").eq("transaction_id", id), "trip_purchases")).at(0) ?? null;
+  const first = await find();
+  if (first?.trip_id !== trip) return { text: "Já tinha saído da viagem", back: null };
+  const was: Standing = first.how === "linked" ? { trip, none: false } : BY_DATE;
+  try {
+    let now: Found | null = first;
+    if (first.how === "linked") {
+      if (!(await write(db, id, BY_DATE))) throw new Error(FAILED);
+      now = await find();
+    }
+    if (now?.trip_id === trip && now.how === "dates") {
+      if (!(await write(db, id, OF_NONE))) throw new Error(FAILED);
+      now = null;
+    }
+    return { text: outWords(now), back: wayBack(id, was) };
+  } catch {
+    return { error: (await write(db, id, was).catch(() => false)) ? `${FAILED} Nada mudou; tente de novo.` : UNKNOWN };
   }
-  return { taken };
 }
 
-/** Where a purchase that was taken from a trip is now: its date may still say a trip. */
-export async function takenWords(db: Db, trip: string, id: string) {
-  const [now] = await rows<{ trip_id: string | null }>(db.rpc("trip_purchases").select("trip_id").eq("transaction_id", id), "trip_purchases");
-  if (!now?.trip_id) return "Compra tirada da viagem";
-  return now.trip_id === trip ? "Continua na viagem, agora pelas datas" : "Tirada desta viagem. Pelas datas, é de outra";
+/** What the person reads after it. `now`: where the purchase is, when that was left to its date. */
+export const outWords = (now: Found | null) => (now?.trip_id && now.how === "dates" ? "Tirada desta viagem. Pelas datas, é de outra" : "Compra tirada da viagem");
+
+/** "Desfazer": each as it was, all or none. One given to another trip since, or that is gone, is left alone. False when that is every one. */
+export async function putBack(db: Db, trip: string, asked: Back[]): Promise<boolean | Refused> {
+  const now = await standings(db, asked.map((b) => b.id));
+  const mine = asked.flatMap(({ id, to }) => {
+    const was = now.get(id);
+    return was && (was.trip === null || was.trip === trip) ? [{ id, was, to: to === "hand" ? { trip, none: false } : to === "none" ? OF_NONE : BY_DATE }] : [];
+  });
+  const error = await move(db, mine.filter((m) => !same(m.was, m.to)), "Não consegui desfazer.");
+  return error ? { error } : mine.length > 0;
 }

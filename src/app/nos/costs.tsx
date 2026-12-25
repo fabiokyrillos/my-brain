@@ -31,7 +31,6 @@ export async function Costs({ db, t, trips, asked, page }: { db: SupabaseClient;
   const largest = Math.max(...breakdown.map((r) => r.total), 0);
   const titles = new Map(trips.map((x) => [x.trip_id, x.title]));
   const cost = spent.get(t.trip_id);
-  const byHand = purchases.some((p) => p.how === "linked");
   const row = chosenRow(asked, breakdown, subcategories);
   const nameOf = (r: { label: string }) => r.label || NO_SUBCATEGORY;
   const count = cost ? ofTotal(cost.purchases, row) : undefined;
@@ -69,7 +68,7 @@ export async function Costs({ db, t, trips, asked, page }: { db: SupabaseClient;
         ) : (
           <Rows label="Compras da viagem">
             {ofRow(purchases, row, subcategories).map((p) => (
-              <Line key={p.transaction_id} p={p} t={t} subcategory={row ? undefined : subcategories.get(p.transaction_id)?.name} slot={byHand} />
+              <Line key={p.transaction_id} p={p} t={t} subcategory={row ? undefined : subcategories.get(p.transaction_id)?.name} />
             ))}
           </Rows>
         )}
@@ -86,7 +85,7 @@ export async function Costs({ db, t, trips, asked, page }: { db: SupabaseClient;
           }))}
         />
         <p className="text-meta text-muted">
-          Compra de “Viagens” feita durante a viagem entra sozinha. As outras, como passagem e hotel, você adiciona aqui. Milhas e pontos só entram quando você adiciona. Parcelado conta inteiro.
+          Compra de “Viagens” feita durante a viagem entra sozinha. O “x” tira qualquer uma: a que entrou pelas datas passa a ser de nenhuma viagem, e dá para adicionar de volta.
         </p>
       </Block>
     </OneSubcategory>
@@ -119,8 +118,8 @@ function Figure({ cost }: { cost: Spend }) {
   );
 }
 
-/** One purchase. `subcategory`: said by its line, unless the chip says it for all; `slot`: some have an "x" at their end, so all keep its room and the amounts stay in one column. */
-function Line({ p, t, subcategory, slot }: { p: Purchase; t: Trip; subcategory?: string; slot: boolean }) {
+/** One purchase. `subcategory`: said by its line, unless the chip says it for all. */
+function Line({ p, t, subcategory }: { p: Purchase; t: Trip; subcategory?: string }) {
   const each = eachText(p);
   return (
     <Row
@@ -129,7 +128,7 @@ function Line({ p, t, subcategory, slot }: { p: Purchase; t: Trip; subcategory?:
       trail={
         <>
           <span className={`font-bold whitespace-nowrap ${lineAmount}`}>{formatMoney(p.total)}</span>
-          {p.how === "linked" ? <TakeOut trip={t.trip_id} id={p.transaction_id} title={p.description} /> : slot ? <span className="w-8" /> : null}
+          <TakeOut trip={t.trip_id} id={p.transaction_id} title={p.description} />
         </>
       }
     >

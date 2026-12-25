@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.14.0 · média · 2026-12-25
+Conversas, viagens e fatura
+- Conversas: dá para buscar pelo título e pelo que foi dito, renomear e apagar. Apagar uma conversa não apaga o que ela guardou.
+- Viagens: o “x” tira qualquer compra da viagem, também a que entrou pelas datas.
+- Fatura: o arquivo pode trazer a subcategoria de cada linha.
+
 ## 3.13.0 · média · 2026-12-24
 Exportar meus dados
 - Em Conta e mais, "Exportar meus dados" baixa uma cópia do que você tem no My Brain: uma planilha por assunto e uma cópia exata de tudo. Anexos e fotos não vão, só a lista deles.

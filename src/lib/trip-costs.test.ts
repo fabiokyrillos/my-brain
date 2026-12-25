@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { NONE } from "./subcategories.ts";
-import { addedWords, chosenRow, datedDay, daysBefore, eachText, idOfRow, ofRow, ofTotal, paidText, purchaseDay, subcategoriesOf, toCome } from "./trip-costs.ts";
+import { addedWords, chosenRow, datedDay, daysBefore, eachText, idOfRow, ofRow, ofTotal, outWords, paidText, purchaseDay, subcategoriesOf, toCome } from "./trip-costs.ts";
 
 const trip = (trip_id: string, starts_on: string | null, ends_on = starts_on) => ({ trip_id, starts_on, ends_on });
 
@@ -61,6 +61,14 @@ test("what the page says after adding", () => {
   assert.equal(addedWords({ added: 0, already: 2, left: 0 }), "Já estava tudo na viagem");
   assert.equal(addedWords({ added: 2, already: 0, left: 1 }), "2 compras adicionadas. 1 não entrou: já é de outra viagem, ou não existe mais");
   assert.equal(addedWords({ added: 0, already: 0, left: 2 }), "2 não entraram: já são de outra viagem, ou não existem mais");
+});
+
+test("what the page says after taking one out: its date may give it to another trip", () => {
+  assert.equal(outWords(null), "Compra tirada da viagem");
+  assert.equal(outWords({ trip_id: null, how: null }), "Compra tirada da viagem");
+  assert.equal(outWords({ trip_id: null, how: "none" }), "Compra tirada da viagem");
+  assert.equal(outWords({ trip_id: "b", how: "dates" }), "Tirada desta viagem. Pelas datas, é de outra");
+  assert.equal(outWords({ trip_id: "b", how: "linked" }), "Compra tirada da viagem");
 });
 
 const [boats, tents] = [{ id: "s-boats", name: "Barcos" }, { id: "s-tents", name: "Barracas" }];
