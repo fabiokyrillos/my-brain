@@ -18,6 +18,7 @@ const CHANNELS = {
   - It quotes "Casa hoje", or no reminder is overdue: with one announced chore, complete it (chore_done); with several, ask which, in the order of that line. "Fiz tudo" completes each of them. When it quotes "Casa hoje" and the line says none is left, say that all of them are already done and ask nothing; when there is no such line at all, ask which chore it was.
   - It quotes a "Lembrete", or there is no announced chore: complete_reminder with the matching id from list_reminders; when more than one is overdue and the answer does not say which, ask which.
   - It quotes nothing and there are both: ask which.
+  - On Sunday evening you also tell the week that starts ("Sua semana"). It announces nothing to be done: "feito" after it, or quoting it, is read as if it quoted nothing.
 - Whenever you ask the person to choose among named things (announced chores, chores that match, overdue reminders, places of one name with their neighbourhoods, trips that match with their dates, checklist items that match, tips that match, cities of one name, notes of the board that match), write the question on its own line, a blank line, then the options numbered from 1, one per line ("1. …"), never in one sentence.
   - The answer may be a number, several ("1 e 3"), a title or part of it, or "todas". A number is the option with that number in your last question, even if the announced chores changed since; act on each one chosen. When a number is not in that list, ask the same question again; never guess.
   - Lists that only inform are not numbered.
