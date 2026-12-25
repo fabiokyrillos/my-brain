@@ -1,10 +1,10 @@
 // The words of "Sai da conta", on invented rows; every figure is one that the answer has. Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Account, accountFoot, accountParts, accountTitle, accountWords, missingWords } from "./account.ts";
+import { type Account, accountFoot, accountGiven, accountParts, accountTitle, accountWords, missingWords } from "./account.ts";
 
 const none = { total: 0, items: 0 };
-const nothing = { cards: [], other_cards: none, card_recurring: none, direct_later: none, direct_recurring: none, total: 0 };
+const nothing = { cards: [], other_cards: none, card_recurring: none, direct_later: none, direct_recurring: none, cards_total: 0, total: 0 };
 const one = (more: Partial<Account> = {}): Account => ({
   month: "2030-05-01",
   today: "2030-08-14",
@@ -84,7 +84,7 @@ test("what is certain, each part only when it has something", () => {
 test("the forecast: one part in the current month, up to three in one to come, and only the lines that have something", () => {
   const of = (state: Account["state"], items: number) => {
     const part = { total: 10 * items, items };
-    return accountParts(one({ state, forecast: { cards: [{ bank: "Banco Azul", ...part }], other_cards: part, card_recurring: part, direct_later: part, direct_recurring: part, total: 50 * items } }));
+    return accountParts(one({ state, forecast: { cards: [{ bank: "Banco Azul", ...part }], other_cards: part, card_recurring: part, direct_later: part, direct_recurring: part, cards_total: 30 * items, total: 50 * items } }));
   };
   const said = (parts: ReturnType<typeof of>) => parts.map((p) => [p.title, ...p.rows.map((r) => `${r.name}: ${r.under}`)]);
   assert.deepEqual(said(of("current", 1)), [
@@ -121,4 +121,42 @@ test("the foot: what came in and what is left, by state", () => {
   assert.deepEqual(labels({ state: "current", forecast: { ...nothing, total: 3 } }), ["Entrou até hoje", "Sobra do que já é certo"]);
   assert.deepEqual(labels({ state: "current", forecast: nothing }), ["Entrou até hoje", "Sobra na conta"]);
   assert.equal(labels({ state: "ahead", left: null, forecast: nothing }), null);
+});
+
+test("what the assistant is given of the invoices: one figure foreseen for a month that is not over, beside what came", () => {
+  // A total that is not the sum of the parts: what is given is the figure of the answer, never one made here.
+  const forecast: Account["forecast"] = { cards: [{ bank: "Banco Azul", total: 300.1, items: 3 }, { bank: "Banco Verde", total: 41, items: 1 }], other_cards: { total: 7, items: 1 }, card_recurring: { total: 9.5, items: 2 }, direct_later: { total: 60, items: 1 }, direct_recurring: { total: 80, items: 1 }, cards_total: 1234.56, total: 5000.01 };
+  const said = (a: Account, month: string) => {
+    const { invoices_total, invoices_foreseen, foreseen } = accountGiven(a, month);
+    return [invoices_total.amount_text, invoices_foreseen?.amount_text, foreseen?.amount_text].map((x) => x && plain(x));
+  };
+
+  const ahead = one({ state: "ahead", left: null, forecast, total: 5000.01 });
+  assert.deepEqual(said(ahead, "2030-09"), ["R$ 0,00", "R$ 1.234,56", "R$ 5.000,01"]);
+  assert.deepEqual(accountGiven(ahead, "2030-09").invoices_foreseen, { amount: 1234.56, amount_text: "R$ 1.234,56" });
+  assert.ok(accountGiven(ahead, "2030-09").notes?.some((n) => n.includes("foreseen, not certain")));
+  // What it is made of is still there, one by one.
+  assert.deepEqual(accountGiven(ahead, "2030-09").parts.flatMap((p) => p.rows.map((r) => r.name)).slice(0, 4), ["Banco Azul", "Banco Verde", "Outras compras no cartão", "Custos de todo mês no cartão"]);
+
+  const current = { state: "current" as const, forecast, month: "2030-08-01" };
+  assert.deepEqual(said(one(current), "2030-08"), ["R$ 0,00", "R$ 1.234,56", "R$ 5.000,01"]);
+  const some = one({ ...current, invoices: [invoice({ due_on: "2030-08-09" })], invoices_total: 412.3, out_total: 412.3, total: 5412.31 });
+  assert.deepEqual(said(some, "2030-08"), ["R$ 412,30", "R$ 1.234,56", "R$ 5.000,01"]);
+  // No figure of the two together: 412.30 and 1,234.56.
+  assert.ok(!JSON.stringify(accountGiven(some, "2030-08")).includes("1646.86") && !JSON.stringify(accountGiven(some, "2030-08")).includes("1.646,86"));
+  assert.deepEqual(said(one({ ...current, forecast: nothing, invoices: [invoice()], invoices_total: 412.3 }), "2030-08"), ["R$ 412,30", "R$ 0,00", "R$ 0,00"]);
+
+  const past = accountGiven(one({ invoices: [invoice()], invoices_total: 412.3, out_total: 412.3, total: 412.3 }), "2030-05");
+  assert.equal(plain(past.invoices_total.amount_text), "R$ 412,30");
+  assert.ok(!("invoices_foreseen" in past) && !("foreseen" in past) && !JSON.stringify(past).includes("null"));
+  assert.ok(past.parts.every((p) => !p.forecast));
+});
+
+test("what the assistant is given of a month: its words, and what was not said", () => {
+  const past = accountGiven(one({ missing: [{ bank: "Banco Azul", have: 0, usual: 1 }], invoices: [invoice({ total: null })], invoices_without_total: 1, income_total: 700, left: 700 }), "2030-05");
+  assert.deepEqual([past.month, past.title, past.left?.said], ["maio de 2030", "Sai da conta em maio", "Sobra na conta"]);
+  assert.equal(past.parts[0].rows[0].amount_text, "sem o total da fatura");
+  assert.deepEqual(past.notes?.map((n) => n.split(":")[0]), ["Say this too, in one short line", "An invoice with no total is in no sum"]);
+  const ahead = accountGiven(one({ state: "ahead", left: null, forecast: nothing }), "2030-09");
+  assert.ok(!("certain" in ahead) && !("left" in ahead) && !("came_in" in ahead) && !("notes" in ahead));
 });
