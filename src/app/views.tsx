@@ -4,6 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { Tabs } from "@/components/tabs";
 import { type MoneyTab, tabHref } from "@/lib/money-views";
+import { TAB_LABELS, TRIP_TABS, tripPage } from "@/lib/trip-address";
 import { kept, readLeft, remember, tabOf, watch } from "@/lib/tab-memory";
 
 /**
@@ -54,4 +55,12 @@ export function UsTabs() {
       ]}
     />
   );
+}
+
+/** The parts of one trip, in the place of the tabs of Nós. */
+export function TripTabs() {
+  const params = useSearchParams();
+  const [id, asked] = [params.get("viagem")?.trim() ?? "", params.get("aba")?.trim()];
+  const open = TRIP_TABS.find((tab) => tab === asked) ?? "geral";
+  return <Tabs label="Partes da viagem" tabs={TRIP_TABS.map((tab) => ({ href: tripPage(id, tab), label: TAB_LABELS[tab], active: tab === open }))} />;
 }

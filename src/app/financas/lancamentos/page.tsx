@@ -47,7 +47,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const param = (k: string) => (typeof sp[k] === "string" ? sp[k] : "");
   const today = todayLocal(tz);
   const categories = await readCategories(db);
-  const { view, by, period, state, asked, order, kind, filters, later } = readFilters(param, today, categories);
+  const { view, by, period, chosen, state, asked, order, kind, filters, later } = readFilters(param, today, categories);
   /** The list is there to choose from: whole, with no pages and no dialogs. */
   const choosing = view === "lista" && param("selecao") === "1";
 
@@ -76,7 +76,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       pagina: param("pagina"),
       among: among || (kind ? "com estes filtros" : ""),
       year: period.from.slice(0, 4) === period.to.slice(0, 4) ? undefined : today.slice(0, 4),
-      keep: { ...periodParams(period), ...askedParams(asked) },
+      keep: { ...periodParams(chosen), ...askedParams(asked) },
     }),
     meses: async () => MonthsView({ db, asked, kind, filters, rows: await ofKind, period, order, today, complete: await completeUntil, among: among !== "" }),
     grupos: () => GroupsView({ db, asked, kind, filters, by, period, order, categories, among: among !== "" }),
@@ -105,7 +105,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       <PayerNames names={names} />
       <LiveSearch>
         <LiveForm path={LIST} name={FILTERS} submit="Filtrar">
-          {Object.entries({ ...periodParams(period), ...(asked.description ? { descricao: asked.description } : {}), ...stays }).map(([name, value]) => (
+          {Object.entries({ ...periodParams(chosen), ...(asked.description ? { descricao: asked.description } : {}), ...stays }).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
           <SearchBar value={asked.query ?? ""} label="Buscar na descrição ou em quem pagou" active={chips.length}>
@@ -124,8 +124,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           keep={{ ...askedParams(asked), ...stays }}
           beside={
             <Chosen
-              chips={chips.map((c) => ({ of: c.of, label: c.label, href: address(LIST, { ...periodParams(period), ...askedParams(c.without), ...stays }) }))}
-              clear={chips.length > 0 || asked.query ? address(LIST, { ...periodParams(period), ...stays }) : null}
+              chips={chips.map((c) => ({ of: c.of, label: c.label, href: address(LIST, { ...periodParams(chosen), ...askedParams(c.without), ...stays }) }))}
+              clear={chips.length > 0 || asked.query ? address(LIST, { ...periodParams(chosen), ...stays }) : null}
             />
           }
         />
@@ -140,7 +140,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
               beside: t.items === 0 ? "nenhum lançamento" : `em ${launched(t.items)}${inHowMany}`,
             }))}
           />
-          <Segments stay label="Como ver" tabs={offered.map((v) => ({ href: listHref(period, asked, v, { order }), label: VIEWS[v], active: v === view }))} />
+          <Segments stay label="Como ver" tabs={offered.map((v) => ({ href: listHref(chosen, asked, v, { order }), label: VIEWS[v], active: v === view }))} />
           {shown}
         </Results>
       </LiveSearch>

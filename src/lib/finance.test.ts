@@ -22,6 +22,7 @@ import {
   median,
   monthRange,
   monthSpan,
+  monthsSpan,
   monthsAfter,
   monthsOf,
   moreOrLess,
@@ -38,6 +39,7 @@ import {
   repetition,
   roundAbove,
   share,
+  sharedMonths,
   shareText,
   shiftPeriod,
   shortAmount,
@@ -185,6 +187,22 @@ test("which months two years are compared by", () => {
   assert.deepEqual(comparedMonths(2031, 2030, "2031-01-20", complete), { count: 0, cut: false });
   // The year compared with is held to the same.
   assert.deepEqual(comparedMonths(2030, 2031, "2031-11-10", complete), { count: 8, cut: true });
+});
+
+test("two years are compared only by the months that have records in both", () => {
+  const of = (year: number, ...months: number[]) => months.map((m) => ({ month: `${year}-${String(m).padStart(2, "0")}` }));
+  const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  // A year that begins in October against a whole one, whichever is asked for first.
+  const late = [...of(2030, 10, 11, 12), ...of(2031, ...all)];
+  assert.deepEqual(sharedMonths(late, 2031, 2030, 12), { months: [10, 11, 12], inARow: true });
+  assert.deepEqual(sharedMonths(late, 2030, 2031, 12), { months: [10, 11, 12], inARow: true });
+  // Only the first `count` may be compared: before October there is none.
+  assert.deepEqual(sharedMonths(late, 2031, 2030, 9), { months: [], inARow: false });
+  assert.deepEqual(sharedMonths(late, 2031, 2030, 10), { months: [10], inARow: true });
+  assert.deepEqual(sharedMonths([...of(2030, 1, 3, 4), ...of(2031, 1, 2, 3, 4)], 2031, 2030, 6), { months: [1, 3, 4], inARow: false });
+  assert.deepEqual(sharedMonths([...of(2030, ...all), ...of(2031, ...all)], 2031, 2030, 6), { months: [1, 2, 3, 4, 5, 6], inARow: true });
+  assert.deepEqual(sharedMonths([], 2031, 2030, 12), { months: [], inARow: false });
+  assert.deepEqual([[10], [10, 11, 12], [1, 3], [1, 3, 4], [1, 2, 3, 4, 5, 6]].map(monthsSpan), ["em outubro", "de outubro a dezembro", "em janeiro e março", "em janeiro, março e abril", monthSpan(6)]);
 });
 
 test("the compared months in words, and their totals", () => {

@@ -62,7 +62,8 @@ export const readCategoriesByUse = async (db: Db) => byUse(await readCategories(
 
 /** One tip with its figures, and its city; null when it is gone. */
 export async function readTip(db: Db, id: string): Promise<{ tip: Tip; city: string } | null> {
-  const { data } = await db.from("city_tips").select("city_id").eq("id", id).maybeSingle();
+  const { data, error } = await db.from("city_tips").select("city_id").eq("id", id).maybeSingle();
+  if (error) throw new Error(`tip failed: ${error.message}`);
   const tip = data && (await readTips(db, data.city_id as string)).find((t) => t.tip_id === id);
   return tip ? { tip, city: data.city_id as string } : null;
 }
@@ -155,8 +156,8 @@ export async function undoTip(db: Db, d: TipDone): Promise<string | null> {
 /** The chip of each thing done, like `tripChips`. */
 export async function tipChips(db: Db, done: TipDone[]) {
   type Row = { id: string; title: string; status: TipStatus; must_see: boolean; cities: { name: string } };
-  const { data } = done.length ? await db.from("city_tips").select("id, title, status, must_see, cities(name)").in("id", done.map((d) => d.id)) : { data: [] };
-  const tips = new Map(((data ?? []) as unknown as Row[]).map((t) => [t.id, t]));
+  const read = done.length ? await rows<Row>(db.from("city_tips").select("id, title, status, must_see, cities(name)").in("id", done.map((d) => d.id)), "tips") : [];
+  const tips = new Map(read.map((t) => [t.id, t]));
   return (d: TipDone): { text: string; href: string } | { undone: string } => {
     const t = tips.get(d.id);
     if (!t) return { undone: "Dica desfeita." };

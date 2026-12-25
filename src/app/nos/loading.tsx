@@ -1,6 +1,6 @@
 import { PageLoading } from "@/components/loading";
-import { UsTabs } from "../views";
+import { UsHead } from "../heads";
 
 export default function Loading() {
-  return <PageLoading root title="Nós" page="nós" tabs={<UsTabs />} blocks={[2, 4]} columns />;
+  return <PageLoading head={<UsHead />} page="nós" blocks={[2, 4]} columns />;
 }

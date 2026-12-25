@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireSession } from "@/lib/session";
 import { formatDateTime, longDay } from "@/lib/time";
 import { formatMoney, readCategories, readImported } from "@/lib/finance";
+import { rows } from "@/lib/house";
 import { finals } from "@/lib/statement";
 import { BackLink } from "@/components/back-link";
 import { Page, PageHead } from "@/components/page";
@@ -24,18 +25,23 @@ type Import = {
 
 export default async function ImportPage() {
   const { supabase: db, timezone: tz } = await requireSession();
-  const [categories, { data }] = await Promise.all([
+  const [categories, imports] = await Promise.all([
     readCategories(db),
-    db
-      .from("statement_imports")
-      .select("id, bank, invoice_due_on, invoice_total, file_name, created_at, members(display_name)")
-      .order("created_at", { ascending: false })
-      .limit(12),
+    rows<Import>(
+      db
+        .from("statement_imports")
+        .select("id, bank, invoice_due_on, invoice_total, file_name, created_at, members(display_name)")
+        .order("created_at", { ascending: false })
+        .limit(12),
+      "statement_imports",
+    ),
   ]);
-  const imports = (data ?? []) as unknown as Import[];
   const held = await Promise.all(
     imports.map(async (i) => {
-      const { count, cards } = (await readImported(db, i.id)) ?? { count: 0, cards: [] };
+      const read = await readImported(db, i.id);
+      // "0 lançamentos" would be said of what its "Desfazer" deletes.
+      if (!read) throw new Error("the transactions of an import failed");
+      const { count, cards } = read;
       return { name: [i.bank, finals(cards)].filter(Boolean).join(" · "), launched: `${count} ${count === 1 ? "lançamento" : "lançamentos"}` };
     }),
   );

@@ -7,7 +7,7 @@ import { CALENDAR } from "@/lib/calendar";
 import { DATES } from "@/lib/expiries";
 import { EXPORT } from "@/lib/export";
 import { fold, formatMoney, methodLabel, monthLabel, monthName, shortDate } from "@/lib/finance";
-import { HOUSE_KEYS, type HouseIds, houseLabels, readList } from "@/lib/house";
+import { HOUSE_KEYS, type HouseIds, houseLabels, readList, rows } from "@/lib/house";
 import { idFrom } from "@/lib/ids";
 import { TABS, monthHref } from "@/lib/money-views";
 import { type Session, readSession } from "@/lib/session";
@@ -261,41 +261,57 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
   const transactionIds = all("transactions");
   const planIds = all("plans");
 
-  const readReminders = async (ids: string[]) => (ids.length ? ((await db.from("reminders").select("id, title, due_at").in("id", ids)).data ?? []) : []);
-
-  const [reminders, house, usChip, list, entries, proposals, transactions, plans] = await Promise.all([
-    readReminders(all("reminders")),
-    houseLabels(db, Object.fromEntries(HOUSE_KEYS.map((k) => [k, all(k)])) as HouseIds),
-    usChips(db, messages.flatMap((m) => m.data?.us ?? [])),
-    messages.some((m) => m.data?.removed?.length) ? readList(db) : [],
-    entryIds.length ? db.from("entries").select("id, summary, occurred_at, attachments(count)").in("id", entryIds) : { data: [] },
-    proposalIds.length ? db.from("pending_actions").select("id, payload, status, result").in("id", proposalIds) : { data: [] },
-    transactionIds.length
-      ? db.from("transactions").select("id, description, amount, occurred_on, payment_method, categories(name)").in("id", transactionIds)
-      : { data: [] },
-    planIds.length
-      ? db.from("installment_plans").select("id, description, installments, transactions(amount, occurred_on, installment_number)").in("id", planIds)
-      : { data: [] },
-  ]);
-  // The reminders that came from a proposal: only the proposal says which.
-  const proposed = await readReminders((proposals.data ?? []).flatMap((p) => (p.result as { reminder_id?: string } | null)?.reminder_id ?? []));
+  /** What could not be read, by the key of the messages that has it: a card of it says that, and never that it was undone. */
+  const unread = new Set<keyof MessageData>();
+  const tried = <T, E>(keys: readonly (keyof MessageData)[], otherwise: E, read: Promise<T>) =>
+    read.catch((error: unknown): E => {
+      console.error("the cards of a conversation could not be read", error);
+      for (const key of keys) unread.add(key);
+      return otherwise;
+    });
+  const readReminders = (ids: string[]) => (ids.length ? rows<{ id: string; title: string; due_at: string }>(db.from("reminders").select("id, title, due_at").in("id", ids), "reminders") : Promise.resolve([]));
+  const one = <T>(ids: string[], query: () => Parameters<typeof rows>[0], what: string) => (ids.length ? rows<T>(query(), what) : Promise.resolve([]));
 
   type Tx = { id: string; description: string; amount: number; occurred_on: string; payment_method: string | null; categories: { name: string } | null };
   type Plan = { id: string; description: string; transactions: { amount: number; occurred_on: string; installment_number: number }[] };
-  const entryById = new Map((entries.data ?? []).map((e) => [e.id as string, e]));
+  type SavedEntry = { id: string; summary: string | null; occurred_at: string; attachments: { count: number }[] };
+  type Proposed = { id: string; payload: { title: string; due_at: string }; status: string; result: { reminder_id?: string } | null };
+
+  const [reminders, house, usChip, list, entries, proposals, transactions, plans] = await Promise.all([
+    tried(["reminders"], [], readReminders(all("reminders"))),
+    tried(HOUSE_KEYS, null, houseLabels(db, Object.fromEntries(HOUSE_KEYS.map((k) => [k, all(k)])) as HouseIds)),
+    tried(["us"], null, usChips(db, messages.flatMap((m) => m.data?.us ?? []))),
+    tried(["removed"], [], messages.some((m) => m.data?.removed?.length) ? readList(db) : Promise.resolve([])),
+    tried(["entries", "sources"], [], one<SavedEntry>(entryIds, () => db.from("entries").select("id, summary, occurred_at, attachments(count)").in("id", entryIds), "entries")),
+    tried(["proposals"], [], one<Proposed>(proposalIds, () => db.from("pending_actions").select("id, payload, status, result").in("id", proposalIds), "proposals")),
+    tried(["transactions"], [], one<Tx>(transactionIds, () => db.from("transactions").select("id, description, amount, occurred_on, payment_method, categories(name)").in("id", transactionIds), "transactions")),
+    tried(["plans"], [], one<Plan>(planIds, () => db.from("installment_plans").select("id, description, installments, transactions(amount, occurred_on, installment_number)").in("id", planIds), "plans")),
+  ]);
+  // The reminders that came from a proposal: only the proposal says which.
+  const proposed = await tried(["proposals"], [], readReminders(proposals.flatMap((p) => p.result?.reminder_id ?? [])));
+
+  const entryById = new Map(entries.map((e) => [e.id, e]));
   /** How many files a record has: then nothing here deletes it. */
-  const filesOf = (id: string) => (entryById.get(id)?.attachments as unknown as { count: number }[] | undefined)?.[0]?.count ?? 0;
-  const reminderById = new Map([...reminders, ...proposed].map((r) => [r.id as string, r]));
-  const proposalById = new Map((proposals.data ?? []).map((p) => [p.id as string, p]));
-  const transactionById = new Map(((transactions.data ?? []) as unknown as Tx[]).map((t) => [t.id, t]));
-  const planById = new Map(((plans.data ?? []) as unknown as Plan[]).map((p) => [p.id, p]));
+  const filesOf = (id: string) => entryById.get(id)?.attachments[0]?.count ?? 0;
+  const reminderById = new Map([...reminders, ...proposed].map((r) => [r.id, r]));
+  const proposalById = new Map(proposals.map((p) => [p.id, p]));
+  const transactionById = new Map(transactions.map((t) => [t.id, t]));
+  const planById = new Map(plans.map((p) => [p.id, p]));
 
   const reminderCard = (id: string): Card => {
     const r = reminderById.get(id);
     return r ? { is: "done", text: `Lembrete: ${r.title} · ${formatDateTime(r.due_at, tz)}`, undo: "reminder", fields: { id } } : { is: "gone", text: "Lembrete desfeito." };
   };
 
-  const cards = (m: Message): Card[] => [
+  /** The keys of a message with something in them that could be read. */
+  const readable = (data: MessageData): MessageData => Object.fromEntries(Object.entries(data ?? {}).filter(([key]) => !unread.has(key as keyof MessageData)));
+  const isUnread = (data: MessageData) => [...unread].some((key) => Array.isArray(data?.[key]) && (data[key] as unknown[]).length > 0);
+
+  const cards = (of: Message): Card[] => [
+    ...cardsOf({ ...of, data: readable(of.data) }),
+    ...(isUnread(of.data) ? [{ is: "gone", text: "Não consegui ler tudo o que esta resposta traz. Recarregue a página." } as const] : []),
+  ];
+  const cardsOf = (m: Message): Card[] => [
     ...(m.data?.entries ?? []).map((id): Card => {
       const e = entryById.get(id);
       return e
@@ -319,12 +335,12 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
     }),
     ...HOUSE_KEYS.flatMap((key) =>
       (m.data?.[key] ?? []).map((id): Card => {
-        const label = house[key].get(id);
+        const label = house?.[key].get(id);
         return label ? { is: "done", text: label, undo: "house", fields: { key, id } } : { is: "gone", text: HOUSE_UNDONE[key] };
       }),
     ),
-    ...(m.data?.us ?? []).map((done, at): Card => {
-      const c = usChip(done);
+    ...(usChip ? (m.data?.us ?? []) : []).map((done, at): Card => {
+      const c = usChip!(done);
       return "undone" in c ? { is: "gone", text: c.undone } : { is: "done", text: c.text, href: c.href, undo: "us", fields: { id: m.id, at } };
     }),
     ...(m.data?.removed ?? []).map((item): Card =>
@@ -335,8 +351,8 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
     ...(m.data?.proposals ?? []).flatMap((id): Card[] => {
       const p = proposalById.get(id);
       if (!p) return [];
-      const payload = p.payload as { title: string; due_at: string };
-      const created = (p.result as { reminder_id?: string } | null)?.reminder_id;
+      const { payload } = p;
+      const created = p.result?.reminder_id;
       if (p.status === "confirmed" && created) return [reminderCard(created)];
       if (p.status !== "proposed") return [{ is: "gone", text: `Sugestão dispensada: ${payload.title}` }];
       return [{ is: "ask", id, title: payload.title, when: formatDateTime(payload.due_at, tz) }];

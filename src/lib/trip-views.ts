@@ -1,22 +1,15 @@
 import { formatMoney, monthLabel } from "./finance.ts";
 import { counted, fold } from "./text.ts";
 import { type Spend, purchaseCount, toCome } from "./trip-costs.ts";
+import type { CostOrder, TripsViewKey } from "./trip-address.ts";
 import type { Trip } from "./trips.ts";
 
 /**
- * The four views of "Viagens", their addresses, and the rows of "Custos": which come first and what they say. Every amount
+ * The four views of "Viagens" (their addresses: trip-address.ts) and the rows of "Custos": which come first and what they say. Every amount
  * and count is one that `trip_spend` gives; nothing is added up here. No secrets; tested in trip-views.test.ts.
  */
 
-export const TRIP_VIEWS = { proximas: "Próximas", feitas: "Feitas", custos: "Custos", mapa: "Mapa" } as const;
-export type TripsViewKey = keyof typeof TRIP_VIEWS;
-export const TRIP_VIEW_KEYS = Object.keys(TRIP_VIEWS) as TripsViewKey[];
-
-export const COST_ORDERS = { cara: "Mais cara", recente: "Mais recente" } as const;
-export type CostOrder = keyof typeof COST_ORDERS;
-export const COST_ORDER_KEYS = Object.keys(COST_ORDERS) as CostOrder[];
-
-export const tripsHref = (view: TripsViewKey, order: CostOrder = "cara") => `/nos?ver=viagens&visao=${view}${view === "custos" && order !== "cara" ? `&ordem=${order}` : ""}`;
+export * from "./trip-address.ts";
 
 type Status = Pick<Trip, "status">;
 /** The one that "Viagens" opens on: what is on or ahead, a trip without a date too, else what is over. */

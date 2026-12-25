@@ -12,7 +12,8 @@ export function readFilters(param: (name: string) => string, today: string, cate
   // With nothing left to group by, what is chosen is a list.
   const view = named === "grupos" && groups.length === 0 ? "lista" : named;
   const by = oneOf(Object.keys(GROUPS) as Group[], param("por"));
-  const period = inView(view, readPeriod((name) => param(name).trim(), today));
+  const chosen = readPeriod((name) => param(name).trim(), today);
+  const period = inView(view, chosen);
   const state = periodState(period, today);
   // Two kinds may have a category of the same name: the one chosen is of its own kind.
   const kind = kindOf(asked);
@@ -23,6 +24,8 @@ export function readFilters(param: (name: string) => string, today: string, cate
     /** What "Agrupado" groups by: the one chosen, while it is offered. */
     by: by && groups.includes(by) ? by : groups[0],
     period,
+    /** The period as it was chosen, which the address keeps: "Mês a mês" shows twelve months in the place of one. */
+    chosen,
     state,
     asked,
     /** Of the list; the other views only keep it. */

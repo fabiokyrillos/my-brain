@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { type Failure, PageFailed } from "@/components/page-failed";
 import { ReloadNotice } from "@/components/reload-notice";
 
-/** Errors in any page, including a send whose answer never reached the phone. */
-export default function ErrorPage({ error }: { error: Error & { digest?: string } }) {
-  useEffect(() => console.error(error), [error]);
-  return <ReloadNotice />;
+/** Hoje, which could not be read; and the sign-in, which has no frame. Every other page has its own. */
+export default function Failed(failure: Failure) {
+  return usePathname() === "/login" ? <ReloadNotice /> : <PageFailed {...failure} root title="Hoje" what="o seu dia" />;
 }

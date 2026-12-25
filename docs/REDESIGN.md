@@ -1,0 +1,175 @@
+# My Brain: the redesign, as decided
+
+Written by the coordinator (UX/UI lead) on 2026-12-25, after an audit by seven reviewers of the app at 3.17.1 (pictures of 369 states at two sizes, measures, the code). The owner approved the direction. This file decides; where a report in this folder says something else, this file wins.
+
+## 1. What the owner asked for
+
+Finanças first. A phone app that feels native and has a personality of its own, not a responsive site or a generic dashboard. A desktop designed for its space. What matters first, depth by interaction. The app speaks to the person and helps to read the data. Structural change, not cosmetic. No function, business rule or datum may be lost.
+
+## 2. What the audit found, in short
+
+- The product underneath is careful: honest data rules, undo after every change, accessibility in the code, state in the address, light loading. **Keep all of that.**
+- The presentation uses one container (a grey rounded block), one row, one chart, one notice and one scale for everything, on both sizes. Nothing ranks above anything.
+- Nothing answers the finger (no pressed state), nothing is fixed at the top, every tap cuts to a generic grey skeleton, sheets cut in and out.
+- The desktop is the phone in one or two columns at the phone's scale.
+- Non-text contrast fails in three places; warning and danger are one signal.
+
+## 3. Decisions
+
+1. **Visual direction: "Casa acesa"** (section 4). A warm paper ground, white cards that rise from it, one night panel per screen for the key figure, sun yellow as fill only.
+2. **The phone target is the app installed on the Home Screen of an iPhone** (standalone, the newest iOS). Safari's bars do not count; the safe areas do; there is no reload and no pull to refresh.
+3. **No new dependency.** Charts, sheets, gestures and motion are built here, on the platform and on the components that exist.
+4. **Every figure shown comes from the database, or from a tested function of `src/lib` that already exists.** Motion never shows a value that the database did not give: a figure that changes is cross-faded or rolled between the two strings, never counted through the values between.
+5. **The line with "Desfazer" keeps no timer.** It gains motion in and out.
+6. **Gestures:** a sheet can be dragged; nothing else new. No swipe on a row, no press and hold, no swipe between areas. Every gesture has a visible control that does the same.
+7. **Tabs inside an area are a segmented control** (section 5.7), never an underlined row, and they always fit.
+8. **The skeleton does not shimmer.**
+9. "Registros" and "Lembretes" stay areas. Finanças keeps its four tabs until its own phases (after this loop).
+10. Not built: a dark theme, push, a service worker, visual regression inside the repository, haptics.
+
+## 4. Tokens
+
+The token file already forbids any colour outside its list. The names below are roles; map the existing names onto them and remove what is left unused. Ratios were computed and must hold: text 4.5:1 or more, large text and non-text 3:1 or more.
+
+### 4.1 Colour
+
+| Token | Hex | Use |
+|---|---|---|
+| `paper` | `#fbf7ef` | the page ground |
+| `card` | `#ffffff` | raised surfaces, fields |
+| `sunken` | `#f3ede1` | wells, inset groups, side information |
+| `well` | `#e6ddcc` | tracks of bars and segments, skeleton shapes. It is 1.26:1 on `paper`: the track of a bar that carries a meaning also has a 1 px `control` edge |
+| `ink` | `#201a2b` | text, icons |
+| `muted` | `#5c546b` | secondary text |
+| `line` | `#ddd3c2` | hairlines; decoration only, never the only edge of a control |
+| `control` | `#7d7589` | borders of fields and of choices |
+| `night` | `#221b36` | the hero panel, the primary button, the selected state, the centre button of the bar |
+| `night-raised` | `#352c4f` | a tile or a track inside a night panel |
+| `on-night-muted` | `#b9b2cc` | secondary text on night |
+| `sun` | `#ffc933` | fill on night; fill under ink. Never text or a lone mark on a light ground |
+| `sun-tint` | `#ffe9a8` | "today" |
+| `note` | `#fff0b3` | papers: anything a person wrote |
+| `positive` / `positive-tint` | `#0b6b4a` / `#ddf3e7` | money in, a good result. Never "done" |
+| `warning` / `warning-tint` / `warning-mark` | `#855000` / `#ffebc7` / `#c26a00` | something changed and can be acted on; the mark is for bars and edges only |
+| `danger` / `danger-tint` | `#a8123e` / `#fde3e0` | failed, late, delete |
+| `forecast` / `forecast-tint` | `#4b3fb3` / `#e9e6fb` | what is foreseen |
+| `compare` | `#857f93` | the other period in a chart, drawn as an outline |
+| chart series 1 to 6 | `#5b2be0`, `#9a8500`, `#1f4d12`, `#4585e0`, `#7a0a5e`, `#e84a72` | on `card` or `paper`, never on `sunken`; they replace the six map colours |
+
+### 4.2 Meanings: each is a colour, an icon and a shape, never colour alone
+
+| Meaning | Treatment |
+|---|---|
+| Key figure | white on the screen's one `night` panel, with a label above and one sentence |
+| Secondary figure | `ink` on a card |
+| Label of a figure | `muted`, the `overline` role, so that it never reads as a heading |
+| Comparison | a chip beside the figure: `positive` or `warning` text, an arrow, the word ("a menos", "a mais"); when it cannot be made, ONE muted chip "sem comparação" |
+| Forecast | `forecast` text, a 1.5 px dashed edge on `forecast-tint`, hatched in charts, and always the word |
+| Warning | `warning` on `warning-tint`, a triangle, a 3 px `warning-mark` bar at the left |
+| Danger or error | `danger` on `danger-tint`, an octagon with "!", a full 1.5 px border |
+| Success of an action | the night line with a sun tick, with "Desfazer" |
+| Note | `note`, the paper shadow, the tilt |
+| Side information | `muted` on `sunken`, an "i", closed by default |
+| You are here | `night` fill with white text (segments); a `sun` pill under an ink icon (the bar) |
+| Count waiting | a night badge with a white digit; no longer yellow |
+
+### 4.3 Type
+
+Bricolage Grotesque for figures and titles, DM Sans for text, as today. Body weight falls to 400. Sizes in `rem`. The clamps that protect large text (`text-[min(…)]`) become a small family of `fit` utilities with the same effect.
+
+| Role | Size / line | Weight | Face |
+|---|---|---|---|
+| `figure-xl` | 3rem / 3.25rem | 800 | Bricolage, tabular |
+| `figure-l` | 2rem / 2.25rem | 800 | Bricolage, tabular |
+| `figure-m` | 1.375rem / 1.75rem | 700 | Bricolage, tabular |
+| `title-1` | 1.75rem / 2rem | 800 | Bricolage |
+| `title-2` | 1.25rem / 1.5rem | 700 | Bricolage |
+| `title-3` | 1.0625rem / 1.375rem | 700 | DM Sans |
+| `body` | 1rem / 1.5rem | 400 | DM Sans |
+| `body-strong` | 1rem / 1.5rem | 600 | DM Sans, tabular for amounts |
+| `label` | 0.875rem / 1.25rem | 600 | DM Sans |
+| `meta` | 0.8125rem / 1.125rem | 400 | DM Sans |
+| `overline` | 0.75rem / 1rem, tracking 0.06em, uppercase | 700 | DM Sans |
+| `nav` | 0.75rem / 0.875rem | 600 | DM Sans |
+
+### 4.4 Shape, depth, space, motion
+
+- **Radii:** 6 px (bars, tags), 12 px (fields, tiles), 16 px (cards), 24 px (panels, sheets), 32 px (the hero panel only), full (segments, chips, round buttons).
+- **Elevation**, shadows tinted with ink `rgb(32 26 43)`: `e0` flat; `e1` card `0 1px 2px / .06, 0 2px 8px / .06` plus a 1 px `line` border; `e2` raised `0 2px 6px / .08, 0 10px 24px / .10`; `e3` sheet and dialog `0 -4px 12px / .08, 0 -16px 48px / .18` over a night scrim at 50%. A shadow is never the only edge: every raised surface also has a 1 px border.
+- **Spacing:** 4 px base. 8 to 12 inside a group, 20 to 24 between groups of one subject, 40 between subjects. Rows 52 px, controls 44 px at least on touch.
+- **Motion:** `instant` 80 ms (pressed), `fast` 160 ms (state, tick, chip), `base` 240 ms (expand, segment, card to detail), `slow` 360 ms (sheet in, hero in). Leaving uses the step below entering. Easings: standard `cubic-bezier(0.2, 0, 0, 1)`, enter `cubic-bezier(0.05, 0.7, 0.1, 1)`, exit `cubic-bezier(0.3, 0, 0.8, 0.15)`. No overshoot on money; the tick may overshoot.
+- **Reduced motion:** slides and collapses become a 120 ms fade; nothing is removed that carries a state.
+
+## 5. Components
+
+### 5.1 Containers (they replace the one grey block)
+- **Panel:** the hero of a screen; night; 24 or 32 px; one per screen at most.
+- **Card:** white, `e1`, 16 px. Static, or pressable (lifts to `e2`, has a chevron), or selected (ink border).
+- **Group:** no surface at all: a `title-2`, an optional action, rows on the ground. This is what most lists become.
+- **Well:** `sunken`, 12 px: a form inside a page, a table, side information.
+- **Paper:** as today (note yellow, tilt, paper shadow).
+- Each has its waiting (a skeleton in its own shape), empty and failed states.
+
+### 5.2 Figure
+One component: label (`overline`), the value as the string the server gave, a size (`xl`, `l`, `m`), a `fit`, an optional comparison chip (better, worse, same, unknown), a forecast variant, an incomplete variant (one muted chip), pressable or not.
+
+### 5.3 Row
+One family: plain, with a lead (date, tick, icon tile, picture), with an amount, with a progress, with a trailing action; forecast, late, done, selected. **A pressable row looks pressable** (pressed state, chevron) and a static one does not. The row is the target; a second control inside it keeps 8 px clear.
+
+### 5.4 Chip and badge
+Split by job: choice chip (pressable, pill, 44 px), filter chip (with "×"), **status badge** (read only, 6 px corners, 24 px high, never a pill, so it stops looking like a button), count (night with a white digit).
+
+### 5.5 Notice
+By meaning: info, warning, danger, forecast; inline, banner or at a field; with at most one action. A notice is for something that changed and can be acted on. A standing state is a quiet badge where it belongs, not a banner.
+
+### 5.6 Buttons
+Primary (night, white, a sun icon), secondary (card with a 1.5 px ink border), **tonal** (sunken fill: for the many "Definir", "Mudar", "Selecionar" that are underlined text today), text link (inside a sentence only), destructive (danger; armed by a first press and **staying armed until it is pressed again or left**, with no timer), icon button (44 px, with a ground of its own when it stands alone). All with pressed, hover, focus, busy and disabled states.
+
+### 5.7 Segments
+A `well` track with a `night` thumb that slides (`base`). Equal widths, never scrolling sideways, never cut. They keep today's keyboard and focus behaviour.
+
+### 5.8 Sheet
+On top of the native `<dialog>` and all its rules of today. `e3`, 24 px top corners, a grabber that drags and a close button that does the same. Two heights: medium (about half: pickers, filters, a row's menu, confirmations, a quick look) and large (about 92%: anything with a text field). It enters in `slow` and leaves in `base`, and follows the finger while dragged. The primary action stands in a foot that stays above the keyboard. With unsaved changes, leaving asks as it does today. From 1024 px the same content is a centred dialog or a panel at the right.
+
+**What opens what:** something with children of its own is a page; input, a choice or a quick look at one thing is a sheet; more of what is already on screen expands in place; more than six fields, files or a review step is a flow of its own. A form never opens inside a list.
+
+### 5.9 Charts
+One primitive: geometry in a tested `src/lib/chart.ts` (ratios only, no arithmetic on money), an SVG plot with columns and a line, and one meter for every bar of progress (8 px high, a `well` track with a 1 px `control` edge, which is what reaches 3:1) with a marker for a limit. A bar's length means what its label says. A value above a limit is drawn past the marker. Reading by touch and drag on the phone, by hover on the desktop, by the arrow keys; a read-out of the chosen column; the table behind every chart stays.
+
+## 6. The phone shell
+
+- **Bottom bar:** as today (56 px and the safe area), with the conversation in its centre.
+- **Top:** each screen arrives with its large title in the content. Once the title has scrolled away, a fixed bar of 44 px appears with the screen's name, a back icon on deeper screens and one trailing control. The area's segments stick under it. **Never a second sticky row.**
+- **The primary action has one place:** a labelled pill docked at the bottom right, 16 px above the bar ("+ Lançar", "+ Tarefa", "+ Item"…). It shrinks to its icon while the page scrolls down and returns when it scrolls up. In a sheet or a flow it is one full-width button in the foot. Secondary actions go to the "⋯" of the top.
+- **Installed app:** `appleWebApp` metadata with the status bar style `default`, one theme colour (`paper`), the top padded by the safe area, no tap highlight, no callout and no text selection on the chrome, no overscroll glow on the root; when the app returns to the foreground after more than five minutes it reads its data again, never while a field is being edited.
+
+## 7. Feedback, waiting, empty, failed
+
+- **Done:** the tick fills (`fast`, may overshoot), the title is struck, the row holds 400 ms and collapses (`base`); the night line comes up with "Desfazer".
+- **Saved:** the sheet leaves; the changed row's ground flashes `note` and fades in 600 ms; a new row is scrolled to.
+- **Could not:** the control returns to its state and one danger line stays beside the thing that failed, with "Tentar de novo".
+- **Waiting:** the frame, the title and the tabs do not move and are the page's own. A skeleton has the shape of its page and appears only after 150 ms. A screen seen a moment ago shows what it had and refreshes behind, where the framework allows it without a new dependency.
+- **Empty:** one short sentence in the app's voice, one line of what the place is for, and the action itself as a button; controls with nothing to act on are not shown. The empty state of "Registros" is the model.
+- **Failed:** the shell never goes. The part that failed shows a card that says what did not come, what is safe, and "Tentar de novo", in the first person ("Não consegui somar dezembro agora. Seus lançamentos estão guardados.").
+
+## 8. The voice
+
+First person, speaking to "vocês". One sentence per summary. Silent about what is normal. It never blames the person and never explains the interface.
+
+## 9. What must survive, whatever changes
+
+1. The honesty rules: a forecast marked, incomplete months told apart, no comparison on incomplete records.
+2. The line with "Desfazer" after every change, and "Conferir antes de mudar" before a change of several.
+3. The safety of an import: preview before saving, "Parece já lançado", "Esta fatura já foi importada antes", undoing an import.
+4. Every chart with its table, every bar with its number in words, every total leading to its transactions, every icon beside a word or with a name.
+5. Filters, order, view and period in the address, read by the server.
+6. The native `<dialog>` and its rules: focus kept inside and returned, Escape, "Descartar as alterações?"; one focus ring; the skip link; Ctrl + J.
+7. Sizes in `rem`, wrapping before shrinking, `min-h` instead of fixed heights, pinch zoom, text that still reaches 200% with the browser's zoom.
+8. The ring as the one "done" control; the papers, the jar and "Rever o ano"; the coloured maps with their chips.
+9. Tabular figures; ink for what was spent and green with "+" for what came in.
+10. The bar with the conversation in its centre; the sheet that keeps its draft; answers with their sources and their own "Desfazer".
+11. The words of the app's `src/lib` that tests compare, unless a phase says which change.
+
+## 10. The pictures of before
+
+`C:\Users\fabin\Documents\My Brain auditoria\antes\` has 369 states at two sizes with their measures, and `antes\tools\` has the one command that makes them again (`node run.mjs <name>`, about 16 minutes). Each phase makes a folder of its own with it before it is merged; it is how a change that nobody meant is seen. These tools stay outside the repository.

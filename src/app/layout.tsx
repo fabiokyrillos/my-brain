@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { cookies } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 import { FocusRing } from "@/components/focus-ring";
 import { Nav } from "@/components/nav";
 import { PendingCount } from "@/components/pending-count";
-import { ShellProvider, TakeTalk } from "@/components/shell";
+import { ShellProvider, TakeName, TakeTalk } from "@/components/shell";
 import { readOpenTalk } from "@/lib/conversation";
 import { memberName } from "@/lib/session";
 import "./globals.css";
@@ -71,10 +72,24 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
 
 /** Read again with every page that is: what a save or a "Desfazer" changed shows in the open conversation too. */
 async function Conversation() {
-  return <TakeTalk reading={await readOpenTalk()} />;
+  const read = await readOpenTalk().then(
+    (reading) => ({ reading }),
+    (error) => {
+      unstable_rethrow(error);
+      // The page stands without it, and the panel says that it could not be read: each failure is told apart from the one before it.
+      console.error("the conversation could not be read", error);
+      return { reading: null, failed: new Date().getTime() };
+    },
+  );
+  return <TakeTalk {...read} />;
 }
 
 async function Member() {
   const name = await memberName();
-  return name ? <p className="text-meta text-muted">{name}</p> : null;
+  return (
+    <>
+      <TakeName name={name} />
+      {name ? <p className="text-meta text-muted">{name}</p> : null}
+    </>
+  );
 }

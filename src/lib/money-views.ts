@@ -123,9 +123,13 @@ export const choosingOrder = (order: Order, count: number, most: number): Order 
 /** The one kind of what is asked for: the one that was chosen, or that of a category or of a payer; null when both are there. */
 export const kindOf = (a: Asked) => a.kind ?? a.category?.kind ?? (a.payer !== null ? "income" : null);
 
-/** The way to "Lançamentos": a period, what is asked for, one of its views, what it groups by, and the order of the list, which the other views keep. */
+/**
+ * The way to "Lançamentos": a period, what is asked for, one of its views, what it groups by, and the order of the list, which
+ * the other views keep. The period is written as it was chosen, also for "Mês a mês", which makes twelve months of one
+ * (`inView`) when it is read: so the way back to the list finds the period that the list had.
+ */
 export function listHref(p: Period, a: Partial<Asked> = {}, view: View = "lista", { by, order = "newest" }: { by?: Group; order?: Order } = {}) {
-  return address(LIST, { ...periodParams(inView(view, p)), ...askedParams(a), visao: view === "lista" ? "" : view, por: by ?? "", ...orderParams(order) });
+  return address(LIST, { ...periodParams(p), ...askedParams(a), visao: view === "lista" ? "" : view, por: by ?? "", ...orderParams(order) });
 }
 
 /** Where what speaks of a month leads: "Mês", or "Lançamentos" when it speaks of something in it. `asked`: as an address writes it; what was spent or received is said by "Mês" too. */

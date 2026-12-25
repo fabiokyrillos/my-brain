@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.17.2 · pequena · 2026-12-25
+Consertos
+- Uma leitura que falha não derruba mais a página nem aparece como "nada cadastrado".
+- A Análise só compara os meses que existem nos dois anos.
+- Página que não existe e arquivo errado na importação respondem em português.
+- De "Mês a mês" para "Lista", o período volta a ser o que você tinha escolhido.
+
 ## 3.17.1 · pequena · 2026-12-25
 A previsão das faturas em um número
 - Na conversa, a previsão das faturas de um mês que ainda vem sai em um número só.

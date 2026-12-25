@@ -32,7 +32,7 @@ const cell = "justify-center px-1!";
  * a whole year, the last twelve months, or two dates. The address says the period; `keep` is what else it says. `only`:
  * the page is about a month, and no other period is offered. `beside`: the period is the first chip of a line, without
  * arrows, and the chips of the filters come after it. `twelve`: what is chosen is seen month by month, so a single month
- * is the twelve that end with it.
+ * is the twelve that end with it, and the address keeps the month, which the other views go back to.
  */
 export function PeriodPicker({ path, period, today, months, keep = {}, only, twelve = false, beside }: {
   path: string;
@@ -93,7 +93,7 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
   /** A link of the panel: to the period already shown, it only closes. */
   const to = (chosen: Period) => {
     const p = seen(chosen);
-    return { href: href(p), scroll: false, onClick: () => `${p.from} ${p.to}` === shown && close() };
+    return { href: href(chosen), scroll: false, onClick: () => `${p.from} ${p.to}` === shown && close() };
   };
   const shortcuts: [string, Period][] = [
     [`${year} inteiro`, yearRange(year)],
@@ -203,7 +203,7 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
                   if (wrong) return;
                   const p = seen(own);
                   if (`${p.from} ${p.to}` === shown) return close();
-                  start(() => router.push(href(p), { scroll: false }));
+                  start(() => router.push(href(own), { scroll: false }));
                 }}
               >
                 <p className="text-label">Período personalizado</p>

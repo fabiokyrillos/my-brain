@@ -6,7 +6,7 @@ import { Page, PageHead } from "@/components/page";
 import { MANY } from "@/lib/bulk";
 import { type Category, payerNames, readCategories } from "@/lib/finance";
 import { listHref } from "@/lib/money-views";
-import { memberName, requireSession } from "@/lib/session";
+import { isMember, requireSession } from "@/lib/session";
 import { NONE } from "@/lib/subcategories";
 import { type TidyRow, choicesOf, leadWords, rowWords, twinWords } from "@/lib/tidy";
 import { todayLocal } from "@/lib/time";
@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Para arrumar · My Brain" };
 /** What in the transactions asks to be put in order, and is put in order here: a page of its own because it ends. */
 export default async function TidyPage() {
   const { supabase: db, timezone } = await requireSession();
-  const member = (await memberName()) !== null;
+  const member = await isMember();
   const [rows, categories, names] = member ? await Promise.all([readTidy(db), readCategories(db), payerNames(db)]) : [[], [], []];
   const year = todayLocal(timezone).slice(0, 4);
   const days = await daysOf(db, rows.filter((r) => r.items > MANY));

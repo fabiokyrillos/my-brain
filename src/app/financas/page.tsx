@@ -34,7 +34,7 @@ import {
 import { readAccount } from "@/lib/account";
 import { TABS, listHref } from "@/lib/money-views";
 import { limitsOverview } from "@/lib/limits";
-import { memberName, requireSession } from "@/lib/session";
+import { isMember, requireSession } from "@/lib/session";
 import { counted } from "@/lib/text";
 import { addDays, todayLocal } from "@/lib/time";
 import { AmountRow, lineAmount } from "@/components/amount-row";
@@ -62,7 +62,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
   const whole: Filters = { ...period, kind: null, category: null, method: null, query: null, includeFuture: ahead };
   const later = state === "current" && period.to > today;
 
-  const member = await memberName();
+  const member = await isMember();
   const [categories, limits, complete, invoice, months, account] = await Promise.all([
     readCategories(db),
     limitsOverview(db, month),
@@ -70,14 +70,15 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
     lastInvoice(db),
     everyMonth(db),
     // Its block says when it could not be read, and the rest of the page stands.
-    member === null
+    !member
       ? null
       : readAccount(db, month).catch((error) => {
           console.error(error);
           return null;
         }),
   ]);
-  const others = comparisons(month, today, complete);
+  // On a value that was not read nothing is compared: the notice above says so.
+  const others = complete === null ? [] : comparisons(month, today, complete);
   const [spent, received, byCategory, byPayer, laterTotals, otherTotals] = await Promise.all([
     total(db, { ...whole, kind: "expense" }),
     total(db, { ...whole, kind: "income" }),
@@ -163,12 +164,12 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
                 </div>
               ) : null}
             </section>
-            {member === null ? null : <AccountBlock account={account} month={month} />}
+            {!member ? null : <AccountBlock account={account} month={month} />}
           </>
         }
         right={
           <>
-            {member === null ? null : <LimitsBlock limits={limits} month={month} categories={categories} />}
+            {!member ? null : <LimitsBlock limits={limits} month={month} categories={categories} />}
             <Block title="Por categoria">
               {byCategory.length === 0 ? <Empty>Nenhuma despesa neste mês. O que você lançar aparece aqui, somado por categoria.</Empty> : null}
               <ul>{byCategory.slice(0, few).map(categoryLine)}</ul>

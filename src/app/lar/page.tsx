@@ -10,7 +10,7 @@ import { Page, PageHead } from "@/components/page";
 import { SubmitButton } from "@/components/submit-button";
 import { Tick } from "@/components/tick";
 import { HouseTabs } from "../views";
-import { type Session, memberName, requireSession } from "@/lib/session";
+import { type Session, isMember, requireSession } from "@/lib/session";
 import { readExpiries } from "@/lib/expiries";
 import { localParts } from "@/lib/time";
 import { oneOf } from "@/lib/vocab";
@@ -43,8 +43,8 @@ export default async function HousePage({ searchParams }: { searchParams: Promis
 }
 
 async function Dates({ db }: { db: Session["supabase"] }) {
-  const [member, dates, expiries] = await Promise.all([memberName(), readDates(db), readExpiries(db)]);
-  return <DatesView dates={dates} expiries={member === null ? null : expiries} />;
+  const [member, dates, expiries] = await Promise.all([isMember(), readDates(db), readExpiries(db)]);
+  return <DatesView dates={dates} expiries={member ? expiries : null} />;
 }
 
 function ItemFields({ i }: { i: { id: string; name: string; quantity: string | null } }) {

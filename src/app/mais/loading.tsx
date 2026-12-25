@@ -1,5 +1,6 @@
 import { PageLoading } from "@/components/loading";
+import { AccountHead } from "../heads";
 
 export default function Loading() {
-  return <PageLoading title="Conta" page="a conta" blocks={[3, 3]} />;
+  return <PageLoading head={<AccountHead />} page="a conta" blocks={[3, 3]} />;
 }

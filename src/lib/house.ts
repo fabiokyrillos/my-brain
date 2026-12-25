@@ -259,7 +259,7 @@ export async function undoHouse(db: Db, key: HouseKey, id: string): Promise<{ ti
 /** The text of the chip shown under a reply, by id; an id with no text was undone. */
 export async function houseLabels(db: Db, ids: HouseIds) {
   const pick = async <T>(table: string, columns: string, list: string[]) =>
-    list.length ? (((await db.from(table).select(columns).in("id", list)).data ?? []) as unknown as (T & { id: string })[]) : [];
+    list.length ? rows<T & { id: string }>(db.from(table).select(columns).in("id", list), table) : [];
   const [completions, chores, items, dates] = await Promise.all([
     pick<{ done_on: string; chores: { title: string }; members: { display_name: string } | null }>(
       "chore_completions",

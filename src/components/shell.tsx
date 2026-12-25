@@ -7,7 +7,7 @@ import { type Answer, type LastTalk, MESSAGE_MAX, NOT_YET, OPEN_COOKIE, OPEN_FOR
 import { forget } from "@/lib/tab-memory";
 import { DEFAULT_TIMEZONE } from "@/lib/time";
 import { OFFLINE } from "./done-line";
-import { TalkPanel } from "./talk-panel";
+import { TalkPanel, UNREAD } from "./talk-panel";
 
 /**
  * The conversations, mounted once above every page: the one that is open, what is being typed, the answers under way,
@@ -53,11 +53,20 @@ type Shell = {
 const Shared = createContext<Shell>({ open: () => {}, close: () => {}, shown: false, working: false, news: null, unseen: 0, last: null, pending: 0 });
 export const useTalk = () => useContext(Shared);
 
-const Receive = createContext<(reading: Reading | null) => void>(() => {});
-/** The conversations as the server read them for this rendering: every save of a page brings a newer reading. */
-export function TakeTalk({ reading }: { reading: Reading | null }) {
+const Receive = createContext<(reading: Reading | null, failed: boolean) => void>(() => {});
+/** The conversations as the server read them for this rendering: every save of a page brings a newer reading. `failed`: when they could not be read. */
+export function TakeTalk({ reading, failed }: { reading: Reading | null; failed?: number }) {
   const receive = useContext(Receive);
-  useEffect(() => receive(reading), [reading, receive]);
+  useEffect(() => receive(reading, failed !== undefined), [reading, failed, receive]);
+  return null;
+}
+
+const Name = createContext<{ name: string | null; take: (name: string | null) => void }>({ name: null, take: () => {} });
+/** The member's name, for what a page shows before it is read. Null until the frame has it. */
+export const useMemberName = () => useContext(Name).name;
+export function TakeName({ name }: { name: string | null }) {
+  const { take } = useContext(Name);
+  useEffect(() => take(name), [name, take]);
   return null;
 }
 
@@ -264,7 +273,9 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     [take, hold],
   );
   const receive = useCallback(
-    (next: Reading | null) => {
+    (next: Reading | null, failed: boolean) => {
+      // What was read before stays: only a panel that has nothing to show says that it could not be read.
+      if (failed && held.current.member === null) hold({ failed: true });
       if (!next) return;
       if (owed.current !== null && next.at > owed.current) owed.current = null;
       take(next);
@@ -272,7 +283,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
       const { place, talk } = held.current;
       if (place.id && next.open?.id !== place.id && (!talk || next.at > talk.at)) load(place.id);
     },
-    [take, load],
+    [take, load, hold],
   );
 
   const counted = useCallback((count: number | null, at: number) => setPending((had) => (count === null ? { count: 0, at: 0 } : at < had.at ? had : { count, at })), []);
@@ -288,6 +299,12 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     },
     [hold, load, stay],
   );
+  /** Reads again what could not be read: the open conversation, or, when nothing was ever read, what the server reads with the page. */
+  const retry = () => {
+    if (held.current.member !== null) return place.id ? go(place.id) : undefined;
+    hold({ failed: false });
+    startTransition(() => router.refresh());
+  };
   /** A new one: nothing is stored until something is sent. */
   const begin = useCallback(() => {
     stay(null);
@@ -371,6 +388,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
   const send = useCallback(async () => {
     const text = draft.trim();
     const { member, place, talk, last, sends } = held.current;
+    if (text && !member && held.current.failed) return setError(UNREAD);
     if (!text || !member || (place.id && !talk) || sendingIn(held.current)) return;
     if (text.length > MESSAGE_MAX) return setError(`Mensagem longa demais (até ${MESSAGE_MAX.toLocaleString("pt-BR")} caracteres).`);
     const mine: Sending = { key: place.key, conversation: place.id, text, after: lastSaid(talk)?.id ?? null, at: Date.now() };
@@ -401,6 +419,8 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
       const got = await askTalk<Reading>("/api/conversa", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, conversation: place.id }) });
       if (!got) return;
       if (got.ok) stored(got.body);
+      // Stored, and only its answer could not be read: looked for as when the connection is lost.
+      else if ("stored" in got.body) throw new Error("the answer could not be read");
       else giveBack(got.body.error ?? OFFLINE);
     } catch {
       // The connection was lost, not the message, perhaps: the server says whether it has it.
@@ -592,10 +612,13 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     [router, open, hold, comeBack],
   );
 
+  const [name, setName] = useState<string | null>(null);
+  const named = useMemo(() => ({ name, take: setName }), [name]);
   const shell = useMemo(() => ({ open, close, shown, working, news, unseen, last, pending: pending.count }), [open, close, shown, working, news, unseen, last, pending.count]);
 
   return (
     <Receive.Provider value={receive}>
+      <Name.Provider value={named}>
       <Count.Provider value={counted}>
       <Shared.Provider value={shell}>
         <Suspense>
@@ -621,7 +644,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
             turnTo={turnTo}
             rename={rename}
             remove={remove}
-            retry={() => place.id && go(place.id)}
+            retry={retry}
             error={error}
             draft={draft}
             example={example}
@@ -634,6 +657,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
         )}
       </Shared.Provider>
       </Count.Provider>
+      </Name.Provider>
     </Receive.Provider>
   );
 }

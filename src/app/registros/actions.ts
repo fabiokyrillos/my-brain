@@ -48,7 +48,8 @@ export async function createEntry(id: string, formData: FormData): Promise<strin
 export async function updateEntry(_: string | null, formData: FormData): Promise<string | null> {
   const { supabase, userId, timezone } = await requireSession();
   const id = String(formData.get("id") ?? "");
-  const { data: entry } = await supabase.from("entries").select("id, summary, raw_text, occurred_at").eq("id", id).maybeSingle();
+  const { data: entry, error: unread } = await supabase.from("entries").select("id, summary, raw_text, occurred_at").eq("id", id).maybeSingle();
+  if (unread) return NOT_SAVED;
   if (!entry) return "Esse registro não existe mais.";
   const expiry = expiryIn(formData);
   if (!expiry) return NO_DAY;

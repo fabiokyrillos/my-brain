@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { CALENDAR } from "@/lib/calendar";
 import { EXPORT } from "@/lib/export";
 import { lastInvoice, monthLabel, readCompleteUntil } from "@/lib/finance";
-import { memberName, requireSession } from "@/lib/session";
+import { isMember, requireSession } from "@/lib/session";
 import { TIDY, countWords } from "@/lib/tidy";
 import { todayLocal } from "@/lib/time";
 import { signOut } from "../actions";
@@ -15,6 +15,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { Page, PageHead } from "@/components/page";
 import { SubmitButton } from "@/components/submit-button";
+import { Unread } from "@/components/unread";
 import { VersionLink } from "@/components/version";
 
 export const metadata: Metadata = { title: "Conta · My Brain" };
@@ -25,12 +26,12 @@ export default async function MorePage() {
   // Not waited for: the page is there before the count is.
   const tidy = tidyWords(db);
   const [member, { count, error }, until, invoice] = await Promise.all([
-    memberName(),
+    isMember(),
     db.from("reminders").select("id", { count: "exact", head: true }).is("done_at", null),
     readCompleteUntil(db),
     lastInvoice(db),
   ]);
-  const open = error ? undefined : count === 0 ? "nenhum em aberto" : `${count} em aberto`;
+  const open = error ? "não consegui contar" : count === 0 ? "nenhum em aberto" : `${count} em aberto`;
 
   return (
     <Page>
@@ -39,7 +40,7 @@ export default async function MorePage() {
         <ul className="divide-y divide-line">
           <Go href="/registros" icon="entries" title="Registros" />
           <Go href="/lembretes" icon="clock" title="Lembretes" meta={open} />
-          {member === null ? null : <Go href={CALENDAR} icon="calendar" title="Calendário" />}
+          {!member ? null : <Go href={CALENDAR} icon="calendar" title="Calendário" />}
         </ul>
       </section>
       <section className="rounded-block bg-surface p-4 pb-2">
@@ -47,17 +48,23 @@ export default async function MorePage() {
         <ul className="mt-2 divide-y divide-line">
           <Go href="/financas/importar" icon="file" title="Importar fatura" />
           <li className={line}>
-            <Words icon="calendar" meta={`até ${monthLabel(until.slice(0, 7))}`}>
-              <CompleteUntil look="line" until={until} today={todayLocal(timezone)} invoice={invoice}>
-                Registros completos
-              </CompleteUntil>
-            </Words>
+            {until === null ? (
+              <div className="flex-1 py-2">
+                <Unread>Não consegui ler até que mês os registros estão completos. Tente de novo.</Unread>
+              </div>
+            ) : (
+              <Words icon="calendar" meta={`até ${monthLabel(until.slice(0, 7))}`}>
+                <CompleteUntil look="line" until={until} today={todayLocal(timezone)} invoice={invoice}>
+                  Registros completos
+                </CompleteUntil>
+              </Words>
+            )}
           </li>
-          {member === null ? null : <Go href={TIDY} icon="check" title="Para arrumar" meta={<Later words={tidy} />} />}
+          {!member ? null : <Go href={TIDY} icon="check" title="Para arrumar" meta={<Later words={tidy} />} />}
           <Go href="/mais/subcategorias" icon="list" title="Subcategorias" />
           <Go href="/nos?ver=viagens&lista=cidades" icon="city" title="Cidades e dicas" />
           <Go href="/nos?ver=lugares&lista=mapa" icon="pin" title="Mapa de lugares" />
-          {member === null ? null : <Go href={EXPORT} icon="copy" title="Exportar meus dados" />}
+          {!member ? null : <Go href={EXPORT} icon="copy" title="Exportar meus dados" />}
         </ul>
       </section>
       <form action={signOut}>
@@ -68,10 +75,10 @@ export default async function MorePage() {
   );
 }
 
-/** What "Para arrumar" says under its name, or nothing when it could not be counted. */
+/** What "Para arrumar" says under its name, or that it could not be counted. */
 async function tidyWords(db: SupabaseClient) {
   const { data, error } = await db.rpc("finance_tidy_count");
-  return error ? "" : countWords(data);
+  return error ? "não consegui contar" : countWords(data);
 }
 
 /** Words that come in after the page. Their line is there from the start, and stays when there are none, so that nothing moves. */

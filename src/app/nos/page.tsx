@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/session";
 import { houseToday } from "@/lib/house";
-import { COST_ORDER_KEYS, TRIP_VIEW_KEYS } from "@/lib/trip-views";
+import { TRIP_TABS, COST_ORDER_KEYS, TRIP_VIEW_KEYS } from "@/lib/trip-views";
 import { oneOf } from "@/lib/vocab";
 import { readYear, readYearPart } from "@/lib/year-review";
 import { Page, PageHead } from "@/components/page";
 import { UsTabs } from "../views";
 import { CityView, TIP_FILTERS, TipView } from "./cities";
 import { LISTS, PlaceView, PlacesView } from "./places";
-import { TRIP_LISTS, TRIP_TABS, TripView, TripsView } from "./trips";
+import { TRIP_LISTS, TripView, TripsView } from "./trips";
 import { YearView } from "./year";
 import { YearInFigures } from "./year-figures";
 

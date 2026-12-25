@@ -1,7 +1,9 @@
+import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { areasOf, cardDay, groups, listed, entryTitle } from "@/lib/entries";
 import { cardWords, expiriesOf } from "@/lib/expiries";
 import { escapeLike } from "@/lib/finance";
+import { readMembers } from "@/lib/house";
 import type { Session } from "@/lib/session";
 import { addDays, isDate, localParts, startOfDay, todayLocal } from "@/lib/time";
 import { AREAS, type Area, KINDS, type Kind, VISIBILITIES } from "@/lib/vocab";
@@ -12,7 +14,6 @@ import { Cards, WordCard } from "@/components/card";
 import { LinkPending } from "@/components/link-pending";
 import { OpenTalk } from "@/components/shell";
 import { KIND_ICONS } from "@/components/stand";
-import Link from "next/link";
 
 /** What the list is asked for. `people`: the ids of the one chosen. `before`: the last record of the page before this one. */
 export type Asked = { q: string; from: string; to: string; area: Area | null; kind: Kind | null; people: string[] | null; before: Mark | null };
@@ -82,6 +83,7 @@ async function search(db: Db, asked: Asked, tz: string) {
     holding.limit(SHOWN),
     ...(people ?? [null]).map((person) => db.rpc("search_entries", { p_query: q, p_from: since, p_to: before, p_area: area, p_kind: kind, p_person_id: person, p_limit: SHOWN })),
   ]);
+  if (held.error || found.some((f) => f.error)) throw new Error("could not search the records");
   const ids = [...new Set([...found.flatMap((f) => (f.data ?? []) as { id: string }[]), ...((held.data ?? []) as unknown as { id: string }[])].map((e) => e.id))].slice(0, SHOWN);
   if (ids.length === 0) return [];
   const { data, error } = await db.from("entries").select(COLUMNS).in("id", ids);
@@ -91,7 +93,7 @@ async function search(db: Db, asked: Asked, tz: string) {
 
 /** What the page shows of the list, read all at once. */
 export async function readList({ supabase: db, timezone: tz }: Session, asked: Asked) {
-  const [all, entries, { data: members }] = await Promise.all([bones(db, asked, tz), asked.q ? search(db, asked, tz) : page(db, asked, tz), db.from("members").select("id, display_name")]);
+  const [all, entries, members] = await Promise.all([bones(db, asked, tz), asked.q ? search(db, asked, tz) : page(db, asked, tz), readMembers(db)]);
   const inArea = asked.area ? all.filter((e) => e.area === asked.area) : all;
   const last = entries.at(-1);
   return {
@@ -102,7 +104,7 @@ export async function readList({ supabase: db, timezone: tz }: Session, asked: A
     areas: areasOf(all),
     many: all.length,
     older: !asked.q && last && inArea.at(-1)?.id !== last.id ? { at: last.occurred_at, id: last.id } : null,
-    names: new Map((members ?? []).map((m) => [m.id as string, m.display_name as string])),
+    names: new Map(members.map((m) => [m.id, m.display_name])),
   };
 }
 type Read = Awaited<ReturnType<typeof readList>>;

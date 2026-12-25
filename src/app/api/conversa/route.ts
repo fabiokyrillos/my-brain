@@ -53,7 +53,11 @@ export async function POST(request: Request) {
       if (!given) await dropIfEmpty(session, id);
       throw error;
     }
-    return answer(await readTalks(session, id));
+    // It is stored by now: were it called unsaved because this read failed, the person would send it twice.
+    return await readTalks(session, id).then(answer, (error) => {
+      console.error("conversation read after a message failed", error);
+      return answer({ error: "A mensagem foi guardada, mas não consegui ler a conversa.", stored: true }, 500);
+    });
   } catch (error) {
     console.error("sending a message failed", error);
     return answer({ error: "Não consegui guardar a mensagem. Verifique a conexão e tente de novo." }, 500);

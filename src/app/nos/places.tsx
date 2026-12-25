@@ -9,7 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { houseToday } from "@/lib/house";
 import { type PhotoRow, filesOf, isOldPhoto, photoLinks, placePhotos, thumbOf, withoutThumb } from "@/lib/photos";
 import { longAway } from "@/lib/places";
-import { counted } from "@/lib/text";
+import { counted, isId } from "@/lib/text";
 import { inMonth, lastTime } from "@/lib/time";
 import { PLACE_KINDS, PLACE_KIND_KEYS, oneOf } from "@/lib/vocab";
 import { type Item, type Place, dayWords, formatRating, linkOf, placeKind, placeLabel, readPlaces, searchDishes, usualCity, visitsText } from "@/lib/us";
@@ -196,7 +196,7 @@ const NOTICES: Record<string, string> = {
 
 /** One place: its latest photo, its data and links, and its visits, each with what was ordered and its photos. */
 export async function PlaceView({ db, id, notice, editing, registering }: { db: SupabaseClient; id: string; notice: string; editing: boolean; registering: boolean }) {
-  const [places, { data }] = await Promise.all([
+  const [places, { data, error }] = await Promise.all([
     readPlaces(db),
     db
       .from("places")
@@ -209,6 +209,7 @@ export async function PlaceView({ db, id, notice, editing, registering }: { db: 
       .order("created_at", { referencedTable: "place_visits.visit_photos" })
       .maybeSingle(),
   ]);
+  if (error && isId(id)) throw new Error(`place failed: ${error.message}`);
   const p = places.find((x) => x.place_id === id);
   const back = <BackLink href="/nos?ver=lugares">Todos os lugares</BackLink>;
   if (!p || !data) {

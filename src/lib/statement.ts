@@ -158,13 +158,16 @@ const int = (v: string) => (/^\d{1,3}$/.test(v) ? Number(v) : null);
 /** Reads and checks a whole statement file; throws a StatementError naming the first problem and its line. */
 export function parseStatement(text: string): Statement {
   if (new TextEncoder().encode(text).length > MAX_BYTES) throw new StatementError("O arquivo passa de 300 KB.");
+  // A picture, a PDF or another table: nothing is said of the "lines" of what is no statement at all.
+  const top = text.replace(/^\uFEFF/, "").trimStart().split(/[\r\n]/, 1)[0];
+  if (top && !COLUMNS.some((c) => top.includes(c))) throw new StatementError("Este arquivo não parece a fatura do cartão. Escolha o arquivo .csv da fatura.");
   const records = parseCsv(text.replace(/^\uFEFF/, ""));
   if (records.length === 0) throw new StatementError("O arquivo está vazio.");
 
   const header = records[0].fields.map((h) => h.trim());
   const columns = FORMS.find((form) => header.length === form.length && form.every((c, i) => header[i] === c));
   if (!columns) {
-    throw new StatementError(`Linha 1: o cabeçalho não é o esperado (${COLUMNS.join(", ")}; ou estas e, no fim, ${INVOICE_COLUMNS.join(", ")}; ou todas essas e, por último, ${SUBCATEGORY_COLUMN}).`);
+    throw new StatementError("Linha 1: as colunas não são as da fatura do cartão. Escolha o arquivo .csv da fatura.");
   }
   const withInvoice = columns.length > COLUMNS.length;
   const body = records.slice(1);
@@ -212,9 +215,9 @@ export function parseStatement(text: string): Statement {
       fail(`a parcela "${f.installment_number} de ${f.installments}" não é válida.`);
     }
 
-    if (f.payment_method !== "credit_card") fail(`a forma de pagamento é "${f.payment_method}", e não credit_card.`);
+    if (f.payment_method !== "credit_card") fail(`a forma de pagamento é "${f.payment_method}", e não cartão de crédito.`);
     if (f.card_last4 && !/^\d{4}$/.test(f.card_last4)) fail("o final do cartão não tem quatro dígitos.");
-    if (f.action !== "import" && f.action !== "skip") fail(`a ação é "${f.action}", e não import ou skip.`);
+    if (f.action !== "import" && f.action !== "skip") fail(`não entendi se a linha é para importar ou ignorar ("${f.action}").`);
     if (f.description.length > MAX_DESCRIPTION) fail("a descrição é longa demais.");
     if (f.statement_text.length > MAX_STATEMENT_TEXT) fail("o texto da fatura é longo demais.");
     if (f.action === "import" && !f.description) fail("a descrição está vazia.");
