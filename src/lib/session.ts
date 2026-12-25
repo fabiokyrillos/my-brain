@@ -39,6 +39,12 @@ export async function requireSession(): Promise<Session> {
   return (await readSession()) ?? redirect("/login");
 }
 
+/** The same for what only a member of the house has: an account that is not one is sent away as if it had no session. */
+export async function requireMember(): Promise<Session & { name: string }> {
+  const session = await requireSession();
+  return { ...session, name: (await memberName()) ?? redirect("/login") };
+}
+
 /** The member's name for the navigation, which every page has, the sign-in too: null without a session. */
 export async function memberName(): Promise<string | null> {
   return (await readSession())?.name ?? null;

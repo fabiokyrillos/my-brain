@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { CALENDAR } from "@/lib/calendar";
+import { EXPORT } from "@/lib/export";
 import { lastInvoice, monthLabel, readCompleteUntil } from "@/lib/finance";
 import { memberName, requireSession } from "@/lib/session";
 import { TIDY, countWords } from "@/lib/tidy";
@@ -53,6 +54,7 @@ export default async function MorePage() {
           <Go href="/mais/subcategorias" icon="list" title="Subcategorias" />
           <Go href="/nos?ver=viagens&lista=cidades" icon="city" title="Cidades e dicas" />
           <Go href="/nos?ver=lugares&lista=mapa" icon="pin" title="Mapa de lugares" />
+          {member === null ? null : <Go href={EXPORT} icon="copy" title="Exportar meus dados" />}
         </ul>
       </section>
       <form action={signOut}>
