@@ -41,7 +41,7 @@ export default async function ImportPage() {
   );
   const options = categories
     .filter((c) => c.kind === "expense")
-    .map((c) => ({ id: c.id, name: c.is_active ? c.name : `${c.name} (inativa)` }));
+    .map((c) => ({ id: c.id, name: c.is_active ? c.name : `${c.name} (inativa)`, subcategories: c.subcategories }));
 
   return (
     <Page>

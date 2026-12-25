@@ -10,10 +10,11 @@ import Link from "next/link";
 import { Fragment, useActionState, useState, useTransition } from "react";
 import { formatMoney, monthLabel, monthRange, shiftMonth, shortDate } from "@/lib/finance";
 import { listHref } from "@/lib/money-views";
-import { finals, otherInvoice, tally } from "@/lib/statement";
+import { type Given, afterCategory, finals, givenBy, otherInvoice, tally } from "@/lib/statement";
 import { counted } from "@/lib/text";
 import { longDay } from "@/lib/time";
 import { inputClass } from "@/components/fields";
+import { SubcategoryField, type WithSubcategories } from "../subcategory-field";
 import {
   applyStatement,
   previewStatement,
@@ -23,11 +24,10 @@ import {
   type PreviewState,
 } from "./actions";
 
-type Option = { id: string; name: string };
 const initial: PreviewState = { error: null, preview: null };
 
 /** Choose the file, see the preview, confirm. Nothing is written before "Importar". */
-export function ImportFlow({ categories }: { categories: Option[] }) {
+export function ImportFlow({ categories }: { categories: WithSubcategories[] }) {
   const [state, action, pending] = useActionState(previewStatement, initial);
   return (
     <div className="flex flex-col gap-4">
@@ -57,16 +57,24 @@ export function ImportFlow({ categories }: { categories: Option[] }) {
 
 const lastMonth = (r: PreviewRow) => monthLabel(shiftMonth(r.occurredOn.slice(0, 7), (r.installments ?? 1) - 1));
 
-function PreviewView({ preview, categories }: { preview: Preview; categories: Option[] }) {
+function PreviewView({ preview, categories }: { preview: Preview; categories: WithSubcategories[] }) {
   const launchable = [...preview.toLaunch, ...preview.duplicates, ...preview.earlierMissing];
   const [ticked, setTicked] = useState(() => new Set(preview.toLaunch.map((r) => r.line)));
   const [category, setCategory] = useState(
     () => new Map(launchable.map((r) => [r.line, r.categoryId ?? ""])),
   );
+  /** The subcategories chosen by hand, or taken away; a row with none here has what the file says. */
+  const [byHand, setByHand] = useState<ReadonlyMap<number, Given>>(new Map());
   const [result, setResult] = useState<ApplyResult | null>(null);
   const [saving, startSaving] = useTransition();
 
   const chosen = launchable.filter((r) => ticked.has(r.line));
+  const categoryOf = (r: PreviewRow) => categories.find((c) => c.id === category.get(r.line));
+  /** A new one that has been made in the meantime is that one. */
+  const subcategoryOf = (r: PreviewRow): Given => {
+    const hand = byHand.get(r.line);
+    return hand && !hand.fresh ? hand : givenBy(hand?.fresh ?? r.subcategory, categoryOf(r)?.subcategories ?? []);
+  };
   const uncategorised = chosen.filter((r) => !category.get(r.line)).length;
   // Display only: the ticked rows' sum.
   const sum = tally(chosen).amount;
@@ -87,6 +95,8 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
         description: r.description,
         amount: r.amount,
         category_id: category.get(r.line) ?? "",
+        subcategory_id: subcategoryOf(r).id || null,
+        new_subcategory: subcategoryOf(r).fresh || null,
         // Instalment 1 of N, or "Lançar a compra inteira": the whole purchase, every month from its date.
         installments: r.installments && (earlier.has(r.line) || r.installmentNumber === 1) ? r.installments : null,
         card_last4: r.cardLast4,
@@ -117,21 +127,46 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
     );
   }
 
-  const select = (r: PreviewRow) => (
-    <select
-      value={category.get(r.line) ?? ""}
-      onChange={(e) => setCategory((m) => new Map(m).set(r.line, e.target.value))}
-      aria-label="Categoria"
-      className={`${inputClass} ${category.get(r.line) ? "" : "border-2 border-ink"}`}
-    >
-      <option value="">{r.category ? `Sem categoria (“${r.category}” não existe)` : "Escolha a categoria"}</option>
-      {categories.map((c) => (
-        <option key={c.id} value={c.id}>
-          {c.name}
-        </option>
-      ))}
-    </select>
-  );
+  const choose = (line: number, given: Given) => setByHand((m) => new Map(m).set(line, given));
+  const recategorise = (r: PreviewRow, id: string) => {
+    setCategory((m) => new Map(m).set(r.line, id));
+    const kept = afterCategory(byHand.get(r.line), categories.find((c) => c.id === id)?.subcategories ?? []);
+    if (kept) choose(r.line, kept);
+  };
+  const choices = (r: PreviewRow) => {
+    const its = categoryOf(r);
+    const given = subcategoryOf(r);
+    return (
+      <>
+        <select
+          value={category.get(r.line) ?? ""}
+          onChange={(e) => recategorise(r, e.target.value)}
+          aria-label="Categoria"
+          className={`${inputClass} ${category.get(r.line) ? "" : "border-2 border-ink"}`}
+        >
+          <option value="">{r.category ? `Sem categoria (“${r.category}” não existe)` : "Escolha a categoria"}</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        {its ? (
+          <SubcategoryField
+            key={its.id}
+            category={its}
+            value={given.id}
+            onChange={(id) => choose(r.line, { id, fresh: "" })}
+            later={{
+              fresh: given.fresh,
+              onFresh: (fresh) => choose(r.line, { id: "", fresh }),
+              note: (fresh) => `“${fresh}” será criada em ${its.name} ao importar.`,
+            }}
+          />
+        ) : null}
+      </>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -160,7 +195,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
 
       <Group title="Para lançar" empty="Nada novo nesta fatura." rows={preview.toLaunch}>
         {(r) => (
-          <Tickable r={r} on={ticked.has(r.line)} toggle={toggle} select={select(r)}>
+          <Tickable r={r} on={ticked.has(r.line)} toggle={toggle} choices={choices(r)}>
             {r.installments ? (
               <span className="text-meta text-muted">
                 em {r.installments} vezes, até {lastMonth(r)}
@@ -172,7 +207,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
 
       <Group title="Parece já lançado" rows={preview.duplicates}>
         {(r) => (
-          <Tickable r={r} on={ticked.has(r.line)} toggle={toggle} select={select(r)}>
+          <Tickable r={r} on={ticked.has(r.line)} toggle={toggle} choices={choices(r)}>
             {r.match ? (
               <span className="text-meta text-muted">
                 Já existe: {shortDate(r.match.on)} · {r.match.description} ·{" "}
@@ -200,7 +235,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Op
                     Lançar a compra inteira ({r.installments} vezes desde {shortDate(r.occurredOn)} de {r.occurredOn.slice(0, 4)})
                   </span>
                 </label>
-                {ticked.has(r.line) ? select(r) : null}
+                {ticked.has(r.line) ? choices(r) : null}
               </li>
             ))}
             {preview.earlierFound.map((r) => (
@@ -327,13 +362,13 @@ function Tickable({
   r,
   on,
   toggle,
-  select,
+  choices,
   children,
 }: {
   r: PreviewRow;
   on: boolean;
   toggle: (line: number) => void;
-  select: React.ReactNode;
+  choices: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
@@ -343,7 +378,7 @@ function Tickable({
         <Line r={r} />
       </label>
       {children}
-      {on ? select : null}
+      {on ? choices : null}
     </li>
   );
 }

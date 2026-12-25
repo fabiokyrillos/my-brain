@@ -1,8 +1,9 @@
 /**
  * A card statement as the owner's tool writes it: one UTF-8 CSV per statement. The file is input from
- * outside, so every field is checked and nothing in it is trusted. Pure code with no imports, so
- * `node --test` runs it as it is (see statement.test.ts).
+ * outside, so every field is checked and nothing in it is trusted. Pure code, so `node --test` runs it as it
+ * is (see statement.test.ts).
  */
+import { SUBCATEGORY_LENGTH, type Subcategory } from "./subcategories.ts";
 
 export const COLUMNS = [
   "occurred_on",
@@ -21,6 +22,10 @@ export const COLUMNS = [
 ] as const;
 /** What the owner's tool writes after them since phase 13, the same on every row; the files made before have only `COLUMNS`. */
 export const INVOICE_COLUMNS = ["invoice_total", "invoice_closed_on"] as const;
+/** And after those since phase 31: the name of a subcategory of the row's category, or nothing. */
+export const SUBCATEGORY_COLUMN = "subcategory";
+/** The three forms of the header. */
+const FORMS: readonly (readonly string[])[] = [COLUMNS, [...COLUMNS, ...INVOICE_COLUMNS], [...COLUMNS, ...INVOICE_COLUMNS, SUBCATEGORY_COLUMN]];
 
 export const MAX_BYTES = 300 * 1024;
 export const MAX_ROWS = 500;
@@ -40,6 +45,8 @@ export type StatementRow = {
   installmentNumber: number | null;
   installments: number | null;
   category: string;
+  /** As the file wrote it; "" when it says none, or is of a form without the column. */
+  subcategory: string;
   cardLast4: string | null;
   statementText: string;
   action: "import" | "skip";
@@ -155,9 +162,9 @@ export function parseStatement(text: string): Statement {
   if (records.length === 0) throw new StatementError("O arquivo está vazio.");
 
   const header = records[0].fields.map((h) => h.trim());
-  const columns = [COLUMNS, [...COLUMNS, ...INVOICE_COLUMNS]].find((form) => header.length === form.length && form.every((c, i) => header[i] === c));
+  const columns = FORMS.find((form) => header.length === form.length && form.every((c, i) => header[i] === c));
   if (!columns) {
-    throw new StatementError(`Linha 1: o cabeçalho não é o esperado (${COLUMNS.join(", ")}; ou estas e, no fim, ${INVOICE_COLUMNS.join(", ")}).`);
+    throw new StatementError(`Linha 1: o cabeçalho não é o esperado (${COLUMNS.join(", ")}; ou estas e, no fim, ${INVOICE_COLUMNS.join(", ")}; ou todas essas e, por último, ${SUBCATEGORY_COLUMN}).`);
   }
   const withInvoice = columns.length > COLUMNS.length;
   const body = records.slice(1);
@@ -170,7 +177,7 @@ export function parseStatement(text: string): Statement {
       throw new StatementError(`Linha ${line}: ${what}`);
     };
     if (fields.length !== columns.length) fail(`tem ${fields.length} colunas, e não ${columns.length}.`);
-    const f = Object.fromEntries(columns.map((c, i) => [c, fields[i].trim()])) as Record<(typeof COLUMNS)[number] | (typeof INVOICE_COLUMNS)[number], string>;
+    const f = Object.fromEntries(columns.map((c, i) => [c, fields[i].trim()])) as Record<(typeof COLUMNS)[number] | (typeof INVOICE_COLUMNS)[number], string> & { subcategory?: string };
 
     if (!isIsoDate(f.occurred_on)) fail(`a data "${f.occurred_on}" não é uma data AAAA-MM-DD.`);
     if (!isIsoDate(f.invoice_due_on)) fail(`o vencimento "${f.invoice_due_on}" não é uma data AAAA-MM-DD.`);
@@ -211,6 +218,7 @@ export function parseStatement(text: string): Statement {
     if (f.description.length > MAX_DESCRIPTION) fail("a descrição é longa demais.");
     if (f.statement_text.length > MAX_STATEMENT_TEXT) fail("o texto da fatura é longo demais.");
     if (f.action === "import" && !f.description) fail("a descrição está vazia.");
+    if ((f.subcategory ?? "").length > SUBCATEGORY_LENGTH) fail(`a subcategoria passa de ${SUBCATEGORY_LENGTH} letras.`);
 
     // A plan of one instalment is a single purchase.
     const single = of === 1;
@@ -223,6 +231,7 @@ export function parseStatement(text: string): Statement {
       installmentNumber: single ? null : number,
       installments: single ? null : of,
       category: f.category.slice(0, 80),
+      subcategory: f.subcategory ?? "",
       cardLast4: f.card_last4 || null,
       statementText: f.statement_text,
       action: f.action as StatementRow["action"],
@@ -242,6 +251,20 @@ export function kindOf(row: StatementRow): Kind {
   if (row.cents > 0 && row.action === "import") return "purchase";
   return "ignored";
 }
+
+/** The subcategory that a row goes with: one that its category has, by its id, or one still to be made, by its name; none when both are "". */
+export type Given = { id: string; fresh: string };
+export const NOTHING: Given = { id: "", fresh: "" };
+
+/** What a name of the file is in a category: the one of that name, whatever its capitals, or a new one. */
+export function givenBy(name: string, all: Subcategory[]): Given {
+  if (!name) return NOTHING;
+  const known = all.find((s) => s.name.toLowerCase() === name.toLowerCase());
+  return known ? { id: known.id, fresh: "" } : { id: "", fresh: name };
+}
+
+/** What a person chose for a row, once its category is another, whose subcategories are `all`; with nothing chosen by hand, the name of the file is looked for again. */
+export const afterCategory = (chosen: Given | undefined, all: Subcategory[]) => (chosen && !all.some((s) => s.id === chosen.id) ? NOTHING : chosen);
 
 /** The last four digits of the cards in a statement: each once, in ascending order; a row may have none. */
 export const cardsOf = (cards: (string | null)[]) => [...new Set(cards.filter((c) => c !== null))].sort();

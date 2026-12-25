@@ -21,6 +21,7 @@ import {
   parseStatement,
   type StatementRow,
 } from "@/lib/statement";
+import { SUBCATEGORY_LENGTH } from "@/lib/subcategories";
 
 /** One row of the preview, as the browser shows it. Everything in it came from the file and is shown as text. */
 export type PreviewRow = {
@@ -33,6 +34,8 @@ export type PreviewRow = {
   /** The file's category, and the matching category's id (null when none matched). */
   category: string;
   categoryId: string | null;
+  /** The file's subcategory; "" for none. */
+  subcategory: string;
   installmentNumber: number | null;
   installments: number | null;
   cardLast4: string | null;
@@ -129,6 +132,7 @@ export async function previewStatement(_prev: PreviewState, formData: FormData):
       cents: r.cents,
       category: r.category,
       categoryId: r.category ? (matchCategory(categories, r.category, "expense")?.id ?? null) : null,
+      subcategory: r.subcategory,
       installmentNumber: r.installmentNumber,
       installments: r.installments,
       cardLast4: r.cardLast4,
@@ -166,15 +170,20 @@ export async function previewStatement(_prev: PreviewState, formData: FormData):
   };
 }
 
-export type ApplyRow = {
+/** A row for the database. */
+type Row = {
   occurred_on: string;
   description: string;
   amount: string;
   category_id: string;
+  /** One of the category. */
+  subcategory_id: string | null;
   installments: number | null;
   card_last4: string | null;
   statement_text: string | null;
 };
+/** The same as the browser sends it: a subcategory still to be made comes by its name. */
+export type ApplyRow = Row & { new_subcategory: string | null };
 export type ApplyInput = { bank: string; invoiceDueOn: string; invoiceTotal: string | null; invoiceClosedOn: string | null; fileName: string; rows: ApplyRow[] };
 export type ApplyResult = { error: string } | { count: number; month: string };
 
@@ -193,13 +202,15 @@ export async function applyStatement(input: ApplyInput): Promise<ApplyResult> {
   if (input.rows.length === 0) return { error: "Nenhuma linha marcada." };
   if (input.rows.length > MAX_ROWS) return refused;
 
-  const expense = new Set((await readCategories(db)).filter((c) => c.kind === "expense").map((c) => c.id));
-  const rows: ApplyRow[] = [];
+  const expense = new Map((await readCategories(db)).filter((c) => c.kind === "expense").map((c) => [c.id, c.subcategories]));
+  const rows: (Row & { fresh: string })[] = [];
   for (const r of input.rows) {
     const description = text(r?.description, MAX_DESCRIPTION);
     const statementText = r?.statement_text == null ? "" : text(r.statement_text, MAX_STATEMENT_TEXT);
     const cents = typeof r?.amount === "string" ? parseCents(r.amount) : null;
     const installments = r?.installments == null ? null : r.installments;
+    const subcategory = r?.subcategory_id == null ? null : r.subcategory_id;
+    const fresh = r?.new_subcategory == null ? "" : text(r.new_subcategory, SUBCATEGORY_LENGTH);
     const card = r?.card_last4 == null || r.card_last4 === "" ? null : r.card_last4;
     if (
       !isIsoDate(String(r?.occurred_on)) ||
@@ -210,6 +221,9 @@ export async function applyStatement(input: ApplyInput): Promise<ApplyResult> {
       typeof r.category_id !== "string" ||
       !UUID.test(r.category_id) ||
       !expense.has(r.category_id) ||
+      (subcategory !== null && !expense.get(r.category_id)?.some((s) => s.id === subcategory)) ||
+      fresh === null ||
+      (subcategory !== null && fresh !== "") ||
       (installments !== null && !(Number.isInteger(installments) && installments >= 2 && installments <= 48)) ||
       (card !== null && !/^\d{4}$/.test(String(card)))
     ) {
@@ -220,23 +234,41 @@ export async function applyStatement(input: ApplyInput): Promise<ApplyResult> {
       description,
       amount: centsToAmount(cents),
       category_id: r.category_id,
+      subcategory_id: subcategory,
+      fresh,
       installments,
       card_last4: card,
       statement_text: statementText || null,
     });
   }
 
+  // Every row is right: now the subcategories that the file brought are made, each once, whatever its capitals.
+  const made = new Map<string, string>();
+  for (const r of rows) {
+    const key = `${r.category_id} ${r.fresh.toLowerCase()}`;
+    if (!r.fresh || made.has(key)) continue;
+    const { data, error } = await db.rpc("subcategory_add", { p_category: r.category_id, p_name: r.fresh });
+    if (error || typeof data !== "string") {
+      console.error("subcategory_add failed", error?.code);
+      refresh();
+      return { error: "Não consegui criar as subcategorias novas, e nenhum lançamento foi gravado. Tente de novo." };
+    }
+    made.set(key, data);
+  }
+
   const { data: id, error } = await db.rpc("statement_import_apply", {
     p_bank: bank,
     p_invoice_due_on: input.invoiceDueOn,
     p_file_name: fileName,
-    p_rows: rows,
+    p_rows: rows.map(({ fresh, ...r }): Row => (fresh ? { ...r, subcategory_id: made.get(`${r.category_id} ${fresh.toLowerCase()}`) ?? null } : r)),
     p_invoice_total: input.invoiceTotal,
     p_invoice_closed_on: input.invoiceClosedOn,
   });
   if (error || typeof id !== "string") {
     console.error("statement_import_apply failed", error?.message);
-    return { error: "A importação falhou e nada foi salvo. Tente de novo." };
+    // What was made for it is there: the page has it from now on.
+    if (made.size > 0) refresh();
+    return { error: `A importação falhou e ${made.size > 0 ? "nenhum lançamento foi gravado" : "nada foi salvo"}. Tente de novo.` };
   }
   const { count } = await db.from("transactions").select("id", { count: "exact", head: true }).eq("import_id", id);
   refresh();
