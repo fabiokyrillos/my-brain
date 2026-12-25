@@ -101,7 +101,7 @@ export function ChosenFiles({ choice: { files, notice, reading, add, remove }, f
                       if (document.activeElement === e.currentTarget) leaves(i);
                       remove(f);
                     }}
-                    className="grid size-11 cursor-pointer place-items-center rounded-full aria-disabled:opacity-60"
+                    className="grid size-11 place-items-center rounded-full aria-disabled:opacity-60"
                   >
                     <Icon name="close" size={20} />
                   </button>

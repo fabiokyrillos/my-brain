@@ -158,7 +158,7 @@ export function SearchField({ name, value, label, placeholder = label, from = 1,
         empty();
       }}
     >
-      {round ? <Icon name="search" size={20} className="pointer-events-none absolute inset-y-0 left-[16px] z-1 my-auto text-muted" /> : null}
+      {round ? <Icon name="search" size={20} className="pointer-events-none absolute inset-y-0 left-[16px] z-over my-auto text-muted" /> : null}
       <input
         ref={field}
         type="search"
@@ -169,10 +169,10 @@ export function SearchField({ name, value, label, placeholder = label, from = 1,
         placeholder={placeholder}
         aria-label={label}
         autoComplete="off"
-        className={`${inputClass} pr-10 ${round ? "rounded-full! pl-[44px]! text-ellipsis placeholder-shown:pr-3! placeholder-shown:[&::-webkit-search-cancel-button]:hidden" : ""} ${clear ? "peer pr-[48px]! placeholder:text-[min(1rem,5.2vw)] [&::-webkit-search-cancel-button]:hidden" : ""}`}
+        className={`${inputClass} pr-10 ${round ? "rounded-full! pl-[44px]! text-ellipsis placeholder-shown:pr-3! placeholder-shown:[&::-webkit-search-cancel-button]:hidden" : ""} ${clear ? "peer pr-[48px]! placeholder:fit-body/5.2 [&::-webkit-search-cancel-button]:hidden" : ""}`}
       />
       {clear ? (
-        <button type="button" aria-label={clear} onClick={empty} className="absolute inset-y-0 right-0.5 my-auto grid size-[44px] cursor-pointer place-items-center rounded-full text-muted peer-placeholder-shown:hidden">
+        <button type="button" aria-label={clear} onClick={empty} className="absolute inset-y-0 right-0.5 my-auto grid size-[44px] place-items-center rounded-full text-muted peer-placeholder-shown:hidden">
           <Icon name="close" size={20} />
         </button>
       ) : null}
@@ -218,7 +218,7 @@ export function SearchBar({ value, label, placeholder, active, children }: { val
           aria-controls={id}
           aria-label={active > 0 ? `Filtrar (${active})` : "Filtrar"}
           onClick={() => setOpen(!open)}
-          className={`grid size-12 shrink-0 cursor-pointer place-items-center rounded-full border ${active > 0 ? "border-ink bg-ink text-white" : "border-control bg-white"}`}
+          className={`press grid size-12 shrink-0 place-items-center rounded-full border ${active > 0 ? "border-night bg-night text-on-night" : "border-control bg-card"}`}
         >
           <Icon name="filter" />
         </button>

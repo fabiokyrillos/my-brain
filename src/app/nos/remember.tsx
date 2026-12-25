@@ -26,12 +26,12 @@ export function Remember({ year, papers, first }: { year: number; papers: PaperW
       </div>
       <div className="flex flex-wrap gap-3 pt-2 *:flex-1">
         {papers.length > 1 ? (
-          <button type="button" onClick={() => setShown(another(papers.map((p) => p.id), words.id) ?? words.id)} className={`cursor-pointer ${button.secondary}`}>
+          <button type="button" onClick={() => setShown(another(papers.map((p) => p.id), words.id) ?? words.id)} className={`${button.secondary}`}>
             <Icon name="shuffle" size={20} />
             Outro
           </button>
         ) : null}
-        <button ref={review} type="button" aria-haspopup="dialog" onClick={() => setReviewing(true)} className={`cursor-pointer ${button.primary}`}>
+        <button ref={review} type="button" aria-haspopup="dialog" onClick={() => setReviewing(true)} className={`${button.primary}`}>
           <ButtonIcon name="play" />
           Rever o ano
         </button>

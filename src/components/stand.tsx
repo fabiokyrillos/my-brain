@@ -19,7 +19,7 @@ export function Stand({ of }: { of: StandIn }) {
       {"icon" in of ? (
         <Icon name={of.icon} stroke={1.7} className="size-2/5 max-h-14 max-w-14 min-h-5 min-w-5" />
       ) : (
-        <span className="absolute inset-[14%] bg-line mask-contain mask-center mask-no-repeat" style={{ maskImage: `url(/formas/${of.outline})` }} />
+        <span className="absolute inset-[14%] bg-control mask-contain mask-center mask-no-repeat" style={{ maskImage: `url(/formas/${of.outline})` }} />
       )}
     </span>
   );

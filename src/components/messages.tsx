@@ -59,7 +59,7 @@ export function Messages({ messages, sent, asked, timezone, way }: { messages: S
               <div className={answered}>
                 {m.content.split(/\n\s*\n/).map((paragraph, n) => (
                   <p key={n} className="whitespace-pre-wrap">
-                    {boldParts(paragraph).map((part, k) => (part.bold ? <strong key={k} className="font-bold">{part.text}</strong> : part.text))}
+                    {boldParts(paragraph).map((part, k) => (part.bold ? <strong key={k} className="font-semibold">{part.text}</strong> : part.text))}
                   </p>
                 ))}
               </div>
@@ -99,13 +99,13 @@ export function Messages({ messages, sent, asked, timezone, way }: { messages: S
 
 /** What the person said. `at`: when, by which a search finds it (`data-at`, as in an answer). */
 const Said = ({ at, children }: { at?: string; children: React.ReactNode }) => (
-  <li data-sent data-at={at} tabIndex={-1} className="max-w-[82%] self-end rounded-bubble rounded-br-tail bg-ink px-4 py-2.5 whitespace-pre-wrap text-white outline-offset-4">
+  <li data-sent data-at={at} tabIndex={-1} className="max-w-[82%] self-end rounded-card rounded-br-tag bg-night px-4 py-2.5 whitespace-pre-wrap text-on-night outline-offset-4">
     {children}
   </li>
 );
 
 /** The bubble of an answer. */
-const answered = "flex flex-col gap-3 rounded-bubble rounded-bl-tail bg-surface px-3.5 py-3";
+const answered = "flex flex-col gap-3 rounded-card rounded-bl-tag bg-sunken px-3.5 py-3";
 
 /** Where an answer will be: three dots, and words that change with the time since the message was sent. The panel tells a screen reader, once. */
 function UnderWay({ since }: { since: number }) {
@@ -136,12 +136,12 @@ function UnderWay({ since }: { since: number }) {
 }
 
 function CardOf({ c, way }: { c: Card; way: Way }) {
-  if (c.is === "gone") return <p className="w-full rounded-card border border-line bg-white px-4 py-2.5 text-meta text-muted">{c.text}</p>;
+  if (c.is === "gone") return <p className="w-full rounded-card raised px-4 py-2.5 text-meta text-muted">{c.text}</p>;
   if (c.is === "ask") {
     return (
-      <div className="flex w-full flex-col gap-3 rounded-card border-2 border-ink bg-white p-4">
+      <div className="flex w-full flex-col gap-3 rounded-card edge border-ink bg-card p-4">
         <p>
-          Criar lembrete? <strong className="font-bold">{c.title}</strong> · {c.when}
+          Criar lembrete? <strong className="font-semibold">{c.title}</strong> · {c.when}
         </p>
         <div className="flex flex-wrap gap-2">
           <NoticeForm action={confirmProposal} submit={<SubmitButton>Confirmar</SubmitButton>}>
@@ -155,7 +155,7 @@ function CardOf({ c, way }: { c: Card; way: Way }) {
     );
   }
   const words = c.href ? (
-    <Link href={c.href} replace={way.replace} onClick={way.leave} className="min-w-0 flex-1 basis-40 py-1.5 underline decoration-line underline-offset-4">
+    <Link href={c.href} replace={way.replace} onClick={way.leave} className="press min-w-0 flex-1 basis-40 py-1.5 underline decoration-control underline-offset-4">
       {c.text}
       {c.files ? (
         <span className="ml-2 inline-block">
@@ -167,7 +167,7 @@ function CardOf({ c, way }: { c: Card; way: Way }) {
     <span className="min-w-0 flex-1 basis-40 py-1.5">{c.text}</span>
   );
   return (
-    <div className="w-full rounded-card border border-line bg-white py-1 pr-3 pl-4 text-meta">
+    <div className="w-full rounded-card raised py-1 pr-3 pl-4 text-meta">
       {c.undo ? (
         <NoticeForm action={UNDO[c.undo]} className="flex flex-wrap items-center justify-between gap-x-3" submit={<SubmitButton kind="text">Desfazer</SubmitButton>}>
           {Object.entries(c.fields).map(([name, value]) => (

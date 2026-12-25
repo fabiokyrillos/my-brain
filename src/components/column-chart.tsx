@@ -41,8 +41,8 @@ export type ChartView = {
   more?: TableMonth[];
 };
 
-const FILLS = ["bg-control", "bg-ink"];
-const OUTLINES = ["border-control", "border-ink"];
+const FILLS = ["bg-compare", "bg-night"];
+const OUTLINES = ["border-compare", "border-night"];
 const HEIGHT = "h-40";
 /** The row of columns is a rem wider than its container. */
 const OVER = "clamp(-1 * var(--in) * (100cqw + 1rem), -50%, (1 - var(--in)) * (100cqw + 1rem) - 100%)";
@@ -111,7 +111,7 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing 
       {views.length > 1 ? (
         <div role="group" aria-label="O que mostrar" className="flex flex-wrap gap-2">
           {views.map((v, i) => (
-            <button key={v.label} type="button" aria-pressed={i === which} onClick={() => setWhich(i)} className={`${pill(i === which)} cursor-pointer`}>
+            <button key={v.label} type="button" aria-pressed={i === which} onClick={() => setWhich(i)} className={`${pill(i === which)}`}>
               {v.label}
             </button>
           ))}
@@ -123,14 +123,14 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing 
           <Key key={name} look={FILLS[i]}>{name}</Key>
         ))}
         {down > 0 ? <Key look="bg-danger">Abaixo de zero</Key> : null}
-        {partial ? <Key look="border-[1.5px] border-dashed border-ink">Registros incompletos</Key> : null}
-        {ahead ? <Key look="border-[1.5px] border-ink">Já lançado, por vir</Key> : null}
-        {empty && !nothing ? <Key look="h-0! rounded-none! border-t-2 border-dashed border-warning">Mês sem nada</Key> : null}
+        {partial ? <Key look="edge border-dashed border-ink">Registros incompletos</Key> : null}
+        {ahead ? <Key look="edge border-ink">Já lançado, por vir</Key> : null}
+        {empty && !nothing ? <Key look="h-0! rounded-none! border-t-2 border-dashed border-warning-mark">Mês sem nada</Key> : null}
       </ul>
 
       <div className="relative -mx-2">
         {line !== 0 && !single ? (
-          <span aria-hidden className={`pointer-events-none absolute left-2 z-1 text-nav leading-4 text-muted ${line > 0 ? "top-0" : "top-40"}`}>
+          <span aria-hidden className={`pointer-events-none absolute left-2 z-over text-nav leading-4 text-muted ${line > 0 ? "top-0" : "top-40"}`}>
             {shortAmount(line)}
           </span>
         ) : null}
@@ -151,14 +151,14 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing 
                 aria-label={`${m.name[0].toUpperCase()}${m.name.slice(1)}: ${name.filter(Boolean).join(", ")}`}
                 onClick={() => setAt(i)}
                 onFocus={single ? () => setAt(i) : undefined}
-                className={`relative flex min-w-0 cursor-pointer flex-col rounded-field pb-1 aria-pressed:bg-white ${single ? "pt-7" : line < 0 ? "" : "pt-4"}`}
+                className={`relative flex min-w-0 flex-col rounded-field pb-1 aria-pressed:bg-sunken ${single ? "pt-7" : line < 0 ? "" : "pt-4"}`}
               >
                 {single && i === at ? (
                   // Centred on its column, and against the edge of the row when it would pass it: `--in` is how far along the row the column is.
                   <span
                     aria-hidden
                     style={{ "--in-few": ((i % few) + 0.5) / few, "--in-some": ((i % some) + 0.5) / some, "--in-all": (i + 0.5) / months.length, translate: OVER } as React.CSSProperties}
-                    className="absolute top-1 left-1/2 z-1 text-[min(0.875rem,8cqw)] leading-5 font-bold whitespace-nowrap [--in:var(--in-few)] @min-[16rem]:[--in:var(--in-some)] @min-[34rem]:[--in:var(--in-all)]"
+                    className="absolute top-1 left-1/2 z-over fit-in-label/8 leading-5 font-semibold whitespace-nowrap [--in:var(--in-few)] @min-[16rem]:[--in:var(--in-some)] @min-[34rem]:[--in:var(--in-all)]"
                   >
                     {m.empty ? "nada" : money(values[0])}
                   </span>
@@ -172,12 +172,12 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing 
                       </span>
                     ))}
                   </span>
-                  {m.empty ? <span className="absolute left-1/2 w-[min(1.25rem,70%)] -translate-x-1/2 translate-y-1/2 border-t-2 border-dashed border-warning" style={{ bottom: `${zero}%` }} /> : null}
-                  {view.signed || down > 0 ? <span className="absolute inset-x-0 h-[1.5px] translate-y-1/2 bg-ink" style={{ bottom: `${zero}%` }} /> : null}
+                  {m.empty ? <span className="absolute left-1/2 w-[min(1.25rem,70%)] -translate-x-1/2 translate-y-1/2 border-t-2 border-dashed border-warning-mark" style={{ bottom: `${zero}%` }} /> : null}
+                  {view.signed || down > 0 ? <span className="absolute inset-x-0 h-[1.5px] translate-y-1/2 bg-night" style={{ bottom: `${zero}%` }} /> : null}
                 </span>
-                <span className={`mt-1 self-center text-[min(0.75rem,9cqw)] leading-[1.17] tracking-tight whitespace-nowrap ${line < 0 ? "pt-3" : ""} ${i === at ? "font-extrabold" : ""} ${m.empty ? "text-warning" : i === at ? "" : "text-muted"}`}>{monthShort(m.month)}</span>
+                <span className={`mt-1 self-center fit-in-nav/9 leading-[1.17] tracking-tight whitespace-nowrap ${line < 0 ? "pt-3" : ""} ${i === at ? "font-extrabold" : ""} ${m.empty ? "text-warning" : i === at ? "" : "text-muted"}`}>{monthShort(m.month)}</span>
                 {years ? (
-                  <span className="h-[1lh] self-center text-[min(0.75rem,9cqw)] leading-[1.17] tracking-tight whitespace-nowrap text-muted">{i === 0 || m.month.endsWith("-01") ? m.month.slice(0, 4) : ""}</span>
+                  <span className="h-[1lh] self-center fit-in-nav/9 leading-[1.17] tracking-tight whitespace-nowrap text-muted">{i === 0 || m.month.endsWith("-01") ? m.month.slice(0, 4) : ""}</span>
                 ) : null}
               </button>
             );
@@ -187,27 +187,27 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing 
 
       {nothing ? (
         <p className="flex items-baseline gap-2 text-label text-warning">
-          <span aria-hidden className="w-5 shrink-0 -translate-y-1 border-t-2 border-dashed border-warning" />
+          <span aria-hidden className="w-5 shrink-0 -translate-y-1 border-t-2 border-dashed border-warning-mark" />
           {nothing}
         </p>
       ) : null}
 
-      <div className="flex max-w-md flex-col gap-1 rounded-card bg-white p-3">
-        <p className="font-bold first-letter:uppercase">{month.name}</p>
-        <dl className="flex flex-col gap-1 text-[min(1rem,9cqw)]">
+      <div className="flex max-w-md flex-col gap-1 rounded-field bg-sunken p-3">
+        <p className="font-semibold first-letter:uppercase">{month.name}</p>
+        <dl className="flex flex-col gap-1 fit-in-body/9">
           {view.series.map((name, i) => (
             <div key={name} className="flex flex-wrap items-center justify-between gap-x-3">
               <dt className={single ? "sr-only" : "flex items-center gap-2 text-muted"}>
-                <span aria-hidden className={`size-2.5 rounded-[3px] ${FILLS[i]}`} />
+                <span aria-hidden className={`size-2.5 rounded-tag ${FILLS[i]}`} />
                 {name}
               </dt>
-              <dd className="font-bold whitespace-nowrap">{month.empty ? `Nada ${name.toLowerCase()}` : money(column.values[i])}</dd>
+              <dd className="font-semibold whitespace-nowrap">{month.empty ? `Nada ${name.toLowerCase()}` : money(column.values[i])}</dd>
             </div>
           ))}
           {column.result ? (
             <div className="flex flex-wrap items-center justify-between gap-x-3">
               <dt>{column.result.missing ? <Late>{column.result.label}</Late> : <span className="text-muted">{column.result.label}</span>}</dt>
-              <dd className={`font-bold ${column.result.missing ? "text-danger" : ""}`}>{column.result.text}</dd>
+              <dd className={`font-semibold ${column.result.missing ? "text-danger" : ""}`}>{column.result.text}</dd>
             </div>
           ) : null}
         </dl>
@@ -227,10 +227,10 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing 
           <caption className="pb-1 text-left text-muted">Em reais{views.length > 1 ? `, ${view.label.toLowerCase()}` : ""}</caption>
           <thead>
             <tr className="border-b border-line">
-              <th scope="col" className="py-2 pr-2 text-left font-bold">Mês</th>
-              {counts ? <th scope="col" className={`py-2 pl-2 font-bold ${roomy}`}>Quantos</th> : null}
+              <th scope="col" className="py-2 pr-2 text-left font-semibold">Mês</th>
+              {counts ? <th scope="col" className={`py-2 pl-2 font-semibold ${roomy}`}>Quantos</th> : null}
               {view.series.map((name) => (
-                <th key={name} scope="col" className="py-2 pl-2 font-bold wrap-anywhere">{name}</th>
+                <th key={name} scope="col" className="py-2 pl-2 font-semibold wrap-anywhere">{name}</th>
               ))}
             </tr>
           </thead>
@@ -251,7 +251,7 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing 
           </tbody>
           <tfoot>
             {view.totals.map((row, i) => (
-              <tr key={row.label} className={`${i === 0 ? "border-t-2 border-ink" : "border-t border-line"} font-bold`}>
+              <tr key={row.label} className={`${i === 0 ? "border-t-2 border-ink" : "border-t border-line"} font-semibold`}>
                 <th scope="row" className="py-2 pr-2 text-left">
                   {row.label}
                   <Items of={row.items} />
@@ -268,7 +268,7 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing 
 
 const Key = ({ look, children }: { look: string; children: React.ReactNode }) => (
   <li className="flex items-center gap-1.5">
-    <span aria-hidden className={`size-2.5 rounded-[3px] ${look}`} />
+    <span aria-hidden className={`size-2.5 rounded-tag ${look}`} />
     {children}
   </li>
 );
@@ -277,7 +277,7 @@ const Key = ({ look, children }: { look: string; children: React.ReactNode }) =>
 function Bar({ value, of, zero, index, outline }: { value: number; of: number; zero: number; index: number; outline: "solid" | "dashed" | null }) {
   if (value === 0) return null;
   const below = value < 0;
-  const look = outline ? `border-[1.5px] ${outline === "dashed" ? "border-dashed" : ""} ${below ? "border-danger" : OUTLINES[index]}` : below ? "bg-danger" : FILLS[index];
+  const look = outline ? `edge ${outline === "dashed" ? "border-dashed" : ""} ${below ? "border-danger" : OUTLINES[index]}` : below ? "bg-danger" : FILLS[index];
   return (
     <span
       className={`absolute inset-x-0 min-h-0.5 ${below ? "rounded-b-[4px]" : "rounded-t-[4px]"} ${look}`}

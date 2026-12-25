@@ -112,7 +112,7 @@ export function Selection({
               say(null);
               setPicked(every ? new Set() : new Set([...picked, ...rows.map((r) => r.id)]));
             }}
-            className={`ml-auto cursor-pointer ${button.text}`}
+            className={`ml-auto ${button.text}`}
           >
             {every ? "Tirar todos" : offer === 1 ? "Escolher" : `Escolher os ${thousands(offer)}`}
           </button>
@@ -124,10 +124,10 @@ export function Selection({
       </p>
       {/* First for the keyboard, so that it need not go through the whole list; at the foot for the eye. */}
       {n > 0 ? (
-        <div className={`sticky z-9 order-last flex flex-wrap items-center gap-x-4 gap-y-1 rounded-card border border-line bg-white py-2 pr-2 pl-[min(1rem,4vw)] ${news ? "bottom-[calc(var(--bar)+4.25rem)]" : "bottom-[calc(var(--bar)+0.5rem)]"}`}>
+        <div className={`sticky z-picked order-last flex flex-wrap items-center gap-x-4 gap-y-1 rounded-card raised py-2 pr-2 pl-[min(1rem,4vw)] ${news ? "bottom-[calc(var(--bar)+4.25rem)]" : "bottom-[calc(var(--bar)+0.5rem)]"}`}>
           <div className="min-w-0 flex-1 basis-28 wrap-anywhere">
-            <p className="text-[min(1rem,8vw)] font-bold">{n === 1 ? "1 escolhido" : `${thousands(n)} escolhidos`}</p>
-            <p className="flex flex-wrap gap-x-3 text-label text-[min(0.875rem,5.25vw)]">
+            <p className="fit-body/8 font-semibold">{n === 1 ? "1 escolhido" : `${thousands(n)} escolhidos`}</p>
+            <p className="flex flex-wrap gap-x-3 text-label fit-label/5.25">
               {n > MANY ? (
                 <span className="text-warning">No máximo {MANY} de uma vez.</span>
               ) : (
@@ -138,7 +138,7 @@ export function Selection({
               )}
             </p>
           </div>
-          <WorkButton ref={edit} kind="primary" pending={opening} disabled={n > MANY} onClick={open} className="ml-auto max-w-full cursor-pointer px-[min(1.25rem,5vw)]! disabled:cursor-default">
+          <WorkButton ref={edit} kind="primary" pending={opening} disabled={n > MANY} onClick={open} className="ml-auto max-w-full px-[min(1.25rem,5vw)]! disabled:cursor-default">
             {n === 1 ? "Editar" : `Editar os ${thousands(n)}`}
           </WorkButton>
         </div>

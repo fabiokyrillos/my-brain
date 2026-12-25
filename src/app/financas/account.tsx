@@ -18,7 +18,7 @@ export function AccountBlock({ account, month }: { account: Account | null; mont
   const today = account?.today ?? houseToday();
   const state = account?.state ?? periodState(period, today);
   const title = accountTitle(state, month, today);
-  const mark = <Badge look="line">{FORECAST}</Badge>;
+  const mark = <Badge look="forecast">{FORECAST}</Badge>;
   if (!account) {
     return (
       <Block title={title}>
@@ -30,9 +30,9 @@ export function AccountBlock({ account, month }: { account: Account | null; mont
   const missing = missingWords(account.missing);
   const foot = accountFoot(account);
   return (
-    <Block title={title} count={state === "ahead" ? mark : undefined}>
+    <Block title={title} count={state === "ahead" ? mark : undefined} foreseen={state === "ahead"}>
       <div className="@container flex flex-col gap-1.5">
-        <p style={fitted(total, 2.5)} className={figure}>
+        <p style={fitted(total, 2)} className={`${figure} ${state === "ahead" ? "text-forecast" : ""}`}>
           {total}
         </p>
         <p style={sentenceSize(account)} className="text-meta text-muted">
@@ -52,7 +52,7 @@ export function AccountBlock({ account, month }: { account: Account | null; mont
         </Notice>
       ) : null}
       {accountParts(account).map((part) => (
-        <div key={part.title} className="pt-2">
+        <div key={part.title} className={part.marked && state !== "ahead" ? "mt-2 rounded-field foreseen px-3 pt-3 pb-1" : "pt-2"}>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h3>{part.title}</h3>
             {part.marked ? mark : null}
@@ -93,7 +93,7 @@ function Line({ row: { name, under, total, words }, light, href }: { row: Accoun
       href={href}
       trail={
         <span className="flex items-center gap-1">
-          {amount === null ? <span className="max-w-[50vw] text-meta text-muted">{words}</span> : <span className={`whitespace-nowrap ${amountSize(amount)} ${light ? "text-muted" : "font-bold"}`}>{amount}</span>}
+          {amount === null ? <span className="max-w-[50vw] text-meta text-muted">{words}</span> : <span className={`whitespace-nowrap ${amountSize(amount)} ${light ? "text-forecast" : "font-semibold"}`}>{amount}</span>}
           {href ? <Icon name="right" size={18} className="shrink-0 text-muted" /> : null}
         </span>
       }

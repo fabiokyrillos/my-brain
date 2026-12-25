@@ -6,10 +6,10 @@ export const pairClass = "grid grid-cols-1 gap-3 sm:grid-cols-2";
 /** Two short fields side by side wherever both fit, a phone included; one under the other with large text. */
 export const sideClass = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(9rem,(100%-0.75rem)/2)),1fr))] gap-3";
 
-export const inputClass = "min-h-12 w-full min-w-0 rounded-field border border-control bg-white px-3 py-2.5 text-body";
+export const inputClass = "min-h-12 w-full min-w-0 rounded-field border border-control bg-card px-3 py-2.5 text-body";
 
 /** The same, for a select or a date: their words cannot wrap, so large text stops growing where "setembro de 2026" would be cut. */
-export const lineClass = `${inputClass} text-ellipsis text-[min(1rem,5.5vw)]!`;
+export const lineClass = `${inputClass} text-ellipsis fit-body/5.5`;
 
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

@@ -3,19 +3,19 @@ import { Icon } from "./icons";
 
 const LOOKS = {
   /** What matters: a rating, what is left to do. */
-  strong: "h-7 bg-white px-2.5 font-bold",
-  /** The same on a card, which is white. */
-  card: "h-7 bg-surface px-2.5 font-bold",
+  strong: "h-7 bg-sunken px-2.5 font-semibold",
   /** The one in use, among several alike. */
-  accent: "h-7 bg-accent px-2.5 font-bold",
+  here: "h-7 bg-night px-2.5 text-on-night",
   /** The rest, without a ground of its own. */
   quiet: "h-7 px-1.5 text-muted",
   /** The same among other small words, on any ground: only its line. */
   line: "h-6 border border-control px-2",
+  /** What is only foreseen. */
+  forecast: "h-6 edge border-dashed border-forecast bg-forecast-tint px-2 text-forecast",
   /** A name among several, a little taller. */
-  name: "h-8 max-w-full bg-white px-3",
+  name: "h-8 max-w-full bg-sunken px-3",
   /** The state of what stands out in a page: in two lines when the text is large. */
-  ink: "min-h-8 max-w-full bg-ink px-3 py-1 text-[min(0.875rem,6.5vw)]! text-white",
+  ink: "min-h-8 max-w-full bg-night px-3 py-1 fit-label/6.5 text-on-night",
 };
 
 /** A small pill that is only read: a count or a rating at the right of a row, a name, a state. Never a zero. */

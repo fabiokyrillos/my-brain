@@ -1,4 +1,4 @@
-const base = "sticky bottom-(--bar) z-10 -mx-(--gutter) mt-auto flex flex-col gap-2.5 border-t border-line bg-white px-(--gutter) py-2.5 lg:items-end";
+const base = "sticky bottom-(--bar) z-strip -mx-(--gutter) mt-auto flex flex-col gap-2.5 border-t border-line bg-card px-(--gutter) py-2.5 lg:items-end";
 const FEET = {
   page: "lg:static lg:mx-0 lg:mt-0 lg:border-0 lg:px-0",
   pane: "wide:-bottom-5 wide:-mx-5 wide:mt-0 wide:-mb-5 wide:px-5 wide:py-3",

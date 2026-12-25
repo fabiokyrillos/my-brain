@@ -24,7 +24,7 @@ export function TodayHead() {
       <p aria-hidden className="text-muted">
         &nbsp;
       </p>
-      <PageHead root title={<span className="text-display wrap-break-word">{name ? `Olá, ${name}` : <NameToCome />}</span>} />
+      <PageHead root title={<span className="text-title-1 wrap-break-word">{name ? `Olá, ${name}` : <NameToCome />}</span>} />
     </div>
   );
 }

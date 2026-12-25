@@ -64,8 +64,8 @@ export function TipPhotos({ tipId, photos, max }: { tipId: string; photos: TipPh
           <ul className="grid grid-cols-3 gap-1 min-[390px]:grid-cols-4">
             {g.list.map((p) => (
               <li key={p.id}>
-                <button type="button" onClick={() => setOpen(p.id)} aria-label={`Abrir a foto${p.caption ? `: ${p.caption}` : ` ${order.indexOf(p.id) + 1}`}`} className="block w-full cursor-pointer rounded-field">
-                  <Picture src={p.thumb} stand={PHOTO_STAND} on="surface" className="aspect-square rounded-field" />
+                <button type="button" onClick={() => setOpen(p.id)} aria-label={`Abrir a foto${p.caption ? `: ${p.caption}` : ` ${order.indexOf(p.id) + 1}`}`} className="block w-full rounded-field">
+                  <Picture src={p.thumb} stand={PHOTO_STAND} className="aspect-square rounded-field" />
                 </button>
               </li>
             ))}
@@ -112,7 +112,7 @@ function LargePhoto({ photo, place, previous, next, change, remove, close }: Lar
   );
 
   return (
-    <Dialog closed={close} aria-label="Foto da dica" className="m-auto max-h-dvh w-full max-w-md rounded-block bg-white p-4 backdrop:bg-ink/80">
+    <Dialog closed={close} aria-label="Foto da dica" className="m-auto max-h-dvh w-full max-w-md rounded-panel bg-card p-4 backdrop:bg-night/80">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <span className="text-meta text-muted">{place}</span>

@@ -56,7 +56,7 @@ export function Checklist({ trip, groups, done, total }: { trip: string; groups:
       {total > 0 ? (
         <>
           <ChecklistProgress done={done} total={total} />
-          <button type="button" aria-pressed={left} onClick={() => setLeft(!left)} className={`cursor-pointer self-start ${pill(left)}`}>
+          <button type="button" aria-pressed={left} onClick={() => setLeft(!left)} className={`self-start ${pill(left)}`}>
             Só o que falta
           </button>
         </>
@@ -71,11 +71,11 @@ export function Checklist({ trip, groups, done, total }: { trip: string; groups:
           return (
             <div key={g.name} className="flex flex-col">
               <h3 className="text-body text-ink">
-                <button type="button" aria-expanded={on} aria-controls={on ? id : undefined} onClick={() => setOpen(on ? null : g.name)} className="flex min-h-14 w-full cursor-pointer items-center gap-3 py-2 text-left">
+                <button type="button" aria-expanded={on} aria-controls={on ? id : undefined} onClick={() => setOpen(on ? null : g.name)} className="flex min-h-14 w-full items-center gap-3 py-2 text-left">
                   <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <span className="flex flex-wrap items-baseline justify-between gap-x-3">
                       <span className="min-w-0 font-semibold wrap-anywhere">{g.name || (names.length > 0 ? NO_GROUP : "Itens")}</span>
-                      <span className="text-meta font-medium text-muted">{count === g.items.length ? "tudo feito" : `${count} de ${g.items.length}`}</span>
+                      <span className="text-meta font-normal text-muted">{count === g.items.length ? "tudo feito" : `${count} de ${g.items.length}`}</span>
                     </span>
                     <Bar thin done={count} total={g.items.length} />
                   </span>

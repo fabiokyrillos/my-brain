@@ -34,19 +34,19 @@ export function Nav({ member }: { member: React.ReactNode }) {
   const name = news ? `Conversa, ${counted(unseen, "resposta nova", "respostas novas")}` : null;
   const press = (e: React.MouseEvent<HTMLButtonElement>) => open({ to: news ? "read" : "write", from: e.currentTarget });
   /** An answer that was not seen. */
-  const dot = news ? <span aria-hidden className="absolute top-0 right-0 size-3 rounded-full bg-accent ring-2 ring-white" /> : null;
+  const dot = news ? <span aria-hidden className="absolute top-0 right-0 size-3 rounded-full bg-on-night ring-2 ring-night" /> : null;
 
   return (
     <>
-      <a href="#conteudo" className="sr-only z-30 rounded-full bg-ink px-5 py-3 text-label text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
+      <a href="#conteudo" className="sr-only z-skip rounded-full bg-night px-5 py-3 text-label text-on-night focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
         Pular para o conteúdo
       </a>
       <nav
         aria-label="Páginas"
         data-bar
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:inset-y-0 lg:right-auto lg:flex lg:w-(--rail) lg:flex-col lg:overflow-y-auto lg:border-0 lg:bg-surface lg:p-4"
+        className="fixed inset-x-0 bottom-0 z-bar border-t border-line bg-card pb-(--safe-bottom) lg:inset-y-0 lg:right-auto lg:flex lg:w-(--rail) lg:flex-col lg:overflow-y-auto lg:border-0 lg:bg-sunken lg:p-4"
       >
-        <p className="px-3 pt-2 pb-6 font-display text-heading max-lg:hidden">My Brain</p>
+        <p className="px-3 pt-2 pb-6 font-display text-title-2 max-lg:hidden">My Brain</p>
         <button
           type="button"
           aria-pressed={shown}
@@ -54,9 +54,9 @@ export function Nav({ member }: { member: React.ReactNode }) {
           aria-keyshortcuts="Control+J Meta+J"
           title="Ctrl + J"
           onClick={(e) => (shown && !news ? close() : press(e))}
-          className={`relative ${button.primary} mb-4 shrink-0 cursor-pointer max-lg:hidden`}
+          className={`relative ${button.primary} mb-4 shrink-0 max-lg:hidden`}
         >
-          <span className="text-accent">{working ? <Spinner /> : <Icon name="talk" size={20} stroke={2.6} />}</span>
+          <span className="text-sun">{working ? <Spinner /> : <Icon name="talk" size={20} stroke={2.6} />}</span>
           Conversa
           {dot}
         </button>
@@ -68,13 +68,13 @@ export function Nav({ member }: { member: React.ReactNode }) {
                 <Link
                   href={i.href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative flex min-h-13 flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 text-nav lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-field lg:px-3 lg:py-2 lg:text-body ${active ? "font-bold text-ink lg:bg-accent" : "text-muted"}`}
+                  className={`press relative flex min-h-13 flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 text-nav lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-field lg:px-3 lg:py-2 lg:text-body ${active ? "font-bold text-ink lg:bg-sun" : "text-muted"}`}
                 >
-                  <span className={`grid h-7.5 w-full max-w-14 place-items-center rounded-full lg:size-auto lg:max-w-none lg:bg-transparent ${active ? "bg-accent" : ""}`}>
+                  <span className={`grid h-7.5 w-full max-w-14 place-items-center rounded-full lg:size-auto lg:max-w-none lg:bg-transparent ${active ? "bg-sun" : ""}`}>
                     <Icon name={i.icon} stroke={active ? 2.4 : 1.8} />
                   </span>
                   {/* The bar's names follow the person's text size as far as five fit side by side. */}
-                  <span className="max-lg:text-[min(0.75rem,3.9vw)]">{i.label}</span>
+                  <span className="max-lg:fit-nav/3.9">{i.label}</span>
                   <LinkPending />
                 </Link>
               </li>
@@ -88,10 +88,10 @@ export function Nav({ member }: { member: React.ReactNode }) {
                   aria-label={name ?? "Abrir a conversa"}
                   onClick={press}
                   // With large text it stops at the room of its fifth of the bar, as the names beside it do.
-                  className="relative grid size-[min(3rem,15vw)] cursor-pointer place-items-center rounded-full bg-ink text-accent"
+                  className="relative grid size-[min(3rem,15vw)] place-items-center rounded-full bg-night text-sun"
                 >
                   <Icon name="talk" stroke={2.2} />
-                  {working ? <span aria-hidden className="absolute -inset-0.5 animate-spin rounded-full border-2 border-transparent border-t-accent" /> : null}
+                  {working ? <span aria-hidden className="absolute -inset-0.5 animate-spin rounded-full border-2 border-transparent border-t-sun" /> : null}
                   {dot}
                 </button>
               </li>,
@@ -103,11 +103,11 @@ export function Nav({ member }: { member: React.ReactNode }) {
           href="/pendencias"
           aria-label={pendingName(pending)}
           aria-current={under("/pendencias") ? "page" : undefined}
-          className={`relative mt-auto flex min-h-11 shrink-0 items-center gap-3 rounded-field px-3 py-2 max-lg:hidden ${under("/pendencias") ? "bg-accent font-bold text-ink" : "text-muted"}`}
+          className={`press relative mt-auto flex min-h-11 shrink-0 items-center gap-3 rounded-field px-3 py-2 max-lg:hidden ${under("/pendencias") ? "bg-sun font-bold text-ink" : "text-muted"}`}
         >
           <Icon name="bell" stroke={under("/pendencias") ? 2.4 : 1.8} />
           <span className="flex-1">Pendências</span>
-          <Waiting n={pending} className={under("/pendencias") ? "bg-white!" : ""} />
+          <Waiting n={pending} />
           <LinkPending />
         </Link>
         <form action={signOut} className="flex flex-col items-start px-3 pt-4 max-lg:hidden">

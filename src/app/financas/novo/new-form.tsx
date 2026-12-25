@@ -89,7 +89,7 @@ function Form({
         {(Object.keys(MONEY_KINDS) as MoneyKind[]).map((k) => (
           <label
             key={k}
-            className={`${pill(kind === k)} flex-1 cursor-pointer justify-center has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink`}
+            className={`${pill(kind === k)} flex-1 justify-center has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink`}
           >
             <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => {
                 setKind(k);
@@ -101,9 +101,9 @@ function Form({
           </label>
         ))}
       </div>
-      <label className="flex flex-col gap-1 rounded-block bg-surface p-4 text-label">
+      <label className="flex flex-col gap-1 rounded-card raised p-4 text-label">
         {card && split ? "Valor, da parcela ou total: diga abaixo" : "Valor"}
-        <span className="flex flex-wrap items-baseline gap-x-2 font-display text-display text-[min(2.5rem,11.5vw)]!">
+        <span className="flex flex-wrap items-baseline gap-x-2 font-display text-figure-l fit-figure-l/11.5">
           <span aria-hidden>R$</span>
           <input
             name="amount"
@@ -112,7 +112,7 @@ function Form({
             required
             placeholder="0,00"
             autoComplete="off"
-            className="min-w-0 flex-1 basis-[4.5em] rounded-field border border-control bg-white px-[min(0.75rem,3vw)] py-1 font-display text-display text-[length:inherit]!"
+            className="min-w-0 flex-1 basis-[4.5em] rounded-field border border-control bg-card px-[min(0.75rem,3vw)] py-1 font-display text-figure-l text-[length:inherit]!"
           />
         </span>
       </label>
@@ -168,7 +168,7 @@ function Form({
       ) : null}
 
       {card ? (
-        <div className="flex flex-col gap-2 rounded-block bg-surface p-4">
+        <div className="flex flex-col gap-2 rounded-card raised p-4">
           <Field label="Banco do cartão (opcional)">
             <select name="bank" defaultValue={v.bank} className={lineClass}>
               <option value="">—</option>

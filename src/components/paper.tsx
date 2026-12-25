@@ -4,11 +4,11 @@ export type PaperWords = { id: string; title: string; body: string | null; full:
 const title = "font-display wrap-anywhere hyphens-auto text-ink [hyphenate-limit-chars:8_3_3]";
 const SIZES = {
   /** One of a month. */
-  small: { paper: "rounded-card p-4", title: `${title} text-heading font-extrabold`, text: "text-paper", tilt: 0.6 },
+  small: { paper: "rounded-card p-4", title: `${title} text-title-2 font-extrabold`, text: "text-moment", tilt: 0.6 },
   /** The one of "Para lembrar". */
-  large: { paper: "rounded-block p-6", title: `${title} text-paper-title`, text: "text-paper-large", tilt: -1.2 },
+  large: { paper: "rounded-panel p-6", title: `${title} text-moment-title`, text: "text-moment-large", tilt: -1.2 },
   /** The one on the screen, in "Rever o ano": what does not fit scrolls inside it. */
-  full: { paper: "max-h-full overflow-y-auto overscroll-contain rounded-block p-6 focus-visible:outline-ink!", title: `${title} text-paper-title-full`, text: "text-paper-full", tilt: -1.5 },
+  full: { paper: "max-h-full overflow-y-auto overscroll-contain rounded-panel p-6 focus-visible:outline-ink!", title: `${title} text-moment-title-full`, text: "text-moment-full", tilt: -1.5 },
 };
 
 /** How much of its tilt a paper keeps: the taller it is, the less, as at its ends the tilt would be wider than the margin of a phone. */
@@ -41,7 +41,7 @@ export function FoldedPaper({ month, position, onOpen, "data-paper": mark }: { m
       aria-label={`Abrir um papel de ${month}`}
       onClick={onOpen}
       style={{ rotate: `${[-1.6, 1.2, 0.8, -1][position % 4]}deg` }}
-      className="relative flex h-full min-h-26 w-full cursor-pointer flex-col items-center justify-between gap-4 rounded-field bg-note px-3 py-3 text-center text-ink shadow-paper after:absolute after:inset-x-0 after:top-1/2 after:h-px after:bg-control"
+      className="relative flex h-full min-h-26 w-full flex-col items-center justify-between gap-4 rounded-field bg-note px-3 py-3 text-center text-ink shadow-paper after:absolute after:inset-x-0 after:top-1/2 after:h-px after:bg-control"
     >
       <span className="font-extrabold wrap-anywhere first-letter:uppercase">{month}</span>
       <span className="text-meta text-muted">toque para abrir</span>

@@ -40,7 +40,7 @@ function Add({ label }: { label: string }) {
       aria-disabled={pending}
       aria-busy={pending}
       onClick={(e) => pending && e.preventDefault()}
-      className="grid size-12 shrink-0 place-items-center rounded-full bg-ink text-accent aria-disabled:opacity-60"
+      className="grid size-12 shrink-0 place-items-center rounded-full bg-night text-sun aria-disabled:opacity-60"
     >
       {pending ? <Spinner /> : <Icon name="plus" stroke={2.6} />}
     </button>

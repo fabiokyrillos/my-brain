@@ -216,7 +216,7 @@ export async function CityView({ db, id, f, from }: { db: SupabaseClient; id: st
                 <Disclosure
                   look="more"
                   label="Mudar a cidade ou a capa"
-                  head={<Name className="text-title font-extrabold">{c.name}</Name>}
+                  head={<Name className="text-title-1 font-extrabold">{c.name}</Name>}
                 >
                   <div className="flex flex-wrap gap-x-5">
                     <ChooseCover city={id} has={Boolean(cover)} stand={cityStand(c)} />
@@ -297,7 +297,7 @@ export async function CityView({ db, id, f, from }: { db: SupabaseClient; id: st
                       href={tipPage(t, from)}
                       title={t.title}
                       meta={[tipFacts(t), photosText(t)]}
-                      trail={t.photos > 0 ? <Picture src={photoOf(t)} stand={PHOTO_STAND} on="surface" className="size-14 rounded-field" /> : null}
+                      trail={t.photos > 0 ? <Picture src={photoOf(t)} stand={PHOTO_STAND} className="size-14 rounded-field" /> : null}
                     />
                   ))}
                 </Rows>
@@ -340,7 +340,7 @@ export async function TipView({ db, id, from }: { db: SupabaseClient; id: string
       <Top from={from} title={t.title} back={<BackLink href={from.stop ? cityOfStop(city, from.stop, from.tab) : cityPage(city)}>{cityName ?? "Voltar"}</BackLink>} />
       <Columns
         left={
-          <section className="flex flex-col gap-2 rounded-block bg-surface p-4">
+          <section className="flex flex-col gap-2 rounded-card raised p-4">
             <div className="flex items-start gap-1">
               <div className="-ml-2">
                 <TipTick id={id} title={t.title} done={t.status === "done"} />

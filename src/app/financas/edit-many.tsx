@@ -125,7 +125,7 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
     </div>
   );
   const type = (name: Name) => (e: { target: { value: string } }) => setValues({ ...values, [name]: e.target.value });
-  const off = "disabled:bg-surface disabled:text-muted";
+  const off = "disabled:bg-sunken disabled:text-muted";
   const options = (of: Record<string, string>) =>
     Object.entries(of).map(([k, v]) => (
       <option key={k} value={k}>
@@ -191,8 +191,8 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
         <p className="text-meta text-muted">Data e valor não mudam em lote: cada lançamento tem os seus.</p>
       </div>
       <SheetFoot problem={problem}>
-        <LeaveButton className={`${button.text} cursor-pointer`}>Cancelar</LeaveButton>
-        <WorkButton type="submit" kind="primary" pending={pending} disabled={!ready} className="max-w-full cursor-pointer px-[min(1.25rem,5vw)]! disabled:cursor-default">
+        <LeaveButton className={`${button.text}`}>Cancelar</LeaveButton>
+        <WorkButton type="submit" kind="primary" pending={pending} disabled={!ready} className="max-w-full px-[min(1.25rem,5vw)]! disabled:cursor-default">
           Conferir
         </WorkButton>
       </SheetFoot>
@@ -206,7 +206,7 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
     <>
       <div ref={top} tabIndex={-1} className={`${sheetBody} ${tall} outline-none`}>
         <About summary={checked.summary} />
-        {review.nothing ? <p className="font-bold">Nada mudaria: {count === 1 ? "já está assim" : "todos já estão assim"}.</p> : null}
+        {review.nothing ? <p className="font-semibold">Nada mudaria: {count === 1 ? "já está assim" : "todos já estão assim"}.</p> : null}
         {review.cards.map((card) => (
           <Change key={card.name} card={card} count={count} />
         ))}
@@ -221,7 +221,7 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
                     {r.day} · {r.category}
                   </span>
                 </span>
-                <span className={`ml-auto font-bold whitespace-nowrap ${r.kind === "income" ? "text-positive" : ""}`}>{r.kind === "income" ? signedMoney(r.amount) : formatMoney(r.amount)}</span>
+                <span className={`ml-auto font-semibold whitespace-nowrap ${r.kind === "income" ? "text-positive" : ""}`}>{r.kind === "income" ? signedMoney(r.amount) : formatMoney(r.amount)}</span>
               </li>
             ))}
           </ul>
@@ -235,11 +235,11 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
             setProblem(null);
             setChecked(null);
           }}
-          className={`${button.text} cursor-pointer`}
+          className={`${button.text}`}
         >
           Voltar
         </button>
-        <WorkButton kind="primary" pending={pending} disabled={review.nothing} onClick={change} className="max-w-full cursor-pointer px-[min(1.25rem,5vw)]! disabled:cursor-default">
+        <WorkButton kind="primary" pending={pending} disabled={review.nothing} onClick={change} className="max-w-full px-[min(1.25rem,5vw)]! disabled:cursor-default">
           {count === 1 ? "Mudar 1 lançamento" : `Mudar ${launched(count)}`}
         </WorkButton>
       </SheetFoot>
@@ -251,21 +251,21 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
 const About = ({ summary: s }: { summary: Summary }) => (
   <p className="text-label text-muted">
     {s.kinds} · {s.days}
-    {s.spent ? <> · <span className="font-bold whitespace-nowrap text-ink">{s.spent}</span></> : null}
-    {s.received ? <> · <span className="font-bold whitespace-nowrap text-positive">{s.received}</span></> : null}
+    {s.spent ? <> · <span className="font-semibold whitespace-nowrap text-ink">{s.spent}</span></> : null}
+    {s.received ? <> · <span className="font-semibold whitespace-nowrap text-positive">{s.received}</span></> : null}
   </p>
 );
 
 /** One thing that changes: how it is today, and how it would be. */
 const Change = ({ card, count }: { card: Card; count: number }) => (
-  <section className="flex flex-col gap-1 rounded-card bg-surface p-3 wrap-anywhere">
+  <section className="flex flex-col gap-1 rounded-card bg-sunken p-3 wrap-anywhere">
     <h3>{card.name}</h3>
     <p>
       <span className="text-meta text-muted">Hoje </span>
       {card.now}
       {card.more ? ` ${card.more}` : null}
     </p>
-    <p className="flex items-start gap-2 font-bold">
+    <p className="flex items-start gap-2 font-semibold">
       <Icon name="up" size={18} stroke={2.6} className="mt-0.5 shrink-0 rotate-90" />
       <span className="min-w-0">
         <span className="sr-only">Vai ficar: </span>

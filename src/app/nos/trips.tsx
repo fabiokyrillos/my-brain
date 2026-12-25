@@ -91,9 +91,9 @@ async function tripPictures(db: SupabaseClient, trips: Trip[]) {
   const [firsts, covers] = await Promise.all([firstCities(db), readCovers(db)]);
   const coverOf = (t: Trip) => covers.get(firsts.get(t.trip_id)?.id ?? "");
   const link = await photoLinks(db, trips.flatMap((t) => coverOf(t)?.thumb ?? []));
-  const picture = (t: Trip, on: "white" | "surface", className: string, eager = false) => {
+  const picture = (t: Trip, className: string, eager = false) => {
     const [city, cover] = [firsts.get(t.trip_id), coverOf(t)];
-    return <Picture src={cover ? link(cover.thumb) : null} stand={city ? cityStand(city) : TRIP_STAND} on={on} eager={eager} className={`shrink-0 rounded-field ${className}`} />;
+    return <Picture src={cover ? link(cover.thumb) : null} stand={city ? cityStand(city) : TRIP_STAND} eager={eager} className={`shrink-0 rounded-field ${className}`} />;
   };
   return picture;
 }
@@ -118,13 +118,13 @@ async function Ahead({ db, trips }: { db: SupabaseClient; trips: Trip[] }) {
       ) : (
         <Cards one={Boolean(next)}>
           {later.map((t) => (
-            <Card key={t.trip_id} href={tripPage(t.trip_id)} picture={picture(t, "white", "size-22")} title={t.title} lines={[tripDates(t), tripCities(t), t.status !== "undated" && tripWhen(t)]} />
+            <Card key={t.trip_id} href={tripPage(t.trip_id)} picture={picture(t, "size-22")} title={t.title} lines={[tripDates(t), tripCities(t), t.status !== "undated" && tripWhen(t)]} />
           ))}
         </Cards>
       )}
     </Block>
   );
-  return next ? <Columns left={<NextTrip t={next} picture={picture(next, "surface", "aspect-square w-30 max-w-full", true)} />} right={others} /> : others;
+  return next ? <Columns left={<NextTrip t={next} picture={picture(next, "aspect-square w-30 max-w-full", true)} />} right={others} /> : others;
 }
 
 /** "Feitas": the trips that are over, newest first, each with what it cost when it has purchases. */
@@ -139,7 +139,7 @@ async function Past({ db, trips }: { db: SupabaseClient; trips: Trip[] }) {
         <Cards>
           {past.map((t) => {
             const cost = spent.get(t.trip_id);
-            return <Card key={t.trip_id} href={tripPage(t.trip_id)} picture={picture(t, "white", "size-22")} title={t.title} lines={[tripDates(t), tripCities(t)]} amount={cost && formatMoney(cost.total)} />;
+            return <Card key={t.trip_id} href={tripPage(t.trip_id)} picture={picture(t, "size-22")} title={t.title} lines={[tripDates(t), tripCities(t)]} amount={cost && formatMoney(cost.total)} />;
           })}
         </Cards>
       )}
@@ -161,10 +161,10 @@ function Been({ visited }: { visited: Visited[] }) {
   ].filter(Boolean);
   return (
     <LinkBlock title="Onde já estivemos" href={visitedPage()}>
-      <div className="rounded-card bg-white p-2">
+      <div className="rounded-field bg-sunken p-2">
         <RegionMap kind="country" visited={countries.map((v) => v.code)} className="wide:h-104" />
       </div>
-      <p className="font-bold">{counts.length > 0 ? counts.join(" · ") : "Nada marcado ainda"}</p>
+      <p className="font-semibold">{counts.length > 0 ? counts.join(" · ") : "Nada marcado ainda"}</p>
     </LinkBlock>
   );
 }
@@ -180,7 +180,7 @@ function NextTrip({ t, picture }: { t: Trip; picture: React.ReactNode }) {
       label={t.status === "ongoing" ? "Agora" : "Próxima viagem"}
       state={
         <Badge look="ink">
-          <Icon name="calendar" size={16} className="text-accent" />
+          <Icon name="calendar" size={16} className="text-sun" />
           {tripWhen(t)}
         </Badge>
       }
@@ -270,7 +270,7 @@ async function Overview({ db, t }: { db: SupabaseClient; t: Trip }) {
         <>
           <CoverHero src={cover ? link(cover.photo) : null} stand={city ? cityStand(city) : TRIP_STAND} credit={cover?.credit} />
           <div className="flex flex-col gap-1">
-            <p className="font-display text-title font-extrabold first-letter:uppercase">{tripWhen(t)}</p>
+            <p className="font-display text-title-1 font-extrabold first-letter:uppercase">{tripWhen(t)}</p>
             <p className="first-letter:uppercase">{t.status === "undated" ? "A primeira parada dá as datas da viagem." : join(tripDates(t), tripLength(t))}</p>
             {t.countries.length > 0 ? <p className="text-meta text-muted">{t.countries.join(", ")}</p> : null}
           </div>

@@ -15,7 +15,7 @@ const VERSION = process.env.APP_VERSION ?? "";
 export function VersionLink({ className = "" }: { className?: string }) {
   const here = usePathname() === "/novidades";
   return (
-    <Link href="/novidades" aria-current={here ? "page" : undefined} className={`relative inline-flex min-h-11 shrink-0 items-center text-meta text-muted ${className}`}>
+    <Link href="/novidades" aria-current={here ? "page" : undefined} className={`press relative inline-flex min-h-11 shrink-0 items-center text-meta text-muted ${className}`}>
       <span>
         My Brain {VERSION} · <span className="underline underline-offset-4">Novidades</span>
       </span>
@@ -62,14 +62,14 @@ export function NewsLine() {
     document.getElementById("conteudo")?.focus({ preventScroll: true });
   };
   return (
-    <div className="flex min-h-13 flex-wrap items-center gap-x-3 rounded-field border border-line bg-white py-1 pr-1 pl-3">
+    <div className="flex min-h-13 flex-wrap items-center gap-x-3 rounded-field raised py-1 pr-1 pl-3">
       <p className="min-w-0 flex-1 basis-40 wrap-anywhere">Novidades na versão {VERSION}</p>
       <div className="ml-auto flex items-center gap-1">
         <Link href="/novidades" aria-label="Ver as novidades" className={`relative px-2 ${button.text}`}>
           Ver
           <LinkPending />
         </Link>
-        <button type="button" onClick={close} aria-label="Fechar o aviso de novidades" title="Fechar" className="grid size-11 cursor-pointer place-items-center rounded-full">
+        <button type="button" onClick={close} aria-label="Fechar o aviso de novidades" title="Fechar" className="grid size-11 place-items-center rounded-full">
           <Icon name="close" size={20} />
         </button>
       </div>

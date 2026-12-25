@@ -2,8 +2,8 @@
 export function Bar({ done, total, thin = false }: { done: number; total: number; thin?: boolean }) {
   const height = thin ? "h-1" : "h-2";
   return (
-    <div aria-hidden className={`w-full rounded-full bg-line ${height}`}>
-      <div className={`rounded-full bg-ink transition-[width] ${height}`} style={{ width: total > 0 ? `${(done / total) * 100}%` : 0 }} />
+    <div aria-hidden className={`w-full rounded-full track ${height}`}>
+      <div className={`rounded-full bg-night transition-[width] duration-base ${height}`} style={{ width: total > 0 ? `${(done / total) * 100}%` : 0 }} />
     </div>
   );
 }
@@ -12,7 +12,7 @@ export function Bar({ done, total, thin = false }: { done: number; total: number
 export function TwoPartBar({ done, rest }: { done: number; rest: number }) {
   return (
     <div aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-full">
-      {done > 0 ? <span className="min-w-2 basis-0 bg-ink" style={{ flexGrow: done }} /> : null}
+      {done > 0 ? <span className="min-w-2 basis-0 bg-night" style={{ flexGrow: done }} /> : null}
       {rest > 0 ? <span className="min-w-2 basis-0 bg-control" style={{ flexGrow: rest }} /> : null}
     </div>
   );

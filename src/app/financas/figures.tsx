@@ -6,9 +6,9 @@ export const fitted = (value: string, most: number) => ({ fontSize: `min(${most}
 
 export function Tile({ label, value, tone = "", className = "" }: { label: string; value: string; tone?: string; className?: string }) {
   return (
-    <div className={`@container min-w-0 rounded-card bg-white p-3 ${className}`}>
+    <div className={`@container min-w-0 rounded-field bg-sunken p-3 ${className}`}>
       <dt className="text-label wrap-anywhere hyphens-auto text-muted">{label}</dt>
-      <dd style={fitted(value, 1.25)} className={`font-display text-heading whitespace-nowrap ${tone}`}>
+      <dd style={fitted(value, 1.375)} className={`font-display text-figure-m whitespace-nowrap ${tone}`}>
         {value}
       </dd>
     </div>
@@ -26,7 +26,7 @@ export function Figure({ label, value, tone = "", beside, children }: { label: s
     <div className="min-w-0">
       <dt className="text-label text-muted">{label}</dt>
       <dd className="flex flex-wrap items-baseline gap-x-3">
-        <span className={`font-display leading-[1.1] font-extrabold whitespace-nowrap ${value.length > 12 ? "text-[min(2.5rem,9.5cqw)]" : "text-[min(2.5rem,13cqw)]"} ${tone}`}>{value}</span>
+        <span className={`font-display leading-[1.1] font-extrabold whitespace-nowrap ${value.length > 12 ? "fit-in-figure-l/9.5" : "fit-in-figure-l/13"} ${tone}`}>{value}</span>
         <span className="text-label text-muted">{beside}</span>
       </dd>
       {children ? <dd>{children}</dd> : null}
@@ -41,7 +41,7 @@ export function Figure({ label, value, tone = "", beside, children }: { label: s
 export function Totals({ figures, label = "Total" }: { figures: SideFigure[]; label?: string }) {
   if (figures.length === 0) return null;
   return (
-    <section aria-label={label} className="rounded-block bg-surface p-4">
+    <section aria-label={label} className="rounded-card raised p-4">
       <Beside figures={figures} />
     </section>
   );
@@ -50,7 +50,7 @@ export function Totals({ figures, label = "Total" }: { figures: SideFigure[]; la
 type SideFigure = { label: string; value: string; tone?: string; beside: string };
 
 /** The same figures with no ground of their own, for a dialog. Side by side, they are of one size: that of the longest, `most` rem. */
-export function Beside({ figures, most = 2.5 }: { figures: SideFigure[]; most?: number }) {
+export function Beside({ figures, most = 2 }: { figures: SideFigure[]; most?: number }) {
   const longest = figures.reduce((a, f) => (f.value.length > a.length ? f.value : a), "");
   return (
     <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] items-end gap-x-4 gap-y-3">

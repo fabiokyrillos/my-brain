@@ -261,7 +261,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
   const title = talk?.title ?? (sending ? titleOf(sending.text) : place.id ? "Conversa" : "Nova conversa");
   const elsewhere = unseen.some((u) => u.conversation !== place.id);
   // With large text on a narrow phone the three of them leave room for the title.
-  const round = "relative grid size-[max(44px,min(2.75rem,13vw))] shrink-0 cursor-pointer place-items-center rounded-full";
+  const round = "relative grid size-[max(44px,min(2.75rem,13vw))] shrink-0 place-items-center rounded-full";
 
   return (
     <dialog
@@ -280,9 +280,9 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
       onKeyDown={(e) => mode === "docked" && e.key === "Escape" && close()}
       onPointerDown={(e) => (pressedOut.current = e.target === e.currentTarget)}
       onClick={(e) => mode === "sheet" && pressedOut.current && e.target === e.currentTarget && close()}
-      className="flex-col overflow-hidden border-line bg-white text-body font-medium text-ink open:flex"
+      className="flex-col overflow-hidden border-line bg-card text-body text-ink open:flex"
     >
-      <span aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line lg:hidden" />
+      <span aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-well lg:hidden" />
       <div className="flex shrink-0 items-center gap-1 border-b border-line px-2 py-1.5 lg:py-3">
         <button type="button" aria-label={list ? "Voltar à conversa" : `Todas as conversas${elsewhere ? ", resposta nova" : ""}`} onClick={turnList} className={round}>
           <Icon name={list ? "left" : "list"} />
@@ -351,7 +351,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
           </>
         )}
       </div>
-      <div role="status" className={done ? `shrink-0 px-3 ${list ? "pb-[max(0.5rem,env(safe-area-inset-bottom))]" : "pb-2"}` : ""}>
+      <div role="status" className={done ? `shrink-0 px-3 ${list ? "pb-[max(0.5rem,var(--safe-bottom))]" : "pb-2"}` : ""}>
         {done ? <DoneLine text={done.text} undoing={false} /> : null}
       </div>
       <p role="status" className="sr-only">
@@ -368,7 +368,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
             setDone(null);
             send();
           }}
-          className="flex shrink-0 flex-col gap-2 border-t border-line px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]"
+          className="flex shrink-0 flex-col gap-2 border-t border-line px-4 pt-2.5 pb-[max(0.625rem,var(--safe-bottom))]"
         >
           {error ? (
             <Notice kind="danger" role="alert">
@@ -392,7 +392,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
                 setDone(null);
                 send();
               }}
-              className="max-h-34 min-h-12 min-w-0 flex-1 resize-none rounded-block border border-control bg-white px-4 py-3 placeholder:whitespace-nowrap"
+              className="max-h-34 min-h-12 min-w-0 flex-1 resize-none rounded-panel border border-control bg-card px-4 py-3 placeholder:whitespace-nowrap"
             />
             <button
               type="submit"
@@ -402,7 +402,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
               // The field keeps the focus, and a phone its keyboard, while the button is pressed.
               onMouseDown={(e) => e.preventDefault()}
               onClick={(e) => pending && e.preventDefault()}
-              className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-full bg-ink text-accent aria-disabled:opacity-60"
+              className="grid size-12 shrink-0 place-items-center rounded-full bg-night text-sun aria-disabled:opacity-60"
             >
               {pending ? <Spinner /> : <Icon name="up" stroke={2.6} />}
             </button>
@@ -415,19 +415,19 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
 }
 
 /** An answer that was not seen. */
-const Dot = ({ className = "" }: { className?: string }) => <span aria-hidden className={`size-3 rounded-full bg-accent ring-2 ring-white ${className}`} />;
+const Dot = ({ className = "" }: { className?: string }) => <span aria-hidden className={`size-3 rounded-full bg-night ring-2 ring-card ${className}`} />;
 
 /** A conversation that has not begun: how to begin, near the field. */
 function Fresh({ typed, fill }: { typed: boolean; fill: (text: string) => void }) {
   return (
     <div className="mt-auto flex flex-col gap-3">
-      <p className="font-display text-title">O que você quer guardar ou saber?</p>
+      <p className="font-display text-title-1">O que você quer guardar ou saber?</p>
       <p className="text-meta text-muted">Cada assunto fica na sua conversa. As anteriores estão na lista, no canto de cima.</p>
       {typed ? null : (
         <ul aria-label="Exemplos" className="flex flex-wrap gap-2">
           {EXAMPLES.map((text) => (
             <li key={text}>
-              <button type="button" onClick={() => fill(text)} className={`${pill(false)} shrink! cursor-pointer py-2 text-left`}>
+              <button type="button" onClick={() => fill(text)} className={`${pill(false)} shrink! py-2 text-left`}>
                 {text}
               </button>
             </li>
@@ -509,7 +509,7 @@ const Line = ({ t, at, meta, here, unseen, turnTo, rename, remove, changed, chil
             <span className="sr-only">Resposta nova</span>
           </>
         ) : null}
-        {t.id === here ? <Badge look="accent">Aberta</Badge> : <Icon name="right" size={18} className="text-muted" />}
+        {t.id === here ? <Badge look="here">Aberta</Badge> : <Icon name="right" size={18} className="text-muted" />}
       </span>
     }
     edit={editOf(t, rename, remove, (title) => changed(t.id, title))}
@@ -614,7 +614,7 @@ function Talks({ here, unseen, version, turnTo, rename, remove }: { version: str
               <Line key={t.id} t={t} at={t.at} {...line}>
                 {t.piece ? (
                   <span className="line-clamp-2 text-meta text-muted">
-                    {wordParts(t.piece, found.words).map((p, i) => (p.bold ? <strong key={i} className="font-bold text-ink">{p.text}</strong> : p.text))}
+                    {wordParts(t.piece, found.words).map((p, i) => (p.bold ? <strong key={i} className="font-semibold text-ink">{p.text}</strong> : p.text))}
                   </span>
                 ) : null}
                 <span className="text-meta text-muted">
@@ -626,7 +626,7 @@ function Talks({ here, unseen, version, turnTo, rename, remove }: { version: str
         ) : null
       ) : (
         <>
-          <button type="button" onClick={() => turnTo(null)} className={`${button.primary} cursor-pointer`}>
+          <button type="button" onClick={() => turnTo(null)} className={`${button.primary}`}>
             <ButtonIcon name="plus" />
             Nova conversa
           </button>

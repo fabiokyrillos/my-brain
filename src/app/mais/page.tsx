@@ -36,18 +36,18 @@ export default async function MorePage() {
   return (
     <Page>
       <PageHead title={displayName} back={<BackLink href="/">Hoje</BackLink>} />
-      <section className="rounded-block bg-surface px-4 py-2">
+      <section className="rounded-card raised px-4 py-2">
         <ul className="divide-y divide-line">
           <Go href="/registros" icon="entries" title="Registros" />
           <Go href="/lembretes" icon="clock" title="Lembretes" meta={open} />
           {!member ? null : <Go href={CALENDAR} icon="calendar" title="Calendário" />}
         </ul>
       </section>
-      <section className="rounded-block bg-surface p-4 pb-2">
+      <section className="rounded-card raised p-4 pb-2">
         <h2>Atalhos</h2>
         <ul className="mt-2 divide-y divide-line">
           <Go href="/financas/importar" icon="file" title="Importar fatura" />
-          <li className={line}>
+          <li className={`answers ${line}`}>
             {until === null ? (
               <div className="flex-1 py-2">
                 <Unread>Não consegui ler até que mês os registros estão completos. Tente de novo.</Unread>
@@ -112,7 +112,7 @@ function Words({ icon, meta, children }: { icon: IconName; meta?: React.ReactNod
 function Go({ href, icon, title, meta }: { href: string; icon: IconName; title: string; meta?: React.ReactNode }) {
   return (
     <li>
-      <Link href={href} className={line}>
+      <Link href={href} className={`press ${line}`}>
         <Words icon={icon} meta={meta}>
           {title}
         </Words>

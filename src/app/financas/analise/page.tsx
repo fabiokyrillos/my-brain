@@ -184,8 +184,8 @@ function Comparison({ every, year, other, count, shared, moved, categories, toda
 }
 
 /** An amount at the end of a row, beside a mark or an arrow, and those of the line under its name: with large text they stop growing where they would pass the edge. */
-const trailing = "text-[min(1rem,5.2vw)] font-bold whitespace-nowrap";
-const under = (text: string) => <span className="text-[min(0.8125rem,5.5vw)]">{uncut(text)}</span>;
+const trailing = "fit-body/5.2 font-semibold whitespace-nowrap";
+const under = (text: string) => <span className="fit-meta/5.5">{uncut(text)}</span>;
 
 type Sums = { received: number; spent: number };
 
@@ -194,20 +194,20 @@ function Answer({ year, other, span, now, then, missing, empty, any }: { year: n
   const inThat = `(${left.missing || before.missing ? `${before.label.toLowerCase()} ` : ""}${before.text})`;
   const compared = moreOrLess(before.value, left.value);
   return (
-    <section aria-label="Quanto sobrou" className="@container flex flex-col gap-2 rounded-block bg-surface p-4">
+    <section aria-label="Quanto sobrou" className="@container flex flex-col gap-2 rounded-card raised p-4">
       {any ? (
         <>
           <h2 className="text-label text-muted">
             {left.label} em {year}, {span}
           </h2>
           {/* As large as its line lets it be, beside the mark. */}
-          <p style={{ fontSize: `min(2.5rem, (100cqw - 2.25rem) / ${left.text.length * 0.58 + 0.6})` }} className={`flex items-center gap-2 ${figure} ${left.missing ? "text-danger" : left.value > 0 ? "text-positive" : ""}`}>
-            {left.missing ? <Icon name="warning" size={28} stroke={2.4} /> : null}
+          <p style={{ fontSize: `min(2rem, (100cqw - 2.25rem) / ${left.text.length * 0.58 + 0.6})` }} className={`flex items-center gap-2 ${figure} ${left.missing ? "text-danger" : left.value > 0 ? "text-positive" : ""}`}>
+            {left.missing ? <Icon name="danger" size={28} stroke={2.4} /> : null}
             {left.missing ? left.text : signedMoney(left.value)}
           </p>
         </>
       ) : null}
-      <p className="text-[min(1rem,10cqw)]">{missing ?? uncut(compared === "igual" ? `O mesmo que em ${other} ${inThat}.` : `${compared} que em ${other} ${inThat}.`)}</p>
+      <p className="fit-in-body/10">{missing ?? uncut(compared === "igual" ? `O mesmo que em ${other} ${inThat}.` : `${compared} que em ${other} ${inThat}.`)}</p>
       {missing ? null : empty.map((line) => <p key={line} className="text-meta text-muted">{line}</p>)}
       {any ? (
         <Rows>
@@ -296,17 +296,17 @@ const COUNTS = ["", "", "", "três", "quatro", "cinco", "seis"];
 /** An estimate from the past, and written as one: never what will happen, nor when. */
 function Forecast({ every, today, complete }: { every: MonthTotals[]; today: string; complete: string }) {
   const f = forecast(every, today, complete);
-  const amount = (value: number) => <span className={trailing}>{formatMoney(value)}</span>;
+  const amount = (value: number) => <span className={`${trailing} text-forecast`}>{formatMoney(value)}</span>;
   const signed = (value: number) =>
     value < 0 ? (
       <span className={trailing}>
         <Late>{formatMoney(value)}</Late>
       </span>
     ) : (
-      <span className={trailing}>{signedMoney(value)}</span>
+      <span className={`${trailing} text-forecast`}>{signedMoney(value)}</span>
     );
   return (
-    <Block title="Previsão">
+    <Block title="Previsão" foreseen={f !== null}>
       {f ? (
         <>
           <p>

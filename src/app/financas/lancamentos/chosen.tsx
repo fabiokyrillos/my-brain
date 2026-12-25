@@ -24,7 +24,7 @@ export function Chosen({ chips, clear }: { chips: { of: string; label: string; h
     to?.focus({ preventScroll: true });
   }, [shown]);
   return (
-    <ul ref={box} tabIndex={-1} aria-label="Filtros em uso" className="flex min-w-0 flex-wrap gap-2 rounded-[22px] empty:hidden">
+    <ul ref={box} tabIndex={-1} aria-label="Filtros em uso" className="flex min-w-0 flex-wrap gap-2 rounded-panel empty:hidden">
       {chips.map((c) => (
         <li key={c.of} className="flex max-w-full">
           <FilterChip label={c.label} name={`Tirar ${c.label}`} href={c.href} />

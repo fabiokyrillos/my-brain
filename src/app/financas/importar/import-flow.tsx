@@ -38,7 +38,7 @@ export function ImportFlow({ categories }: { categories: WithSubcategories[] }) 
           accept=".csv,text/csv"
           required
           aria-label="Arquivo da fatura (.csv)"
-          className="min-h-12 w-full min-w-0 rounded-field border border-control bg-white p-1.5 text-meta file:mr-3 file:min-h-9 file:rounded-full file:bg-surface file:px-4 file:font-bold"
+          className="min-h-12 w-full min-w-0 rounded-field border border-control bg-card p-1.5 text-meta file:mr-3 file:min-h-9 file:rounded-full file:bg-sunken file:px-4 file:font-semibold"
         />
         {state.error ? (
           <Notice kind="danger" role="alert">
@@ -116,8 +116,8 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Wi
 
   if (result && "count" in result) {
     return (
-      <div role="status" className="flex flex-col items-start gap-1 rounded-card bg-surface p-4">
-        <p className="font-bold">
+      <div role="status" className="flex flex-col items-start gap-1 rounded-card bg-sunken p-4">
+        <p className="font-semibold">
           {result.count === null ? "Importação feita. Só não consegui contar os lançamentos." : `Importação feita: ${result.count} ${result.count === 1 ? "lançamento gravado" : "lançamentos gravados"}.`}
         </p>
         <Link href={listHref(monthRange(result.month))} className={button.text}>
@@ -142,7 +142,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Wi
           value={category.get(r.line) ?? ""}
           onChange={(e) => recategorise(r, e.target.value)}
           aria-label="Categoria"
-          className={`${inputClass} ${category.get(r.line) ? "" : "border-2 border-ink"}`}
+          className={`${inputClass} ${category.get(r.line) ? "" : "edge border-ink"}`}
         >
           <option value="">{r.category ? `Sem categoria (“${r.category}” não existe)` : "Escolha a categoria"}</option>
           {categories.map((c) => (
@@ -274,7 +274,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Wi
       <ActionStrip>
         <p className="text-label">
           {chosen.length} {chosen.length === 1 ? "linha marcada" : "linhas marcadas"} ·{" "}
-          <span className="font-bold whitespace-nowrap">{formatMoney(sum)}</span>
+          <span className="font-semibold whitespace-nowrap">{formatMoney(sum)}</span>
         </p>
         {uncategorised > 0 ? (
           <Notice kind="warning">
@@ -310,7 +310,7 @@ function InvoiceTotal({ total, preview, chosen }: { total: string; preview: Prev
   return (
     <Block>
       <h2 className="text-label text-muted">Total da fatura</h2>
-      <p className="font-display text-[min(2.5rem,11vw)] leading-[1.1] font-extrabold">{formatMoney(Number(total))}</p>
+      <p className="font-display fit-figure-l/11 leading-[1.1] font-extrabold">{formatMoney(Number(total))}</p>
       <p className="text-meta text-muted">
         Deste arquivo, {of(chosen, "linha vai ser lançada", "linhas vão ser lançadas") ?? "nada vai ser lançado"}.{out.length > 0 ? ` Ficam de fora: ${out.join("; ")}.` : ""}
       </p>
@@ -353,7 +353,7 @@ function Line({ r }: { r: PreviewRow }) {
           {r.cardLast4 ? ` · final ${r.cardLast4}` : ""}
         </span>
       </span>
-      <span className="ml-auto max-w-full shrink-0 text-right font-bold">{formatMoney(r.cents / 100)}</span>
+      <span className="ml-auto max-w-full shrink-0 text-right font-semibold">{formatMoney(r.cents / 100)}</span>
     </>
   );
 }

@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import type { LayerGroup, Map as LeafletMap } from "leaflet";
 import { type Pin, PlaceSheet } from "./place-sheet";
 
-const dot = "block border-2 border-white shadow-md";
-const VISITED = `${dot} size-5 rounded-full bg-ink`;
-const WISHED = `${dot} size-4.5 rotate-45 rounded-[2px] bg-accent`;
+const dot = "block border-2 border-on-night shadow-e2";
+const VISITED = `${dot} size-5 rounded-full bg-night`;
+const WISHED = `${dot} size-4.5 rotate-45 rounded-[2px] bg-chart-1`;
 /** The pin whose sheet is open: larger, with an ink ring. */
 const PRESSED = "transition-transform group-aria-expanded:scale-150 group-aria-expanded:ring-2 group-aria-expanded:ring-ink";
 
@@ -130,7 +130,7 @@ export function PinMap({ pins, focus }: { pins: Pin[]; focus: string }) {
     >
       <div className="flex flex-col gap-1 wide:h-112 wide:flex-row wide:gap-4">
         {/* Its own stacking context: Leaflet's layers would cover the sticky navigation. */}
-        <div ref={box} role="region" aria-label="Mapa dos lugares" className="isolate h-[55dvh] max-h-96 min-h-64 w-full min-w-0 rounded-card bg-surface wide:h-auto wide:max-h-none wide:flex-1" />
+        <div ref={box} role="region" aria-label="Mapa dos lugares" className="isolate h-[55dvh] max-h-96 min-h-64 w-full min-w-0 rounded-card border border-line bg-sunken wide:h-auto wide:max-h-none wide:flex-1" />
         {shown ? <PlaceSheet key={open} pins={here} close={close} /> : null}
       </div>
       <p className="flex flex-wrap items-center gap-x-4 text-meta text-muted">

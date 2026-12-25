@@ -80,7 +80,7 @@ export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: stri
           picture={<Picture src={pictureOf(p)} stand={placeStand(p.kind)} eager={i < 6 && !away} className="size-22 shrink-0 rounded-field" />}
           title={p.name}
           lines={[join(placeKind(p.kind), p.neighborhood), f.list !== "quero" && figures(p, today)]}
-          badge={f.list === "quero" ? <Badge look="card">Quero ir</Badge> : null}
+          badge={f.list === "quero" ? <Badge>Quero ir</Badge> : null}
         />
       ))}
     </Cards>
@@ -123,7 +123,7 @@ export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: stri
             title={away.name}
             href={placeHref(away.place_id)}
             over={Boolean(large)}
-            picture={<Picture src={large ? link(large) : null} stand={placeStand(away.kind)} on="surface" eager className={large ? "aspect-video w-full rounded-card wide:w-1/2" : "size-22 shrink-0 rounded-field"} />}
+            picture={<Picture src={large ? link(large) : null} stand={placeStand(away.kind)} eager className={large ? "aspect-video w-full rounded-card wide:w-1/2" : "size-22 shrink-0 rounded-field"} />}
           >
             <p>{join(away.last_visited_on && `última vez ${inMonth(away.last_visited_on, today)}`, average(away))}</p>
           </Feature>
@@ -244,13 +244,13 @@ export async function PlaceView({ db, id, notice, editing, registering }: { db: 
       <Columns
         left={
           <section className="flex min-w-0 flex-col gap-4">
-            {hero ? <Picture src={hero} stand={placeStand(p.kind)} eager className="aspect-video w-full rounded-block" /> : null}
+            {hero ? <Picture src={hero} stand={placeStand(p.kind)} eager className="aspect-video w-full rounded-panel" /> : null}
             <div className="flex flex-col items-start gap-1 wrap-anywhere">
-              <h2 className="text-title font-extrabold">{p.name}</h2>
+              <h2 className="text-title-1 font-extrabold">{p.name}</h2>
               <p>{join(placeKind(p.kind), p.cuisines.join(", "))}</p>
               {p.neighborhood || row.city ? <p>{join(p.neighborhood, row.city)}</p> : null}
-              <p className="font-bold">{join(average(p), visitsText(p.visits))}</p>
-              {p.wants_to_go ? <Badge look="card">Quero ir</Badge> : null}
+              <p className="font-semibold">{join(average(p), visitsText(p.visits))}</p>
+              {p.wants_to_go ? <Badge>Quero ir</Badge> : null}
               {row.address ? <p className="text-label text-muted">{row.address}</p> : null}
               {row.notes ? <p className="whitespace-pre-wrap">{row.notes}</p> : null}
             </div>

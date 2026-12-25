@@ -51,7 +51,7 @@ function Make() {
     });
   };
   return (
-    <WorkButton ref={control} className="cursor-pointer self-start" pending={pending} onClick={press}>
+    <WorkButton ref={control} className="self-start" pending={pending} onClick={press}>
       Lembrar todo mês
     </WorkButton>
   );

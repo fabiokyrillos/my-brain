@@ -80,9 +80,9 @@ export function TickButton({ title, name = `Concluir: ${title}`, checked, onPres
       aria-label={name}
       aria-pressed={checked}
       onClick={onPress}
-      className={`grid size-11 place-items-center rounded-full ${wide ? "cursor-pointer after:absolute after:inset-0" : "relative z-1"}`}
+      className={`grid size-11 place-items-center rounded-full ${wide ? "stretch" : "relative z-over"}`}
     >
-      <span className={`grid size-7 place-items-center rounded-full border-2 border-ink transition-colors ${checked ? "bg-ink text-accent" : "bg-white text-transparent"}`}>
+      <span className={`grid size-7 place-items-center rounded-full border-2 transition-colors ${checked ? "border-night bg-night text-sun" : "border-ink bg-card text-transparent"}`}>
         <Icon name="check" size={18} stroke={3.2} />
       </span>
     </button>
@@ -133,7 +133,7 @@ export function WayOut({ id, title, label, said, run }: { id?: string; title: st
     });
   };
   return (
-    <button ref={button} type="button" data-tick={id} aria-label={`${label}: ${title}`} aria-disabled={pending} aria-busy={pending} onClick={press} className={`cursor-pointer ${looks.text}`}>
+    <button ref={button} type="button" data-tick={id} aria-label={`${label}: ${title}`} aria-disabled={pending} aria-busy={pending} onClick={press} className={`${looks.text}`}>
       {label}
     </button>
   );
@@ -166,7 +166,7 @@ export const JarTick = ({ id, title }: { id: string; title: string }) => (
 /** The same mark on what is already done and is put back by another control. */
 export function Ticked() {
   return (
-    <span aria-hidden className="grid size-7 place-items-center rounded-full bg-ink text-accent">
+    <span aria-hidden className="grid size-7 place-items-center rounded-full bg-night text-sun">
       <Icon name="check" size={18} stroke={3.2} />
     </span>
   );

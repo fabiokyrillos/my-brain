@@ -11,15 +11,15 @@ const MAPS = {
   state: { file: "/maps/brazil.svg", width: 612.51611, height: 639.04297, prefix: "BR-", border: 1 },
 };
 
-const FILLS: Record<Group["colour"], string> = { 1: "fill-map-1", 2: "fill-map-2", 3: "fill-map-3", 4: "fill-map-4", 5: "fill-map-5", 6: "fill-map-6" };
-const GROUNDS: Record<Group["colour"], string> = { 1: "bg-map-1", 2: "bg-map-2", 3: "bg-map-3", 4: "bg-map-4", 5: "bg-map-5", 6: "bg-map-6" };
+const FILLS: Record<Group["colour"], string> = { 1: "fill-chart-1", 2: "fill-chart-2", 3: "fill-chart-3", 4: "fill-chart-4", 5: "fill-chart-5", 6: "fill-chart-6" };
+const GROUNDS: Record<Group["colour"], string> = { 1: "bg-chart-1", 2: "bg-chart-2", 3: "bg-chart-3", 4: "bg-chart-4", 5: "bg-chart-5", 6: "bg-chart-6" };
 
 /** The colour of a continent or of a region of Brazil, always beside its name. */
-export const Swatch = ({ of, onInk = false }: { of: Group; onInk?: boolean }) => <span aria-hidden className={`inline-block size-3 shrink-0 rounded-[4px] ${onInk ? "ring-1 ring-white" : ""} ${GROUNDS[of.colour]}`} />;
+export const Swatch = ({ of, onInk = false }: { of: Group; onInk?: boolean }) => <span aria-hidden className={`inline-block size-3 shrink-0 rounded-tag ${onInk ? "ring-1 ring-on-night" : ""} ${GROUNDS[of.colour]}`} />;
 
 /** The mark of what was visited, in the colour of its group, whose name stands over the list. */
 export const Disc = ({ of }: { of: Group }) => (
-  <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full ${GROUNDS[of.colour]} ${[1, 5, 6].includes(of.colour) ? "text-white" : "text-ink"}`}>
+  <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full ${GROUNDS[of.colour]} ${[1, 3, 5].includes(of.colour) ? "text-on-night" : "text-ink"}`}>
     <Icon name="check" size={18} stroke={3.2} />
   </span>
 );
@@ -66,10 +66,10 @@ export function RegionMap({ kind, visited, near = [], box, label, onPress, class
     <>
       {shapes === "failed" && label ? <p className="text-meta text-muted">O mapa não carregou. A lista continua valendo.</p> : null}
       <svg viewBox={`0 0 ${map.width} ${map.height}`} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true} className={`block h-auto w-full ${className}`}>
-        <g className="stroke-white transition-[transform,stroke-width] duration-300" style={{ transform: `scale(${1 / scale}) translate(${-x}px, ${-y}px)`, strokeWidth: map.border * scale }}>
+        <g className="stroke-control transition-[transform,stroke-width] duration-base" style={{ transform: `scale(${1 / scale}) translate(${-x}px, ${-y}px)`, strokeWidth: map.border * scale }}>
           {all.map((s) => {
             const group = visited.includes(s.code) ? groupOf(kind, s.code) : undefined;
-            return <path key={s.code} d={s.d} data-code={s.code} onClick={onPress && (() => onPress(s.code))} className={`${onPress ? "cursor-pointer" : ""} ${group ? FILLS[group.colour] : "fill-line"}`} />;
+            return <path key={s.code} d={s.d} data-code={s.code} onClick={onPress && (() => onPress(s.code))} className={`${onPress ? "cursor-pointer" : ""} ${group ? `${FILLS[group.colour]} stroke-card` : "fill-well"}`} />;
           })}
         </g>
       </svg>

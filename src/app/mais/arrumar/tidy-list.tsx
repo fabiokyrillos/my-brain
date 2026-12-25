@@ -89,7 +89,7 @@ const whole = (words: string, size: string) =>
       </span>
     ),
   );
-const META = "text-[min(0.8125rem,5.5vw)]";
+const META = "fit-meta/5.5";
 
 /** `open` is told how to note where the line stands, and how to give the focus back: to it, or to the one that took its place. */
 function TidyLine({ row, open }: { row: Shown; open: (remember: () => void, back: () => void) => void }) {
@@ -208,7 +208,7 @@ function Settling({ row, category, remember }: { row: Shown; category: WithSubca
             ))}
           </fieldset>
         ) : (
-          <p className={row.part === "duplicate" ? "" : "text-meta text-muted"}>{whole(row.lead, row.part === "duplicate" ? "text-[min(1rem,7vw)]" : META)}</p>
+          <p className={row.part === "duplicate" ? "" : "text-meta text-muted"}>{whole(row.lead, row.part === "duplicate" ? "fit-body/7" : META)}</p>
         )}
         {fields}
         {tooMany ? (
@@ -228,14 +228,14 @@ function Settling({ row, category, remember }: { row: Shown; category: WithSubca
       </div>
       <SheetFoot problem={problem}>
         {RIGHT[row.part] ? (
-          <WorkButton kind="text" pending={saying} onClick={right} className="mr-auto cursor-pointer">
+          <WorkButton kind="text" pending={saying} onClick={right} className="mr-auto">
             {RIGHT[row.part]}
           </WorkButton>
         ) : null}
         {row.part === "duplicate" || tooMany ? null : (
           <>
-            <LeaveButton className={`${button.text} cursor-pointer`}>Cancelar</LeaveButton>
-            <WorkButton type="submit" kind="primary" pending={saving} disabled={!choice.trim()} className="max-w-full cursor-pointer px-[min(1.25rem,5vw)]! disabled:cursor-default">
+            <LeaveButton className={`${button.text}`}>Cancelar</LeaveButton>
+            <WorkButton type="submit" kind="primary" pending={saving} disabled={!choice.trim()} className="max-w-full px-[min(1.25rem,5vw)]! disabled:cursor-default">
               {row.part === "spelling" ? "Usar em todos" : "Salvar"}
             </WorkButton>
           </>

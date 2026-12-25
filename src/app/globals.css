@@ -8,52 +8,67 @@
 }
 
 /*
- * The one visual language of the app. The defaults of Tailwind for colours, text sizes and radii are switched off, so a
- * class outside this list has no effect. The sizes are in rem: they follow the person's text setting.
+ * The one visual language of the app (docs/REDESIGN.md, 4). The defaults of Tailwind for colours, text sizes and radii are
+ * switched off, so a class outside this list has no effect. The names are roles. The sizes are in rem: they follow the
+ * person's text setting.
  */
 @theme {
   --color-*: initial;
-  --color-white: #ffffff;
-  --color-ground: #ffffff; /* the page */
-  --color-surface: #f1f2f4; /* section blocks, the rail */
-  --color-ink: #1b1b1f; /* text, primary buttons, rings, bars */
-  --color-muted: #55596a; /* secondary text */
-  --color-line: #d9dce3; /* dividers, bar tracks, skeletons */
-  --color-control: #767b8a; /* borders of inputs and of unselected tabs */
-  --color-accent: #ffd23f; /* where the person is or should look; never text on white */
-  --color-note: #fff1b8; /* the cards of the board, the papers of the moments, the date that is today, and a record as it was written; nothing else */
-  --color-positive: #0b5c40; /* money in */
-  --color-positive-tint: #d7f5e6;
-  --color-warning: #9a3412; /* a notice to read */
-  --color-warning-tint: #ffe3d6;
-  --color-danger: #a8261c; /* late, failed, delete */
-  --color-danger-tint: #fde4e1;
-  /* The maps of "Onde já estivemos", their swatches and the ticks of its list, and nothing else: never text, always beside a name. */
-  --color-map-1: #1d6ec9;
-  --color-map-2: #2aa58a;
-  --color-map-3: #b98af0;
-  --color-map-4: #e87f25;
-  --color-map-5: #930660;
-  --color-map-6: #8a6a00;
+  --color-paper: #fbf7ef; /* the page */
+  --color-card: #ffffff; /* what rises from it, and fields */
+  --color-sunken: #f3ede1; /* a tile or a tint inside a card, the rail */
+  --color-well: #e6ddcc; /* tracks and the shapes of what is waited for; one that carries a meaning has a `control` edge too */
+  --color-ink: #201a2b; /* text, icons, the edge of what is chosen */
+  --color-muted: #5c546b; /* secondary text */
+  --color-line: #ddd3c2; /* hairlines: never the only edge of a control */
+  --color-control: #7d7589; /* borders of fields and of choices */
+  --color-night: #221b36; /* the primary button, what is selected, the filled part of a bar */
+  --color-on-night: #ffffff;
+  --color-on-night-muted: #b9b2cc;
+  --color-sun: #ffc933; /* a fill on night, and "you are here" under an ink icon; never text or a lone mark on a light ground */
+  --color-sun-tint: #ffe9a8; /* today */
+  --color-note: #fff0b3; /* anything a person wrote */
+  --color-positive: #0b6b4a; /* money in, a good result; never "done" */
+  --color-warning: #855000; /* something changed and can be acted on */
+  --color-warning-tint: #ffebc7;
+  --color-warning-mark: #c26a00; /* bars and edges only */
+  --color-danger: #a8123e; /* failed, late, delete */
+  --color-danger-tint: #fde3e0;
+  --color-forecast: #4b3fb3; /* what is foreseen */
+  --color-forecast-tint: #e9e6fb;
+  --color-compare: #857f93; /* the other period, or the other of two, in a chart */
+  /* Six series, on `card` or `paper` only, always beside a name: today the maps of "Onde já estivemos". */
+  --color-chart-1: #5b2be0;
+  --color-chart-2: #9a8500;
+  --color-chart-3: #1f4d12;
+  --color-chart-4: #4585e0;
+  --color-chart-5: #7a0a5e;
+  --color-chart-6: #e84a72;
 
   --text-*: initial;
-  --text-display: 2.5rem;
-  --text-display--line-height: 2.75rem;
-  --text-display--font-weight: 800;
-  --text-title: 1.75rem;
-  --text-title--line-height: 2rem;
-  --text-title--font-weight: 800;
-  --text-heading: 1.25rem;
-  --text-heading--line-height: 1.5rem;
-  --text-heading--font-weight: 700;
+  --text-figure-l: 2rem;
+  --text-figure-l--line-height: 2.25rem;
+  --text-figure-l--font-weight: 800;
+  --text-figure-m: 1.375rem;
+  --text-figure-m--line-height: 1.75rem;
+  --text-figure-m--font-weight: 700;
+  --text-title-1: 1.75rem;
+  --text-title-1--line-height: 2rem;
+  --text-title-1--font-weight: 800;
+  --text-title-2: 1.25rem;
+  --text-title-2--line-height: 1.5rem;
+  --text-title-2--font-weight: 700;
+  --text-title-3: 1.0625rem;
+  --text-title-3--line-height: 1.375rem;
+  --text-title-3--font-weight: 700;
   --text-body: 1rem;
-  --text-body--line-height: 1.375rem;
+  --text-body--line-height: 1.5rem;
   --text-label: 0.875rem;
   --text-label--line-height: 1.25rem;
   --text-label--font-weight: 600;
   --text-meta: 0.8125rem;
   --text-meta--line-height: 1.125rem;
-  --text-meta--font-weight: 500;
+  --text-meta--font-weight: 400;
   --text-nav: 0.75rem;
   --text-nav--line-height: 0.875rem;
   --text-nav--font-weight: 600;
@@ -61,33 +76,46 @@
   --text-year: min(4rem, 30vw); /* its four digits stay in one line with large text */
   --text-year--line-height: 0.9375;
   --text-year--font-weight: 800;
-  --text-paper: 1rem;
-  --text-paper--line-height: 1.4375rem;
-  --text-paper-large: 1.0625rem;
-  --text-paper-large--line-height: 1.625rem;
-  --text-paper-full: 1.1875rem;
-  --text-paper-full--line-height: 1.8125rem;
-  --text-paper-title: 1.625rem;
-  --text-paper-title--line-height: 1.875rem;
-  --text-paper-title--font-weight: 800;
-  --text-paper-title-full: 2.125rem;
-  --text-paper-title-full--line-height: 2.375rem;
-  --text-paper-title-full--font-weight: 800;
+  --text-moment: 1rem;
+  --text-moment--line-height: 1.4375rem;
+  --text-moment-large: 1.0625rem;
+  --text-moment-large--line-height: 1.625rem;
+  --text-moment-full: 1.1875rem;
+  --text-moment-full--line-height: 1.8125rem;
+  --text-moment-title: 1.625rem;
+  --text-moment-title--line-height: 1.875rem;
+  --text-moment-title--font-weight: 800;
+  --text-moment-title-full: 2.125rem;
+  --text-moment-title-full--line-height: 2.375rem;
+  --text-moment-title-full--font-weight: 800;
 
   --radius-*: initial;
+  --radius-tag: 6px; /* small marks, and the corner of who said a thing */
   --radius-field: 12px;
   --radius-card: 16px;
-  --radius-block: 24px;
-  /* What is said in the conversation, and the corner of who said it. */
-  --radius-bubble: 18px;
-  --radius-tail: 4px;
+  --radius-panel: 24px; /* sheets and dialogs */
 
-  --shadow-paper: 0 1px 2px rgb(27 27 31 / 0.1), 0 6px 18px rgb(27 27 31 / 0.12);
+  /* A shadow is never the only edge: what is raised has a border too. */
+  --shadow-*: initial;
+  --shadow-e1: 0 1px 2px rgb(32 26 43 / 0.06), 0 2px 8px rgb(32 26 43 / 0.06);
+  --shadow-e2: 0 2px 6px rgb(32 26 43 / 0.08), 0 10px 24px rgb(32 26 43 / 0.1);
+  --shadow-e3: 0 -4px 12px rgb(32 26 43 / 0.08), 0 -16px 48px rgb(32 26 43 / 0.18);
+  --shadow-paper: 0 1px 2px rgb(32 26 43 / 0.1), 0 6px 18px rgb(32 26 43 / 0.12);
 
-  --default-transition-duration: 150ms;
+  /* `instant` answers a press, `fast` is a state, `base` opens something, `slow` brings a sheet. Leaving takes the step below. */
+  --transition-duration-instant: 80ms;
+  --transition-duration-fast: 160ms;
+  --transition-duration-base: 240ms;
+  --transition-duration-slow: 360ms;
+  --ease-*: initial;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 
   /* One paper gives way to the next, from the side it comes from. */
-  --animate-paper: paper 200ms ease-out;
+  --animate-paper: paper 240ms var(--ease-enter);
   @keyframes paper {
     from {
       opacity: 0;
@@ -113,9 +141,107 @@
   --font-display: "Flags", var(--font-bricolage-more), var(--font-bricolage), var(--font-dm-sans), system-ui, sans-serif;
 }
 
-/* The room that the navigation takes: at the foot of a phone, beside the page from 1024 px. */
+/*
+ * A size that stops growing with the person's text where a line that cannot wrap would be cut: `fit-body/5.5` is the size
+ * of `body`, never more than 5.5% of the window; `fit-in-nav/9`, never more than 9% of the container it is in.
+ */
+@utility fit-* {
+  font-size: min(--value(--text-*), calc(--modifier(number) * 1vw));
+}
+@utility fit-in-* {
+  font-size: min(--value(--text-*), calc(--modifier(number) * 1cqw));
+}
+
+/* The longest month with its year, beside its arrow, in one line. */
+@utility fit-month {
+  font-size: min(var(--text-title-2), calc((100cqw - 1.75rem) / 9.6));
+}
+
+/* What lies over what, from the lowest. */
+@utility z-over {
+  z-index: 1; /* a control over the link of its whole row */
+}
+@utility z-peek {
+  z-index: 2; /* what a pressed pin tells */
+}
+@utility z-picked {
+  z-index: 9; /* the bar of what is chosen, under the strip */
+}
+@utility z-strip {
+  z-index: 10;
+}
+@utility z-bar {
+  z-index: 20; /* and the conversation beside the page */
+}
+@utility z-skip {
+  z-index: 30;
+}
+
+/* What rises from the page: a white ground, its edge and its shadow. */
+@utility raised {
+  border: 1px solid var(--color-line);
+  background-color: var(--color-card);
+  box-shadow: var(--shadow-e1);
+}
+/* What is only foreseen, beside the word that says it. */
+@utility foreseen {
+  border: 1.5px dashed var(--color-forecast);
+  background-color: var(--color-forecast-tint);
+}
+/* The track of a bar that says how much: its edge is what is seen of it. */
+@utility track {
+  background-color: var(--color-well);
+  box-shadow: inset 0 0 0 1px var(--color-control);
+}
+/* The edge of a thing that is chosen, or that is pressed: between a hairline and a rule. */
+@utility edge {
+  border-width: 1.5px;
+}
+
+/*
+ * What answers to a press. `press`: a thing pressed as a whole. A `<button>` and a `<summary>` have it by themselves (the
+ * base layer). `answers`: a row or a card whose link or button is a `stretch`, which takes all of it.
+ */
+@utility stretch {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+}
+@utility press {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not([aria-disabled="true"], :disabled) {
+      background-image: linear-gradient(var(--hover), var(--hover));
+    }
+  }
+}
+@utility answers {
+  transition:
+    scale var(--transition-duration-instant) var(--ease-standard),
+    opacity var(--transition-duration-instant) var(--ease-standard);
+  &:has(.stretch:active) {
+    scale: var(--press-scale);
+    opacity: var(--press-dim);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:has(.stretch:hover) {
+      background-image: linear-gradient(var(--hover), var(--hover));
+    }
+  }
+}
+
 :root {
-  --bar: calc(3.5rem + 1px + env(safe-area-inset-bottom, 0px));
+  /* The states of what is pressed. */
+  --hover: rgb(32 26 43 / 0.05);
+  --press-scale: 0.98;
+  --press-dim: 0.72;
+  /* What the phone keeps for itself. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* The room that the navigation takes: at the foot of a phone, beside the page from 1024 px. */
+  --bar: calc(3.5rem + 1px + var(--safe-bottom));
   --rail: 14.5rem;
   --gutter: 1rem;
 }
@@ -191,46 +317,48 @@
   }
 
   body {
-    background-color: var(--color-ground);
+    background-color: var(--color-paper);
     color: var(--color-ink);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
-    font-weight: 500;
+    font-weight: 400;
     font-variant-numeric: tabular-nums;
   }
 
   h1,
   h2 {
     font-family: var(--font-display);
-    font-size: var(--text-title);
-    line-height: var(--text-title--line-height);
-    font-weight: var(--text-title--font-weight);
+    font-size: var(--text-title-1);
+    line-height: var(--text-title-1--line-height);
+    font-weight: var(--text-title-1--font-weight);
     overflow-wrap: anywhere;
     hyphens: auto;
     hyphenate-limit-chars: 8 3 3;
   }
   h2 {
-    font-size: var(--text-heading);
-    line-height: var(--text-heading--line-height);
-    font-weight: var(--text-heading--font-weight);
+    font-size: var(--text-title-2);
+    line-height: var(--text-title-2--line-height);
+    font-weight: var(--text-title-2--font-weight);
   }
   h3,
   h4 {
-    color: var(--color-muted);
-    font-size: var(--text-label);
-    line-height: var(--text-label--line-height);
-    font-weight: 700;
+    font-size: var(--text-title-3);
+    line-height: var(--text-title-3--line-height);
+    font-weight: var(--text-title-3--font-weight);
     overflow-wrap: anywhere;
   }
 
-  /* One focus style for everything; on an ink surface, the accent. A hidden radio or file field lends it to its label. */
+  /* One focus style for everything; on night, the sun. A hidden radio or file field lends it to its label. */
   :focus-visible,
   label:has(> .sr-only:focus-visible) {
     outline: 2px solid var(--color-ink);
     outline-offset: 2px;
   }
-  .bg-ink :focus-visible {
-    outline-color: var(--color-accent);
+  .bg-night {
+    --hover: rgb(255 255 255 / 0.14);
+  }
+  .bg-night :focus-visible {
+    outline-color: var(--color-sun);
   }
   /* Pressed with the mouse or a finger (`FocusRing`). */
   [data-pressed]:focus-visible {
@@ -240,8 +368,40 @@
   input[type="checkbox"],
   input[type="radio"],
   progress {
-    accent-color: var(--color-ink);
+    accent-color: var(--color-night);
   }
+
+  /* A press is answered at once. Not a `stretch`: moved, it would take the size of its words. */
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+  :is(button, summary, select, .press):not([aria-disabled="true"], :disabled),
+  label:has(> .sr-only:not(:disabled)) {
+    cursor: pointer;
+  }
+  :is(button, summary, .press):not(.stretch) {
+    transition:
+      scale var(--transition-duration-instant) var(--ease-standard),
+      opacity var(--transition-duration-instant) var(--ease-standard),
+      background-color var(--transition-duration-fast) var(--ease-standard),
+      color var(--transition-duration-fast) var(--ease-standard);
+  }
+  :is(button, summary, .press):not(.stretch, [aria-disabled="true"], :disabled):active {
+    scale: var(--press-scale);
+    opacity: var(--press-dim);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :is(button, summary):not(.stretch, [aria-disabled="true"], :disabled):hover {
+      background-image: linear-gradient(var(--hover), var(--hover));
+    }
+  }
+  /* The frame of the app is not text: a long press neither selects it nor opens a menu on it. */
+  :is(button, summary, .press, [data-bar], [data-strip]) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   ::placeholder {
     color: var(--color-muted);
     opacity: 1;
@@ -253,7 +413,7 @@
     max-width: 100%;
     -webkit-appearance: none;
     appearance: none;
-    background-color: white;
+    background-color: var(--color-card);
   }
   ::-webkit-date-and-time-value {
     text-align: left;
@@ -271,29 +431,29 @@
       inset: calc(var(--talk-top, 0px) + 3rem) 0 auto;
       width: 100%;
       height: calc(var(--talk-height, 100dvh) - 3rem);
-      border-radius: var(--radius-block) var(--radius-block) 0 0;
+      border-radius: var(--radius-panel) var(--radius-panel) 0 0;
       transform: translateY(100%);
       transition:
-        transform 180ms ease-in,
-        display 180ms allow-discrete,
-        overlay 180ms allow-discrete;
+        transform 240ms var(--ease-exit),
+        display 240ms allow-discrete,
+        overlay 240ms allow-discrete;
     }
     [data-talk]:modal {
       transform: none;
-      transition-duration: 240ms;
-      transition-timing-function: ease-out;
+      transition-duration: 360ms;
+      transition-timing-function: var(--ease-enter);
     }
     [data-talk]::backdrop {
-      background-color: rgb(27 27 31 / 0.5);
+      background-color: rgb(34 27 54 / 0.5);
       opacity: 0;
       transition:
-        opacity 180ms,
-        display 180ms allow-discrete,
-        overlay 180ms allow-discrete;
+        opacity 240ms,
+        display 240ms allow-discrete,
+        overlay 240ms allow-discrete;
     }
     [data-talk]:modal::backdrop {
       opacity: 1;
-      transition-duration: 240ms;
+      transition-duration: 360ms;
     }
     @starting-style {
       [data-talk]:modal {
@@ -316,16 +476,25 @@
   }
   @media (64rem <= width < 80rem) {
     [data-talk] {
-      box-shadow: 0 0 2rem rgb(27 27 31 / 0.2);
+      box-shadow: var(--shadow-e3);
     }
   }
 
+  /* Nothing slides or grows: what would move fades instead, and what says a state stays. */
   @media (prefers-reduced-motion: reduce) {
+    :root {
+      --press-scale: 1;
+    }
     *,
     ::before,
     ::after {
       animation: none !important;
-      transition: none !important;
+      transition-property: opacity, color, background-color, border-color, fill, stroke, display, overlay !important;
+      transition-duration: 120ms !important;
+    }
+    .animate-paper {
+      --from: 0 !important;
+      animation: paper 120ms !important;
     }
     /* The sheet does not move: it only fades. */
     [data-talk] {

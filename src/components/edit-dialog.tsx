@@ -38,13 +38,13 @@ export type Edit = {
   open?: boolean;
 };
 
-const round = "relative z-1 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full";
+const round = "relative z-over grid size-11 shrink-0 place-items-center rounded-full";
 const LOOKS = {
   /** The whole row, which is `relative`, answers to the press. */
-  line: "cursor-pointer text-left after:absolute after:inset-0",
+  line: "text-left stretch",
   edit: round,
-  link: `${button.text} cursor-pointer`,
-  button: `${button.secondary} cursor-pointer`,
+  link: `${button.text}`,
+  button: `${button.secondary}`,
 };
 
 /**
@@ -118,7 +118,7 @@ function EditForm({ action, fields, about, note, save, remove, turn, copy, saved
 
 const nothing: NoticeAction = async () => null;
 /** With large text the foot keeps to two lines on a narrow phone, so that the fields have their room. */
-const small = "cursor-pointer text-[min(var(--text-label),6vw)]!";
+const small = "fit-label/6";
 
 function Foot({ save = "Salvar", remove, turn, copy }: { save?: string; remove?: Removal; turn?: Turn; copy?: string }) {
   const leave = useLeaveSheet();

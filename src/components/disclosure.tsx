@@ -12,7 +12,7 @@ export const useSaved = () => useContext(Saved);
 
 const round = "grid size-11 place-items-center rounded-full";
 const FACES = { button: button.secondary, main: button.primary, text: button.text, more: round, edit: round };
-const bare = "cursor-pointer list-none [&::-webkit-details-marker]:hidden";
+const bare = "list-none [&::-webkit-details-marker]:hidden";
 
 /**
  * A head with one control at its right, which opens something right under both. It is a `<details>`: the control is its
@@ -122,7 +122,7 @@ export function Controls({ head, items }: { head: React.ReactNode; items: { labe
         <div className="min-w-0 grow basis-24">{head}</div>
         <div ref={controls} className="flex flex-wrap gap-2">
           {items.map((i) => (
-            <button key={i.label} type="button" aria-expanded={i.label === open} aria-controls={i.label === open ? id : undefined} onClick={() => setOpen(i.label === open ? null : i.label)} className={`cursor-pointer ${button.secondary}`}>
+            <button key={i.label} type="button" aria-expanded={i.label === open} aria-controls={i.label === open ? id : undefined} onClick={() => setOpen(i.label === open ? null : i.label)} className={`${button.secondary}`}>
               {i.label}
             </button>
           ))}

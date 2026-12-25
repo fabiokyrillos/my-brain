@@ -135,17 +135,17 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
       <Columns
         left={
           <>
-            <section aria-label="Totais do mês" className="flex flex-col gap-3 rounded-block bg-surface p-4">
+            <section aria-label="Totais do mês" className="flex flex-col gap-3 rounded-card raised p-4">
               {/* The two figures stand side by side, never three in a row, where each has room for what it is compared with. */}
               <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(16rem,50%-1rem)),1fr))] gap-3 gap-x-8">
                 <div className="@container min-w-0">
                   <dt className="text-label text-muted">{ahead ? "Gasto já lançado para o mês" : "Gasto no mês"}</dt>
-                  <dd style={fitted(formatMoney(spent.total), 2.5)} className={figure}>{formatMoney(spent.total)}</dd>
+                  <dd style={fitted(formatMoney(spent.total), 2)} className={figure}>{formatMoney(spent.total)}</dd>
                   {compared("expense", spent.total)}
                 </div>
                 <div className="@container min-w-0">
                   <dt className="text-label text-muted">{ahead ? "Recebido já lançado" : "Recebido"}</dt>
-                  <dd style={fitted(signedMoney(received.total), 2.5)} className={`${figure} text-positive`}>{signedMoney(received.total)}</dd>
+                  <dd style={fitted(signedMoney(received.total), 2)} className={`${figure} text-positive`}>{signedMoney(received.total)}</dd>
                   {compared("income", received.total)}
                 </div>
                 <Tile label={ahead ? "Lançamentos" : "Diferença"} value={ahead ? String(count) : formatMoney(difference(received.total, spent.total))} className="col-span-full" />
@@ -158,7 +158,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
                     .map((t) => (
                       <p key={t.kind}>
                         {t.kind === "expense" ? "Ainda por vir neste mês: " : "Ainda por receber neste mês: "}
-                        <span className="font-bold whitespace-nowrap text-ink">{formatMoney(t.total)}</span> em {launched(t.items)}.
+                        <span className="font-semibold whitespace-nowrap text-ink">{formatMoney(t.total)}</span> em {launched(t.items)}.
                       </p>
                     ))}
                 </div>
@@ -189,7 +189,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
               ) : null}
             </Block>
             {byPayer.length > 0 ? (
-              <Block title="De quem veio" count={<span className="text-[min(0.875rem,5.25vw)] whitespace-nowrap">{signedMoney(received.total)}</span>}>
+              <Block title="De quem veio" count={<span className="fit-label/5.25 whitespace-nowrap">{signedMoney(received.total)}</span>}>
                 <ul>{byPayer.slice(0, firstPayers).map(payerLine)}</ul>
                 {byPayer.length > firstPayers ? (
                   <Fold list rest label={`Ver os ${payersNamed} pagadores`}>
@@ -201,7 +201,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
           </>
         }
       />
-      <Link href={listHref(period)} className="relative flex min-h-13 items-center gap-x-3 rounded-block bg-surface px-4 py-2 font-bold">
+      <Link href={listHref(period)} className="press relative flex min-h-13 items-center gap-x-3 rounded-card raised px-4 py-2 font-semibold">
         <span className="min-w-0 flex-1 wrap-anywhere">
           {count === 0 ? `Ver os lançamentos de ${named}` : count === 1 ? `Ver o lançamento de ${named}` : `Ver os ${thousands(count)} lançamentos de ${named}`}
         </span>
@@ -226,7 +226,7 @@ function Compared({ kind, other, before, after }: { kind: "expense" | "income"; 
   return (
     <dd className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 text-meta">
       {said ? (
-        <span className={`flex items-center gap-1 font-bold ${tone}`}>
+        <span className={`flex items-center gap-1 font-semibold ${tone}`}>
           <Icon name="up" size={16} stroke={2.6} className={{ more: "", less: "rotate-180", same: "rotate-90" }[said.way]} />
           {said.text}
         </span>

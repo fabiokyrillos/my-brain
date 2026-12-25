@@ -39,7 +39,7 @@ export const metadata: Metadata = {
 
 // `cover`: the bar paints the safe area under it. `resizes-content`: what is written stays above the keyboard. The colour is
 // the page's own, so that the top of the phone goes on with it.
-export const viewport: Viewport = { viewportFit: "cover", interactiveWidget: "resizes-content", themeColor: "#ffffff" };
+export const viewport: Viewport = { viewportFit: "cover", interactiveWidget: "resizes-content", themeColor: "#fbf7ef" };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // Whether this computer keeps the conversation open beside the page.

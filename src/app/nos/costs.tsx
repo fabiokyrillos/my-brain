@@ -97,7 +97,7 @@ function Figure({ cost }: { cost: Spend }) {
   const rest = toCome(cost);
   const part = (value: number, words: string, side = "") => (
     <p className={`flex min-w-0 flex-col ${side}`}>
-      <span className={`font-bold whitespace-nowrap ${lineAmount}`}>{formatMoney(value)}</span>
+      <span className={`font-semibold whitespace-nowrap ${lineAmount}`}>{formatMoney(value)}</span>
       <span className="text-meta text-muted">{words}</span>
     </p>
   );
@@ -105,7 +105,7 @@ function Figure({ cost }: { cost: Spend }) {
     <Block>
       <h2 className="text-label text-muted">Custo da viagem</h2>
       <p className="@container">
-        <span style={fitted(formatMoney(cost.total), 2.5)} className="font-display leading-[1.1] font-extrabold whitespace-nowrap">
+        <span style={fitted(formatMoney(cost.total), 2)} className="font-display leading-[1.1] font-extrabold whitespace-nowrap">
           {formatMoney(cost.total)}
         </span>
       </p>
@@ -127,7 +127,7 @@ function Line({ p, t, subcategory }: { p: Purchase; t: Trip; subcategory?: strin
       title={p.description}
       trail={
         <>
-          <span className={`font-bold whitespace-nowrap ${lineAmount}`}>{formatMoney(p.total)}</span>
+          <span className={`font-semibold whitespace-nowrap ${lineAmount}`}>{formatMoney(p.total)}</span>
           <TakeOut trip={t.trip_id} id={p.transaction_id} title={p.description} />
         </>
       }

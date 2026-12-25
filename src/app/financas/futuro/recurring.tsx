@@ -77,7 +77,7 @@ export async function RecurringBlock({ db }: { db: SupabaseClient }) {
             {paid.amount ? (
               <>
                 {" · "}
-                <span className="text-[min(0.875rem,6vw)] whitespace-nowrap">{paid.amount}</span>
+                <span className="fit-label/6 whitespace-nowrap">{paid.amount}</span>
               </>
             ) : null}
           </p>
@@ -114,7 +114,7 @@ function CostRow({ r, change, today, categories }: { r: Recurring; change?: Pric
           <span className={`flex flex-col items-end ${r.is_active ? "" : "text-muted"}`}>
             {amount ? (
               <>
-                <span className={`font-bold whitespace-nowrap ${amountSize(amount.value)}`}>{amount.value}</span>
+                <span className={`font-semibold whitespace-nowrap ${amountSize(amount.value)}`}>{amount.value}</span>
                 <span className="text-meta text-muted">{amount.note}</span>
               </>
             ) : (
@@ -157,7 +157,7 @@ function CostRow({ r, change, today, categories }: { r: Recurring; change?: Pric
 function Price({ change }: { change: PriceChange }) {
   const up = change.went === "up";
   return (
-    <p className={`text-[min(var(--text-meta),5.5vw)] leading-(--text-meta--line-height) ${up ? "text-warning" : "text-positive"}`}>
+    <p className={`fit-meta/5.5 leading-(--text-meta--line-height) ${up ? "text-warning" : "text-positive"}`}>
       <Icon name="up" size={14} stroke={2.6} className={`mr-1 inline-block align-[-2px] ${up ? "" : "rotate-180"}`} />
       {priceWords(change)}
     </p>
@@ -177,7 +177,7 @@ function About({ r, change, today }: { r: Recurring; change?: PriceChange; today
       {change ? (
         <div>
           <Price change={change} />
-          <p className="text-[min(1rem,5.5vw)] font-bold">{differenceWords(change)}</p>
+          <p className="fit-body/5.5 font-semibold">{differenceWords(change)}</p>
         </div>
       ) : null}
       <p>

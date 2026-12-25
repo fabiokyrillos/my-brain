@@ -55,11 +55,11 @@ export function Tabs({ label, tabs }: { label: string; tabs: Tab[] }) {
   );
 }
 
-const track = "relative flex max-w-full shrink-0 self-start overflow-x-auto rounded-full bg-surface p-1 [scrollbar-width:none] narrow:w-full in-[section]:bg-line";
-const segment = (on: boolean) => `relative inline-flex min-h-11 grow items-center justify-center rounded-full text-label outline-offset-[-2px]! wide:min-w-28 ${on ? "bg-white font-bold" : "text-muted"}`;
+const track = "relative flex max-w-full shrink-0 self-start overflow-x-auto rounded-full bg-well p-1 [scrollbar-width:none] narrow:w-full";
+const segment = (on: boolean) => `press relative inline-flex min-h-11 grow items-center justify-center rounded-full text-label outline-offset-[-2px]! wide:min-w-28 ${on ? "bg-night text-on-night" : "text-muted"}`;
 
 /**
- * The second level of choice, under the tabs or inside a block: one track, with the option in use as a white pill. `stay`:
+ * The second level of choice, under the tabs or inside a block: one track, with the option in use as a night thumb. `stay`:
  * it changes only its own block, down a page, which does not go back to its top. `whole`: the options are too long for one
  * line of a phone, and none may be out of sight: their words take two lines, and with large text each its own row.
  */
@@ -67,7 +67,7 @@ export function Segments({ label, tabs, stay = false, whole = false }: { label: 
   const line = useInView(tabs);
   useKept(line, tabs.find((t) => t.active)?.label);
   return (
-    <nav ref={line} aria-label={label} className={`${track} ${whole ? "flex-wrap rounded-[1.625rem]!" : ""}`}>
+    <nav ref={line} aria-label={label} className={`${track} ${whole ? "flex-wrap rounded-panel!" : ""}`}>
       {tabs.map((t) => (
         <Link
           key={t.label}
@@ -91,7 +91,7 @@ export function SegmentButtons({ label, options, choose }: { label: string; opti
   return (
     <div role="group" aria-label={label} className={track}>
       {options.map((o) => (
-        <button key={o.label} type="button" aria-pressed={o.active} onClick={() => choose(o.label)} className={`cursor-pointer px-[min(1rem,4vw)] leading-tight ${segment(o.active)}`}>
+        <button key={o.label} type="button" aria-pressed={o.active} onClick={() => choose(o.label)} className={`px-[min(1rem,4vw)] leading-tight ${segment(o.active)}`}>
           {o.label}
         </button>
       ))}
