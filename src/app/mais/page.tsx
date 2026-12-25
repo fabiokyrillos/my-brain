@@ -47,7 +47,7 @@ export default async function MorePage() {
         <h2>Atalhos</h2>
         <ul className="mt-2 divide-y divide-line">
           <Go href="/financas/importar" icon="file" title="Importar fatura" />
-          <li className={line}>
+          <li className={`answers ${line}`}>
             {until === null ? (
               <div className="flex-1 py-2">
                 <Unread>Não consegui ler até que mês os registros estão completos. Tente de novo.</Unread>
@@ -90,7 +90,7 @@ const Later = ({ words }: { words: Promise<string> }) => (
 const Arrived = async ({ words }: { words: Promise<string> }) => (await words) || BLANK;
 const BLANK = "\u00a0";
 
-const line = "press relative flex min-h-13 items-center gap-3 py-1";
+const line = "relative flex min-h-13 items-center gap-3 py-1";
 
 /** What a row of this page says: its icon, its name, which the whole row answers for, and a detail under it. */
 function Words({ icon, meta, children }: { icon: IconName; meta?: React.ReactNode; children: React.ReactNode }) {
@@ -112,7 +112,7 @@ function Words({ icon, meta, children }: { icon: IconName; meta?: React.ReactNod
 function Go({ href, icon, title, meta }: { href: string; icon: IconName; title: string; meta?: React.ReactNode }) {
   return (
     <li>
-      <Link href={href} className={line}>
+      <Link href={href} className={`press ${line}`}>
         <Words icon={icon} meta={meta}>
           {title}
         </Words>
