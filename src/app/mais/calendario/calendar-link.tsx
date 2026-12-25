@@ -96,7 +96,7 @@ export function CalendarLink({ link }: { link: { read: string; made: string } | 
   );
 }
 
-const SHOWN = ["Lembretes abertos, na hora de cada um", "Datas e aniversários", "Viagens, do primeiro ao último dia", "Vencimentos de documentos e garantias"];
+const SHOWN = ["Lembretes abertos, na hora de cada um", "Compromissos dos registros", "Datas e aniversários", "Viagens, do primeiro ao último dia", "Vencimentos de documentos e garantias"];
 
 function Shown() {
   return (

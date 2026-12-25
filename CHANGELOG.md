@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.12.0 · média · 2026-12-24
+Para arrumar
+- Em Conta e mais, "Para arrumar" mostra o que pede acerto nos lançamentos: descrições escritas de mais de um jeito ou em mais de uma categoria, possíveis repetidos, recebimentos sem quem pagou e despesas sem subcategoria. Cada item se resolve ali, com desfazer.
+- Os compromissos dos registros aparecem no calendário do celular.
+- Fotos guardadas não levam mais os dados da câmera, como o local onde foram tiradas.
+
 ## 3.11.1 · pequena · 2026-12-24
 Imagem como arquivo e Conta e mais no computador
 - Uma imagem enviada como arquivo pelo WhatsApp agora é guardada como uma foto.

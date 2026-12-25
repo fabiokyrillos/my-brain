@@ -76,6 +76,29 @@ test("a trip and an expiry say what they are, and lead to their page", () => {
   assert.deepEqual(line(expiry, "URL"), [`URL:https://brain.example/registros?id=${ID}`]);
 });
 
+test("an appointment: its title alone, a whole day or a moment, no alert, the way to its record", () => {
+  const day = whole("appointment", { title: "Consulta de teste", on_day: "2031-08-31", until_day: "2031-09-01" });
+  assert.deepEqual(event(day), [
+    `UID:appointment-${ID}@my-brain`,
+    "DTSTAMP:20310517T123456Z",
+    "DTSTART;VALUE=DATE:20310831",
+    "DTEND;VALUE=DATE:20310901",
+    "SUMMARY:Consulta de teste",
+    `URL:https://brain.example/registros?id=${ID}`,
+  ]);
+  const moment = row({ kind: "appointment", at_time: "2031-08-31T13:30:00+00:00" });
+  assert.deepEqual(line(moment, "DT").slice(1), ["DTSTART:20310831T133000Z"]);
+  assert.deepEqual(line(moment, "DURATION"), ["DURATION:PT15M"]);
+  assert.deepEqual(line(moment, "BEGIN:VALARM"), []);
+});
+
+test("a row of a kind the file does not know is passed over, and the others stand", () => {
+  const strange = ["party", "", "constructor", "__proto__", "toString", "Reminder"].map((kind) => ({ ...whole("date"), kind, uid: `${kind}-${ID}` }) as unknown as FeedRow);
+  const rows = [reminder(), whole("trip"), whole("appointment"), whole("expiry")];
+  assert.equal(file(strange[0], rows[0], strange[1], rows[1], ...strange.slice(2), rows[2], rows[3]), file(...rows));
+  assert.equal(file(...strange), file(), "none is known: a calendar with no event");
+});
+
 test("each way of repeating is its frequency and nothing else", () => {
   for (const [repeats, said] of [["daily", "DAILY"], ["weekly", "WEEKLY"], ["monthly", "MONTHLY"], ["yearly", "YEARLY"]] as const) assert.deepEqual(line(reminder({ repeats }), "RRULE"), [`RRULE:FREQ=${said}`]);
   assert.deepEqual(line(reminder(), "RRULE"), []);
