@@ -47,7 +47,8 @@ const newRow = (tip: string, photo: Blob) => {
 /** Stores one photo already made small by the browser, with its thumbnail. Null when saved. */
 export async function addTipPhoto(db: Db, tipId: string, copies: Copies): Promise<string | null> {
   if (!(await isJpeg(copies.photo)) || !(await isJpeg(copies.thumb))) return "Esse arquivo não é uma foto que eu consiga guardar.";
-  const { data: tip } = await db.from("city_tips").select("id, tip_photos(position)").eq("id", tipId).maybeSingle();
+  const { data: tip, error: unread } = await db.from("city_tips").select("id, tip_photos(position)").eq("id", tipId).maybeSingle();
+  if (unread) return FAILED;
   if (!tip) return "Essa dica não existe mais.";
   const positions = tip.tip_photos.map((p) => p.position as number);
   if (positions.length >= PHOTOS_PER_TIP) return `São no máximo ${PHOTOS_PER_TIP} fotos por dica.`;
@@ -63,7 +64,8 @@ const WHERE = "id, tip_id, bucket, path, thumb_path, legacy_url";
 
 /** Deletes one photo: its files, then its row. */
 export async function deleteTipPhoto(db: Db, id: string) {
-  const { data } = await db.from("tip_photos").select(WHERE).eq("id", id).maybeSingle();
+  const { data, error } = await db.from("tip_photos").select(WHERE).eq("id", id).maybeSingle();
+  if (error) return false;
   if (!data) return true;
   await removeFiles(db, filesOf(data as Row));
   return !(await db.from("tip_photos").delete().eq("id", id)).error;

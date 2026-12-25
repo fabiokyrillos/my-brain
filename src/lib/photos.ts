@@ -203,7 +203,8 @@ export async function removeFiles(db: Db, photos: Stored[]) {
 
 /** Deletes one photo: its files, then its row. */
 export async function deletePhoto(db: Db, id: string) {
-  const { data } = await db.from("visit_photos").select("bucket, path, thumb_path").eq("id", id).maybeSingle();
+  const { data, error } = await db.from("visit_photos").select("bucket, path, thumb_path").eq("id", id).maybeSingle();
+  if (error) return false;
   if (!data) return true;
   await removeFiles(db, filesOf(data));
   return !(await db.from("visit_photos").delete().eq("id", id)).error;

@@ -268,7 +268,8 @@ export async function saveItem(db: Db, trip: string, i: { id?: string; title: st
     const { data } = await db.from("trip_checklist_items").update({ title, category }).eq("id", i.id).select("id").maybeSingle();
     return data ? { id: i.id } : { error: "Não consegui salvar o item." };
   }
-  const { data: last } = await db.from("trip_checklist_items").select("position").eq("trip_id", trip).order("position", { ascending: false }).limit(1).maybeSingle();
+  const { data: last, error: unread } = await db.from("trip_checklist_items").select("position").eq("trip_id", trip).order("position", { ascending: false }).limit(1).maybeSingle();
+  if (unread) return { error: "Não consegui salvar o item." };
   const { data } = await db.from("trip_checklist_items").insert({ trip_id: trip, title, category, position: (last?.position ?? 0) + 1 }).select("id").maybeSingle();
   return data ? { id: data.id as string } : { error: "Não consegui salvar o item." };
 }
@@ -310,7 +311,8 @@ export async function markVisited(db: Db, m: NewMark): Promise<{ id: string } | 
 export async function editMark(db: Db, m: NewMark): Promise<{ id: string } | Refused> {
   const problem = markProblem(m);
   if (problem) return { error: problem };
-  const { data } = await db.from("visited_marks").update({ visited_on: m.date, notes: clean(m.notes, 500) }).eq("kind", m.kind).eq("code", m.code).select("id").maybeSingle();
+  const { data, error } = await db.from("visited_marks").update({ visited_on: m.date, notes: clean(m.notes, 500) }).eq("kind", m.kind).eq("code", m.code).select("id").maybeSingle();
+  if (error) return { error: "Não consegui salvar a marca. Tente de novo." };
   return data ? { id: data.id as string } : { error: "Não consegui salvar: a marca não existe mais." };
 }
 

@@ -83,8 +83,10 @@ export async function coverChoices(db: Db, city: string): Promise<CoverChoice[]>
 const FAILED = "Não consegui guardar a capa. Tente de novo.";
 const NONE = { cover_photo_id: null, cover_path: null, cover_thumb_path: null, cover_credit: null, cover_source_url: null };
 
-async function filesOfCity(db: Db, city: string): Promise<Stored[] | null> {
-  const { data } = await db.from("cities").select("cover_path, cover_thumb_path").eq("id", city).maybeSingle();
+/** The files of its cover; null when there is no such city, "unread" when that could not be read. */
+async function filesOfCity(db: Db, city: string): Promise<Stored[] | null | "unread"> {
+  const { data, error } = await db.from("cities").select("cover_path, cover_thumb_path").eq("id", city).maybeSingle();
+  if (error) return "unread";
   return data && [data.cover_path, data.cover_thumb_path].filter((x): x is string => Boolean(x)).map((path) => ({ bucket: BUCKET, path }));
 }
 
@@ -102,6 +104,7 @@ export async function saveCover(db: Db, city: string, copies: { photo: Blob; thu
   const credit = from && from.credit.trim().slice(0, 300);
   if (from && (!source || !credit)) return FAILED;
   const before = await filesOfCity(db, city);
+  if (before === "unread") return FAILED;
   if (!before) return "Essa cidade não existe mais.";
   const name = `covers/${city}/${crypto.randomUUID()}`;
   const file = { bucket: BUCKET, path: `${name}.jpg`, thumb_path: `${name}-480.jpg`, mime_type: "image/jpeg", size_bytes: copies.photo.size };
@@ -121,8 +124,8 @@ export async function saveCover(db: Db, city: string, copies: { photo: Blob; thu
 export async function clearCover(db: Db, city: string): Promise<string | null> {
   const before = await filesOfCity(db, city);
   if (!before) return null;
-  const { data } = await db.from("cities").update(NONE).eq("id", city).select("id").maybeSingle();
-  if (!data) return "Não consegui tirar a capa. Tente de novo.";
+  const { data } = before === "unread" ? { data: null } : await db.from("cities").update(NONE).eq("id", city).select("id").maybeSingle();
+  if (!data || before === "unread") return "Não consegui tirar a capa. Tente de novo.";
   await removeFiles(db, before);
   return null;
 }
@@ -134,7 +137,8 @@ export async function deleteCityWithFiles(db: Db, city: string) {
     db.from("trip_stops").select("id").eq("city_id", city).limit(1),
     db.from("city_tips").select("id").eq("city_id", city).limit(1),
   ]);
-  if (stops.error || tips.error || stops.data.length > 0 || tips.data.length > 0) return false;
+  // With the cover unread, deleting now would leave files that no row names.
+  if (files === "unread" || stops.error || tips.error || stops.data.length > 0 || tips.data.length > 0) return false;
   if (files) await removeFiles(db, files);
   return !(await db.from("cities").delete().eq("id", city)).error;
 }

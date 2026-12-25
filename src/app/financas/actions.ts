@@ -16,6 +16,9 @@ type Launched = { to: string; text: string; ids: string[]; plan: string | null }
 
 export type NewState = { error: string | null; values: Values; tries: number; launched?: Launched };
 
+/** A read that failed, and not one that found nothing: with no category chosen, the id is refused as no id at all. */
+const isUnread = (error: { code: string } | null) => error !== null && error.code !== "22P02";
+
 /**
  * "Novo lançamento": one transaction or a card purchase in instalments, through add_transaction, or the same one every
  * month until the month that was chosen, through add_transaction_monthly, all or none.
@@ -52,12 +55,13 @@ export async function createTransaction(prev: NewState, formData: FormData): Pro
   }
   const every = values.repeat && installments === null ? repetition(values.date, values.repeat) : null;
   if (values.repeat && installments === null && !every) return fail("Repetir todo mês: escolha um dos doze meses depois da data.");
-  const { data: category } = await supabase
+  const { data: category, error: noCategory } = await supabase
     .from("categories")
     .select("id")
     .eq("id", values.categoryId)
     .eq("kind", values.kind)
     .maybeSingle();
+  if (isUnread(noCategory)) return fail("Não consegui salvar. Tente de novo.");
   if (!category) return fail("Escolha a categoria.");
 
   const given = {
@@ -214,7 +218,8 @@ const LOST_SUBCATEGORY = "Essa subcategoria não existe mais nesta categoria. Es
 export async function updateTransaction(_: string | null, formData: FormData): Promise<string | null> {
   const { supabase } = await requireSession();
   const id = String(formData.get("id") ?? "");
-  const { data: row } = await supabase.from("transactions").select("id, kind").eq("id", id).maybeSingle();
+  const { data: row, error: unread } = await supabase.from("transactions").select("id, kind").eq("id", id).maybeSingle();
+  if (unread) return "Não consegui salvar o lançamento. Tente de novo.";
   if (!row) return "Esse lançamento não existe mais.";
 
   const occurredOn = String(formData.get("occurred_on") ?? "");
@@ -224,7 +229,7 @@ export async function updateTransaction(_: string | null, formData: FormData): P
   // The bank belongs to a card expense only; a known name, or the one a statement brought (kept as it was).
   const bankField = String(formData.get("bank") ?? "").trim().slice(0, 40);
   const bank = row.kind === "expense" && method === "credit_card" && bankField ? bankField : null;
-  const { data: category } = await supabase
+  const { data: category, error: noCategory } = await supabase
     .from("categories")
     .select("id")
     .eq("id", String(formData.get("category_id") ?? ""))
@@ -234,6 +239,7 @@ export async function updateTransaction(_: string | null, formData: FormData): P
   if (!description) return "Escreva a descrição.";
   if (!isDate(occurredOn)) return "Escolha a data.";
   if (amount === null) return "O valor precisa ser um número, como 50 ou 1.234,56.";
+  if (isUnread(noCategory)) return "Não consegui salvar o lançamento. Tente de novo.";
   if (!category) return "Escolha a categoria.";
   if (row.kind === "expense" && !method) return "Escolha a forma de pagamento.";
 
