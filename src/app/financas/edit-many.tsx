@@ -4,16 +4,17 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { button } from "@/components/button";
 import { LeaveButton, useCloseSheet } from "@/components/dialog";
 import { Fold } from "@/components/disclosure";
-import { OFFLINE, useSay } from "@/components/done-line";
+import { OFFLINE, OFFLINE_NOW, useSay } from "@/components/done-line";
 import { inputClass, lineClass } from "@/components/fields";
 import { Icon } from "@/components/icons";
 import { Notice } from "@/components/notice";
-import { Sheet } from "@/components/sheet";
+import { Sheet, SheetFoot, sheetBody, tall } from "@/components/sheet";
 import { WorkButton } from "@/components/submit-button";
 import { type Card, type Summary, launched, offeredOf, thousands } from "@/lib/bulk";
 import { type Category, categoriesOf, formatMoney, signedMoney } from "@/lib/finance";
 import { PAYMENT_METHODS } from "@/lib/vocab";
-import { type Before, type Checked, type Ticked, changeMany, checkMany } from "./many-actions";
+import { type Before, type Checked, changeMany, checkMany } from "./many-actions";
+import type { Ticked } from "./many-changes";
 import { PAYERS } from "./payer-field";
 import { SubcategoryField } from "./subcategory-field";
 
@@ -28,7 +29,6 @@ type Props = {
   closed: () => void;
 };
 
-const body = "flex min-h-0 shrink basis-[34rem] flex-col gap-3 overflow-y-auto overscroll-contain px-4 pt-1 pb-4";
 /** The choice of an income that has no payment method: a select has no other way to say it. */
 const NONE = "none";
 
@@ -142,7 +142,7 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
         check();
       }}
     >
-      <div ref={top} tabIndex={-1} className={`${body} outline-none`}>
+      <div ref={top} tabIndex={-1} className={`${sheetBody} ${tall} outline-none`}>
         <About summary={summary} />
         <p>Marque o que quer mudar. O resto fica como está.</p>
         {only ? (
@@ -190,12 +190,12 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
           : null}
         <p className="text-meta text-muted">Data e valor não mudam em lote: cada lançamento tem os seus.</p>
       </div>
-      <Foot problem={problem}>
+      <SheetFoot problem={problem}>
         <LeaveButton className={`${button.text} cursor-pointer`}>Cancelar</LeaveButton>
         <WorkButton type="submit" kind="primary" pending={pending} disabled={!ready} className="max-w-full cursor-pointer px-[min(1.25rem,5vw)]! disabled:cursor-default">
           Conferir
         </WorkButton>
-      </Foot>
+      </SheetFoot>
     </form>
   );
   if (!checked) return first;
@@ -204,7 +204,7 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
   const { review } = checked;
   return (
     <>
-      <div ref={top} tabIndex={-1} className={`${body} outline-none`}>
+      <div ref={top} tabIndex={-1} className={`${sheetBody} ${tall} outline-none`}>
         <About summary={checked.summary} />
         {review.nothing ? <p className="font-bold">Nada mudaria: {count === 1 ? "já está assim" : "todos já estão assim"}.</p> : null}
         {review.cards.map((card) => (
@@ -227,7 +227,7 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
           </ul>
         </Fold>
       </div>
-      <Foot problem={problem}>
+      <SheetFoot problem={problem}>
         <button
           type="button"
           onClick={() => {
@@ -242,13 +242,10 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
         <WorkButton kind="primary" pending={pending} disabled={review.nothing} onClick={change} className="max-w-full cursor-pointer px-[min(1.25rem,5vw)]! disabled:cursor-default">
           {count === 1 ? "Mudar 1 lançamento" : `Mudar ${launched(count)}`}
         </WorkButton>
-      </Foot>
+      </SheetFoot>
     </>
   );
 }
-
-/** With no answer nobody knows whether it was done: it does not say that nothing changed. */
-const OFFLINE_NOW = `${OFFLINE} Antes, veja na lista se eles já mudaram.`;
 
 /** "37 despesas · de 3 de janeiro a 28 de novembro de 2026 · R$ 1.284,30" */
 const About = ({ summary: s }: { summary: Summary }) => (
@@ -279,15 +276,4 @@ const Change = ({ card, count }: { card: Card; count: number }) => (
     {card.already ? <p className="text-meta text-muted">{card.already}</p> : null}
     {card.note ? <p className="text-meta text-muted">{card.note}</p> : null}
   </section>
-);
-
-const Foot = ({ problem, children }: { problem: string | null; children: React.ReactNode }) => (
-  <div className="flex shrink-0 flex-col gap-2 border-t border-line px-4 py-3">
-    {problem ? (
-      <Notice kind="danger" role="alert">
-        {problem}
-      </Notice>
-    ) : null}
-    <div className="flex flex-wrap items-center justify-end gap-x-4">{children}</div>
-  </div>
 );

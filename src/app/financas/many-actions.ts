@@ -2,21 +2,18 @@
 
 import { refresh } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { type Changes, type Chosen, MANY, type Summary, isInstalment, offeredOf, review, summary } from "@/lib/bulk";
+import { type Changes, type Chosen, MANY, type Summary, review, summary } from "@/lib/bulk";
 import { allRows, readCategories } from "@/lib/finance";
-import { NONE } from "@/lib/subcategories";
 import { requireSession } from "@/lib/session";
 import { isId } from "@/lib/text";
 import { shortDay, todayLocal } from "@/lib/time";
-import { PAYMENT_METHOD_KEYS, oneOf } from "@/lib/vocab";
 import { readFilters } from "./filters";
+import { type Ticked, changesOf } from "./many-changes";
 
-/** What was ticked in the sheet, as it was typed. */
-export type Ticked = { category?: string; subcategory?: string; description?: string; method?: string; payer?: string };
 /** What `transactions_bulk_set` gave back: how each one was, which `transactions_bulk_restore` puts back. */
 export type Before = { id: string; category_id: string; subcategory_id: string | null; description: string; payment_method: string | null; bank: string | null; counterparty: string | null }[];
 /** `changed`: what was chosen is no longer all there, and nothing was changed. */
-type Stopped = { changed: true } | { error: string };
+export type Stopped = { changed: true } | { error: string };
 
 const CHANGED: Stopped = { changed: true };
 const FAILED: Stopped = { error: "Não consegui mudar os lançamentos. Nada foi alterado." };
@@ -51,40 +48,6 @@ export async function openMany(at: string, ids: string[]): Promise<{ summary: Su
   return CHANGED;
 }
 
-/** The ticked things as they would be saved, or what is wrong with them. */
-async function changesOf(db: SupabaseClient, ticked: Ticked, rows: Chosen[]): Promise<Changes | { error: string }> {
-  const only = rows.every((r) => r.kind === rows[0].kind) ? rows[0].kind : null;
-  const changes: Changes = {};
-  const categories = ticked.category !== undefined || ticked.subcategory !== undefined ? await readCategories(db) : [];
-  if (ticked.category !== undefined) {
-    const category = categories.find((c) => c.id === ticked.category && c.kind === only && c.is_active);
-    if (!category) return { error: "Escolha a categoria." };
-    changes.category = { id: category.id, name: category.name };
-  }
-  if (ticked.subcategory !== undefined) {
-    const of = offeredOf(categories, summary(rows), ticked.category !== undefined, ticked.category ?? "");
-    const subcategory = ticked.subcategory === "" ? NONE : of?.subcategories.find((s) => s.id === ticked.subcategory);
-    if (!of || !subcategory) return { error: "Escolha a subcategoria." };
-    changes.subcategory = subcategory;
-  }
-  if (ticked.description !== undefined) {
-    const description = String(ticked.description).trim();
-    if (!description || description.length > 300) return { error: "Escreva a descrição, com até 300 letras." };
-    changes.description = description;
-  }
-  if (ticked.method !== undefined) {
-    // An expense always has a payment method; an income may have none.
-    const method = oneOf(PAYMENT_METHOD_KEYS, ticked.method);
-    if ((!method && (ticked.method !== "" || only !== "income")) || rows.some(isInstalment)) return { error: "Escolha a forma de pagamento." };
-    changes.method = method ?? "";
-  }
-  if (ticked.payer !== undefined) {
-    if (only !== "income") return { error: "Só uma receita tem de quem veio." };
-    changes.payer = String(ticked.payer).trim().slice(0, 120).trim();
-  }
-  return Object.keys(changes).length > 0 ? changes : { error: "Marque o que quer mudar." };
-}
-
 /** "Conferir": what would change, with the values of now. `changes`: what `changeMany` takes after it. */
 export async function checkMany(at: string, ids: string[], ticked: Ticked) {
   const { supabase, timezone } = await requireSession();
@@ -93,7 +56,7 @@ export async function checkMany(at: string, ids: string[], ticked: Ticked) {
   try {
     const rows = await read(supabase, today, at, ids);
     if (rows) {
-      const changes = await changesOf(supabase, ticked, rows);
+      const changes = await changesOf(supabase, ticked, summary(rows));
       if ("error" in changes) return { error: changes.error };
       return {
         summary: summary(rows),

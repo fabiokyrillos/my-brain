@@ -43,9 +43,9 @@ const NOT_WHOLE = "Essa foto não chegou inteira. Pode mandar de novo?";
 test("a picture sent as a file and as a photo are the same from the door on, whatever the message says, and go to the same place", () => {
   const became = [true, false].flatMap((visit) => [null, "r"].flatMap((record) => [true, false].map((unread) => ({ visit, record, unread }))));
   const goes = (came: Came, b: (typeof became)[number]) => ("is" in came ? whereTo({ is: came.is, ...b }) : null);
-  for (const [type, head] of [["image/jpeg", JPEG], ["image/png", PNG], ["image/webp", WEBP]] as const) {
+  for (const head of [JPEG, PNG, WEBP]) {
     const photo = whatCame(file(head), null);
-    assert.deepEqual(photo, { is: "photo", type });
+    assert.deepEqual(photo, { is: "photo" });
     for (const sent of SAID) {
       const came = whatCame(file(head), sent);
       assert.deepEqual(came, photo);
@@ -53,7 +53,7 @@ test("a picture sent as a file and as a photo are the same from the door on, wha
     }
   }
   // Its own data may hold the letters of a PDF.
-  assert.deepEqual(whatCame(file([...JPEG, ...ascii("%PDF-1.7")]), SAID[1]), { is: "photo", type: "image/jpeg" });
+  assert.deepEqual(whatCame(file([...JPEG, ...ascii("%PDF-1.7")]), SAID[1]), { is: "photo" });
 });
 test("a photo is kept up to 5 MB, and a picture sent as a file up to what a file of a record may weigh", () => {
   for (const head of [JPEG, PNG, WEBP]) {

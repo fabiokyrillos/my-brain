@@ -37,6 +37,8 @@ export type Turn = {
   prices: boolean;
   /** `expiries` was asked for. */
   expiries: boolean;
+  /** `tidy_count` was asked for. */
+  tidy: boolean;
   /** The entries of `saved` that say when they expire: none of them gets a reminder that nobody asked for. */
   expiring: string[];
   /** What the turn did in the house (undone like entries), and the items it took off the list. */

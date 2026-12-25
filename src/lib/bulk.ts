@@ -8,6 +8,8 @@ import type { MoneyKind, PaymentMethod } from "./vocab.ts";
 
 /** The most that is chosen, and changed, at once: the limit of `transactions_bulk_set`. */
 export const MANY = 500;
+/** What was seen is no longer so: another change came first. */
+export const SELECTION_CHANGED = "A seleção mudou enquanto você conferia. Nada foi alterado.";
 
 export type Chosen = Omit<Transaction, "installment">;
 

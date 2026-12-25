@@ -8,7 +8,7 @@ import { OFFLINE, sayOn, useSay } from "@/components/done-line";
 import { useLeave } from "@/components/leave";
 import { useTalk } from "@/components/shell";
 import { WorkButton } from "@/components/submit-button";
-import { MANY, type Summary, amountsOf, thousands } from "@/lib/bulk";
+import { MANY, SELECTION_CHANGED, type Summary, amountsOf, thousands } from "@/lib/bulk";
 import type { Category } from "@/lib/finance";
 import { LIST } from "@/lib/money-views";
 import { type Before, openMany, putBackMany } from "./many-actions";
@@ -79,7 +79,7 @@ export function Selection({
   const changed = () => {
     setSheet(null);
     setPicked(new Set());
-    say({ error: "A seleção mudou enquanto você conferia. Nada foi alterado." });
+    say({ error: SELECTION_CHANGED });
     document.getElementById(SELECT)?.focus();
   };
   const open = () => {

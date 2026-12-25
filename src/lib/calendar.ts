@@ -8,10 +8,10 @@ import { localParts, longDay, relativeDay } from "./time.ts";
 /** The page where a member makes the link. */
 export const CALENDAR = "/mais/calendario";
 
-/** A row of `calendar_feed`. `until_day` is the day after the last one; a reminder has `at_time` in the place of days. */
+/** A row of `calendar_feed`. `until_day` is the day after the last one; a reminder, and an appointment with its time, has `at_time` in the place of days. */
 export type FeedRow = {
   uid: string;
-  kind: "reminder" | "date" | "trip" | "expiry";
+  kind: "reminder" | "date" | "trip" | "expiry" | "appointment";
   title: string;
   on_day: string | null;
   until_day: string | null;
@@ -68,7 +68,10 @@ const KINDS: Record<FeedRow["kind"], { summary: (title: string) => string; page:
   date: { summary: (title) => title, page: () => "/lar?ver=datas" },
   trip: { summary: (title) => `Viagem: ${title}`, page: (id) => `/nos?ver=viagens&viagem=${id}` },
   expiry: { summary: (title) => `Vence: ${title}`, page: (id) => `/registros?id=${id}` },
+  appointment: { summary: (title) => title, page: (id) => `/registros?id=${id}` },
 };
+/** The SQL may be ahead of this file: a row of a kind that is not here is passed over, and the calendar has the others. */
+const known = (row: FeedRow) => Object.hasOwn(KINDS, row.kind);
 
 function eventOf(row: FeedRow, host: string, stamp: string) {
   const { summary, page } = KINDS[row.kind];
@@ -86,7 +89,7 @@ function eventOf(row: FeedRow, host: string, stamp: string) {
   ];
 }
 
-/** The whole file, an event for each row, in their order. `host`: where the app was asked, for the way back to each thing. */
+/** The whole file, an event for each row of a kind it knows, in their order. `host`: where the app was asked, for the way back to each thing. */
 export function calendarFile(rows: FeedRow[], host: string, now: Date) {
   const stamp = moment(now);
   return [
@@ -97,7 +100,7 @@ export function calendarFile(rows: FeedRow[], host: string, now: Date) {
     "X-WR-CALNAME:My Brain",
     "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
     "X-PUBLISHED-TTL:PT1H",
-    ...rows.flatMap((row) => eventOf(row, host, stamp)),
+    ...rows.filter(known).flatMap((row) => eventOf(row, host, stamp)),
     "END:VCALENDAR",
   ]
     .map((line) => `${folded(line)}\r\n`)

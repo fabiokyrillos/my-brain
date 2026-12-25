@@ -594,3 +594,15 @@ One line per decision, newest last.
 - 2026-12-24: HEIC, HEIF, AVIF, GIF, TIFF and BMP are told by their bytes and refused with words of their own, sent as a file or as a photo; none is opened, even one that `sharp` could open.
 - 2026-12-24: A photo cut short is told "não chegou inteira", no longer to be sent as a photo: that sentence is only for what is no picture where one was expected.
 - 2026-12-24: "Conta e mais" is the last of the pages in the rail, after "Lembretes", and is marked on the pages under it; on a phone it stays only in the round button.
+- 2026-12-24: Outside the repository: the owner's n8n now makes a picture smaller when its message would not fit what the host takes, and tells the sender when a file is too large. The app is as it was.
+- 2026-12-24: The question of Phase 28.1 is answered yes: no data of the camera is kept in a picture stored from now on, on any path. What was stored before is neither read nor changed.
+- 2026-12-24: On the server a picture is always made again before it is stored, whatever its size; one already made by the app, which is a picture and nothing else (`isBare`), is not made a second time only to be kept.
+- 2026-12-24: A WebP says how it was held in a place that Chromium does not listen to: the browser path reads it (`heldAs`), takes it out and turns the picture on the canvas, so that no browser turns it twice.
+- 2026-12-24: "Para arrumar" changes transactions only through the change of many and its undo; each change is one that a member chose, and nothing is deleted from it.
+- 2026-12-24: A row of "Para arrumar" is sent back by a stamp of what the member saw, not by its ids: the server reads the list again, and a row that is no longer that one changes nothing and says so.
+- 2026-12-24: Two members settling the same row at once are put one after the other by a key held in `tidy_dismissed` (`settling`, let go after 30 s), because two different choices touch different transactions and the change of many alone would take both.
+- 2026-12-24: A row of more than 500 transactions has no "Salvar": it says why and leads to "Lançamentos".
+- 2026-12-24: The count beside "Para arrumar" waits for `finance_tidy_count` with the rest of the page, not streamed: under a second with thousands of rows.
+- 2026-12-24: A row of `calendar_feed` of a kind that the file does not know is passed over, so that the SQL may come before the code.
+- 2026-12-24: The assistant says how many things there are to put in order and leads to the page; it has no tool that settles one.
+- 2026-12-24: The link "Abrir Para arrumar" goes before those of money: an answer about what to put in order is not an answer about a month.
