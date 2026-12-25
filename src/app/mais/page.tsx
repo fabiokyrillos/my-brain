@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { CALENDAR } from "@/lib/calendar";
 import { EXPORT } from "@/lib/export";
 import { lastInvoice, monthLabel, readCompleteUntil } from "@/lib/finance";
@@ -20,12 +22,13 @@ export const metadata: Metadata = { title: "Conta · My Brain" };
 /** The member's account, and what the bar of a phone has no room for. On a computer the rail leads here too. */
 export default async function MorePage() {
   const { supabase: db, displayName, timezone } = await requireSession();
-  const [member, { count, error }, until, invoice, tidy] = await Promise.all([
+  // Not waited for: the page is there before the count is.
+  const tidy = tidyWords(db);
+  const [member, { count, error }, until, invoice] = await Promise.all([
     memberName(),
     db.from("reminders").select("id", { count: "exact", head: true }).is("done_at", null),
     readCompleteUntil(db),
     lastInvoice(db),
-    db.rpc("finance_tidy_count"),
   ]);
   const open = error ? undefined : count === 0 ? "nenhum em aberto" : `${count} em aberto`;
 
@@ -50,7 +53,7 @@ export default async function MorePage() {
               </CompleteUntil>
             </Words>
           </li>
-          {member === null ? null : <Go href={TIDY} icon="check" title="Para arrumar" meta={tidy.error ? undefined : countWords(tidy.data)} />}
+          {member === null ? null : <Go href={TIDY} icon="check" title="Para arrumar" meta={<Later words={tidy} />} />}
           <Go href="/mais/subcategorias" icon="list" title="Subcategorias" />
           <Go href="/nos?ver=viagens&lista=cidades" icon="city" title="Cidades e dicas" />
           <Go href="/nos?ver=lugares&lista=mapa" icon="pin" title="Mapa de lugares" />
@@ -65,10 +68,25 @@ export default async function MorePage() {
   );
 }
 
+/** What "Para arrumar" says under its name, or nothing when it could not be counted. */
+async function tidyWords(db: SupabaseClient) {
+  const { data, error } = await db.rpc("finance_tidy_count");
+  return error ? "" : countWords(data);
+}
+
+/** Words that come in after the page. Their line is there from the start, and stays when there are none, so that nothing moves. */
+const Later = ({ words }: { words: Promise<string> }) => (
+  <Suspense fallback={BLANK}>
+    <Arrived words={words} />
+  </Suspense>
+);
+const Arrived = async ({ words }: { words: Promise<string> }) => (await words) || BLANK;
+const BLANK = "\u00a0";
+
 const line = "relative flex min-h-13 items-center gap-3 py-1";
 
 /** What a row of this page says: its icon, its name, which the whole row answers for, and a detail under it. */
-function Words({ icon, meta, children }: { icon: IconName; meta?: string; children: React.ReactNode }) {
+function Words({ icon, meta, children }: { icon: IconName; meta?: React.ReactNode; children: React.ReactNode }) {
   return (
     <>
       {/* With large text a long word goes under the icon, where the line is whole; one longer than that line breaks, and none goes under the arrow. */}
@@ -84,7 +102,7 @@ function Words({ icon, meta, children }: { icon: IconName; meta?: string; childr
   );
 }
 
-function Go({ href, icon, title, meta }: { href: string; icon: IconName; title: string; meta?: string }) {
+function Go({ href, icon, title, meta }: { href: string; icon: IconName; title: string; meta?: React.ReactNode }) {
   return (
     <li>
       <Link href={href} className={line}>

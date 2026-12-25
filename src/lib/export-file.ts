@@ -46,7 +46,7 @@ async function* exact(answer: AsyncIterable<Uint8Array>, tell: (table: string, r
   }
   decoder.decode();
   // One cut short is no copy: better no file than one that looks whole.
-  if (!rows.whole()) throw new Error("the answer was cut short");
+  if (!rows.whole()) throw Object.assign(new Error("the answer was cut short"), { code: "cut_short" });
   yield "\n";
 }
 

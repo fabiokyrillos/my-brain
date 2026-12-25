@@ -8,6 +8,8 @@ import { localParts } from "./time.ts";
 /** The page, and the address of the file under it. */
 export const EXPORT = "/mais/exportar";
 export const EXPORT_FILE = `${EXPORT}/arquivo`;
+/** What the reminder to take the copy again is called. */
+export const EXPORT_REMINDER = "Exportar os dados do My Brain";
 /** The page after a file that could not be made. */
 export const EXPORT_FAILED = `${EXPORT}?falhou=1`;
 

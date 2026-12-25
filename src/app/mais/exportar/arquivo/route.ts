@@ -20,17 +20,25 @@ export async function GET(request: Request) {
   if (!answer) redirect(EXPORT_FAILED);
 
   const file = exportZip(answer, { name, now, timeZone: timezone });
+  const next = async () => {
+    try {
+      return await file.next();
+    } catch (error) {
+      if (!request.signal.aborted) log(codeOf(error));
+      return null;
+    }
+  };
+  // Nothing is sent before the first of the data is packed: until then a failure still leads back to the page.
+  const begun = [await next(), await next()];
+  if (begun.includes(null)) redirect(EXPORT_FAILED);
+
   const body = new ReadableStream<Uint8Array>({
     async pull(controller) {
-      try {
-        const { done, value } = await file.next();
-        if (done) controller.close();
-        else controller.enqueue(value);
-      } catch (error) {
-        if (!request.signal.aborted) log((error as { code?: unknown }).code);
-        // Without the error itself, which may quote what was being read. The browser sees a download that failed.
-        controller.error(new Error("export failed"));
-      }
+      const piece = begun.shift() ?? (await next());
+      // Without the error itself, which may quote what was being read. The browser sees a download that failed.
+      if (!piece) controller.error(new Error("export failed"));
+      else if (piece.done) controller.close();
+      else controller.enqueue(piece.value);
     },
     async cancel() {
       await file.return(undefined).catch(() => {});
@@ -61,10 +69,12 @@ async function ask(token: string, signal: AbortSignal) {
     const said = await response.json().catch(() => null);
     log(said?.code ?? response.status);
   } catch (error) {
-    if (!signal.aborted) log((error as { cause?: { code?: unknown } }).cause?.code);
+    if (!signal.aborted) log(codeOf(error));
   }
   return null;
 }
 
+type Coded = { code?: unknown; cause?: { code?: unknown } };
+const codeOf = (error: unknown) => (error as Coded).code ?? (error as Coded).cause?.code;
 /** Only what looks like a code: a message may say what was read. */
-const log = (code: unknown) => console.error("export failed", /^\w{1,40}$/.test(String(code)) ? String(code) : "unknown");
+const log = (code: unknown) => console.error("export failed", /^\w{1,40}$/.test(String(code ?? "")) ? String(code) : "unknown");
