@@ -47,7 +47,7 @@ const TableLine = memo(function TableLine({ t, year, later, on = false, toggle }
   const payer = payerOf(t);
   const title = <span className="block truncate font-semibold">{t.description}</span>;
   return (
-    <tr className="relative h-12 focus-within:bg-sunken hover:bg-sunken">
+    <tr className="answers relative h-12 focus-within:bg-sunken hover:bg-sunken">
       {toggle ? (
         <td className="w-13 pl-1">
           <Ring t={t} on={on} toggle={toggle} />
