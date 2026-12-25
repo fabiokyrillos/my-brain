@@ -14,14 +14,12 @@ import { Sheet } from "@/components/sheet";
 import { WorkButton } from "@/components/submit-button";
 import { SegmentButtons } from "@/components/tabs";
 import { TickButton } from "@/components/tick";
-import { type Changed, giveToTrip, takeFromTrip } from "./cost-actions";
+import { type Changed, giveToTrip, takeFromTrip, undoTrip } from "./cost-actions";
 
-const errorOf = async (work: Promise<Changed>) => {
-  const done = await work;
-  return "error" in done ? done.error : null;
-};
+/** What the page says of it, with the way back. */
+const saidOf = (trip: string, done: Exclude<Changed, { error: string }>) => ({ text: done.text, undo: done.back.length > 0 ? () => undoTrip(trip, done.back) : undefined });
 
-/** The "x" of a purchase given by hand: it leaves the trip at once. */
+/** The "x" of a purchase, given by hand or there by its date: it leaves the trip at once. */
 export function TakeOut({ trip, id, title }: { trip: string; id: string; title: string }) {
   const say = useSay();
   const [pending, start] = useTransition();
@@ -32,8 +30,8 @@ export function TakeOut({ trip, id, title }: { trip: string; id: string; title: 
     remember();
     say(null);
     start(async () => {
-      const done = await takeFromTrip(trip, [id]).catch(() => ({ error: OFFLINE }));
-      say("error" in done ? done : { text: done.text, undo: done.ids.length > 0 ? () => errorOf(giveToTrip(trip, done.ids)) : undefined, tick: id });
+      const done = await takeFromTrip(trip, id).catch(() => ({ error: OFFLINE }));
+      say("error" in done ? done : { ...saidOf(trip, done), tick: id });
     });
   };
   return (
@@ -121,7 +119,7 @@ function Choose({ trip, before, purchases }: { trip: string; before: Days; purch
       // Closed in the meantime: the page says it.
       if ("error" in done) return gone.current ? say(done) : setProblem(done.error);
       close();
-      say({ text: done.text, undo: done.ids.length > 0 ? () => errorOf(takeFromTrip(trip, done.ids)) : undefined });
+      say(saidOf(trip, done));
     });
   };
 
@@ -140,7 +138,7 @@ function Choose({ trip, before, purchases }: { trip: string; before: Days; purch
     <>
       <div data-unsaved={picked.length > 0 ? "" : undefined} className="flex min-h-0 shrink basis-[34rem] flex-col gap-3 overflow-y-auto overscroll-contain px-4 pt-1 pb-4">
         <p className="text-label text-muted">
-          Compras de “Viagens” que ainda não são de nenhuma viagem{others.length > 0 ? " e, depois delas, as que outra viagem tem só pelas datas" : ""}.
+          Compras de “Viagens” que não são de nenhuma viagem{others.length > 0 ? " e, depois delas, as que outra viagem tem só pelas datas" : ""}.
         </p>
         <SearchField round name="compra" value="" label="Buscar pela descrição" typed={setTyped} />
         {before ? <SegmentButtons label="Período" options={[BEFORE, ALL].map((label) => ({ label, active: label === view }))} choose={setView} /> : null}
