@@ -1,7 +1,7 @@
--- The verdict of a month (migration 20261226130645_phase46_month_verdict.sql), on invented rows, with a day of the check's own.
+-- The verdict of a month and the months in a row (migrations 20261226130645_phase46_month_verdict.sql and 20261226145708_phase47_month_series.sql), on invented rows, with a day of the check's own.
 -- Run against the local stack: npx supabase test db
 begin;
-select plan(85);
+select plan(113);
 create or replace function public.finance_today() returns date language sql stable set search_path = '' as $$ select date '2031-05-17' $$;
 
 insert into auth.users (id) values
@@ -61,7 +61,7 @@ select pg_temp.complete('2031-04-30');
 
 -- 1. Nothing at all: every key.
 select is(public.month_verdict('2031-03-20'),
-  '{"month": "2031-03-01", "today": "2031-05-17", "state": "past", "income_in": 0, "income_later": 0, "income_usual": null, "usual_months": [], "income_to_come": 0, "income_expected": 0, "out_paid": 0, "out_due": 0, "out_foreseen": 0, "out_expected": 0, "left_certain": 0, "left": 0, "verdict": null, "verdict_why": "no_income"}'::jsonb,
+  '{"month": "2031-03-01", "today": "2031-05-17", "state": "past", "income_in": 0, "income_later": 0, "income_usual": null, "usual_months": [], "income_to_come": 0, "income_expected": 0, "out_paid": 0, "out_due": 0, "out_foreseen": 0, "out_expected": 0, "left_certain": 0, "left": 0, "verdict": null, "verdict_why": "nothing_out"}'::jsonb,
   'a past month with nothing, by any day of it');
 select is(public.month_verdict('2031-05-31'),
   '{"month": "2031-05-01", "today": "2031-05-17", "state": "current", "income_in": 0, "income_later": 0, "income_usual": null, "usual_months": [], "income_to_come": 0, "income_expected": 0, "out_paid": 0, "out_due": 0, "out_foreseen": 0, "out_expected": 0, "left_certain": 0, "left": 0, "verdict": null, "verdict_why": "no_usual"}'::jsonb,
@@ -273,6 +273,59 @@ select is((select string_agg(m::text, ' ') from two_years where pg_temp.n(v, 'ou
 select is((select string_agg(m::text, ' ') from two_years where v -> 'left_certain' is distinct from a -> 'left' or v -> 'income_in' is distinct from a -> 'income_total' or v -> 'state' is distinct from a -> 'state' or pg_temp.n(v, 'out_foreseen') is distinct from coalesce((a #>> '{forecast,total}')::numeric, 0)), null, 'what is certain, what came in, the state and the forecast are those of account_month');
 select is((select string_agg(m::text, ' ') from two_years where pg_temp.n(v, 'left') is distinct from pg_temp.n(v, 'income_in') + pg_temp.n(v, 'income_to_come') - pg_temp.n(v, 'out_paid') - pg_temp.n(v, 'out_due') - pg_temp.n(v, 'out_foreseen')), null, 'and what is left is the income less what leaves');
 select is((select string_agg(m::text, ' ') from two_years where (v ->> 'verdict' is null) = (v ->> 'verdict_why' is null)), null, 'each has a verdict, or why it has none, and never both');
+
+-- 9. The months in a row are each month asked alone, in their order; over the same two years.
+create function pg_temp.alone(from_month date, months integer) returns jsonb language sql as $$
+  select jsonb_agg(public.month_verdict((from_month + make_interval(months => g))::date) order by g) from generate_series(0, months - 1) g
+$$;
+select is(public.month_series('2031-05-01', 1), pg_temp.alone('2031-05-01', 1), 'one month: an array of one');
+select is(public.month_series('2030-11-01', 8), pg_temp.alone('2030-11-01', 8), 'eight, over the turn of a year');
+select is(public.month_series('2030-06-01', 24), pg_temp.alone('2030-06-01', 24), 'twenty-four, over two');
+select is(public.month_series('2030-11-30', 8), public.month_series('2030-11-01', 8), 'by any day of the first month: the 30th, though February has none');
+select is((select string_agg(left(m ->> 'month', 7), ' ' order by i) from jsonb_array_elements(public.month_series('2030-11-15', 8)) with ordinality x (m, i)), '2030-11 2030-12 2031-01 2031-02 2031-03 2031-04 2031-05 2031-06', 'none is missing, and none comes twice');
+select is((select string_agg(distinct m ->> 'income_usual', ' ') from jsonb_array_elements(public.month_series('2030-06-01', 24)) m), pg_temp.v('2031-05-01', 'income_usual') #>> '{}', 'the usual income is one, whatever the month');
+select throws_ok($$select public.month_series('2031-05-01', 0)$$, '22023', 'between 1 and 24 months', 'no month: refused');
+select throws_ok($$select public.month_series('2031-05-01', -1)$$, '22023', 'between 1 and 24 months', 'less than none: refused');
+select throws_ok($$select public.month_series('2031-05-01', 25)$$, '22023', 'between 1 and 24 months', 'twenty-five: refused');
+select throws_ok($$select public.month_series('2031-05-01', null)$$, '22023', 'between 1 and 24 months', 'nobody said how many: refused');
+select throws_ok($$select public.month_series(null, 8)$$, '22023', 'from which month', 'nobody said from which: refused');
+select pg_temp.sign_in('b1');
+select is(public.month_series('2030-11-01', 8), pg_temp.alone('2030-11-01', 8), 'the other member reads the same');
+select pg_temp.sign_in('dead');
+select throws_ok($$select public.month_series('2031-05-01', 8)$$, '42501', 'only a member has an account', 'an account that is not a member is refused');
+reset role;
+select ok(has_function_privilege('authenticated', 'public.month_series(date, integer)', 'execute'), 'a signed-in account may run month_series');
+select ok(not has_function_privilege('anon', 'public.month_series(date, integer)', 'execute'), 'anon may not');
+select ok((select not p.prosecdef and p.provolatile = 's' from pg_proc p where p.oid = 'public.month_series(date, integer)'::regprocedure), 'it reads as who calls it, and writes nothing');
+set local role anon;
+select throws_ok($$select public.month_series('2031-05-01', 8)$$, '42501', null, 'anon is refused');
+reset role;
+set local role authenticated;
+select pg_temp.sign_in('a1');
+
+-- 10. A month from which nothing left and nothing is known to leave has no verdict; anything at all that leaves gives it one.
+select pg_temp.clear();
+select pg_temp.came(d, 1000) from (values ('2031-01-05'::date), ('2031-02-05'), ('2031-03-05'), ('2031-04-05')) x (d);
+select is(pg_temp.judged('2031-03-01'), '1000 | - | nothing_out', 'a past month with only an income');
+select is(pg_temp.judged('2031-05-01'), '1000 | - | nothing_out', 'the current one, before anything happened in it');
+select pg_temp.came('2031-05-05', 400);
+select is(pg_temp.judged('2031-05-01'), '1000 | - | nothing_out', 'and with only an income');
+select is(pg_temp.judged('2031-06-01'), '1000 | - | ahead', 'one to come says what it said');
+select pg_temp.paid('2031-03-10', 0.01), pg_temp.paid('2031-05-10', 0.01);
+select is(pg_temp.judged('2031-03-01'), '999.99 | folgado | -', 'a past month with one expense, of a cent, is judged');
+select is(pg_temp.judged('2031-05-01'), '999.99 | folgado | -', 'and so is the current one');
+delete from public.transactions where kind = 'expense';
+select pg_temp.paid('2031-05-20', 950);
+select is(pg_temp.line('2031-05-01', 'out_paid', 'out_due', 'out_foreseen', 'left', 'verdict'), '0 | 0 | 950 | 50 | justo', 'the current one with only a forecast is judged');
+delete from public.transactions where kind = 'expense';
+select pg_temp.statement(31, 'Banco Um', '2031-05-25', '2031-05-15', 1200);
+select is(pg_temp.judged('2031-05-01'), '-200 | negativo | -', 'or with only a statement still due');
+delete from public.statement_imports;
+select pg_temp.paid('2031-03-10', 80), pg_temp.paid('2031-03-11', -80);
+select is(pg_temp.judged('2031-03-01'), '1000 | - | nothing_out', 'an expense given back whole is nothing that left');
+select pg_temp.complete('2031-01-31');
+select is(pg_temp.judged('2031-05-01'), '400 | - | no_usual', 'with no usual month that is still what it says');
+select pg_temp.complete('2031-04-30');
 
 select * from finish();
 rollback;

@@ -90,16 +90,42 @@ export const PanelShape = () => (
 );
 
 const HEIGHTS = ["h-full", "h-4/5", "h-3/5", "h-3/4", "h-2/5", "h-1/2", "h-1/3", "h-2/3"];
+/** The columns of a chart on their way. */
+const Plot = ({ className }: { className: string }) => (
+  <div className={`flex items-end gap-2 ${className}`}>
+    {HEIGHTS.map((height) => (
+      <span key={height} className={`flex-1 rounded-t-field bg-well ${height}`} />
+    ))}
+  </div>
+);
+
 /** A chart on its card: its name, the plot, and the figure of the chosen column. */
 export const ChartShape = () => (
   <Surface className="flex min-w-0 flex-col gap-4">
     <Bar className="h-5 w-44" />
-    <div className="flex h-36 items-end gap-2">
-      {HEIGHTS.map((height) => (
-        <span key={height} className={`flex-1 rounded-t-field bg-well ${height}`} />
-      ))}
-    </div>
+    <Plot className="h-36" />
     <span className="block h-16 rounded-field bg-sunken" />
+  </Surface>
+);
+
+/** What the chart of the months around holds, inside its card: its sentence, the month that is chosen with its figure and its parts, the plot with its names, and the way to its table. */
+export const MonthsShape = () => (
+  <div className="flex min-w-0 flex-col gap-3">
+    <Bar className="h-3 w-60" />
+    <Bar className="mt-3 h-4 w-36" />
+    <Bar className="mt-1 h-6 w-40" />
+    <Bar className="h-3 w-56" />
+    <Plot className="mt-5 h-40" />
+    <Bar className="h-3 w-full" />
+    <Bar className="my-5 h-3.5 w-44" />
+  </div>
+);
+
+/** The same on its card, while the page is on its way. */
+export const MonthsCardShape = () => (
+  <Surface className="flex min-w-0 flex-col gap-2">
+    <Heading />
+    <MonthsShape />
   </Surface>
 );
 

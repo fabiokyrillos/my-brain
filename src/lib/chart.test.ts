@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { columnPath, columnsOf, isNamed, limitPieces, monthAt, monthPieces, placeOf, ratio, runsOf, scaleOf, twoPieces } from "./chart.ts";
+import { columnPath, columnsOf, isNamed, levelEnd, limitPieces, monthAt, monthPieces, placeOf, ratio, runsOf, scaleOf, stackOf, twoPieces } from "./chart.ts";
 
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
 
@@ -100,4 +100,28 @@ test("the bar of a month: its parts in the ratios of the figures, one after the 
     const { mark, pieces } = monthPieces(what);
     assert.ok(pieces.every((p) => p.size > 0 && p.size <= 1) && pieces.reduce((n, p) => n + p.size, 0) <= 1 + 1e-9 && (mark === undefined || (mark >= 0 && mark < 1)), JSON.stringify(what));
   }
+});
+
+test("a column in pieces: each begins where the one under it ends, and the last ends at the whole", () => {
+  assert.deepEqual(stackOf(450.1, [300.05, 99.9, 50.15]), [{ part: 0, from: 0, to: 300.05 }, { part: 1, from: 300.05, to: 399.95 }, { part: 2, from: 399.95, to: 450.1 }]);
+  assert.deepEqual(stackOf(80, [0, 0, 80]), [{ part: 2, from: 0, to: 80 }]);
+  assert.deepEqual(stackOf(0, [0, 0, 0]), []);
+  // 0.1 and 0.2 are 0.3.
+  assert.deepEqual(stackOf(0.3, [0.1, 0.2, 0]), [{ part: 0, from: 0, to: 0.1 }, { part: 1, from: 0.1, to: 0.3 }]);
+});
+
+test("a refund in a column never makes it higher than its whole, nor a piece begin under another", () => {
+  assert.deepEqual(stackOf(455, [500, 0, -45]), [{ part: 0, from: 0, to: 455 }]);
+  assert.deepEqual(stackOf(150, [100, 80, -30]), [{ part: 0, from: 0, to: 100 }, { part: 1, from: 100, to: 150 }]);
+  assert.deepEqual(stackOf(50, [-50, 100, 0]), [{ part: 1, from: 0, to: 50 }]);
+  assert.deepEqual(stackOf(-20, [10, 0, -30]), [{ part: 2, from: 0, to: -20 }]);
+  assert.deepEqual(stackOf(0, [30, 0, -30]), []);
+});
+
+test("the name of the line stands at the end where no column passes it, else over the plot", () => {
+  assert.equal(levelEnd([900, 800, 500, 400], 700), "right");
+  assert.equal(levelEnd([700, 600, 500, 701], 700), "left");
+  assert.equal(levelEnd([900, 100, 100, 900], 700), "over");
+  assert.equal(levelEnd([900, 900, 700], 700), "over");
+  assert.equal(levelEnd([], 700), "right");
 });
