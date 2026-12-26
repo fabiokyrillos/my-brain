@@ -124,7 +124,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
 
   return (
     <Page act={none || writing ? undefined : { label: "Novo registro", href: write, scroll: false, mark: { "data-new": "" }, desk: Boolean(open) }}>
-      <div className={open || writing ? "narrow:hidden" : "contents"}>
+      <div className={open || writing ? "wide:contents narrow:hidden" : "contents"}>
         <PageHead title="Registros" back={<BackLink phone href="/mais">Conta e mais</BackLink>} />
       </div>
       <Beside

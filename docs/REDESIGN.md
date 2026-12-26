@@ -198,3 +198,12 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 3. A statement that is missing is said right under the panel, and never only in the sheet; the figure then has the word "parcial" beside its name.
 4. "Para onde foi" has each category once: against its limit when it has one, and else against the largest, in `compare`, without a track. It is the one list where a bar is not the part that its percentage says: the brief of the phase asks for it.
 5. Not there until the database gives them: a verdict on the month, what already left beside what still falls due, what asks for attention, the account over the months, and a usual month.
+
+## 13. The computer has a frame and a scale of its own (phase 45)
+
+1. **A computer** is a window of 1024 px or more with a fine pointer. Everything else, a touch screen of any width too, has the frame and the scale of a phone: so has a computer's browser with its zoom at 200%.
+2. **The rail**, 232 px, on night: the areas, with the one in use on `sun`; under it its pages, 32 px each, the one in use white and bold; at the foot "Pendências", "Conta e mais" and the version. The tabs of an area are not on the page there.
+3. **The bar**, 56 px, always in view, on `paper`, with a line under it once the page has scrolled: the way back and the area, the name, the period with the badge of the records, the actions, the bell and "Conversa". It is never in two rows: what does not fit goes to its "⋯".
+4. **The compact scale** is only other values of the tokens of section 4: a row of a table 36 px, of a list in two lines 44, a control 32, the main action and a field 36, an icon in a row 28; body 14 / 20, label 13 / 18, meta 12 / 16, `title-2` 16 / 20; radii 12, 8 and 6. The figure of a hero stays large. No target is under 24 px.
+5. **The page** is fluid up to 1600 px, with 24 px at its sides, and never under 640 px: where the conversation would make it so, it lies over the page.
+6. Not there yet: the search and command palette, the pane of details at the right, a rail that folds, shortcuts, widths that are dragged, a menu of the member, a third column.
