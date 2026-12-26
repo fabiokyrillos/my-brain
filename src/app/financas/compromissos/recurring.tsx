@@ -9,11 +9,13 @@ import { Figure, Figures } from "@/components/figure";
 import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { NoticeForm } from "@/components/notice-form";
+import { Reach } from "@/components/reach";
 import { SubmitButton } from "@/components/submit-button";
 import { type Category, categoriesOf, formatMoney, readCategories } from "@/lib/finance";
 import { houseToday } from "@/lib/house";
 import {
   AMOUNT_KINDS,
+  MONTHLY,
   type PriceChange,
   type Recurring,
   amountOf,
@@ -66,7 +68,8 @@ export function RecurringBlock({ rows, changes, totals, categories }: Awaited<Re
     ),
   };
   return (
-    <Block title="Todo mês" opens={rows.length > 0 ? opens : undefined}>
+    <Block id={MONTHLY} title="Todo mês" opens={rows.length > 0 ? opens : undefined}>
+      <Reach id={MONTHLY} />
       {rows.length === 0 ? (
         <Empty title="Nenhuma recorrência ainda." opens={{ ...opens, label: "Nova recorrência", look: "button", dock: null }}>
           Aluguel, escola, assinaturas: o que se repete todo mês fica aqui, com o que já foi pago e o que falta.

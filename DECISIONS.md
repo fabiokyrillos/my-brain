@@ -764,3 +764,10 @@ One line per decision, newest last.
 - 2026-12-26: A column in pieces is as high as its whole: a part under zero shortens the piece under it, and is told in the table alone.
 - 2026-12-26: The month that the page shows always keeps its name under a chart, also where only some have room for theirs.
 - 2026-12-26: A month to come says "Com a renda já lançada" when what is counted is what is launched for it, also when there is no usual income; with neither it says nothing.
+- 2026-12-26: The table of the months has no row of total, by the coordinator: months that are over and months that are foreseen do not add up to anything.
+- 2026-12-26: `month_series` was timed on the hosted project by the coordinator: about a quarter of a second for the eight months of "Resumo", four tenths for the twelve of "Compromissos". `finance_attention` takes about three tenths in the current month.
+- 2026-12-26: What asks for attention in the money of a month is said by one function, `finance_attention`, with no threshold in the page: one card on "Resumo", there only when something asks, and the same sentences for the assistant.
+- 2026-12-26: Transactions to put in order never make the card "Pede atenção" appear, and are not counted in it: there are some every day.
+- 2026-12-26: The warning of a missing statement is a row of "Pede atenção"; it stands as it was when the card cannot be read.
+- 2026-12-26: "Lançar" of a cost that was not launched names the cost in the address (`custo`), and the form reads the rest; the amount is never filled in.
+- 2026-12-26: The card "Pede atenção" has no red: a warning is the triangle, and the octagon stays for what failed or is late.

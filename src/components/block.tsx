@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { shortMonth } from "@/lib/time";
 import { type Edit, EditDialog } from "./edit-dialog";
-import { Icon } from "./icons";
+import { Icon, type IconName } from "./icons";
 import { LinkPending } from "./link-pending";
 import type { Opens } from "./page";
 import { Opener } from "./sheet";
@@ -13,6 +13,7 @@ import { type Ground, Surface } from "./surface";
  */
 export function Block({
   title,
+  icon,
   count,
   none,
   action,
@@ -23,6 +24,8 @@ export function Block({
   children,
 }: {
   title?: string;
+  /** What its heading means, before it: a warning. */
+  icon?: IconName;
   /** How many things it holds, "5 lugares", at the right of the heading, or right after it when a control stands there. */
   count?: React.ReactNode;
   /** While it holds nothing: one quiet line in the place of its heading, which only a screen reader is told. */
@@ -39,6 +42,7 @@ export function Block({
   // The heading takes the focus when the last item of the block leaves it.
   const name = title ? (
     <h2 tabIndex={-1} className={none ? "sr-only" : "first-letter:uppercase"}>
+      {icon ? <Icon name={icon} size={20} stroke={2.4} className="mr-2 inline-block align-[-3px] text-warning" /> : null}
       {title}
     </h2>
   ) : null;

@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.6.0 · média · 2026-12-26
+O que pede atenção, num lugar só
+- O Resumo mostra um cartão "Pede atenção" quando há fatura faltando, teto estourado, conta de todo mês não lançada ou que subiu, ou cartão sem fatura há meses.
+- Cada linha leva direto para onde se resolve.
+- Sem nada pendente, o cartão não aparece.
+
 ## 4.5.0 · média · 2026-12-26
 Os meses em volta
 - O Resumo ganhou um gráfico do que sai da conta: dois meses para trás e cinco para a frente, com a linha da renda de costume.

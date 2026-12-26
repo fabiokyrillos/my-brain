@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatMoney, lastTwelve, methodLabel, monthName, uncut } from "./finance.ts";
 import { address, listHref } from "./money-views.ts";
-import { counted } from "./text.ts";
+import { counted, isId } from "./text.ts";
 
 // "Todo mês": what comes back every month. A recurring cost keeps no amount: its transactions are the expenses whose
 // description is its name, and every figure is one that `recurring_overview` and `recurring_totals` give. Here they are
@@ -27,6 +27,9 @@ export type Recurring = {
   this_month_items: number;
 };
 
+/** Where "Todo mês" is in "Compromissos", in an address. */
+export const MONTHLY = "todo-mes";
+
 const orNull = (value: unknown) => (value === null || value === undefined ? null : Number(value));
 
 /** `recurring_overview`: the active ones first, by day. */
@@ -34,6 +37,14 @@ export async function recurringCosts(db: SupabaseClient): Promise<Recurring[]> {
   const { data, error } = await db.rpc("recurring_overview");
   if (error) throw new Error(`recurring_overview failed: ${error.message}`);
   return ((data ?? []) as Recurring[]).map((r) => ({ ...r, average: orNull(r.average), last_amount: orNull(r.last_amount), this_month: orNull(r.this_month) }));
+}
+
+/** What the form of a launch takes from a cost (`custo`): never an amount. Null when there is no such cost. */
+export async function readForLaunch(db: SupabaseClient, id: string) {
+  if (!isId(id)) return null;
+  const { data, error } = await db.from("recurring_costs").select("name, category_id, payment_method").eq("id", id).maybeSingle();
+  if (error) throw new Error(`recurring cost to launch failed: ${error.message}`);
+  return data && { description: data.name.trim(), categoryId: data.category_id, method: data.payment_method };
 }
 
 /** `recurring_totals`: the active ones together. */

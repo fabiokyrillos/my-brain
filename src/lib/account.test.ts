@@ -289,6 +289,9 @@ test("what the assistant is given when there is no usual income, no verdict, or 
   assert.ok(none.notes?.some((n) => n.includes("Ainda não há meses completos para prever a renda.")) && !JSON.stringify(none).includes("null"));
   assert.equal(accountGiven(a, "2030-09", judged(ahead)).left?.said, "Com a renda de costume, sobrariam, antes das compras do dia a dia");
   assert.deepEqual(accountGiven(now, "2030-08", null), accountGiven(now, "2030-08"));
+  assert.deepEqual(accountGiven(now, "2030-08", null, ["Uma frase."]).attention, ["Uma frase."]);
+  assert.deepEqual(accountGiven(now, "2030-08", null, []).attention, [], "nothing asks for attention");
+  assert.ok(!("attention" in accountGiven(now, "2030-08")), "it could not be read");
 });
 
 test("a month to come with more income launched than usual speaks of what is launched, on the page and to the assistant", () => {

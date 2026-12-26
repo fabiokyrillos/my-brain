@@ -19,6 +19,7 @@ import {
   visibilityOf,
 } from "@/lib/vocab";
 import { accountGiven, readAccount, readVerdict } from "@/lib/account";
+import { attentionRows, attentionSaid, readAttention } from "@/lib/attention";
 import { undoRecord } from "@/lib/entry-files";
 import { WARN, detailWords, fullDay, readExpiries, rowWords, saidDay, savedWords } from "@/lib/expiries";
 import { HAS_FILES } from "@/lib/files";
@@ -909,10 +910,11 @@ async function limits(turn: Turn, a: Args) {
 async function accountMonth(turn: Turn, a: Args) {
   const month = str(a.month, 7) ?? houseToday().slice(0, 7);
   if (!/^\d{4}-\d{2}$/.test(month) || !finance.isDay(`${month}-01`)) return { error: "A month is written YYYY-MM." };
-  // Without the verdict the account is still there, as in "Resumo".
-  const [account, verdict] = await Promise.all([readAccount(turn.db, month), readVerdict(turn.db, month).catch((error) => (console.error(error), null))]);
+  // Without the verdict, or what asks for attention, the account is still there, as in "Resumo".
+  const alone = <T>(read: Promise<T>) => read.catch((error) => (console.error(error), null));
+  const [account, verdict, attention] = await Promise.all([readAccount(turn.db, month), alone(readVerdict(turn.db, month)), alone(readAttention(turn.db, month))]);
   turn.totalled.push({ month, asked: {} });
-  return accountGiven(account, month, verdict);
+  return accountGiven(account, month, verdict, attention && attentionSaid(attentionRows(attention, account.missing)));
 }
 
 /** Only how many: the member settles each one in the app. */

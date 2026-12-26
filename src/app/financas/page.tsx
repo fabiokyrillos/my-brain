@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Block, Empty, Row } from "@/components/block";
 import { Columns } from "@/components/columns";
 import { RowFold } from "@/components/fold";
@@ -37,6 +38,7 @@ import {
   uncut,
 } from "@/lib/finance";
 import { readAccount, readSeries, readVerdict } from "@/lib/account";
+import { attentionRows, readAttention } from "@/lib/attention";
 import { COMMITMENTS, TABS, address, listHref } from "@/lib/money-views";
 import { limitsOverview } from "@/lib/limits";
 import { isMember, requireSession } from "@/lib/session";
@@ -44,6 +46,7 @@ import { counted } from "@/lib/text";
 import { addDays, todayLocal } from "@/lib/time";
 import { AmountRow } from "@/components/amount-row";
 import { AccountHero, InvoicesBlock } from "./account";
+import { AttentionBlock } from "./attention";
 import { eachKind } from "./filters";
 import { MoneyPage } from "./money-page";
 import { MonthsOut } from "./months-around";
@@ -75,7 +78,10 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
   const member = await isMember();
   // Each may fail alone: the account is there without its verdict, and the categories without their limits.
   const verdict = member ? readVerdict(db, month).catch((error) => (console.error(error), null)) : null;
-  const account = early(member ? Promise.all([readAccount(db, month), verdict]) : Promise.resolve(null));
+  const paidIn = member ? early(readAccount(db, month)) : null;
+  const account = early(paidIn ? Promise.all([paidIn, verdict]) : Promise.resolve(null));
+  // Its own read says which banks lack a statement; that of the account, how many each has.
+  const asks = paidIn && early(Promise.all([readAttention(db, month), paidIn.catch(() => null)]).then(([of, its]) => attentionRows(of, its?.missing)));
   const around = early(member ? readSeries(db, shiftMonth(month, -BEFORE), AROUND) : Promise.resolve([]));
   const limits = member ? limitsOverview(db, month).catch((error) => (console.error(error), null)) : [];
   const where = early(Promise.all([totals(db, { ...whole, kind: "expense" }, "category"), limits]));
@@ -167,6 +173,12 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
         }
         right={
           <>
+            {asks && paidIn ? (
+              // It keeps no place while it waits, as most months have none: what holds it comes with it.
+              <Suspense fallback={null}>
+                <AttentionBlock read={asks} account={paidIn} className="narrow:order-1" />
+              </Suspense>
+            ) : null}
             {!member ? null : (
               // The panel says what could not be read.
               <div className="narrow:hidden empty:hidden">
