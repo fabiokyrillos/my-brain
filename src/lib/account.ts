@@ -317,8 +317,8 @@ function verdictGiven(v: Verdict) {
   };
 }
 
-/** What the assistant is given of a `YYYY-MM` month, as "Resumo" says it: no figure but those of `account_month` and, when it could be read, of `month_verdict`. */
-export function accountGiven(a: Account, month: string, verdict: Verdict | null = null) {
+/** What the assistant is given of a `YYYY-MM` month, as "Resumo" says it: no figure but those of `account_month` and, when it could be read, of `month_verdict`. `attention`: the sentences of "Pede atenção", none when nothing asks for it, null when they could not be read. */
+export function accountGiven(a: Account, month: string, verdict: Verdict | null = null, attention: string[] | null = null) {
   const { state, forecast } = a;
   const missing = missingWords(a.missing);
   const foot = accountFoot(a);
@@ -347,6 +347,7 @@ export function accountGiven(a: Account, month: string, verdict: Verdict | null 
       forecast: p.forecast,
       rows: p.rows.map((r) => ({ name: r.name, said: r.under, ...(r.total === null ? { amount_text: r.words } : money(r.total)) })),
     })),
+    ...(attention ? { attention } : {}),
     ...(notes.length ? { notes } : {}),
   };
 }

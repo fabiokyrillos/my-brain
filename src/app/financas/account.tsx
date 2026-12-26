@@ -38,7 +38,7 @@ const Foreseen = () => <Badge look="forecast">{FORECAST}</Badge>;
 /** `verdict`: null when it could not be read. `made`: what was received less what was bought in the month, where there is one. */
 type Of = { account: Account; verdict: Verdict | null; month: string; made: number | null };
 
-/** The panel that "Resumo" opens with: what is left in the account in a month (`YYYY-MM`), with its verdict and its bar, or what is foreseen to leave it; and, under it, the statement that is missing. */
+/** The panel that "Resumo" opens with: what is left in the account in a month (`YYYY-MM`), with its verdict and its bar, or what is foreseen to leave it. A statement that is missing is told by "Pede atenção", under it. */
 export function AccountHero(of: Of) {
   const { account, verdict, month } = of;
   const ahead = account.state === "ahead";
@@ -55,28 +55,25 @@ export function AccountHero(of: Of) {
   ) : undefined;
   const size = uncutSize([account.income_total, account.out_total, account.forecast?.total ?? 0, ...(verdict ? [verdict.income_to_come, verdict.out_expected, verdict.left] : [])], ahead ? "var(--text-meta)" : "var(--text-body)");
   return (
-    <div className="flex flex-col gap-3">
-      <AccountOpener
-        on={ahead ? "forecast" : "panel"}
-        {...sheetOf(of)}
-        about={
-          <div className="@container flex flex-col gap-2">
-            <Figure as="heading" size="xl" label={label} state={state} apart={!ahead} value={formatMoney(value)} tone={ahead ? "text-forecast" : ""} />
-            <p style={size} className={ahead ? "text-meta text-muted" : "leading-normal wrap-anywhere"}>
-              {verdict && !ahead ? <Amounts>{words}</Amounts> : words}
+    <AccountOpener
+      on={ahead ? "forecast" : "panel"}
+      {...sheetOf(of)}
+      about={
+        <div className="@container flex flex-col gap-2">
+          <Figure as="heading" size="xl" label={label} state={state} apart={!ahead} value={formatMoney(value)} tone={ahead ? "text-forecast" : ""} />
+          <p style={size} className={ahead ? "text-meta text-muted" : "leading-normal wrap-anywhere"}>
+            {verdict && !ahead ? <Amounts>{words}</Amounts> : words}
+          </p>
+          {usual ? (
+            <p style={size} className="text-meta font-semibold text-forecast">
+              {usual}
             </p>
-            {usual ? (
-              <p style={size} className="text-meta font-semibold text-forecast">
-                {usual}
-              </p>
-            ) : null}
-            {verdict && parts.length > 0 ? <MonthBar verdict={verdict} parts={parts} /> : null}
-            {verdict && certain ? <p style={uncutSize([verdict.left_certain ?? 0], "var(--text-meta)")} className="text-meta text-muted">{certain}</p> : null}
-          </div>
-        }
-      />
-      <Missing account={account} />
-    </div>
+          ) : null}
+          {verdict && parts.length > 0 ? <MonthBar verdict={verdict} parts={parts} /> : null}
+          {verdict && certain ? <p style={uncutSize([verdict.left_certain ?? 0], "var(--text-meta)")} className="text-meta text-muted">{certain}</p> : null}
+        </div>
+      }
+    />
   );
 }
 
@@ -221,7 +218,7 @@ function AccountParts({ account, month }: { account: Account; month: string }) {
 }
 
 /** The statements that a month lacks, and the way to import one. */
-function Missing({ account }: { account: Account }) {
+export function Missing({ account }: { account: Account }) {
   const missing = missingWords(account.missing);
   return missing ? (
     <Notice

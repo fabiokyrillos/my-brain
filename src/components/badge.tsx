@@ -6,6 +6,8 @@ const LOOKS = {
   strong: "bg-sunken px-2 font-semibold",
   /** The one in use, among several alike. */
   here: "bg-night px-2 text-on-night",
+  /** How many things wait, at the head of what holds them. */
+  count: "bg-night px-2 font-semibold text-on-night",
   /** The rest, without a ground of its own. */
   quiet: "px-1.5 text-muted",
   /** The same among other small words, on any ground: only its line. In two lines where one does not fit. */
