@@ -11,12 +11,13 @@ import { Block, DayMonth, Empty, Late, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { Columns } from "@/components/columns";
 import { Icon } from "@/components/icons";
-import { Page, RootButtons } from "@/components/page";
+import { Page } from "@/components/page";
 import { Part, early } from "@/components/part";
 import { PartShapes, RowsShape } from "@/components/shapes";
 import { Tick } from "@/components/tick";
 import { NewsLine } from "@/components/version";
 import { Board, NewNote } from "./board";
+import { TodayHead } from "./heads";
 import { ExpiriesToday } from "./lar/expiries";
 import { Latest, readLatest } from "./registros/latest";
 import { TalkRow } from "./talk-row";
@@ -68,19 +69,10 @@ export default async function TodayPage() {
 
   return (
     <Page>
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-          <div className="min-w-min flex-1 basis-40">
-            <p className="text-muted">{todayWords(tz)}</p>
-            <h1 className="text-title-1 wrap-break-word">Olá, {session.displayName}</h1>
-          </div>
-          <RootButtons />
-        </div>
-        <p className="text-muted">
-          {things > 0 ? `${counted(things, "coisa", "coisas")} para hoje` : "Nada para hoje"}
-          {comingDates.length > 0 ? ` e ${counted(comingDates.length, "data", "datas")} nesta semana` : ""}.
-        </p>
-      </header>
+      <TodayHead day={todayWords(tz)} name={session.displayName}>
+        {things > 0 ? `${counted(things, "coisa", "coisas")} para hoje` : "Nada para hoje"}
+        {comingDates.length > 0 ? ` e ${counted(comingDates.length, "data", "datas")} nesta semana` : ""}.
+      </TodayHead>
 
       <NewsLine />
 

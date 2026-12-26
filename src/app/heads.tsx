@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { NameToCome } from "@/components/loading";
-import { PageHead } from "@/components/page-head";
+import { PageHead, RootButtons } from "@/components/page-head";
 import { useMemberName } from "@/components/shell";
 import { tripsHref } from "@/lib/trip-address";
 import { TripTabs, UsTabs } from "./views";
@@ -16,16 +16,21 @@ export function AccountHead({ unnamed = <NameToCome /> }: { unnamed?: React.Reac
   return <PageHead title={useMemberName() ?? unnamed} back={<BackLink href="/">Hoje</BackLink>} />;
 }
 
-/** "Olá, …", under the room of the date. */
-export function TodayHead() {
-  const name = useMemberName();
+/** The head of Hoje: the day, "Olá, …" and, under them, what there is for today. While the page is on its way the two lines that it has not read keep their room, so that nothing moves when it comes. */
+export function TodayHead({ day = "\u00a0", name, children = "\u00a0" }: { day?: string; name?: string; children?: React.ReactNode }) {
+  const known = useMemberName();
+  const who = name ?? known;
   return (
-    <div className="flex flex-col">
-      <p aria-hidden className="text-muted">
-        &nbsp;
-      </p>
-      <PageHead root title={<span className="text-title-1 wrap-break-word">{name ? `Olá, ${name}` : <NameToCome />}</span>} />
-    </div>
+    <header className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="min-w-min flex-1 basis-40">
+          <p className="text-muted">{day}</p>
+          <h1 className="text-title-1 wrap-break-word">{who ? `Olá, ${who}` : <NameToCome />}</h1>
+        </div>
+        <RootButtons />
+      </div>
+      <p className="text-muted">{children}</p>
+    </header>
   );
 }
 

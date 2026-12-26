@@ -16,13 +16,13 @@ const ICONS = { info: "info", forecast: "clock", warning: "warning", danger: "da
 /** Something the person should read: by its meaning. What only stands (a state that is there every day) is a `Badge` where it belongs, not a notice. `action`: the one thing to do about it, in words, at its right. */
 export function Notice({ kind, id, role, action, children }: { kind: keyof typeof KINDS; id?: string; role?: "status" | "alert"; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div id={id} role={role} className={`flex w-full items-start gap-2.5 rounded-card px-[min(1rem,5vw)] py-3 text-label wrap-anywhere ${KINDS[kind]}`}>
-      <Icon name={ICONS[kind]} size={20} />
+    <div id={id} role={role} className={`flex w-full items-start gap-2.5 rounded-card px-[min(1rem,5vw)] text-label wrap-anywhere ${action ? "py-1.5" : "py-3"} ${KINDS[kind]}`}>
+      <Icon name={ICONS[kind]} size={20} className={action ? "mt-1.5" : ""} />
       {action ? (
         <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4">
-          <div className="min-w-0 flex-1 basis-40">{children}</div>
-          {/* As tall as a finger, without making the notice taller. */}
-          <div className="-my-3 ml-auto max-w-full shrink-0">{action}</div>
+          <div className="min-w-0 flex-1 basis-40 py-1.5">{children}</div>
+          {/* As tall as a finger: beside two lines it makes the notice no taller, and with no room for it there it stands under them. */}
+          <div className="ml-auto max-w-full shrink-0">{action}</div>
         </div>
       ) : (
         <div className="min-w-0 flex-1">{children}</div>
