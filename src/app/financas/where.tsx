@@ -32,7 +32,7 @@ export function WhereBlock({ byCategory, limits, month, categories, spent, membe
   const few = all.length > FIRST + 1 ? FIRST : all.length;
   const rest = all.slice(few);
   const restTotal = sum(rest.map((w) => w.total));
-  const restShare = shareText(restTotal, spent);
+  const restShare = restTotal > 0 ? shareText(restTotal, spent) : null;
   const href = (w: Where) => listHref(period, { kind: "expense", category: categories.find((c) => c.kind === "expense" && c.name === w.name) });
 
   const line = (w: Where) => {
@@ -103,7 +103,7 @@ export function WhereBlock({ byCategory, limits, month, categories, spent, membe
                       </Link>
                     </td>
                     <td className="text-right font-semibold whitespace-nowrap">{formatMoney(w.total)}</td>
-                    <td className="pl-3 text-right text-muted">{w.share}</td>
+                    <td className="pl-3 text-right text-meta whitespace-nowrap text-muted">{w.share}</td>
                     <td className="pl-6 text-meta text-muted">
                       {w.limit && words ? (
                         <>
