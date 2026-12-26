@@ -221,3 +221,12 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 4. **The legend** is what is read: each part above zero with its figure in full, one under the other on a phone, in one row where there is room.
 5. **Under it**, of the current month only and in quiet type, what is left by what is already certain, when that is another figure. The usual income and the months it is made of are the last line of the sheet.
 6. A month to come has no verdict and no bar: what is foreseen to leave is a floor. It says what a usual income would leave, as a forecast.
+
+## 15. The months around (phase 47)
+
+1. **The card "O que sai da conta"** of "Resumo" is the one chart of that page: eight months, two before the one that is shown. It stands after "Compras do mês" on a phone; on a computer, under the hero, beside "Para onde foi" where the two have 48rem, and over it where they have not. The way to "Compromissos" is its last line, also when the chart could not be read.
+2. **A column** is what leaves the account in a month, in pieces from the line of zero: what left (full, `night`), what falls due (`night` stripes, a whole edge), what is foreseen (the stripes of a forecast, which lean the other way, and a dashed edge). They are told apart with no colour.
+3. **The usual income** is a dashed line in `positive`, named at the end where no column passes it, else over the plot. With no usual month there is none.
+4. **The read-out** is over the plot: the month, "Previsto" when some of it is, the figure, its parts above zero, and, of another month, "Abrir janeiro". Every month keeps the room of the one that says the most, so the plot stands still under a finger. It has no legend of its own.
+5. **The month that the page shows** has a short mark under its name, apart from the bar of the chosen column, and keeps its name where others lose theirs.
+6. **"Compromissos"** opens with the same chart, of twelve months from the next one. The chart of the instalments is the head of "Compras parceladas".

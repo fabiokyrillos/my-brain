@@ -756,3 +756,11 @@ One line per decision, newest last.
 - 2026-12-26: A tablet with a keyboard keeps the frame of a phone.
 - 2026-12-26: The menu of a task that opens with its form keeps the half of the screen.
 - 2026-12-26: A usual month as a line in the charts comes with the months around it; a limit has no history; the bars of a list stay shares.
+- 2026-12-26: A month from which nothing left and nothing is known to leave has no verdict: all of a usual income being left says nothing of it.
+- 2026-12-26: "Resumo" has one chart, of what leaves the account in the months around the one it shows: two before, that one and five after. It is read by one call of `month_series`, by itself, and may fail alone.
+- 2026-12-26: "Compromissos" opens with the same chart, of the twelve months from the next one, so there is one forecast; the instalments keep theirs, as the head of "Compras parceladas".
+- 2026-12-26: A chart of pieces has no legend: the chosen month names each piece that it has, beside a swatch, and the table has them all.
+- 2026-12-26: The table behind a chart of pieces has no row that adds the months up: no such figure comes from the database.
+- 2026-12-26: A column in pieces is as high as its whole: a part under zero shortens the piece under it, and is told in the table alone.
+- 2026-12-26: The month that the page shows always keeps its name under a chart, also where only some have room for theirs.
+- 2026-12-26: A month to come says "Com a renda já lançada" when what is counted is what is launched for it, also when there is no usual income; with neither it says nothing.
