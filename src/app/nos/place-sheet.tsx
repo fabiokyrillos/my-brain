@@ -8,6 +8,7 @@ import { button } from "@/components/button";
 import { useDrag } from "@/components/drag";
 import { IconButton } from "@/components/icon-button";
 import { LinkPending } from "@/components/link-pending";
+import { Lost } from "@/components/lost";
 import { Picture } from "@/components/picture";
 import { goAway } from "@/components/dialog";
 import { Grabber } from "@/components/sheet";
@@ -22,8 +23,9 @@ import { peekCard } from "@/components/surface";
 export type Pin = { id: string; name: string; facts: string; kind: PlaceKind; wished: boolean; visits: number; pictured: boolean; latitude: number; longitude: number };
 
 /** The story of one place, read when its pin is pressed and again whenever the page behind it is; undefined while it comes. */
-function useStory(pin: Pin | undefined): Story | null | "failed" | undefined {
+function useStory(pin: Pin | undefined): [Story | null | "failed" | undefined, () => void] {
   const [read, setRead] = useState<{ id: string; story: Story | null | "failed" }>();
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     if (!pin) return;
     let gone = false;
@@ -34,8 +36,12 @@ function useStory(pin: Pin | undefined): Story | null | "failed" | undefined {
     return () => {
       gone = true;
     };
-  }, [pin]);
-  return pin && read?.id === pin.id ? read.story : undefined;
+  }, [pin, tries]);
+  const again = () => {
+    setRead(undefined);
+    setTries(tries + 1);
+  };
+  return [pin && read?.id === pin.id ? read.story : undefined, again];
 }
 
 const wait = "block rounded-full bg-well";
@@ -47,7 +53,7 @@ const wait = "block rounded-full bg-well";
 export function PlaceSheet({ pins, close }: { pins: Pin[]; close: () => void }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const pin = pins.length === 1 ? pins[0] : pins.find((p) => p.id === chosen);
-  const story = useStory(pin);
+  const [story, again] = useStory(pin);
   const told = story && story !== "failed" ? story : null;
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -84,7 +90,7 @@ export function PlaceSheet({ pins, close }: { pins: Pin[]; close: () => void }) 
         </div>
       </div>
       {pin ? (
-        <PlaceStory pin={pin} story={story} back={pins.length > 1 ? () => setChosen(null) : undefined} />
+        <PlaceStory pin={pin} story={story} again={again} back={pins.length > 1 ? () => setChosen(null) : undefined} />
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3">
           <Rows>
@@ -98,15 +104,19 @@ export function PlaceSheet({ pins, close }: { pins: Pin[]; close: () => void }) 
   );
 }
 
-function PlaceStory({ pin, story, back }: { pin: Pin; story: Story | null | "failed" | undefined; back?: () => void }) {
+function PlaceStory({ pin, story, again, back }: { pin: Pin; story: Story | null | "failed" | undefined; again: () => void; back?: () => void }) {
   const href = `/nos?ver=lugares&lugar=${pin.id}`;
   const told = story && story !== "failed" ? story : null;
   const visits = told?.visits ?? pin.visits;
   return (
     <>
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-4 pb-3" aria-busy={story === undefined}>
-        {story === null || story === "failed" ? (
-          <Empty>{story === null ? "Esse lugar não existe mais." : "Não consegui ler as visitas agora. Feche e toque no pino de novo."}</Empty>
+        {story === null ? (
+          <Empty>Esse lugar não existe mais.</Empty>
+        ) : story === "failed" ? (
+          <Lost what="Não consegui ler as visitas agora." pending={false} onRetry={again}>
+            Elas estão guardadas.
+          </Lost>
         ) : visits === 0 ? (
           <p>Ainda não fomos.</p>
         ) : (

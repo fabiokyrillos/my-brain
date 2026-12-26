@@ -64,7 +64,7 @@ export async function Costs({ db, t, trips, asked, page }: { db: SupabaseClient;
           </p>
         ) : null}
         {purchases.length === 0 ? (
-          <Empty>Nenhuma compra nesta viagem ainda.</Empty>
+          <Empty title="Nenhuma compra nesta viagem ainda.">As compras de “Viagens” feitas nos dias da viagem entram sozinhas. As outras, você adiciona.</Empty>
         ) : (
           <Rows label="Compras da viagem">
             {ofRow(purchases, row, subcategories).map((p) => (

@@ -38,7 +38,7 @@ export default async function PendingPage() {
 
       {count === 0 ? (
         <Block>
-          <Empty>Nada parado. Quando algo ficar mais de 15 dias sem solução, aparece aqui.</Empty>
+          <Empty title="Nada parado.">Quando algo ficar mais de 15 dias sem solução, aparece aqui.</Empty>
         </Block>
       ) : null}
 

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { rows } from "@/lib/house";
 import { CATEGORIES_PER_TIP, CATEGORY_LENGTH, byUse } from "@/lib/tip-form";
@@ -48,7 +49,7 @@ export type Tip = {
 
 // Reads.
 
-export const readCityRows = (db: Db) => rows<CityRow>(db.rpc("cities_overview"), "cities_overview");
+export const readCityRows = cache((db: Db) => rows<CityRow>(db.rpc("cities_overview"), "cities_overview"));
 export const readTips = (db: Db, city: string) => rows<Tip>(db.rpc("city_tips_overview", { p_city_id: city }), "city_tips_overview");
 
 /** One spelling of each, in alphabetical order. */

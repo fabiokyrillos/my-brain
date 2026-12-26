@@ -8,7 +8,8 @@ const nextConfig: NextConfig = {
     APP_CHANGELOG: readFileSync("CHANGELOG.md", "utf8"),
   },
   // A photo is sent already shrunk (src/lib/shrink.ts), well under Vercel's 4.5 MB for a request.
-  experimental: { serverActions: { bodySizeLimit: "2mb" } },
+  // `staleTimes`: a page seen in the last five minutes comes back at once, as it was, and is read again behind (`Kept`, in src/components/reread.tsx). Every action that changes something calls `refresh()`, which drops them all.
+  experimental: { serverActions: { bodySizeLimit: "2mb" }, staleTimes: { dynamic: 300 } },
   // Bundled, its error classes lose their names, and the log of a failed call would say "r".
   serverExternalPackages: ["openai"],
 };

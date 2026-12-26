@@ -20,7 +20,7 @@ export async function YearInFigures({ session, year }: { session: Session; year:
       <>
         <YearChoice years={years} year={year} part="numeros" />
         <h2 className="sr-only">{year} em números</h2>
-        <Empty>{nothingWords(year)}</Empty>
+        <Empty title={nothingWords(year)}>O resumo do ano em números aparece aqui, com o que for lançado em Finanças.</Empty>
       </>
     );
 

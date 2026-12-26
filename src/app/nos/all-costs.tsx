@@ -38,7 +38,7 @@ export function AllCosts({ trips, spent, loose, order, page }: { trips: Trip[]; 
   return (
     <div className="flex flex-col gap-4">
       <Block title="Quanto custou cada viagem">
-        {rows.length === 0 ? <Empty>Nenhuma viagem tem compras ligadas ainda. Abra uma viagem e, em “Custos”, use “Adicionar compras”.</Empty> : null}
+        {rows.length === 0 ? <Empty title="Nenhuma viagem tem compras ligadas ainda.">Quanto cada viagem custou aparece aqui, lado a lado. Abra uma viagem e, em “Custos”, use “Adicionar compras”.</Empty> : null}
         {rows.length > 1 ? <Segments stay label="Ordem das viagens" tabs={COST_ORDER_KEYS.map((o) => ({ href: tripsHref("custos", o), label: COST_ORDERS[o], active: o === order }))} /> : null}
         <ul>{rows.slice(0, FIRST).map(line)}</ul>
         {rows.length > FIRST ? (

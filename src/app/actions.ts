@@ -16,6 +16,8 @@ import { oneOf } from "@/lib/vocab";
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  // Nothing that was seen stays in the browser for who signs in next.
+  refresh();
   redirect("/login");
 }
 

@@ -9,6 +9,7 @@ import { Saved } from "./saved";
 import { iconButton } from "./icon-button";
 import { Icon } from "./icons";
 import { useLeave } from "./leave";
+import { followSaved } from "./motion";
 import { Notice } from "./notice";
 
 /** What a sheet shows of being one: a bar at its top, which is dragged. */
@@ -130,6 +131,7 @@ export function Opener({ label, title = label, look = "button", open: first = fa
             <Closing
               said={(done) => {
                 remember();
+                if (!done.removed) followSaved(opener.current);
                 say(done);
               }}
             >

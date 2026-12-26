@@ -1,4 +1,5 @@
-import { Icon } from "./icons";
+import { button } from "./button";
+import { Icon, Spinner } from "./icons";
 
 const KINDS = {
   /** What is good to know, and asks for nothing. */
@@ -8,7 +9,7 @@ const KINDS = {
   /** Something changed and can be acted on: a triangle, and a bar at the left. */
   warning: "border-l-3 border-warning-mark bg-warning-tint text-warning [--tonal:color-mix(in_srgb,var(--color-ink)_9%,transparent)]",
   /** It failed: an octagon, and an edge all around. */
-  danger: "edge border-danger bg-danger-tint text-danger",
+  danger: "edge border-danger bg-danger-tint text-danger [--tonal:color-mix(in_srgb,var(--color-ink)_9%,transparent)]",
 };
 const ICONS = { info: "info", forecast: "clock", warning: "warning", danger: "danger" } as const;
 
@@ -29,3 +30,11 @@ export function Notice({ kind, id, role, action, children }: { kind: keyof typeo
     </div>
   );
 }
+
+/** The action of a notice about what failed: does it again. */
+export const Again = ({ onPress, pending = false }: { onPress: () => void; pending?: boolean }) => (
+  <button type="button" aria-disabled={pending} aria-busy={pending} onClick={() => !pending && onPress()} className={`text-ink ${button.tonal}`}>
+    {pending ? <Spinner size={16} /> : null}
+    Tentar de novo
+  </button>
+);

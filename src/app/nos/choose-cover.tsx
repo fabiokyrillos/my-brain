@@ -10,6 +10,7 @@ import { Saved, useSaved } from "@/components/saved";
 import { useSay } from "@/components/done-line";
 import { Empty } from "@/components/block";
 import { Notice } from "@/components/notice";
+import { Lost } from "@/components/lost";
 import { Picture } from "@/components/picture";
 import { Sheet, useSheet } from "@/components/sheet";
 import { PHOTO_STAND, type StandIn } from "@/components/stand";
@@ -70,6 +71,7 @@ function Ways({ city, has, stand, saved }: { city: string; has: boolean; stand: 
   const [, start] = useTransition();
   const use = useRef<HTMLButtonElement>(null);
 
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     let left = false;
     coverPhotos(city)
@@ -78,7 +80,7 @@ function Ways({ city, has, stand, saved }: { city: string; has: boolean; stand: 
     return () => {
       left = true;
     };
-  }, [city]);
+  }, [city, tries]);
   useEffect(() => {
     if (found) use.current?.focus();
   }, [found]);
@@ -122,7 +124,18 @@ function Ways({ city, has, stand, saved }: { city: string; has: boolean; stand: 
       <section className="flex flex-col gap-2">
         <h3>Das fotos desta cidade</h3>
         {photos === null ? <p className="min-h-20 text-muted">Buscando as fotos…</p> : null}
-        {photos === "failed" ? <Empty>Não consegui ler as fotos. Feche e abra de novo.</Empty> : null}
+        {photos === "failed" ? (
+          <Lost
+            what="Não consegui ler as fotos agora."
+            pending={false}
+            onRetry={() => {
+              setPhotos(null);
+              setTries(tries + 1);
+            }}
+          >
+            Elas estão guardadas.
+          </Lost>
+        ) : null}
         {Array.isArray(photos) && photos.length === 0 ? <Empty>Nenhuma dica desta cidade tem foto ainda.</Empty> : null}
         {Array.isArray(photos) && photos.length > 0 ? (
           <ul className="grid grid-cols-4 gap-2">

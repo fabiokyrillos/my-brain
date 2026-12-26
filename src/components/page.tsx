@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Frame } from "./done-line";
 import { layout } from "./page-head";
 import { PendingCount } from "./pending-count";
+import { Kept } from "./reread";
 import type { Opens as Opening } from "./sheet";
 
 export { PageHead, RootButtons } from "./page-head";
@@ -17,6 +18,7 @@ export function Page({ children, strip }: { children: React.ReactNode; strip?: R
       <Suspense>
         <PendingCount />
       </Suspense>
+      <Kept at={new Date().toISOString()} />
     </Frame>
   );
 }

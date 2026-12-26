@@ -1,11 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { button } from "@/components/button";
 import { useCloseSheet } from "@/components/dialog";
 import { useSay } from "@/components/done-line";
-import { Shapes } from "@/components/loading";
+import { followSaved } from "@/components/motion";
+import { FormShape, Shapes } from "@/components/shapes";
 import { Notice } from "@/components/notice";
 import { inPlace } from "@/components/over";
 import { Sheet, WholeSheet, sheetBody } from "@/components/sheet";
@@ -49,7 +49,6 @@ function Launch({ search }: { search: string }) {
   const [tries, setTries] = useState(0);
   const close = useCloseSheet();
   const say = useSay();
-  const router = useRouter();
   useEffect(() => {
     let gone = false;
     const keep = (read: Blank | null) => {
@@ -82,14 +81,16 @@ function Launch({ search }: { search: string }) {
   if (!blank)
     return (
       <div className={sheetBody}>
-        <Shapes page="o formulário" blocks={[0, 4]} />
+        <Shapes page="o formulário">
+          <FormShape fields={5} />
+        </Shapes>
       </div>
     );
   // The page under it stays, and has what was launched in it.
   const launched = ({ to, text, ids, plan }: Launched) => {
     close();
+    followSaved(null);
     say({ text, undo: () => removeLaunched(ids, plan), more: { label: "Ver", href: to } });
-    router.refresh();
   };
   return (
     <WholeSheet value>

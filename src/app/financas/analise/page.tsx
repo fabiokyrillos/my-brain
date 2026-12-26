@@ -44,6 +44,8 @@ import {
 } from "@/lib/finance";
 import { TABS, address, listHref } from "@/lib/money-views";
 import { requireSession } from "@/lib/session";
+import { Part, early } from "@/components/part";
+import { PartShapes, RowsShape } from "@/components/shapes";
 import { todayLocal } from "@/lib/time";
 import { CompleteMark } from "../complete-until";
 import { MoneyPage } from "../money-page";
@@ -73,10 +75,8 @@ export default async function AnalysisPage({ searchParams }: { searchParams: Sea
   const monthIn = (y: number, m: number) => monthRange(`${y}-${String(m).padStart(2, "0")}`);
   // The database adds up a range: with a month missing between those compared, "Onde mudou" has no figure to show.
   const byCategory = (y: number): Promise<TotalRow[]> =>
-    !shared.inARow
-      ? Promise.resolve([])
-      : totals(db, { from: monthIn(y, shared.months[0]).from, to: monthIn(y, shared.months[shared.months.length - 1]).to, kind: "expense", category: null, method: null, query: null }, "category");
-  const [before, after] = await Promise.all([byCategory(other), byCategory(year)]);
+    totals(db, { from: monthIn(y, shared.months[0]).from, to: monthIn(y, shared.months[shared.months.length - 1]).to, kind: "expense", category: null, method: null, query: null }, "category");
+  const moved = shared.inARow ? early(Promise.all([byCategory(other), byCategory(year)]).then(([before, after]) => whatMoved(before, after))) : null;
 
   const years = [...new Set([...every.map((m) => Number(m.month.slice(0, 4))), year, other])].sort();
   const options = (list: number[]) => Object.fromEntries(list.map((y) => [y, String(y)]));
@@ -105,13 +105,11 @@ export default async function AnalysisPage({ searchParams }: { searchParams: Sea
         ) : null}
         <Results className="flex flex-col gap-6">
           {complete === null ? (
-            <Unread>Não consegui ler até que mês os registros estão completos, então não comparo os anos nem faço previsão. Tente de novo.</Unread>
+            <Unread>Não consegui ler até que mês os registros estão completos, então não comparo os anos nem faço previsão.</Unread>
           ) : count === 0 ? (
-            <Empty>
-              Ainda não há um mês completo para comparar {year} com {other}. Escolha outro ano.
-            </Empty>
+            <Empty title={`Ainda não dá para comparar ${year} com ${other}.`}>A comparação usa os meses completos dos dois anos, e nenhum deles está completo ainda. Escolha outro ano.</Empty>
           ) : (
-            <Comparison every={every} year={year} other={other} count={count} shared={shared} moved={shared.inARow ? whatMoved(before, after) : null} categories={categories} today={today} complete={complete} />
+            <Comparison every={every} year={year} other={other} count={count} shared={shared} moved={moved} categories={categories} today={today} complete={complete} />
           )}
         </Results>
       </LiveSearch>
@@ -126,7 +124,7 @@ function Comparison({ every, year, other, count, shared, moved, categories, toda
   other: number;
   count: number;
   shared: ReturnType<typeof sharedMonths>;
-  moved: Moved[] | null;
+  moved: Promise<Moved[]> | null;
   categories: Category[];
   today: string;
   complete: string;
@@ -177,7 +175,11 @@ function Comparison({ every, year, other, count, shared, moved, categories, toda
             </Block>
           </div>
           <div className="narrow:order-3">
-            <Block title={`Onde mudou, ${span}`}>{missing ? <Empty>{missing}</Empty> : moved === null ? <Empty>Os meses comparados não são seguidos, e ainda não sei somar as categorias só deles.</Empty> : <Changes moved={moved} year={year} categories={categories} />}</Block>
+            <Block title={`Onde mudou, ${span}`}>{missing ? <Empty>{missing}</Empty> : moved === null ? <Empty>Os meses comparados não são seguidos, e ainda não sei somar as categorias só deles.</Empty> : (
+              <Part what="Não consegui comparar as categorias agora." safe="Seus lançamentos estão guardados." waiting={<PartShapes><RowsShape head={false} rows={5} amount /></PartShapes>} read={moved}>
+                {(all) => <Changes moved={all} year={year} categories={categories} />}
+              </Part>
+            )}</Block>
           </div>
         </>
       }

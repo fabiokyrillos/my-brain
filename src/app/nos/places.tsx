@@ -42,10 +42,11 @@ const placeHref = (id: string) => `/nos?ver=lugares&lugar=${id}`;
 export const LISTS = ["visitados", "quero", "mapa"] as const;
 export type List = (typeof LISTS)[number];
 const LIST_LABELS: Record<List, string> = { visitados: "Visitados", quero: "Quero ir", mapa: "Mapa" };
-const EMPTY: Record<List, string> = {
-  visitados: "Nenhum lugar ainda. Registre o primeiro em “Nova visita”.",
-  quero: "Nenhum lugar na lista. Guarde aqui aonde vocês querem ir, em “Adicionar lugar”.",
-  mapa: "Nenhum lugar ainda. Registre o primeiro em “Nova visita”.",
+/** What each list says with nothing in it, and what it is for. */
+const EMPTY: Record<List, [string, string]> = {
+  visitados: ["Nenhum lugar ainda.", "Os lugares aonde vocês foram ficam aqui, com a nota, os pratos e as fotos."],
+  quero: ["Nenhum lugar na lista.", "Guarde aqui aonde vocês querem ir."],
+  mapa: ["Nenhum lugar ainda.", "Os lugares de vocês aparecem aqui, cada um com seu pino."],
 };
 
 export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: string; kind: string; list: List; focus: string }) {
@@ -106,14 +107,16 @@ export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: stri
   return (
     <LiveSearch>
       <Segments label="Listas de lugares" tabs={LISTS.map((l) => ({ href: href({ list: l }), label: LIST_LABELS[l], active: f.list === l }))} />
-      <LiveForm path="/nos">
-        <input type="hidden" name="ver" value="lugares" />
-        {f.list === "visitados" ? null : <input type="hidden" name="lista" value={f.list} />}
-        <SearchBar value={f.query} label="Buscar lugar ou prato" placeholder="Lugar, bairro, cozinha ou prato" active={kind ? 1 : 0}>
-          <Select live name="tipo" label="Tipo" options={PLACE_KINDS} value={kind ?? null} empty="Todos os tipos" />
-          {kind ? <ClearLink href={href({ tipo: "" })} /> : null}
-        </SearchBar>
-      </LiveForm>
+      {all.length === 0 ? null : (
+        <LiveForm path="/nos">
+          <input type="hidden" name="ver" value="lugares" />
+          {f.list === "visitados" ? null : <input type="hidden" name="lista" value={f.list} />}
+          <SearchBar value={f.query} label="Buscar lugar ou prato" placeholder="Lugar, bairro, cozinha ou prato" active={kind ? 1 : 0}>
+            <Select live name="tipo" label="Tipo" options={PLACE_KINDS} value={kind ?? null} empty="Todos os tipos" />
+            {kind ? <ClearLink href={href({ tipo: "" })} /> : null}
+          </SearchBar>
+        </LiveForm>
+      )}
 
       <Results className="flex flex-col gap-6">
         {f.list === "mapa" ? <PlacesMap db={db} places={places} photos={photos} focus={f.focus} /> : null}
@@ -157,14 +160,18 @@ export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: stri
               </Block>
             ) : null}
           </>
-        ) : f.list === "mapa" && places.length > 0 ? null : (
+        ) : places.length === 0 ? (
+          <Empty whole title={EMPTY[f.list][0]} opens={f.list === "quero" ? wish : visit}>
+            {EMPTY[f.list][1]}
+          </Empty>
+        ) : f.list === "mapa" ? null : (
           <Block
-            cards={places.length > 0}
-            title={f.list === "mapa" ? undefined : LIST_LABELS[f.list]}
-            count={places.length > 0 ? counted(places.length, "lugar", "lugares") : undefined}
+            cards
+            title={LIST_LABELS[f.list]}
+            count={counted(places.length, "lugar", "lugares")}
             opens={f.list === "quero" ? wish : visit}
           >
-            {places.length === 0 ? <Empty>{EMPTY[f.list]}</Empty> : cards}
+            {cards}
           </Block>
         )}
         <Thumbnails ids={thumbless} />
@@ -224,6 +231,7 @@ export async function PlaceView({ db, id, notice, editing, registering }: { db: 
   const link = await photoLinks(db, row.place_visits.flatMap((v) => v.visit_photos.flatMap(filesOf)));
   const latest = row.place_visits.flatMap((v) => v.visit_photos).at(0);
   const hero = latest && link(latest);
+  const opens = { label: "Nova visita", look: "main" as const, open: registering, form: <VisitForm placeId={id} /> };
   const [instagram, maps] = [linkOf(row.instagram_url, true), linkOf(row.maps_url)];
 
   return (
@@ -299,8 +307,12 @@ export async function PlaceView({ db, id, notice, editing, registering }: { db: 
           </section>
         }
         right={
-          <Block cards title="Visitas" count={p.visits > 0 ? visitsText(p.visits) : undefined} opens={{ label: "Nova visita", look: "main", open: registering, form: <VisitForm placeId={id} /> }}>
-            {row.place_visits.length === 0 ? <Empty>Nenhuma visita ainda. Registre a primeira em “Nova visita”.</Empty> : null}
+          <Block cards title="Visitas" count={p.visits > 0 ? visitsText(p.visits) : undefined} opens={row.place_visits.length > 0 ? opens : undefined}>
+            {row.place_visits.length === 0 ? (
+              <Empty title="Nenhuma visita ainda." opens={opens}>
+                Cada visita guarda a nota, o que vocês pediram e as fotos.
+              </Empty>
+            ) : null}
             <ul className="flex flex-col gap-3">
               {row.place_visits.map(({ visit_photos: photos, ...v }) => (
                 <li key={v.id}>

@@ -6,26 +6,16 @@ import { button } from "@/components/button";
 import { Figure, Figures, fitted } from "@/components/figure";
 import { Notice } from "@/components/notice";
 import { Surface } from "@/components/surface";
-import { type Account, type AccountRow, FORECAST, NOT_READ, accountFoot, accountParts, accountTitle, accountWords, missingWords } from "@/lib/account";
-import { formatMoney, monthRange, periodState, signedMoney } from "@/lib/finance";
-import { houseToday } from "@/lib/house";
+import { type Account, type AccountRow, FORECAST, accountFoot, accountParts, accountTitle, accountWords, missingWords } from "@/lib/account";
+import { formatMoney, monthRange, signedMoney } from "@/lib/finance";
 import { listHref } from "@/lib/money-views";
 
-/** "Sai da conta em …": what is paid in a month (`YYYY-MM`), beside what was bought in it. `account`: null when it could not be read. */
-export function AccountBlock({ account, month }: { account: Account | null; month: string }) {
+/** "Sai da conta em …": what is paid in a month (`YYYY-MM`), beside what was bought in it. */
+export function AccountBlock({ account, month }: { account: Account; month: string }) {
   const period = monthRange(month);
-  // Without an answer, the month that the database would call the current one.
-  const today = account?.today ?? houseToday();
-  const state = account?.state ?? periodState(period, today);
+  const { today, state } = account;
   const title = accountTitle(state, month, today);
   const mark = <Badge look="forecast">{FORECAST}</Badge>;
-  if (!account) {
-    return (
-      <Block on="card" title={title}>
-        <Notice kind="danger">{NOT_READ}</Notice>
-      </Block>
-    );
-  }
   const total = formatMoney(account.total);
   const missing = missingWords(account.missing);
   const foot = accountFoot(account);

@@ -1,0 +1,189 @@
+import { type Ground, Surface } from "./surface";
+
+/** The parts of what a page shows while it is on its way: each has the place and the size of the part that comes, and says nothing. `Shapes` holds them. */
+const TONES: Partial<Record<Ground, string>> = { panel: "bg-on-night/20", paper: "bg-ink/10", today: "bg-ink/10" };
+const each = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+/** One bar, as a word or a control would be. */
+const Bar = ({ className, tone = "bg-well" }: { className: string; tone?: string }) => <span className={`block max-w-full rounded-full ${tone} ${className}`} />;
+
+/** Not before 150 ms, so that what comes at once does not blink (`data-late` in globals.css). `page`: what is on its way, for a screen reader. */
+export function Shapes({ page, children }: { page: string; children: React.ReactNode }) {
+  return (
+    <div role="status" className="flex flex-col gap-6">
+      <span className="sr-only">Carregando {page}…</span>
+      <div aria-hidden data-late data-waiting className="flex min-w-0 flex-col gap-6">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** The same for one part of a page that is already there. */
+export const PartShapes = ({ children }: { children: React.ReactNode }) => (
+  <div aria-hidden data-late data-waiting className="flex min-w-0 flex-col gap-6">
+    {children}
+  </div>
+);
+
+/** The heading of a block, with its control at the right. */
+const Heading = ({ control = false }: { control?: boolean }) => (
+  <div className="flex min-h-11 items-center justify-between gap-3">
+    <Bar className="h-5 w-32" />
+    {control ? <Bar className="h-11 w-28" /> : null}
+  </div>
+);
+
+const LEADS = { none: null, disc: "size-7 rounded-full", tile: "size-10 rounded-field" };
+
+/** A list: its heading, then its rows, with what stands before each and, with `amount`, at its end. */
+export function RowsShape({ rows, lead = "none", amount = false, bars = false, control = false, head = true, on = "ground" }: { rows: number; lead?: keyof typeof LEADS; amount?: boolean; bars?: boolean; control?: boolean; head?: boolean; on?: Ground }) {
+  return (
+    <Surface on={on} className="flex min-w-0 flex-col gap-2">
+      {head ? <Heading control={control} /> : null}
+      <div className="divide-y divide-line">
+        {each(rows).map((row) => (
+          <div key={row} className="flex min-h-13 items-center gap-3 py-2">
+            {LEADS[lead] ? <span className={`shrink-0 bg-well ${LEADS[lead]}`} /> : null}
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <Bar className={`h-3.5 ${row % 2 ? "w-1/2" : "w-2/3"}`} />
+              <Bar className={bars ? "h-1.5 w-full" : "h-2.5 w-1/3"} />
+            </div>
+            {amount ? <Bar className="h-3.5 w-20 shrink-0" /> : null}
+          </div>
+        ))}
+      </div>
+    </Surface>
+  );
+}
+
+/** Figures on a card: one under the other, or `beside` each other; `under`: with a quiet one at the foot. */
+export function FiguresShape({ figures = 1, beside = false, under = false }: { figures?: number; beside?: boolean; under?: boolean }) {
+  return (
+    <Surface className="flex min-w-0 flex-col gap-3">
+      <div className={beside ? "grid grid-cols-2 gap-4" : "flex flex-col gap-4"}>
+        {each(figures).map((i) => (
+          <div key={i} className="flex min-w-0 flex-col gap-2 py-1">
+            <Bar className="h-2.5 w-24" />
+            <Bar className={beside ? "h-6 w-28" : "h-8 w-52"} />
+            <Bar className="h-2.5 w-20" />
+          </div>
+        ))}
+      </div>
+      {under ? <span className="block h-16 rounded-field bg-sunken" /> : null}
+    </Surface>
+  );
+}
+
+const HEIGHTS = ["h-full", "h-4/5", "h-3/5", "h-3/4", "h-2/5", "h-1/2", "h-1/3", "h-2/3"];
+/** A chart on its card: its name, the plot, and the figure of the chosen column. */
+export const ChartShape = () => (
+  <Surface className="flex min-w-0 flex-col gap-4">
+    <Bar className="h-5 w-44" />
+    <div className="flex h-36 items-end gap-2">
+      {HEIGHTS.map((height) => (
+        <span key={height} className={`flex-1 rounded-t-field bg-well ${height}`} />
+      ))}
+    </div>
+    <span className="block h-16 rounded-field bg-sunken" />
+  </Surface>
+);
+
+/** What is known by its picture: cards with one at the left, or `tiles` with one above. */
+export function CardsShape({ cards, tiles = false, head = true }: { cards: number; tiles?: boolean; head?: boolean }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      {head ? <Heading control /> : null}
+      {tiles ? (
+        <div className="grid grid-cols-2 gap-x-3 gap-y-5 @min-[46rem]/page:grid-cols-3 @min-[63rem]/page:grid-cols-4">
+          {each(cards).map((i) => (
+            <div key={i} className="flex min-w-0 flex-col gap-2">
+              <span className="block aspect-4/3 rounded-card bg-well" />
+              <Bar className="h-4 w-2/3" />
+              <Bar className="h-2.5 w-1/2" />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="grid gap-3 @min-[46rem]/page:grid-cols-2 @min-[63rem]/page:grid-cols-3">
+          {each(cards).map((i) => (
+            <Surface key={i} room="p-2" className="flex min-w-0 items-start gap-3">
+              <span className="block size-22 shrink-0 rounded-field bg-well" />
+              <div className="flex min-w-0 flex-1 flex-col gap-2.5 py-2">
+                <Bar className="h-4 w-3/4" />
+                <Bar className="h-2.5 w-1/2" />
+                <Bar className="h-2.5 w-2/3" />
+              </div>
+            </Surface>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The one picture or map of a page, across it. */
+export const PictureShape = ({ map = false }: { map?: boolean }) => <span className={`block w-full rounded-card bg-well ${map ? "h-96" : "aspect-16/9 max-h-80"}`} />;
+
+/** Papers that someone wrote. */
+export const PapersShape = ({ papers }: { papers: number }) => (
+  <div className="grid gap-4 wide:grid-cols-2">
+    {each(papers).map((i) => (
+      <Surface key={i} on="paper" className="flex min-w-0 flex-col gap-3">
+        <Bar tone={TONES.paper} className="h-2.5 w-28" />
+        <Bar tone={TONES.paper} className="h-5 w-4/5" />
+        <Bar tone={TONES.paper} className="h-3.5 w-3/5" />
+      </Surface>
+    ))}
+  </div>
+);
+
+/** A line that is a control as wide as the page: a search, tabs of a second level, a step from month to month. */
+export const LineShape = ({ look }: { look: "search" | "segments" | "month" }) =>
+  look === "month" ? (
+    <div className="flex min-h-11 items-center justify-between gap-2 wide:justify-start wide:gap-10">
+      <Bar className="size-11" />
+      <Bar className="h-5 w-40" />
+      <Bar className="size-11" />
+    </div>
+  ) : look === "search" ? (
+    <span className="block h-12 w-full rounded-field border border-line bg-card" />
+  ) : (
+    <Bar className="h-13 w-full wide:w-96" />
+  );
+
+/** The first fields of a form. */
+export const FormShape = ({ fields, tall = false }: { fields: number; tall?: boolean }) => (
+  <div className="flex max-w-2xl min-w-0 flex-col gap-4">
+    {tall ? <span className="block h-40 rounded-field border border-line bg-card" /> : null}
+    {each(fields).map((i) => (
+      <div key={i} className="flex flex-col gap-2">
+        <Bar className="h-3 w-24" />
+        <span className="block h-12 rounded-field border border-line bg-card" />
+      </div>
+    ))}
+  </div>
+);
+
+/** A few lines of text, before what they are about. */
+export const TextShape = ({ lines = 2 }: { lines?: number }) => (
+  <div className="flex max-w-prose flex-col gap-2.5 py-1">
+    {each(lines).map((i) => (
+      <Bar key={i} className={`h-3.5 ${i === lines - 1 ? "w-1/2" : "w-full"}`} />
+    ))}
+  </div>
+);
+
+/** The versions of the app. */
+export const ReleasesShape = () => (
+  <div className="flex flex-col gap-3">
+    {each(3).map((i) => (
+      <Surface key={i} className="flex min-w-0 flex-col gap-3">
+        <Bar className="h-5 w-40" />
+        <Bar className="h-3.5 w-1/2" />
+        <Bar className="h-3.5 w-11/12" />
+        <Bar className="h-3.5 w-3/4" />
+      </Surface>
+    ))}
+  </div>
+);

@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { Checked } from "./fields";
 import { iconButton } from "./icon-button";
 import { Icon, Spinner } from "./icons";
+import { followSaved } from "./motion";
 import { NoticeForm } from "./notice-form";
 
 /** The last line of a list: a field and a round "+". After a save the field is empty and has the focus, for the next one. */
@@ -24,6 +25,7 @@ export function AddRow({ action, label, children }: { action: React.ComponentPro
         action={async (previous, form) => {
           const answer = await action(previous, form);
           added.current = answer ? null : first();
+          if (!answer) followSaved(null, { stay: true });
           return answer;
         }}
       >

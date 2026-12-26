@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { FocusRing } from "@/components/focus-ring";
 import { Nav } from "@/components/nav";
 import { PendingCount } from "@/components/pending-count";
+import { Awake } from "@/components/reread";
 import { ShellProvider, TakeName, TakeTalk } from "@/components/shell";
 import { readOpenTalk } from "@/lib/conversation";
 import { memberName } from "@/lib/session";
@@ -63,6 +64,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <Suspense>
             <PendingCount />
           </Suspense>
+          <Awake />
         </ShellProvider>
         <FocusRing />
       </body>

@@ -39,9 +39,14 @@ import { Some } from "./some";
 /** The costs that stand before the fold. */
 const FIRST = 8;
 
-/** "Todo mês": what comes back every month, with what each costs, whether it is paid this month, whether a month is missing and whether its price changed. */
-export async function RecurringBlock({ db }: { db: SupabaseClient }) {
+/** What `RecurringBlock` shows. */
+export async function readRecurring(db: SupabaseClient) {
   const [rows, changes, totals, categories] = await Promise.all([recurringCosts(db), recurringChanges(db), recurringTotals(db), readCategories(db)]);
+  return { rows, changes, totals, categories };
+}
+
+/** "Todo mês": what comes back every month, with what each costs, whether it is paid this month, whether a month is missing and whether its price changed. */
+export function RecurringBlock({ rows, changes, totals, categories }: Awaited<ReturnType<typeof readRecurring>>) {
   // The month that the database calls the current one.
   const today = houseToday();
   const active = changedFirst(rows.filter((r) => r.is_active), changes);
@@ -49,20 +54,22 @@ export async function RecurringBlock({ db }: { db: SupabaseClient }) {
   const average = formatMoney(totals.monthly_average);
   const paid = paidNow(totals, today);
   const line = (r: Recurring) => <CostRow key={r.id} r={r} change={changes.find((c) => c.id === r.id)} today={today} categories={categories} />;
+  const opens = {
+    label: "Nova",
+    title: "Nova recorrência",
+    form: (
+      <NoticeForm action={saveRecurring} submit={<SubmitButton className="self-end">Salvar</SubmitButton>}>
+        <CostFields categories={categories} />
+      </NoticeForm>
+    ),
+  };
   return (
-    <Block
-      title="Todo mês"
-      opens={{
-        label: "Nova",
-        title: "Nova recorrência",
-        form: (
-          <NoticeForm action={saveRecurring} submit={<SubmitButton className="self-end">Salvar</SubmitButton>}>
-            <CostFields categories={categories} />
-          </NoticeForm>
-        ),
-      }}
-    >
-      {rows.length === 0 ? <Empty>Nenhuma recorrência cadastrada. Os custos que se repetem todo mês aparecem aqui.</Empty> : null}
+    <Block title="Todo mês" opens={rows.length > 0 ? opens : undefined}>
+      {rows.length === 0 ? (
+        <Empty title="Nenhuma recorrência ainda." opens={{ ...opens, label: "Nova recorrência", look: "button" }}>
+          Aluguel, escola, assinaturas: o que se repete todo mês fica aqui, com o que já foi pago e o que falta.
+        </Empty>
+      ) : null}
       {active.length > 0 ? (
         <div className="flex flex-col gap-1 pb-1">
           {totals.monthly_average > 0 ? <Figure as="words" value={average} beside="em um mês médio" /> : null}

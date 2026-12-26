@@ -1,6 +1,11 @@
-import { PageLoading } from "@/components/loading";
-import { MoneyTabs } from "../../views";
+import { ChartShape, RowsShape } from "@/components/shapes";
+import { MoneyLoading } from "../money-loading";
 
 export default function Loading() {
-  return <PageLoading root title="Finanças" page="o que já está comprometido" tabs={<MoneyTabs />} blocks={[0, 5, 5]} />;
+  return (
+    <MoneyLoading page="o que já está comprometido">
+      <ChartShape />
+      <RowsShape rows={4} amount bars />
+    </MoneyLoading>
+  );
 }

@@ -1,6 +1,13 @@
-import { PageLoading } from "@/components/loading";
-import { MoneyTabs } from "../../views";
+import { FiguresShape, LineShape, RowsShape } from "@/components/shapes";
+import { MoneyLoading } from "../money-loading";
 
 export default function Loading() {
-  return <PageLoading root title="Finanças" page="lançamentos" tabs={<MoneyTabs />} blocks={[0, 6]} />;
+  return (
+    <MoneyLoading page="lançamentos">
+      <LineShape look="search" />
+      <FiguresShape figures={2} beside />
+      <LineShape look="segments" />
+      <RowsShape rows={6} amount />
+    </MoneyLoading>
+  );
 }

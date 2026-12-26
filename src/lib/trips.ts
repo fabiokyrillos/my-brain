@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { deleteCityWithFiles } from "@/lib/covers";
 import { dayText, daysLeft, houseToday, rows } from "@/lib/house";
@@ -51,10 +52,10 @@ export type Visited = { kind: RegionKind; code: string; name: string | null; fla
 
 // Reads.
 
-export const readTrips = (db: Db) => rows<Trip>(db.rpc("trips_overview"), "trips_overview");
+export const readTrips = cache((db: Db) => rows<Trip>(db.rpc("trips_overview"), "trips_overview"));
 export const readVisited = (db: Db) => rows<Visited>(db.rpc("visited_overview"), "visited_overview");
-export const readCountries = (db: Db) => rows<Country>(db.from("countries").select("code, name, flag").order("name"), "countries");
-export const readCities = (db: Db) => rows<City>(db.from("cities").select("id, name, country_code, state_code, notes").order("name"), "cities");
+export const readCountries = cache((db: Db) => rows<Country>(db.from("countries").select("code, name, flag").order("name"), "countries"));
+export const readCities = cache((db: Db) => rows<City>(db.from("cities").select("id, name, country_code, state_code, notes").order("name"), "cities"));
 export const readStops = (db: Db, trip: string) =>
   rows<Stop>(db.from("trip_stops").select("id, city_id, starts_on, ends_on, notes").eq("trip_id", trip).order("starts_on").order("ends_on"), "stops");
 /** The city of the first stop of each trip, by the trip's id: its picture stands for the trip. */

@@ -92,6 +92,14 @@ export async function CitiesView({ db, query }: { db: SupabaseClient; query: str
     return <Picture src={cover ? link(cover.thumb) : null} stand={cityStand(c)} eager={eager} className={className} />;
   };
 
+  const opens = {
+    label: "Nova cidade",
+    form: (
+      <NoticeForm action={writeCity} submit={<SubmitButton className="self-end">Guardar</SubmitButton>}>
+        <CityForm countries={countries} />
+      </NoticeForm>
+    ),
+  };
   return (
     <>
       <OldPhotos ids={old.ids} weight={weight} />
@@ -99,16 +107,13 @@ export async function CitiesView({ db, query }: { db: SupabaseClient; query: str
         cards
         title="Cidades"
         count={shown.length > 0 ? counted(shown.length, "cidade", "cidades") : undefined}
-        opens={{
-          label: "Nova cidade",
-          form: (
-            <NoticeForm action={writeCity} submit={<SubmitButton className="self-end">Guardar</SubmitButton>}>
-              <CityForm countries={countries} />
-            </NoticeForm>
-          ),
-        }}
+        opens={cities.length > 0 ? opens : undefined}
       >
-        {cities.length === 0 ? <Empty>Nenhuma cidade ainda. Elas entram em “Nova cidade” ou com as paradas de uma viagem.</Empty> : null}
+        {cities.length === 0 ? (
+          <Empty title="Nenhuma cidade ainda." opens={{ ...opens, look: "main" }}>
+            Cada cidade guarda as dicas de vocês. Elas também entram com as paradas de uma viagem.
+          </Empty>
+        ) : null}
         <LiveSearch>
           {cities.length > 0 ? (
             <LiveForm path="/nos">
@@ -194,6 +199,17 @@ export async function CityView({ db, id, f, from }: { db: SupabaseClient; id: st
   };
 
   const filters = [category, f.mustSee, f.query].filter(Boolean).length;
+  const opens = {
+    label: "Nova dica",
+    form: (
+      <NewTip>
+        <TipFields city={id} used={used} />
+        {Object.entries(kept(from)).map(([name, value]) => (
+          <input key={name} type="hidden" name={name} value={value} />
+        ))}
+      </NewTip>
+    ),
+  };
   const cover = covers.get(id);
   // The links of the page in one call: the hero, which is large, and the first small photo of each tip.
   const link = await photoLinks(db, [...(cover ? [cover.photo] : []), ...shown.flatMap((t) => photos.get(t.tip_id) ?? [])]);
@@ -234,17 +250,7 @@ export async function CityView({ db, id, f, from }: { db: SupabaseClient; id: st
           <Block
             title="Dicas"
             count={tips.length > 0 ? counted(shown.length, "dica", "dicas") : undefined}
-            opens={{
-              label: "Nova dica",
-              form: (
-                <NewTip>
-                  <TipFields city={id} used={used} />
-                  {Object.entries(kept(from)).map(([name, value]) => (
-                    <input key={name} type="hidden" name={name} value={value} />
-                  ))}
-                </NewTip>
-              ),
-            }}
+            opens={tips.length > 0 ? opens : undefined}
           >
             <LiveSearch>
               {tips.length > 0 ? (
@@ -276,17 +282,17 @@ export async function CityView({ db, id, f, from }: { db: SupabaseClient; id: st
                 </div>
               ) : null}
               <Results>
-                {shown.length === 0 ? (
-                  <Empty>
-                    {tips.length === 0
-                      ? "Nenhuma dica ainda. Guarde a primeira em “Nova dica”."
-                      : filters > 0
-                        ? "Nenhuma dica com esses filtros. Mude ou limpe os filtros."
-                        : f.status === "feitas"
-                          ? "Nenhuma dica feita ainda."
-                          : "Todas as dicas já foram feitas."}
+                {tips.length === 0 ? (
+                  <Empty title="Nenhuma dica ainda." opens={{ ...opens, look: "main" }}>
+                    O que vocês querem ver, comer e comprar na cidade fica aqui, com as fotos.
                   </Empty>
-                ) : null}
+                ) : shown.length > 0 ? null : filters > 0 ? (
+                  <Empty title="Nenhuma dica com esses filtros." action={<ClearLink href={href({ category: "", mustSee: false, query: "" })}>Limpar filtros</ClearLink>}>
+                    Mude a busca ou os filtros.
+                  </Empty>
+                ) : (
+                  <Empty>{f.status === "feitas" ? "Nenhuma dica feita ainda." : "Todas as dicas já foram feitas."}</Empty>
+                )}
                 <Rows>
                   {shown.map((t) => (
                     <Row

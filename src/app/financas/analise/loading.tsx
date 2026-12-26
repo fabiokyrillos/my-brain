@@ -1,6 +1,12 @@
-import { PageLoading } from "@/components/loading";
-import { MoneyTabs } from "../../views";
+import { ChartShape, FiguresShape, FormShape } from "@/components/shapes";
+import { MoneyLoading } from "../money-loading";
 
 export default function Loading() {
-  return <PageLoading root title="Finanças" page="análise" tabs={<MoneyTabs />} blocks={[0, 4, 5]} columns />;
+  return (
+    <MoneyLoading page="análise">
+      <FormShape fields={1} />
+      <FiguresShape />
+      <ChartShape />
+    </MoneyLoading>
+  );
 }
