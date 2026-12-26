@@ -4,7 +4,7 @@
 
 - Phase: 40 — feedback, waiting, empty and failed
 - Version: 3.22.0 (média)
-- Date: 2026-12-25
+- Date: 2026-12-26
 - Pull requests: one, with this file in it: "Phase 40: o app responde (3.22.0)"
 - Commit on `main` after the merge: not known when this was written; told to the owner in the conversation
 
@@ -102,11 +102,13 @@ Production build against the local database, two invented members, each round wi
 | "Desfazer" reached with Tab and pressed with Enter: undone in the database, the row back whole, with the focus on it | 50/50 each | not run |
 | The same for a transaction launched from the sheet and for a country marked | 20/20 each | not run |
 | With no network, each of the five kinds: said in the row, the mark and the row as before, "Tentar de novo" does it | 50/50 each | 0/50 |
+| In each of those rows, at 390 and 1280 px, at 320 px, and at 320 and 390 px with text at 200%: "Tentar de novo" is inside the notice and not over its words | 50/50; 25/25 each | 20/50; 0/25 each |
 | Refused by the database: the same | 5/5 | 0/5 |
 | The same for an item of a checklist (in its row) and a country (at the foot) | 10/10 each | not run |
 | An undo that fails says so and can be tried again; so can what a pin of the map tells | 4/4 each | not run |
 | A new row is lit once and is in sight; a changed one is lit | 10/10 each | not run |
 | Every read held 0.1, 0.5 and 3 s: name and tabs do not move, the page never goes, and comes | 10/10 each | not run |
+| "Hoje" on its way: its name and its two round buttons stand where they will when it comes | 4/4 | 0/4 |
 | No shape in the first 150 ms, with each of the three waits | 10/10 each | 0/10: it was there at 16 ms |
 | Held 3 s: the shape is under the tab that was pressed, and a screen reader is told "Carregando…" | 10/10 | not run |
 | A page of a minute ago is read again behind | 10/10 | 0/10 |
@@ -134,6 +136,8 @@ Always:
 | A save, from the press to the closed sheet | 40/40 under 3 s, median 706 ms |
 
 **Found by the checks and corrected:** a block that failed stayed failed when a filter changed, as Next forgets a failure only on another route; and the first page of "Registros" scrolled sideways at 320 px with text at 200%, which is older than this phase.
+
+**Found in the pictures and corrected**, each with a check that did not exist before and that fails on the version of before: while "Hoje" was on its way its name stood 6 px lower and its round buttons 24 px lower than in the page; and "Tentar de novo" stood over the words of a notice when these took two lines of a phone.
 
 ## The words
 
@@ -211,7 +215,22 @@ There were no words, and there are none: a screen reader is told "Carregando o m
 
 ## The pictures
 
-@@PICTURES@@
+`fase-40`: the same 369 states at the two sizes (738 pictures), none missing, none not taken; no error of the page outside the failure pictures; nothing scrolls sideways.
+
+The run crossed midnight, and the invented household is made from the day it is made on. So the pictures of 3.21.0 were made again on the same day, in `fase-39-hoje`, and it is with these that `fase-40` is compared. 582 of the 738 pictures are the same in everything that is measured. The others are 41 empty, 26 waiting and 62 failed, which is what the phase changes, and 27 of normal states:
+
+| Normal state | Why it differs |
+| --- | --- |
+| "Análise" with 2027 or 2028 (8 pictures) | There is nothing to compare: it is an empty state, with its new words |
+| "Retrospectiva", last year, the jar with one open (6) | Papers drawn by chance, as always |
+| "Novidades" (4) | It has this version |
+| A new record saved (2) | Its address has another random id |
+| Two conversations (4) | The household was made at 00:01, so a message of some minutes before is of the day before, and the line with the day stands between them |
+| Records of "Saúde", a reminder done on a computer (3) | The picture of 3.21.0 was taken before the page had come; `fase-39` has the same measures as `fase-40` |
+
+**No normal state changed its words, headings, things to press or taps because of the app.**
+
+**Seen**, at both sizes, the base screens and every empty, waiting and failed state: the base screens are as they were; an empty page has one sentence, one line and one button where there were grey sentences; what waits has the outline of the page that comes, in its place; a failure of one block leaves the rest of the page there. The 22 pictures of "Hoje" were made again after the two corrections above.
 
 ## Deviations
 
@@ -240,7 +259,7 @@ Nothing applied, and nothing called.
 
 ## Weight
 
-- Lines of code under `src/` (TypeScript and CSS): 40,375 (39,239 before).
+- Lines of code under `src/` (TypeScript and CSS): 40,371 (39,239 before).
 - Dependencies in `package.json`: 18 (9 + 9), unchanged.
 - Test files: 69 (29 SQL, 40 TypeScript), one more.
 - Files in `supabase/migrations`: 34, unchanged.
