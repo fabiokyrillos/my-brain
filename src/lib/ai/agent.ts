@@ -56,7 +56,7 @@ export type MessageData = {
   asked?: Record<string, string>;
   /** The one year whose review the answer was made from: the way to "Em números" of it, in the place of that of a month. */
   year?: number;
-  /** The answer was made from the prices that changed, and from no month or year: the way to "Futuro". */
+  /** The answer was made from the prices that changed, and from no month or year: the way to "Compromissos". */
   prices?: boolean;
   /** The answer was made from what expires, and from nothing of money: the way to "Datas". */
   expiries?: boolean;

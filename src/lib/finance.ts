@@ -281,6 +281,13 @@ export async function totals(db: SupabaseClient, f: Filters, group: "category" |
 export async function payers(db: SupabaseClient, p: Period) {
   return noneLast(await totals(db, { ...ALL, ...p, kind: "income" }, "counterparty"));
 }
+
+/** How many paid, by name, and what has no name: "3 pagadores e 1 recebimento sem pagador". */
+export function payersWords(rows: TotalRow[]) {
+  const [named, items] = [rows.filter((r) => r.label).length, rows.find((r) => !r.label)?.items ?? 0];
+  const without = items > 0 ? `${counted(items, "recebimento", "recebimentos")} sem pagador` : null;
+  return [named > 0 ? counted(named, "pagador", "pagadores") : null, without].filter(Boolean).join(" e ");
+}
 export const noneLast = (rows: TotalRow[]) => [...rows.filter((r) => r.label), ...rows.filter((r) => !r.label)];
 
 /** The names already used for who paid, of any day: what a field suggests. */

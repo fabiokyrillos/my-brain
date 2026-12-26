@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ABOVE_ZERO, cents, parseAmount, type periodState, uncut } from "./finance.ts";
+import { ABOVE_ZERO, type TotalRow, cents, parseAmount, type periodState, shareText, uncut } from "./finance.ts";
 
-// "Tetos do mês": what each category may cost in a month, beside what it did. Every figure is one that `limits_overview`
+// The limits of "Para onde foi": what each category may cost in a month, beside what it did. Every figure is one that `limits_overview`
 // gives; here they are only put in words, and what the dialog says is told apart from what was saved.
 
 export type Limit = {
@@ -29,6 +29,18 @@ export async function limitsOverview(db: SupabaseClient, month: string): Promise
     to_come: Number(l.to_come),
     left_amount: Number(l.left_amount),
   }));
+}
+
+/** A line of "Para onde foi": what a category had in the month, how much that is of all that was spent, and its limit. */
+export type Where = { name: string; total: number; share: string | null; limit: Limit | null };
+
+/** The categories of a month as `finance_totals` gave them, the largest first, each with its limit; then the limits of those that had nothing. `whole`: all that was spent. */
+export function whereItWent(spent: TotalRow[], limits: Limit[], whole: number, state: ReturnType<typeof periodState>): Where[] {
+  const [of, had] = [new Map(limits.map((l) => [l.category, l])), new Set(spent.map((r) => r.label))];
+  return [
+    ...spent.map((r) => ({ name: r.label, total: r.total, share: shareText(r.total, whole), limit: of.get(r.label) ?? null })),
+    ...limits.filter((l) => !had.has(l.category)).map((l) => ({ name: l.category, total: state === "ahead" ? l.to_come : l.spent, share: null, limit: l })),
+  ];
 }
 
 /** What a row says, in a month that is over, under way or still to come: the amount, the limit it is of, and what is left or was passed. */

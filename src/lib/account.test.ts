@@ -1,7 +1,7 @@
 // The words of "Sai da conta", on invented rows; every figure is one that the answer has. Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Account, accountFoot, accountGiven, accountParts, accountTitle, accountWords, missingWords } from "./account.ts";
+import { type Account, accountFoot, accountGiven, accountHero, accountLink, accountParts, accountTitle, accountWords, invoiceRows, missingWords } from "./account.ts";
 
 const none = { total: 0, items: 0 };
 const nothing = { cards: [], other_cards: none, card_recurring: none, direct_later: none, direct_recurring: none, cards_total: 0, total: 0 };
@@ -121,6 +121,33 @@ test("the foot: what came in and what is left, by state", () => {
   assert.deepEqual(labels({ state: "current", forecast: { ...nothing, total: 3 } }), ["Entrou até hoje", "Sobra do que já é certo"]);
   assert.deepEqual(labels({ state: "current", forecast: nothing }), ["Entrou até hoje", "Sobra na conta"]);
   assert.equal(labels({ state: "ahead", left: null, forecast: nothing }), null);
+});
+
+test("what Resumo opens with: what is left, with what came in and what leaves, by state", () => {
+  const said = (more: Partial<Account>, month: string) => {
+    const { label, value, words } = accountHero(one(more), month);
+    return [label, value, plain(words)];
+  };
+  const sums = { income_total: 700, out_total: 412.3, left: 287.7 };
+  assert.deepEqual(said({ ...sums, invoices: [invoice()] }, "2030-05"), ["Sobra na conta em maio", 287.7, "Entraram R$ 700,00 e saem R$ 412,30."]);
+  assert.equal(said({ ...sums, invoices: [invoice()] }, "2029-05")[0], "Sobra na conta em maio de 2029");
+  assert.equal(said(sums, "2030-05")[2], "Entraram R$ 700,00 e saem R$ 412,30. Nenhuma fatura com vencimento neste mês foi importada. Aqui está só o que foi pago sem cartão.");
+  const current = { ...sums, state: "current" as const };
+  assert.deepEqual(said({ ...current, forecast: nothing }, "2030-08"), ["Sobra na conta em agosto", 287.7, "Entraram R$ 700,00 até hoje e saem R$ 412,30."]);
+  assert.deepEqual(said({ ...current, forecast: { ...nothing, total: 205 } }, "2030-08"), ["Sobra do que já é certo em agosto", 287.7, "Entraram R$ 700,00 até hoje e saem R$ 412,30. R$ 412,30 já certos e R$ 205,00 previstos."]);
+  // Under zero the word says it too, and the figure keeps its sign.
+  assert.deepEqual(said({ ...current, left: -12.5, forecast: { ...nothing, total: 205 } }, "2030-08").slice(0, 2), ["Falta na conta em agosto", -12.5]);
+  assert.equal(said({ left: 0 }, "2030-05")[0], "Sobra na conta em maio");
+  const ahead = one({ state: "ahead", left: null, forecast: { ...nothing, total: 5 }, total: 5 });
+  assert.deepEqual(accountHero(ahead, "2030-09"), { label: "Previsto para sair em setembro", value: 5, words: accountWords(ahead) });
+  assert.ok(!accountHero(one(sums), "2030-05").words.includes("R$ "));
+  assert.deepEqual([accountLink("2030-05", "2030-08-14"), accountLink("2031-01", "2030-08-14")], ["Ver a conta de maio", "Ver a conta de janeiro de 2031"]);
+});
+
+test("the statements at the side: the same lines, and which are still to be paid", () => {
+  const a = one({ today: "2030-05-09", invoices: [invoice({ id: "i0", due_on: "2030-05-08" }), invoice(), invoice({ id: "i2", due_on: "2030-05-20", total: null })] });
+  assert.deepEqual(invoiceRows(a).map((r) => [r.under, r.coming]), [["venceu dia 8", false], ["vence dia 9", true], ["vence dia 20", true]]);
+  assert.deepEqual(invoiceRows(a), accountParts(a)[0].rows.map((row, i) => ({ ...row, coming: i > 0 })));
 });
 
 test("what the assistant is given of the invoices: one figure foreseen for a month that is not over, beside what came", () => {

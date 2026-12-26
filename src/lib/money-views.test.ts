@@ -198,20 +198,20 @@ test("from a list to Mês a mês and back, the period is the one that the list h
   assert.deepEqual(inView("meses", readPeriod(params("inicio=2030-04-01&fim=2031-03-31&visao=meses"), "2031-06-10")), { from: "2030-04-01", to: "2031-03-31" });
 });
 
-test("the tabs: the period goes along, and Mês takes only one month", () => {
+test("the tabs: the period goes along, and Resumo takes only one month", () => {
   const at = (query: string) => (tab: keyof typeof TABS) => tabHref(tab, params(query));
-  assert.deepEqual((["mes", "lancamentos", "futuro", "analise"] as const).map(at("")), ["/financas", "/financas/lancamentos", "/financas/futuro", "/financas/analise"]);
+  assert.deepEqual((["resumo", "lancamentos", "analise"] as const).map(at("")), ["/financas", "/financas/lancamentos", "/financas/analise"]);
   assert.equal(at("mes=2031-03")("lancamentos"), "/financas/lancamentos?mes=2031-03");
   // Back with the month, whatever was asked of it there; with any other period, the current month.
-  assert.equal(at("mes=2031-03&q=abc&tipo=expense&visao=grupos&por=descricao")("mes"), "/financas?mes=2031-03");
-  assert.equal(at("inicio=2031-03-01&fim=2031-03-31")("mes"), "/financas?mes=2031-03");
-  assert.equal(at("inicio=2031-01-01&fim=2031-12-31")("mes"), "/financas");
-  assert.equal(at("inicio=2031-03-05&fim=2031-03-09")("mes"), "/financas");
-  assert.equal(at("mes=2031-03&visao=meses")("mes"), "/financas");
-  assert.equal(at("inicio=2031-01-01&fim=2031-12-31&ano=2031")("futuro"), "/financas/futuro?inicio=2031-01-01&fim=2031-12-31");
+  assert.equal(at("mes=2031-03&q=abc&tipo=expense&visao=grupos&por=descricao")("resumo"), "/financas?mes=2031-03");
+  assert.equal(at("inicio=2031-03-01&fim=2031-03-31")("resumo"), "/financas?mes=2031-03");
+  assert.equal(at("inicio=2031-01-01&fim=2031-12-31")("resumo"), "/financas");
+  assert.equal(at("inicio=2031-03-05&fim=2031-03-09")("resumo"), "/financas");
+  assert.equal(at("mes=2031-03&visao=meses")("resumo"), "/financas");
+  assert.equal(at("inicio=2031-01-01&fim=2031-12-31&ordem=largest")("analise"), "/financas/analise?inicio=2031-01-01&fim=2031-12-31");
 });
 
-test("what speaks of a month leads to Mês; of a search, a category, a payer or a method in it, to Lançamentos", () => {
+test("what speaks of a month leads to Resumo; of a search, a category, a payer or a method in it, to Lançamentos", () => {
   assert.equal(monthHref("2031-03"), "/financas?mes=2031-03");
   assert.equal(monthHref("2031-03", { tipo: "expense" }), "/financas?mes=2031-03");
   assert.equal(monthHref("2031-03", { q: "a b" }), "/financas/lancamentos?mes=2031-03&q=a+b");
@@ -229,9 +229,14 @@ test("where each address of before leads", () => {
   for (const still of ["/financas", "/financas?mes=2031-03", "/financas?ver=periodo&mes=2031-03", "/financas?inicio=2031-03-01&fim=2031-03-31", "/financas?mes=abc", "/financas?q=", "/financas/analise?ano=2031&com=2030", "/financas/novo?tipo=expense", "/financas/importar", "/lar?ver=compras&q=abc"]) {
     assert.equal(moved(still), null, still);
   }
-  assert.equal(moved("/financas?ver=parcelas"), "/financas/futuro");
-  assert.equal(moved("/financas?ver=parcelas&ordem=parcela&encerradas=1"), "/financas/futuro?ordem=parcela&encerradas=1");
-  assert.equal(moved("/financas?ver=recorrencias"), "/financas/futuro");
+  assert.equal(moved("/financas?ver=parcelas"), "/financas/compromissos");
+  assert.equal(moved("/financas?ver=parcelas&ordem=parcela&encerradas=1"), "/financas/compromissos?ordem=parcela&encerradas=1");
+  assert.equal(moved("/financas?ver=recorrencias"), "/financas/compromissos");
+  // The tab that became a page, with each thing that its address could ask for.
+  for (const asked of ["", "?mes=2031-03", "?inicio=2031-01-01&fim=2031-12-31", "?todas=1", "?ordem=parcela", "?mes=2031-03&todas=1&ordem=falta", "?ver=abc"]) {
+    assert.equal(moved(`/financas/futuro${asked}`), `/financas/compromissos${asked}`);
+    assert.equal(moved(`/financas/compromissos${asked}`), null);
+  }
   // "Explorar" is "Mês a mês", of the incomes when it named no kind; an expense has no payer.
   assert.equal(moved("/financas/explorar"), "/financas/lancamentos?tipo=income&visao=meses");
   assert.equal(moved("/financas/explorar?tipo=expense&categoria=b&inicio=2031-01-01&fim=2031-12-31"), "/financas/lancamentos?tipo=expense&categoria=b&inicio=2031-01-01&fim=2031-12-31&visao=meses");

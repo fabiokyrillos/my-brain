@@ -22,7 +22,9 @@ import { MONEY_KIND_KEYS, type MoneyKind, ORDERS, ORDER_KEYS, type Order, PAYMEN
 // The tabs of Finanças: what their addresses say, and where an address of before leads. Only "Lançamentos" has filters
 // and a list; its three views show the same transactions. No amount is worked out here.
 
-export const TABS = { mes: "/financas", lancamentos: "/financas/lancamentos", futuro: "/financas/futuro", analise: "/financas/analise" } as const;
+export const TABS = { resumo: "/financas", lancamentos: "/financas/lancamentos", analise: "/financas/analise" } as const;
+/** "Compromissos", a page of its own that "Resumo" leads to. */
+export const COMMITMENTS = "/financas/compromissos";
 export type MoneyTab = keyof typeof TABS;
 export const LIST = TABS.lancamentos;
 /** The name of its form, which "Limpar filtros" clears from outside. */
@@ -132,9 +134,9 @@ export function listHref(p: Period, a: Partial<Asked> = {}, view: View = "lista"
   return address(LIST, { ...periodParams(p), ...askedParams(a), visao: view === "lista" ? "" : view, por: by ?? "", ...orderParams(order) });
 }
 
-/** Where what speaks of a month leads: "Mês", or "Lançamentos" when it speaks of something in it. `asked`: as an address writes it; what was spent or received is said by "Mês" too. */
+/** Where what speaks of a month leads: "Resumo", or "Lançamentos" when it speaks of something in it. `asked`: as an address writes it; what was spent or received is said by "Resumo" too. */
 export const monthHref = (month: string, asked: Record<string, string> = {}) =>
-  Object.keys(asked).some((name) => name !== "tipo") ? address(LIST, { mes: month, ...asked }) : address(TABS.mes, { mes: month });
+  Object.keys(asked).some((name) => name !== "tipo") ? address(LIST, { mes: month, ...asked }) : address(TABS.resumo, { mes: month });
 
 type Read = { month: string | null; asked: Record<string, string> };
 /**
@@ -244,29 +246,31 @@ const PERIOD = ["mes", "inicio", "fim"];
 
 /**
  * Where a tab leads: to how it was left (`left`, tab-memory.ts), or, when it was not opened yet, to the same period.
- * "Mês" takes only a month: that of the address, when what it shows is one; and "Lançamentos" that of "Mês".
+ * "Resumo" takes only a month: that of the address, when what it shows is one; and "Lançamentos" that of "Resumo".
  */
 export function tabHref(tab: MoneyTab, here: (name: string) => string, left: Partial<Record<MoneyTab, string>> = {}) {
   const was = left[tab];
   if (was !== undefined) return was ? `${TABS[tab]}?${was}` : TABS[tab];
-  const month = tab === "lancamentos" && left.mes !== undefined ? new URLSearchParams(left.mes) : null;
+  const month = tab === "lancamentos" && left.resumo !== undefined ? new URLSearchParams(left.resumo) : null;
   const param = month ? (name: string) => month.get(name) ?? "" : here;
-  if (tab !== "mes") return address(TABS[tab], Object.fromEntries(PERIOD.map((name) => [name, param(name)])));
+  if (tab !== "resumo") return address(TABS[tab], Object.fromEntries(PERIOD.map((name) => [name, param(name)])));
   const one = param("visao") === "meses" ? null : monthOf(readPeriod(param, "2000-01-01", { from: "", to: "" }));
-  return address(TABS.mes, one ? { mes: one } : {});
+  return address(TABS.resumo, one ? { mes: one } : {});
 }
 
 /** What only a list has: before version 3 the page of the month had one. */
 const OF_A_LIST = ["q", "tipo", "categoria", "forma", "de", "descricao", "selecao", "ate"];
 
-/** Where an address of Finanças of before version 3 leads now, with all that it asks for; null for one that is still right. */
+/** Where an address of Finanças of before leads now, with all that it asks for; null for one that is still right. */
 export function movedTo(path: string, params: URLSearchParams): string | null {
   const param = (name: string) => params.get(name)?.trim() ?? "";
+  // "Futuro" was a tab until version 4.2.
+  if (path === "/financas/futuro") return address(COMMITMENTS, Object.fromEntries(params));
   const rest = Object.fromEntries([...params].filter(([name]) => name !== "ver"));
   // "Explorar" was of the incomes when its address named no kind.
   if (path === "/financas/explorar") return address(LIST, { ...rest, tipo: param("tipo") === "expense" ? "expense" : "income", visao: "meses" });
-  if (path !== TABS.mes) return null;
-  if (["parcelas", "recorrencias"].includes(param("ver"))) return address(TABS.futuro, rest);
+  if (path !== TABS.resumo) return null;
+  if (["parcelas", "recorrencias"].includes(param("ver"))) return address(COMMITMENTS, rest);
   const month = monthOf(readPeriod(param, "2000-01-01"));
   return !month || OF_A_LIST.some(param) ? address(LIST, rest) : null;
 }

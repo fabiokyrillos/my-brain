@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
+import { BackLink } from "@/components/back-link";
 import { Tabs } from "@/components/tabs";
 import { type MoneyTab, tabHref } from "@/lib/money-views";
 import { TAB_LABELS, TRIP_TABS, tripPage } from "@/lib/trip-address";
@@ -20,7 +21,13 @@ export function MoneyTabs() {
     if (here) remember(here, query);
   }, [here, query]);
   const tab = (of: MoneyTab, label: string) => ({ href: tabHref(of, (name) => params.get(name) ?? "", left), label, active: of === here });
-  return <Tabs label="Finanças" tabs={[tab("mes", "Mês"), tab("lancamentos", "Lançamentos"), tab("futuro", "Futuro"), tab("analise", "Análise")]} />;
+  return <Tabs label="Finanças" tabs={[tab("resumo", "Resumo"), tab("lancamentos", "Lançamentos"), tab("analise", "Análise")]} />;
+}
+
+/** The way from "Compromissos" up to "Resumo", on the month of the address. */
+export function ToSummary() {
+  const params = useSearchParams();
+  return <BackLink href={tabHref("resumo", (name) => params.get(name) ?? "")}>Resumo</BackLink>;
 }
 
 export function HouseTabs() {

@@ -9,7 +9,7 @@ import { Part, early } from "@/components/part";
 import { PartShapes, RowsShape } from "@/components/shapes";
 import { Segments } from "@/components/tabs";
 import { PLAN_ORDERS, type Plan, type PlanOrder, aheadWords, formatMoney, monthLabel, monthsAhead, orderPlans, paidOf, plans } from "@/lib/finance";
-import { TABS, address } from "@/lib/money-views";
+import { COMMITMENTS, TABS, address } from "@/lib/money-views";
 import { requireSession } from "@/lib/session";
 import { todayLocal } from "@/lib/time";
 import { oneOf } from "@/lib/vocab";
@@ -19,7 +19,7 @@ import { FirstLaunch } from "../nothing";
 import { RecurringBlock, readRecurring } from "./recurring";
 import { Some } from "./some";
 
-export const metadata: Metadata = { title: "Futuro · My Brain" };
+export const metadata: Metadata = { title: "Compromissos · My Brain" };
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
@@ -28,7 +28,7 @@ const CHART_AHEAD = 12;
 /** The purchases that stand before the fold. */
 const FIRST = 5;
 
-/** "Futuro": what is already committed. The months ahead, the purchases in instalments, and what comes back every month. */
+/** "Compromissos": what is already committed. The months ahead, the purchases in instalments, and what comes back every month. */
 export default async function AheadPage({ searchParams }: { searchParams: Search }) {
   const { supabase: db, timezone: tz } = await requireSession();
   const sp = await searchParams;
@@ -40,7 +40,7 @@ export default async function AheadPage({ searchParams }: { searchParams: Search
   const { months, total } = await monthsAhead(db, todayLocal(tz));
   const drawn = months.slice(0, CHART_AHEAD);
   return (
-    <MoneyPage>
+    <MoneyPage inner="Compromissos">
       <Block on={months.length > 0 ? "card" : "ground"} title="Já comprometido nos próximos meses">
         {months.length === 0 ? (
           <Empty>Nada lançado para os próximos meses. As parcelas de uma compra aparecem aqui, mês a mês.</Empty>
@@ -53,7 +53,7 @@ export default async function AheadPage({ searchParams }: { searchParams: Search
               key={drawn.map((m) => m.month).join()}
               start={0}
               coming
-              months={drawn.map(({ month }) => ({ month, name: monthLabel(month), open: { month, href: `${TABS.mes}?mes=${month}` } }))}
+              months={drawn.map(({ month }) => ({ month, name: monthLabel(month), open: { month, href: `${TABS.resumo}?mes=${month}` } }))}
               views={[
                 {
                   label: "Comprometido",
@@ -77,12 +77,12 @@ export default async function AheadPage({ searchParams }: { searchParams: Search
   );
 }
 
-/** `every`: the purchases that are over too. `period`: that of the tab it was opened from, which the links keep. */
+/** `every`: the purchases that are over too. `period`: that of the page it was opened from, which the links keep. */
 function PlansBlock({ every, all, order, period }: { every: Plan[]; all: boolean; order: PlanOrder; period: Record<string, string> }) {
   const shown = orderPlans(all ? every : every.filter((p) => p.remaining > 0), order);
   /** Neither any that is over nor any that is not. */
   const nothing = every.length === 0;
-  const to = (of: PlanOrder, finished: boolean) => address(TABS.futuro, { ...period, todas: finished ? "1" : "", ordem: of === "termina" ? "" : of });
+  const to = (of: PlanOrder, finished: boolean) => address(COMMITMENTS, { ...period, todas: finished ? "1" : "", ordem: of === "termina" ? "" : of });
   return (
     <Block
       title="Compras parceladas"

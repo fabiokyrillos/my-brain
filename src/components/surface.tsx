@@ -9,6 +9,8 @@ const shade = "[--tonal:color-mix(in_srgb,var(--color-ink)_9%,transparent)]";
 const LOOKS = {
   ground: "",
   card: "rounded-card raised [--tonal:var(--color-sunken)]",
+  // A list beside what the page is about: a card at the right of a computer, and on a phone the page itself.
+  side: "wide:rounded-card wide:raised wide:[--tonal:var(--color-sunken)]",
   well: "rounded-field bg-sunken [--tonal:var(--color-well)]",
   // What is quiet on paper has its own quiet on night.
   panel: "rounded-panel bg-night text-on-night [--tonal:color-mix(in_srgb,var(--color-on-night)_16%,transparent)] [&_.text-muted]:text-on-night-muted",
@@ -20,7 +22,7 @@ const LOOKS = {
   /** Something to be done about what it holds. */
   warning: `rounded-card bg-warning-tint ${shade}`,
 };
-const ROOM = { ground: "", card: "p-4 [--gutter:1rem]", well: "p-3 [--gutter:0.75rem]", panel: "p-6 [--gutter:1.5rem]", paper: "p-4", forecast: "p-4", today: "p-4", warning: "p-4" };
+const ROOM = { ground: "", card: "p-4 [--gutter:1rem]", side: "wide:p-4 wide:[--gutter:1rem]", well: "p-3 [--gutter:0.75rem]", panel: "p-6 [--gutter:1.5rem]", paper: "p-4", forecast: "p-4", today: "p-4", warning: "p-4" };
 export type Ground = keyof typeof LOOKS;
 
 /** What marks the chosen one of a list: an edge in ink, and a rule at its left. */

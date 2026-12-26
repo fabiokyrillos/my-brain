@@ -3,7 +3,7 @@ import { MoneyLoading } from "../money-loading";
 
 export default function Loading() {
   return (
-    <MoneyLoading page="o que já está comprometido">
+    <MoneyLoading inner="Compromissos" page="o que já está comprometido">
       <ChartShape />
       <RowsShape rows={4} amount bars />
     </MoneyLoading>

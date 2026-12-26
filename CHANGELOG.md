@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.2.0 · média · 2026-12-26
+Finanças começa pelo que sobra
+- A primeira coisa da tela é quanto sobra na conta no mês, com o que entrou e o que sai.
+- As abas agora são Resumo, Lançamentos e Análise; parcelas e contas de todo mês ficam em "Compromissos".
+- Tetos e categorias viraram uma lista só: "Para onde foi".
+
 ## 4.1.1 · pequena · 2026-12-26
 Acertos
 - Menus pequenos abrem do tamanho do que têm dentro.

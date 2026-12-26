@@ -111,6 +111,8 @@ export const LOOKS = {
   /** A badge that opens: small to the eye, 44 px to the finger. */
   mark: "relative inline-flex min-h-11 max-w-full items-center text-left",
   button: button.secondary,
+  /** The one way on from a panel, at its foot: words and a chevron, in the sun on night. */
+  way: "press -mb-2 inline-flex min-h-11 max-w-full items-center gap-1 self-start rounded-field text-left text-label in-data-[on=panel]:text-sun",
   /** The main action of the page. */
   main: button.primary,
 };
