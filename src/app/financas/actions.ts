@@ -9,12 +9,20 @@ import { listHref } from "@/lib/money-views";
 import { AMOUNT_KINDS, type AmountKind, describedBy, sameName } from "@/lib/recurring";
 import { isId } from "@/lib/text";
 import { MONEY_KIND_KEYS, PAYMENT_METHOD_KEYS, oneOf } from "@/lib/vocab";
-import type { Values } from "./novo/new-form";
+import type { Blank, Values } from "./novo/new-form";
+import { readBlank } from "./novo/read";
 
 /** What was launched: "Lançamentos" on its first month, what that page says, and what "Desfazer" removes there. */
-type Launched = { to: string; text: string; ids: string[]; plan: string | null };
+export type Launched = { to: string; text: string; ids: string[]; plan: string | null };
 
 export type NewState = { error: string | null; values: Values; tries: number; launched?: Launched };
+
+/** The form of a launch, to open it over the page: `search` is the query of its address. Null when it could not be read. */
+export async function blankTransaction(search: string): Promise<Blank | null> {
+  const { supabase, timezone } = await requireSession();
+  const asked = new URLSearchParams(String(search).slice(0, 2000));
+  return readBlank(supabase, timezone, (name) => (asked.get(name) ?? "").trim()).catch(() => null);
+}
 
 /** A read that failed, and not one that found nothing: with no category chosen, the id is refused as no id at all. */
 const isUnread = (error: { code: string } | null) => error !== null && error.code !== "22P02";

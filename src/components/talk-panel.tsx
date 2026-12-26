@@ -6,9 +6,10 @@ import { counted } from "@/lib/text";
 import { Badge } from "./badge";
 import { Row, Rows } from "./block";
 import { ButtonIcon, button, pill } from "./button";
-import { Saved } from "./disclosure";
+import { Saved } from "./saved";
 import { type Done, DoneLine, OFFLINE } from "./done-line";
 import { type Edit, EditDialog } from "./edit-dialog";
+import { putBack, useDrag, useInView } from "./drag";
 import { Field, inputClass } from "./fields";
 import { iconButton } from "./icon-button";
 import { Icon, Spinner } from "./icons";
@@ -16,6 +17,7 @@ import { SearchField } from "./live-form";
 import { Messages, whenSaid } from "./messages";
 import { Notice } from "./notice";
 import type { Place, Sending } from "./shell";
+import { Grabber } from "./sheet";
 import { WorkButton } from "./submit-button";
 
 type Props = {
@@ -92,23 +94,17 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
     }
   }, [mode]);
 
-  // Above the keyboard of a phone: the sheet has the size of what is really in view. Not while the person zooms.
+  // Of the same make as any other sheet: above the keyboard, and dragged down to be put away.
+  useInView(box, mode === "sheet");
+  useDrag(box, {
+    on: mode === "sheet",
+    away: () => {
+      close();
+      return true;
+    },
+  });
   useLayoutEffect(() => {
-    const view = window.visualViewport;
-    const dialog = box.current;
-    if (mode !== "sheet" || !view || !dialog) return;
-    const fit = () => {
-      if (view.scale > 1.01) return;
-      dialog.style.setProperty("--talk-top", `${view.offsetTop}px`);
-      dialog.style.setProperty("--talk-height", `${view.height}px`);
-    };
-    fit();
-    view.addEventListener("resize", fit);
-    view.addEventListener("scroll", fit);
-    return () => {
-      view.removeEventListener("resize", fit);
-      view.removeEventListener("scroll", fit);
-    };
+    if (mode === "sheet" && box.current) putBack(box.current);
   }, [mode]);
 
   // What was sent shows at once, until the server's own copy of it is here.
@@ -282,40 +278,42 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
       onClick={(e) => mode === "sheet" && pressedOut.current && e.target === e.currentTarget && close()}
       className="flex-col overflow-hidden border-line bg-card text-body text-ink open:flex"
     >
-      <span aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-well lg:hidden" />
-      <div className="flex shrink-0 items-center gap-1 border-b border-line px-2 py-1.5 lg:py-3">
-        <button type="button" aria-label={list ? "Voltar à conversa" : `Todas as conversas${elsewhere ? ", resposta nova" : ""}`} onClick={turnList} className={round}>
-          <Icon name={list ? "left" : "list"} />
-          {elsewhere && !list ? <Dot className="absolute top-1 right-1" /> : null}
-        </button>
-        {list ? (
-          <h2 className="min-w-0 flex-1">Conversas</h2>
-        ) : (
-          <div className="relative flex min-h-11 min-w-0 flex-1 flex-col justify-center">
-            <h2 className={`text-body leading-tight ${talk ? "" : "line-clamp-3"}`}>
-              {talk ? (
-                <Saved.Provider value={setDone}>
-                  <OpenTitle key={talk.id} talk={talk} rename={rename} remove={drop} />
-                </Saved.Provider>
-              ) : (
-                title
-              )}
-            </h2>
-            {lately ? (
-              <p className="text-meta text-muted">
-                {whenSaid(lately, timezone)} · {counted(many, "mensagem", "mensagens")}
-              </p>
-            ) : null}
-          </div>
-        )}
-        {list ? null : (
-          <button type="button" aria-label="Nova conversa" title="Nova conversa" onClick={() => turnTo(null)} className={round}>
-            <Icon name="plus" />
+      <div data-grab className="flex shrink-0 touch-none flex-col border-b border-line lg:touch-auto">
+        <Grabber />
+        <div className="flex items-center gap-1 px-2 py-1.5 lg:py-3">
+          <button type="button" aria-label={list ? "Voltar à conversa" : `Todas as conversas${elsewhere ? ", resposta nova" : ""}`} onClick={turnList} className={round}>
+            <Icon name={list ? "left" : "list"} />
+            {elsewhere && !list ? <Dot className="absolute top-1 right-1" /> : null}
           </button>
-        )}
-        <button type="button" aria-label={mode === "sheet" ? "Minimizar a conversa" : "Fechar a conversa"} onClick={close} className={round}>
-          <Icon name={mode === "sheet" ? "down" : "close"} />
-        </button>
+          {list ? (
+            <h2 className="min-w-0 flex-1">Conversas</h2>
+          ) : (
+            <div className="relative flex min-h-11 min-w-0 flex-1 flex-col justify-center">
+              <h2 className={`text-body leading-tight ${talk ? "" : "line-clamp-3"}`}>
+                {talk ? (
+                  <Saved.Provider value={setDone}>
+                    <OpenTitle key={talk.id} talk={talk} rename={rename} remove={drop} />
+                  </Saved.Provider>
+                ) : (
+                  title
+                )}
+              </h2>
+              {lately ? (
+                <p className="text-meta text-muted">
+                  {whenSaid(lately, timezone)} · {counted(many, "mensagem", "mensagens")}
+                </p>
+              ) : null}
+            </div>
+          )}
+          {list ? null : (
+            <button type="button" aria-label="Nova conversa" title="Nova conversa" onClick={() => turnTo(null)} className={round}>
+              <Icon name="plus" />
+            </button>
+          )}
+          <button type="button" aria-label={mode === "sheet" ? "Minimizar a conversa" : "Fechar a conversa"} onClick={close} className={round}>
+            <Icon name={mode === "sheet" ? "down" : "close"} />
+          </button>
+        </div>
       </div>
 
       <div

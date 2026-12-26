@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Block, Empty } from "@/components/block";
-import { Fold } from "@/components/disclosure";
+import { Fold } from "@/components/fold";
 import { Segments } from "@/components/tabs";
 import { launched, thousands } from "@/lib/bulk";
 import { type Category, type Filters, NO_PAYER, type Period, type TotalRow, formatMoney, noneLast, signedMoney, totals } from "@/lib/finance";

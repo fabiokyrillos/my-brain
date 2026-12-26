@@ -11,11 +11,10 @@ import { AREAS, AREA_KEYS, KINDS, KIND_KEYS, oneOf } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
 import { ButtonIcon, button } from "@/components/button";
 import { ClearLink } from "@/components/clear-link";
-import { Disclosure } from "@/components/disclosure";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { IconButton } from "@/components/icon-button";
 import { LinkPending } from "@/components/link-pending";
-import { LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
+import { Filters, LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
 import { Page, PageHead } from "@/components/page";
 import { Chips } from "@/components/tabs";
 import { Beside, NEW } from "./beside";
@@ -99,8 +98,9 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
                 ...areas.map((a) => ({ href: href({ area: a.area, ...keep }), label: AREAS[a.area], active: a.area === area, count: q ? undefined : a.count })),
               ]}
             />
-            <Disclosure look="tonal" label={inFilter > 0 ? `Filtrar (${inFilter})` : "Filtrar"} head={<p className="text-label text-muted">{howMany(read, asked, person?.name ?? null)}</p>}>
-              <div className="flex flex-col gap-3">
+            <div className="flex min-h-11 flex-wrap-reverse items-end justify-between gap-2">
+              <p className="min-w-0 grow basis-24 self-center text-label text-muted">{howMany(read, asked, person?.name ?? null)}</p>
+              <Filters active={inFilter}>
                 <div className={pairClass}>
                   <Field label="De">
                     <input type="date" name="from" defaultValue={from} className={inputClass} />
@@ -118,8 +118,8 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
                 <div>
                   <ClearLink href={href({ from: "", to: "", kind: "", person: "", ...keep })} />
                 </div>
-              </div>
-            </Disclosure>
+              </Filters>
+            </div>
           </LiveForm>
           <Results className="flex min-w-0 flex-col gap-6">
             <List session={session} read={read} asked={asked} open={open} filtered={filtered} href={href} />

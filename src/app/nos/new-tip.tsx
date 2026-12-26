@@ -98,6 +98,7 @@ export function NewTip({ children }: { children: React.ReactNode }) {
   return (
     <Photos.Provider value={{ photos, notice, busy: sending !== null, add, remove }}>
       <NoticeForm action={save} submit={<Save sending={sending} />}>
+        {photos.length > 0 ? <span hidden data-unsaved="" /> : null}
         {children}
       </NoticeForm>
     </Photos.Provider>
@@ -107,7 +108,7 @@ export function NewTip({ children }: { children: React.ReactNode }) {
 function Save({ sending }: { sending: string | null }) {
   const { pending } = useFormStatus();
   return (
-    <WorkButton type="submit" pending={pending || sending !== null} waiting={sending ?? undefined} className="max-w-full flex-wrap self-end">
+    <WorkButton type="submit" kind="primary" pending={pending || sending !== null} waiting={sending ?? undefined} className="max-w-full flex-wrap self-end">
       Guardar
     </WorkButton>
   );

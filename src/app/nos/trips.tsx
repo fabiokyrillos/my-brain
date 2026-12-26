@@ -44,7 +44,6 @@ import { Card, Cards } from "@/components/card";
 import { PageHead } from "@/components/page";
 import { button } from "@/components/button";
 import { Columns } from "@/components/columns";
-import { Fold } from "@/components/disclosure";
 import { EditDialog } from "@/components/edit-dialog";
 import { Icon } from "@/components/icons";
 import { NoticeForm, type NoticeAction } from "@/components/notice-form";
@@ -53,6 +52,7 @@ import { RegionMap } from "@/components/region-map";
 import { cityStand } from "@/components/stand";
 import { Segments } from "@/components/tabs";
 import { SubmitButton } from "@/components/submit-button";
+import { Opener } from "@/components/sheet";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { TripTabs } from "../views";
 import { AllCosts } from "./all-costs";
@@ -430,9 +430,11 @@ async function Items({ db, t, others }: { db: SupabaseClient; t: Trip; others: T
     <Block title="Checklist">
       <Checklist trip={t.trip_id} groups={byGroup(items)} done={t.checklist_done} total={t.checklist_total} />
       {sources.length > 0 ? (
-        <Fold label="Copiar de outra viagem" less="Fechar">
-          <CopyChecklist trip={t.trip_id} sources={sources} />
-        </Fold>
+        <div>
+          <Opener menu look="tonal" label="Copiar de outra viagem">
+            <CopyChecklist trip={t.trip_id} sources={sources} />
+          </Opener>
+        </div>
       ) : null}
     </Block>
   );

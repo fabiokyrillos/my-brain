@@ -10,17 +10,20 @@ import { NoticeForm } from "./notice-form";
 /** The last line of a list: a field and a round "+". After a save the field is empty and has the focus, for the next one. */
 export function AddRow({ action, label, children }: { action: React.ComponentProps<typeof NoticeForm>["action"]; label: string; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
-  const added = useRef(false);
+  const first = () => box.current?.querySelector<HTMLElement>("input:not([type=hidden])") ?? null;
+  /** The field of what was just added: another one takes its place, and the focus with it. */
+  const added = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (added.current && !box.current?.querySelector("[role=alert]")) box.current?.querySelector<HTMLElement>("input:not([type=hidden])")?.focus({ preventScroll: true });
-    added.current = false;
+    if (!added.current || added.current === first()) return;
+    added.current = null;
+    first()?.focus({ preventScroll: true });
   });
   return (
     <div ref={box}>
       <NoticeForm
         action={async (previous, form) => {
           const answer = await action(previous, form);
-          added.current = !answer;
+          added.current = answer ? null : first();
           return answer;
         }}
       >

@@ -1,20 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useRef, useState } from "react";
+import { startTransition, useState } from "react";
 import { button } from "./button";
 import { ConfirmButton } from "./confirm-button";
-import { LeaveButton, useCloseSheet, useLeaveSheet } from "./dialog";
+import { LeaveButton, useLeaveSheet } from "./dialog";
 import { type Removal, formOf, idForm } from "./delete-form";
-import { Saved, useSaved } from "./disclosure";
 import { type Done, useSay } from "./done-line";
-import { iconButton } from "./icon-button";
 import { Icon } from "./icons";
 import { useLeave } from "./leave";
 import { LinkPending } from "./link-pending";
 import { Notice } from "./notice";
 import { NoticeForm, type NoticeAction, useNoticeAction } from "./notice-form";
-import { Sheet } from "./sheet";
+import { useSaved } from "./saved";
+import { Closing, LOOKS, Sheet, sheetBody, useSheet } from "./sheet";
 import { SubmitButton, WorkButton } from "./submit-button";
 
 type Turn = { action: NoticeAction; label: string; said: string; values: Record<string, string> };
@@ -39,82 +38,46 @@ export type Edit = {
   open?: boolean;
 };
 
-const LOOKS = {
-  /** The whole row, which is `relative`, answers to the press. */
-  line: "text-left stretch",
-  edit: `relative z-over ${iconButton.bare}`,
-  tonal: button.tonal,
-  /** A badge that opens: small to the eye, 44 px to the finger. */
-  mark: "relative inline-flex min-h-11 max-w-full items-center text-left",
-  button: button.secondary,
-};
-
 /**
  * The one way to edit something with more than one field: a control, and the dialog it opens. `look`: a row's own title
  * ("line"), a pencil ("edit"), words ("tonal") or a button. The form is made when it opens, so it always starts with what is saved.
  */
 export function EditDialog({ look, name, children, open: first = false, title, ...edit }: Edit & { look: keyof typeof LOOKS; name?: string; children?: React.ReactNode }) {
-  const [open, setOpen] = useState(first);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const remember = useLeave(trigger);
+  const { open, opener, show, closed } = useSheet(first);
+  const remember = useLeave(opener);
   const say = useSay();
+  // In something open, a save closes that too, and it says so.
   const outer = useSaved();
-
-  const closed = () => {
-    setOpen(false);
-    trigger.current?.focus({ preventScroll: true });
-  };
   const saved = (done: Done) => {
     remember();
-    closed();
-    if (outer) outer(done);
-    else say(done);
+    (outer ?? say)(done);
   };
 
   return (
     <>
-      <button ref={trigger} type="button" aria-haspopup="dialog" aria-label={name} onClick={() => setOpen(true)} className={LOOKS[look]}>
+      <button ref={opener} type="button" aria-haspopup="dialog" aria-label={name} onClick={show} className={LOOKS[look]}>
         {look === "edit" ? <Icon name="pencil" /> : children}
       </button>
-      {open ? (
-        <EditSheet title={title} closed={closed} saved={saved} {...edit} />
-      ) : null}
+      {open ? <EditSheet title={title} closed={closed} opener={opener} saved={saved} {...edit} /> : null}
     </>
   );
 }
 
-/** The dialog by itself, for what is opened by something else than a control of its own: a region of a map. `saved`: in the place of closing it and saying so. */
-export function EditSheet({ title, closed, saved, ...edit }: Omit<Edit, "open"> & { closed: () => void; saved?: (done: Done) => void }) {
+/** The dialog by itself, for what is opened by something else than a control of its own: a region of a map. `saved`: in the place of saying so. */
+export function EditSheet({ title, closed, opener, saved, action, fields, about, note, save, remove, turn, copy }: Omit<Edit, "open"> & { closed: () => void; opener?: React.RefObject<HTMLElement | null>; saved?: (done: Done) => void }) {
   const say = useSay();
-  const told = (done: Done) => {
-    closed();
-    say(done);
-  };
   return (
-    <Sheet title={title} closed={closed}>
-      <EditForm saved={saved ?? told} {...edit} />
+    <Sheet title={title} closed={closed} opener={opener}>
+      <Closing said={saved ?? say}>
+        <NoticeForm action={action} className="flex min-h-0 flex-1 flex-col px-4 *:[[role=alert]]:mb-3 *:[[role=alert]]:shrink-0" submit={<Foot save={save} remove={remove} turn={turn} copy={copy} />}>
+          <div className={`-mx-4 ${sheetBody}`}>
+            {about}
+            {fields}
+            {note}
+          </div>
+        </NoticeForm>
+      </Closing>
     </Sheet>
-  );
-}
-
-/** The form in its sheet: what scrolls, and the foot. */
-function EditForm({ action, fields, about, note, save, remove, turn, copy, saved }: Omit<Edit, "open" | "title"> & { saved: (done: Done) => void }) {
-  const close = useCloseSheet();
-  return (
-    <Saved.Provider
-      value={(done) => {
-        close();
-        saved(done);
-      }}
-    >
-      <NoticeForm action={action} className="flex min-h-0 flex-1 flex-col px-4 *:[[role=alert]]:mb-3 *:[[role=alert]]:shrink-0" submit={<Foot save={save} remove={remove} turn={turn} copy={copy} />}>
-        <div className="-mx-4 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pt-1 pb-4">
-          {about}
-          {fields}
-          {note}
-        </div>
-      </NoticeForm>
-    </Saved.Provider>
   );
 }
 
@@ -135,7 +98,7 @@ function Foot({ save = "Salvar", remove, turn, copy }: { save?: string; remove?:
           {notice}
         </Notice>
       ) : null}
-      <div className="-mx-4 flex shrink-0 flex-wrap items-center gap-x-[min(1rem,4vw)] border-t border-line px-4 py-3 [&_:is(a,button)]:min-h-[min(2.75rem,14vw)]">
+      <div className="-mx-4 flex shrink-0 flex-wrap items-center gap-x-[min(1rem,4vw)] gap-y-2 border-t border-line px-4 py-3 [&_:is(a,button)]:min-h-[min(2.75rem,14vw)]">
         {remove ? (
           <p role="status" className="basis-full pb-1 text-meta text-muted empty:hidden">
             {armed ? remove.also : null}

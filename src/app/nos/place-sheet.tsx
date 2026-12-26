@@ -5,9 +5,12 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Badge } from "@/components/badge";
 import { Empty, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
+import { useDrag } from "@/components/drag";
 import { IconButton } from "@/components/icon-button";
 import { LinkPending } from "@/components/link-pending";
 import { Picture } from "@/components/picture";
+import { goAway } from "@/components/dialog";
+import { Grabber } from "@/components/sheet";
 import { PHOTO_STAND, placeStand } from "@/components/stand";
 import { counted } from "@/lib/text";
 import type { Story } from "@/lib/us";
@@ -48,26 +51,37 @@ export function PlaceSheet({ pins, close }: { pins: Pin[]; close: () => void }) 
   const told = story && story !== "failed" ? story : null;
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
+  const box = useRef<HTMLElement>(null);
+  const away = () => {
+    if (box.current) goAway(box.current, close);
+    return true;
+  };
+  useDrag(box, { on: true, away });
   // Every place it comes to show says its name first.
   useEffect(() => heading.current?.focus({ preventScroll: true }), [pin?.id]);
 
   return (
     <section
       aria-labelledby={id}
+      ref={box}
       data-sheet
-      className={`${peekCard} narrow:transition-transform narrow:duration-slow narrow:ease-enter narrow:starting:translate-y-full ${pin && pin.visits > 0 ? "narrow:h-[min(400px,55dvh)]" : "narrow:max-h-[min(400px,55dvh)]"}`}
+      data-peek
+      className={`${peekCard} ${pin && pin.visits > 0 ? "narrow:h-[min(400px,55dvh)]" : "narrow:max-h-[min(400px,55dvh)]"}`}
     >
-      <div className="flex items-start gap-3 py-2 pr-2 pl-4">
-        <div className="flex min-w-0 flex-1 items-center gap-3 self-center pt-1">
-          {pin ? <Picture key={pin.id} src={told?.photos[0] ?? null} stand={placeStand(pin.kind)} eager className="size-14 shrink-0 rounded-field" /> : null}
-          <div className="flex min-w-0 flex-col wrap-anywhere">
-            <h2 id={id} ref={heading} tabIndex={-1} className="line-clamp-2 outline-none">
-              {pin ? pin.name : `${pins.length} lugares neste ponto`}
-            </h2>
-            {pin ? <p className="text-meta text-muted">{pin.facts}</p> : null}
+      <div data-grab className="flex shrink-0 touch-none flex-col wide:touch-auto">
+        <Grabber className="wide:hidden" />
+        <div className="flex items-start gap-3 py-2 pr-2 pl-4">
+          <div className="flex min-w-0 flex-1 items-center gap-3 self-center pt-1">
+            {pin ? <Picture key={pin.id} src={told?.photos[0] ?? null} stand={placeStand(pin.kind)} eager className="size-14 shrink-0 rounded-field" /> : null}
+            <div className="flex min-w-0 flex-col wrap-anywhere">
+              <h2 id={id} ref={heading} tabIndex={-1} className="line-clamp-2 outline-none">
+                {pin ? pin.name : `${pins.length} lugares neste ponto`}
+              </h2>
+              {pin ? <p className="text-meta text-muted">{pin.facts}</p> : null}
+            </div>
           </div>
+          <IconButton name="Fechar" icon="close" onClick={away} />
         </div>
-        <IconButton name="Fechar" icon="close" onClick={close} />
       </div>
       {pin ? (
         <PlaceStory pin={pin} story={story} back={pins.length > 1 ? () => setChosen(null) : undefined} />

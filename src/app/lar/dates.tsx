@@ -1,7 +1,7 @@
 import { Badge } from "@/components/badge";
 import { Block, DateFeature, DayMonth, Empty, Row, Rows } from "@/components/block";
 import { Columns } from "@/components/columns";
-import { Fold } from "@/components/disclosure";
+import { Fold } from "@/components/fold";
 import type { Edit } from "@/components/edit-dialog";
 import { CheckField, Field, Select, inputClass, pairClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";

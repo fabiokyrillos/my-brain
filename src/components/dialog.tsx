@@ -1,8 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useId, useLayoutEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
+import type { Height } from "@/lib/sheet-heights";
 import { button } from "./button";
+import { putBack, useDrag, useInView } from "./drag";
+import { type Layer, lay, lift, onItsWay } from "./over";
 import { hasUnsaved } from "./unsaved";
 
 type Ways = { close: () => void; leave: (then?: () => void) => void };
@@ -22,8 +25,6 @@ export function LeaveButton({ then, ...rest }: Omit<React.ComponentProps<"button
 }
 
 /** The name of a dialog: with large text it stops growing where a long one would leave no room for what is under it. */
-/** The box of one photo, in the middle of the screen. */
-export const photoBox = "m-auto max-h-dvh w-full max-w-md rounded-panel bg-card p-4 backdrop:bg-night/80";
 export const dialogTitle = "fit-title-2/7 leading-[1.2]";
 
 /** Whether a press is on the ground around the box: that is of the dialog's own element, as the room inside its edges is. */
@@ -33,37 +34,107 @@ function outside(e: React.MouseEvent<HTMLDialogElement>) {
   return e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom;
 }
 
+/** The motion with which a sheet leaves (`[data-leaving]`), and then `then`. Without motion, at once. */
+export function goAway(dialog: HTMLElement, then: () => void) {
+  dialog.dataset.leaving = "";
+  const motions = dialog.getAnimations().map((m) => m.finished);
+  void Promise.race([Promise.allSettled(motions), new Promise((done) => setTimeout(done, 400))]).then(then);
+}
+
+/** What was open went from the page before its motion was over, as the row of what was deleted does: a picture of it goes on. */
+function leaveBehind(dialog: HTMLElement) {
+  const ghost = dialog.cloneNode(true) as HTMLElement;
+  const [kept, copies] = [dialog, ghost].map((d) => [...d.querySelectorAll<HTMLInputElement>("input, select, textarea")]);
+  copies.forEach((field, i) => (field.value = field.type === "file" ? "" : kept[i].value));
+  ghost.inert = true;
+  ghost.removeAttribute("open");
+  ghost.dataset.ghost = "";
+  document.body.append(ghost);
+  goAway(ghost, () => ghost.remove());
+}
+
+/** Once it is away: as it was before it was opened. */
+function forget(dialog: HTMLElement) {
+  delete dialog.dataset.leaving;
+  putBack(dialog);
+}
+
+type Opened = {
+  /** It is closed, and its motion is over. */
+  closed: () => void;
+  /** What has the focus after it: the control that opened it, which some browsers do not focus when it is pressed. */
+  opener?: React.RefObject<HTMLElement | null>;
+  /** False: it is in the page and shows nothing, so that a form around it still has its fields. */
+  open?: boolean;
+  /** What is chosen in it changes the address of the page, and it stays open. */
+  stays?: boolean;
+};
+
 /**
- * What every dialog that holds a form is made of: it opens as it is mounted, and `closed` is told when it closes. Escape, a
- * press outside, a `LeaveButton` and a link in it leave it; with something changed and not saved, they ask first.
- * `field`: the focus starts on its first field, or on what is marked with `data-focus`.
+ * The one dialog of the app: a sheet at the foot of a phone, a box in the middle of a computer (`[data-over]` in
+ * `globals.css`). It opens as it is mounted, over an entry of its own in the browser's history. Escape, "Voltar", a press
+ * outside, a drag down, a `LeaveButton` and a link in it leave it; with something changed and not saved, they ask first.
+ * `field`: the focus starts on its first field, or on what is marked with `data-focus`. `turn`: it has two heights, and is
+ * told which one it was dragged to.
  */
-export function Dialog({ closed, field = false, children, ...rest }: Omit<React.ComponentProps<"dialog">, "ref"> & { closed: () => void; field?: boolean }) {
+export function Dialog({ closed, opener, open = true, stays = false, field = false, turn, children, ...rest }: Omit<React.ComponentProps<"dialog">, "ref" | "open"> & Opened & { field?: boolean; turn?: (height: Height) => void }) {
   const box = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   /** What is done once the person gives up what was changed. */
   const [asked, setAsked] = useState<{ then: () => void } | null>(null);
   /** It is closing because the app said so, not the browser. */
   const told = useRef(false);
+  const layer = useRef<Layer | null>(null);
   /** A press that began outside, and not one dragged out of a field. */
   const began = useRef(false);
 
   const close = () => {
+    const dialog = box.current;
+    if (!dialog?.open || told.current) return;
     told.current = true;
-    box.current?.close();
+    lift(layer.current);
+    goAway(dialog, () => {
+      if (!dialog.isConnected) return;
+      dialog.close();
+      forget(dialog);
+      if (opener?.current?.isConnected) opener.current.focus({ preventScroll: true });
+    });
   };
-  const leave = (then: () => void = close) => (hasUnsaved(box.current) ? setAsked({ then }) : then());
+  /** Whether it left, and did not ask. */
+  const leave = (then: () => void = close) => {
+    if (told.current) return true;
+    if (hasUnsaved(box.current)) {
+      setAsked({ then });
+      return false;
+    }
+    then();
+    return true;
+  };
+  const left = useEffectEvent((then?: () => void) => void leave(then));
+  const shut = useEffectEvent(close);
 
   useLayoutEffect(() => {
-    box.current?.showModal();
-    if (!field) return;
-    const first = box.current?.querySelector<HTMLElement>("form [data-focus]") ?? box.current?.querySelector<HTMLElement>("form :is(input:not([type=hidden]), select, textarea)");
-    first?.focus();
-  }, [field]);
+    const dialog = box.current;
+    if (!open || !dialog) return;
+    told.current = false;
+    dialog.showModal();
+    layer.current = { leave: (then) => left(then), shut: () => shut(), opener: () => opener?.current, stays };
+    lay(layer.current);
+    const first = field ? (dialog.querySelector<HTMLElement>("form [data-focus]") ?? dialog.querySelector<HTMLElement>("form :is(input:not([type=hidden]), select, textarea)")) : null;
+    (first ?? dialog.querySelector<HTMLElement>("[data-close]"))?.focus();
+    return () => {
+      lift(layer.current);
+      if (told.current && dialog.open) leaveBehind(dialog);
+    };
+  }, [open, field, stays, opener]);
+
+  useInView(box, open);
+  useDrag(box, { on: open, heights: Boolean(turn), turn, away: leave });
 
   return (
     <dialog
       ref={box}
+      data-over=""
       {...rest}
       onKeyDown={(e) => {
         if (e.key !== "Escape") return;
@@ -80,7 +151,10 @@ export function Dialog({ closed, field = false, children, ...rest }: Omit<React.
       }}
       onClose={(e) => {
         if (e.target !== e.currentTarget) return;
-        if (told.current || !hasUnsaved(box.current)) return closed();
+        if (told.current || !hasUnsaved(box.current)) {
+          lift(layer.current);
+          return closed();
+        }
         // The browser closed it by itself, which it may: it comes back, with the question.
         box.current?.showModal();
         leave();
@@ -101,6 +175,7 @@ export function Dialog({ closed, field = false, children, ...rest }: Omit<React.
         e.stopPropagation();
         const to = link.pathname + link.search + link.hash;
         leave(() => {
+          onItsWay();
           close();
           router.push(to);
         });

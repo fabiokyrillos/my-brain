@@ -1,40 +1,71 @@
 "use client";
 
-import { useId } from "react";
-import { Dialog, LeaveButton, dialogTitle } from "./dialog";
+import { createContext, useContext, useId, useRef, useState } from "react";
+import type { Height } from "@/lib/sheet-heights";
+import { button } from "./button";
+import { Dialog, LeaveButton, dialogTitle, useCloseSheet } from "./dialog";
+import { type Done, useSay } from "./done-line";
+import { Saved } from "./saved";
 import { iconButton } from "./icon-button";
 import { Icon } from "./icons";
+import { useLeave } from "./leave";
 import { Notice } from "./notice";
 
+/** What a sheet shows of being one: a bar at its top, which is dragged. */
+export const Grabber = ({ className = "lg:hidden" }: { className?: string }) => <span aria-hidden className={`mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-control ${className}`} />;
+
+/** The form in it is the whole sheet: a `NoticeForm` puts its fields in what scrolls, and its button in the foot. */
+const Whole = createContext(false);
+export const useWholeSheet = () => useContext(Whole);
+export const WholeSheet = Whole.Provider;
+
 /**
- * The one shape of a dialog that a page opens: a sheet at the foot of a phone, a centred box on a computer, with its name
- * and "Fechar" at the top. It opens as it is mounted, with the focus on its first field; how it is left is of `Dialog`.
+ * The one sheet: at the foot of a phone, a box in the middle of a computer, with its name and "Fechar" at the top. `size`:
+ * the height at which it opens on a phone, half of it for a choice or a few actions, nearly all of it for what has a text
+ * field; it is dragged from one to the other, and its bar, pressed, does the same. How it is left is of `Dialog`.
  */
-export function Sheet({ title, closed, children }: { title: React.ReactNode; closed: () => void; children: React.ReactNode }) {
+export function Sheet({ title, size = "large", field = size === "large", children, ...opened }: { title: React.ReactNode; size?: Height; field?: boolean; children: React.ReactNode } & Pick<React.ComponentProps<typeof Dialog>, "closed" | "opener" | "open" | "stays">) {
   const id = useId();
+  const [height, setHeight] = useState(size);
   return (
     <Dialog
-      field
+      field={field}
       aria-labelledby={id}
-      closed={closed}
-      className="inset-x-0 top-auto bottom-0 m-0 max-h-[90dvh] w-full max-w-none flex-col overflow-hidden rounded-t-panel bg-card pb-(--safe-bottom) text-left text-body font-normal whitespace-normal text-ink backdrop:bg-night/50 open:flex lg:inset-0 lg:m-auto lg:h-fit lg:max-w-[520px] lg:rounded-panel"
+      turn={setHeight}
+      data-size={height}
+      className="flex-col overflow-hidden bg-card text-left text-body font-normal whitespace-normal text-ink open:flex data-ghost:flex"
+      {...opened}
     >
-      <div className="flex items-center justify-between gap-3 py-2 pr-2 pl-4">
-        <h2 id={id} className={`min-w-0 ${dialogTitle}`}>
-          {title}
-        </h2>
-        <LeaveButton aria-label="Fechar" className={`relative z-over ${iconButton.bare}`}>
-          <Icon name="close" />
-        </LeaveButton>
+      <div data-grab className="relative flex shrink-0 touch-none flex-col lg:touch-auto">
+        <button
+          type="button"
+          aria-label={height === "large" ? "Diminuir a janela" : "Aumentar a janela"}
+          onClick={() => setHeight(height === "large" ? "medium" : "large")}
+          className="mx-auto -mb-6 flex h-11 w-20 cursor-grab items-start justify-center rounded-field lg:hidden"
+        >
+          <Grabber />
+        </button>
+        <div className="pointer-events-none flex items-center justify-between gap-3 py-2 pr-2 pl-4 *:pointer-events-auto">
+          <h2 id={id} className={`pointer-events-none! min-w-0 ${dialogTitle}`}>
+            {title}
+          </h2>
+          <LeaveButton data-close aria-label="Fechar" className={`relative z-over ${iconButton.bare}`}>
+            <Icon name="close" />
+          </LeaveButton>
+        </div>
       </div>
-      {children}
+      <Whole.Provider value={false}>{children}</Whole.Provider>
     </Dialog>
   );
 }
 
-/** What scrolls in a sheet whose foot is a `SheetFoot`; `tall`: it keeps its height while what is in it grows and shrinks. */
-export const sheetBody = "flex min-h-0 shrink flex-col gap-3 overflow-y-auto overscroll-contain px-4 pt-1 pb-4";
-export const tall = "basis-[34rem]";
+/** What scrolls in a sheet, between its name and its foot; `tall`: on a computer it keeps its height while what is in it grows and shrinks. */
+export const sheetBody = "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pt-1 pb-4";
+export const tall = "lg:basis-[34rem]";
+/** A form that takes a whole sheet: its fields scroll, and its button stays in sight. */
+export const sheetForm = "flex min-h-0 flex-1 flex-col";
+/** The foot of such a form, with the one button as wide as a phone. */
+export const sheetFoot = "grid shrink-0 gap-2 border-t border-line px-4 py-3 lg:justify-items-end";
 
 /** The foot of a sheet that is no `NoticeForm`: what went wrong, and its buttons. */
 export const SheetFoot = ({ problem, children }: { problem: string | null; children: React.ReactNode }) => (
@@ -47,3 +78,81 @@ export const SheetFoot = ({ problem, children }: { problem: string | null; child
     <div className="flex flex-wrap items-center justify-end gap-2">{children}</div>
   </div>
 );
+
+/** A control (`opener`) and the sheet it opens. */
+export function useSheet(first = false) {
+  const [open, setOpen] = useState(first);
+  const opener = useRef<HTMLButtonElement>(null);
+  return { open, opener, show: () => setOpen(true), closed: () => setOpen(false) };
+}
+
+export const LOOKS = {
+  /** The whole row, which is `relative`, answers to the press. */
+  line: "text-left stretch",
+  edit: `relative z-over ${iconButton.bare}`,
+  /** "⋯": what else can be done to a thing. */
+  more: `relative z-over ${iconButton.bare}`,
+  tonal: button.tonal,
+  /** A badge that opens: small to the eye, 44 px to the finger. */
+  mark: "relative inline-flex min-h-11 max-w-full items-center text-left",
+  button: button.secondary,
+  /** The main action of the page. */
+  main: button.primary,
+};
+
+export type Opens = {
+  /** The control's words, or its name when it is an icon; and, with no `title`, the name of the sheet. */
+  label: string;
+  title?: React.ReactNode;
+  look?: "button" | "main" | "tonal" | "more";
+  /** An address may open it. */
+  open?: boolean;
+};
+
+/**
+ * A control and what it opens, in a sheet: a form that creates something, whose button is the foot; or, with `menu`, what
+ * else can be done to a thing. A save closes it and says so; with `stays`, the form is there for the next one.
+ */
+export function Opener({ label, title = label, look = "button", open: first = false, menu = false, stays = false, children }: Opens & { menu?: boolean; stays?: boolean; children: React.ReactNode }) {
+  const { open, opener, show, closed } = useSheet(first);
+  const remember = useLeave(opener);
+  const say = useSay();
+  return (
+    <>
+      <button ref={opener} type="button" aria-haspopup="dialog" aria-label={look === "more" ? label : undefined} onClick={show} className={LOOKS[look]}>
+        {look === "more" ? <Icon name="more" /> : label}
+      </button>
+      {open ? (
+        <Sheet title={title} size={menu ? "medium" : "large"} closed={closed} opener={opener}>
+          {stays ? (
+            <Saved.Provider value={null}>{children}</Saved.Provider>
+          ) : (
+            <Closing
+              said={(done) => {
+                remember();
+                say(done);
+              }}
+            >
+              {menu ? <div className={sheetBody}>{children}</div> : <Whole.Provider value>{children}</Whole.Provider>}
+            </Closing>
+          )}
+        </Sheet>
+      ) : null}
+    </>
+  );
+}
+
+/** What is saved in here closes the sheet it is in, and is `said`. */
+export function Closing({ said, children }: { said: (done: Done) => void; children: React.ReactNode }) {
+  const close = useCloseSheet();
+  return (
+    <Saved.Provider
+      value={(done) => {
+        close();
+        said(done);
+      }}
+    >
+      {children}
+    </Saved.Provider>
+  );
+}

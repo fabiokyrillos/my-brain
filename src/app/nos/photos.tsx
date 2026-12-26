@@ -3,9 +3,8 @@
 import { Notice } from "@/components/notice";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { button } from "@/components/button";
 import { DeleteForm } from "@/components/delete-form";
-import { Dialog, LeaveButton, photoBox } from "@/components/dialog";
+import { Sheet, sheetBody } from "@/components/sheet";
 import { Field, inputClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { Picture } from "@/components/picture";
@@ -99,9 +98,8 @@ export function Photos({ visitId, photos }: { visitId: string; photos: Photo[] }
 
 function LargePhoto({ photo, close }: { photo: Photo; close: () => void }) {
   return (
-    <Dialog closed={close} aria-label="Foto da visita" className={photoBox}>
-      <div className="flex flex-col gap-3">
-        <LeaveButton className={`self-end ${button.secondary}`}>Fechar</LeaveButton>
+    <Sheet field={false} closed={close} title="Foto da visita">
+      <div className={sheetBody}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {photo.url ? <img src={photo.url} alt={photo.caption ?? "Foto da visita"} decoding="async" className="aspect-square max-h-[60dvh] w-full object-contain" /> : <p>Não consegui abrir essa foto.</p>}
         {photo.caption ? <p className="wrap-anywhere">{photo.caption}</p> : null}
@@ -113,6 +111,6 @@ function LargePhoto({ photo, close }: { photo: Photo; close: () => void }) {
         </NoticeForm>
         <DeleteForm action={removePhoto} id={photo.id} label="Excluir a foto" />
       </div>
-    </Dialog>
+    </Sheet>
   );
 }

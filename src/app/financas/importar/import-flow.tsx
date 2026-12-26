@@ -1,7 +1,7 @@
 "use client";
 
 import { Block, DayMonth, Empty, Row, Rows } from "@/components/block";
-import { Fold } from "@/components/disclosure";
+import { Fold } from "@/components/fold";
 import { Figure } from "@/components/figure";
 import { Notice } from "@/components/notice";
 import { ActionStrip } from "@/components/action-strip";

@@ -6,12 +6,12 @@ import { type Candidate, photoAt } from "@/lib/wikimedia";
 import { button } from "@/components/button";
 import { useCloseSheet } from "@/components/dialog";
 import { DeleteForm } from "@/components/delete-form";
-import { Saved, useSaved } from "@/components/disclosure";
+import { Saved, useSaved } from "@/components/saved";
 import { useSay } from "@/components/done-line";
 import { Empty } from "@/components/block";
 import { Notice } from "@/components/notice";
 import { Picture } from "@/components/picture";
-import { Sheet } from "@/components/sheet";
+import { Sheet, useSheet } from "@/components/sheet";
 import { PHOTO_STAND, type StandIn } from "@/components/stand";
 import { WorkButton } from "@/components/submit-button";
 import { COVER_THUMB_SIDE, download, shrink } from "@/lib/shrink";
@@ -19,26 +19,17 @@ import { chooseCoverPhoto, coverPhotos, removeCover, searchCover, sendCover } fr
 
 /** "Escolher capa": the control, and the dialog with the three ways. `has`: there is a cover to take away. */
 export function ChooseCover({ city, has, stand }: { city: string; has: boolean; stand: StandIn }) {
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const { open, opener, show, closed } = useSheet();
   const say = useSay();
   const outer = useSaved();
-  const closed = () => {
-    setOpen(false);
-    trigger.current?.focus({ preventScroll: true });
-  };
-  const saved = (said: string) => {
-    closed();
-    if (outer) outer({ text: said });
-    else say({ text: said });
-  };
+  const saved = (said: string) => (outer ?? say)({ text: said });
   return (
     <>
-      <button ref={trigger} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={button.tonal}>
+      <button ref={opener} type="button" aria-haspopup="dialog" onClick={show} className={button.tonal}>
         Escolher capa
       </button>
       {open ? (
-        <Sheet title="Escolher capa" closed={closed}>
+        <Sheet title="Escolher capa" closed={closed} opener={opener}>
           <Ways city={city} has={has} stand={stand} saved={saved} />
         </Sheet>
       ) : null}

@@ -441,6 +441,92 @@
     text-align: left;
   }
 
+  /*
+   * A dialog (`Dialog`, `Sheet`). On a phone, a sheet at the foot, as tall as one of its two heights (`data-size`; the
+   * same as in `src/lib/sheet-heights.ts`) of what is in view above the keyboard, or as the finger drags it (`--h`,
+   * `--down`). On a computer, a box in the middle.
+   */
+  [data-over] {
+    position: fixed;
+    margin: 0;
+    max-width: none;
+    max-height: none;
+    box-shadow: var(--shadow-e3);
+    animation: sheet-in var(--transition-duration-slow) var(--ease-enter);
+  }
+  [data-over]::backdrop {
+    background-color: rgb(34 27 54 / 0.5);
+    transition: background-color var(--transition-duration-slow);
+    animation: show var(--transition-duration-slow);
+  }
+  /* One opened from another darkens the page once: its own ground does it, for both. */
+  [data-over]:has([data-over][open]:not([data-leaving]))::backdrop {
+    background-color: transparent;
+  }
+  [data-over][data-leaving] {
+    animation: sheet-out var(--transition-duration-base) var(--ease-exit) forwards;
+    pointer-events: none;
+  }
+  [data-over][data-leaving]::backdrop {
+    animation: hide var(--transition-duration-base) forwards;
+  }
+  @media (width < 64rem) {
+    [data-over] {
+      --tall: calc(var(--view-height, 100dvh) * 0.92);
+      inset: calc(var(--view-top, 0px) + var(--view-height, 100dvh) - var(--h, var(--tall))) 0 auto;
+      width: 100%;
+      height: var(--h, var(--tall));
+      padding-bottom: var(--safe-bottom);
+      border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+      translate: 0 var(--down, 0px);
+    }
+    [data-over][data-size="medium"] {
+      --tall: calc(var(--view-height, 100dvh) * 0.5);
+    }
+    [data-over]:not([data-dragging]),
+    [data-talk][data-settling] {
+      transition:
+        height var(--transition-duration-base) var(--ease-standard),
+        top var(--transition-duration-base) var(--ease-standard),
+        translate var(--transition-duration-base) var(--ease-standard);
+    }
+  }
+  @media (width >= 64rem) {
+    [data-over] {
+      inset: 0;
+      width: 100%;
+      max-width: 520px;
+      height: fit-content;
+      max-height: 90dvh;
+      margin: auto;
+      border-radius: var(--radius-panel);
+      animation: box-in var(--transition-duration-base) var(--ease-enter);
+    }
+    [data-over][data-leaving] {
+      animation: box-out var(--transition-duration-fast) var(--ease-exit) forwards;
+    }
+    [data-over][data-leaving]::backdrop {
+      animation-duration: var(--transition-duration-fast);
+    }
+  }
+  [data-ghost] {
+    z-index: 60;
+  }
+
+  /* The sheet of a place, beside its map (`PlaceSheet`): on a phone it moves as the others do. */
+  @container page (width < 48rem) {
+    [data-peek] {
+      translate: 0 var(--down, 0px);
+      animation: sheet-in var(--transition-duration-slow) var(--ease-enter);
+    }
+    [data-peek]:not([data-dragging]) {
+      transition: translate var(--transition-duration-base) var(--ease-standard);
+    }
+    [data-peek][data-leaving] {
+      animation: sheet-out var(--transition-duration-base) var(--ease-exit) forwards;
+    }
+  }
+
   /* The conversation (`TalkPanel`). On a phone, a sheet that leaves 48 px of the page, above the keyboard. */
   [data-talk] {
     position: fixed;
@@ -450,9 +536,10 @@
   }
   @media (width < 64rem) {
     [data-talk] {
-      inset: calc(var(--talk-top, 0px) + 3rem) 0 auto;
+      inset: calc(var(--view-top, 0px) + 3rem) 0 auto;
       width: 100%;
-      height: calc(var(--talk-height, 100dvh) - 3rem);
+      height: calc(var(--view-height, 100dvh) - 3rem);
+      translate: 0 var(--down, 0px);
       border-radius: var(--radius-panel) var(--radius-panel) 0 0;
       transform: translateY(100%);
       transition:
@@ -518,7 +605,16 @@
       --from: 0 !important;
       animation: paper 120ms !important;
     }
-    /* The sheet does not move: it only fades. */
+    /* A sheet does not move, but with the finger: it only fades. */
+    [data-over] {
+      animation: show 120ms !important;
+    }
+    [data-over][data-leaving] {
+      animation: hide 120ms forwards !important;
+    }
+    [data-peek] {
+      animation: none !important;
+    }
     [data-talk] {
       transform: none;
     }
@@ -550,20 +646,40 @@
   border-color: var(--color-danger);
 }
 
-/* What is open from the start on a computer (`Disclosure`, `wide`): the content shows, and its control has no use. */
-@media (width >= 64rem) {
-  @container page (width >= 48rem) {
-    @supports selector(::details-content) {
-      [data-wide] > details::details-content {
-        content-visibility: visible;
-      }
-      [data-wide] > details > summary,
-      [data-wide] > div > [aria-hidden] {
-        display: none;
-      }
-    }
+/* A sheet comes from the foot of the phone and goes back there, from where the finger left it; a box comes up a little. */
+@keyframes sheet-in {
+  from {
+    translate: 0 100%;
   }
 }
+@keyframes sheet-out {
+  to {
+    translate: 0 100%;
+  }
+}
+@keyframes box-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@keyframes box-out {
+  to {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hide {
+  to {
+    opacity: 0;
+  }
+}
+
 /* The panel of the conversation on a phone: only as the sheet, whatever a computer remembers. */
 @media (width < 64rem) {
   [data-talk]:not(:modal) {

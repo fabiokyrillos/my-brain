@@ -1,12 +1,14 @@
 "use client";
 
 import { unstable_rethrow } from "next/navigation";
+import { onItsWay } from "./over";
 import { Fragment, useActionState, useLayoutEffect, useRef } from "react";
 import { ActionStrip } from "./action-strip";
-import { useSaved } from "./disclosure";
 import { type Done, OFFLINE } from "./done-line";
 import { Notice } from "./notice";
 import { useProblems } from "./problems";
+import { useSaved } from "./saved";
+import { sheetBody, sheetFoot, sheetForm, useWholeSheet } from "./sheet";
 import { settle } from "./unsaved";
 
 /**
@@ -30,6 +32,7 @@ export function useNoticeAction(action: NoticeAction, said: string) {
         try {
           unstable_rethrow(error);
         } catch (elsewhere) {
+          onItsWay();
           saved?.({ text: said }); // it was saved, and the action leads to another page
           throw elsewhere;
         }
@@ -66,7 +69,7 @@ function typeAgain(form: HTMLFormElement, typed: FormData) {
  */
 export function NoticeForm({
   action,
-  className = "flex flex-col gap-3",
+  className,
   submit,
   said = "Salvo.",
   strip,
@@ -89,6 +92,8 @@ export function NoticeForm({
     return answer;
   }, said);
   const notice = problems.saying(state.notice);
+  /** Alone in a sheet, its fields scroll and its button is the foot. */
+  const whole = useWholeSheet();
   /** The person has been in it since it was opened or last saved. */
   const touched = useRef(false);
   const touch = () => {
@@ -119,9 +124,9 @@ export function NoticeForm({
   );
 
   return (
-    <form ref={form} action={run} noValidate onSubmit={problems.check} onInputCapture={touch} onPointerDownCapture={touch} onKeyDownCapture={touch} className={className}>
-      <Fragment key={state.saves}>{children}</Fragment>
-      {strip ? <ActionStrip of={strip}>{foot}</ActionStrip> : foot}
+    <form ref={form} action={run} noValidate onSubmit={problems.check} onInputCapture={touch} onPointerDownCapture={touch} onKeyDownCapture={touch} className={className ?? (whole ? sheetForm : "flex flex-col gap-3")}>
+      <Fragment key={state.saves}>{whole ? <div className={sheetBody}>{children}</div> : children}</Fragment>
+      {strip ? <ActionStrip of={strip}>{foot}</ActionStrip> : whole ? <div className={sheetFoot}>{foot}</div> : foot}
       {problems.said}
     </form>
   );

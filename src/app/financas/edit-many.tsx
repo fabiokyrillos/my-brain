@@ -5,7 +5,7 @@ import { Row, Rows } from "@/components/block";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { button } from "@/components/button";
 import { LeaveButton, useCloseSheet } from "@/components/dialog";
-import { Fold } from "@/components/disclosure";
+import { Fold } from "@/components/fold";
 import { OFFLINE, OFFLINE_NOW, useSay } from "@/components/done-line";
 import { inputClass, lineClass } from "@/components/fields";
 import { Icon } from "@/components/icons";

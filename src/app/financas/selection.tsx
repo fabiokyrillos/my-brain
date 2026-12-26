@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { flushSync } from "react-dom";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { button } from "@/components/button";
-import { Fold } from "@/components/disclosure";
+import { Fold } from "@/components/fold";
 import { OFFLINE, sayOn, useSay } from "@/components/done-line";
 import { useLeave } from "@/components/leave";
 import { useTalk } from "@/components/shell";
@@ -95,7 +96,8 @@ export function Selection({
   };
   const done = (count: number, before: Before) => {
     if (left.current) return;
-    setSheet(null);
+    // Out of the page at once, as what is behind an open dialog takes no focus.
+    flushSync(() => setSheet(null));
     remember();
     document.getElementById(SELECT)?.focus();
     sayOn(`${LIST}?${new URLSearchParams(at)}`, { text: count === 1 ? "1 lançamento mudado" : `${count} lançamentos mudados`, undo: () => putBackMany(before) });

@@ -14,7 +14,6 @@ import { BRAZIL_STATES, TIP_COSTS } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
 import { Block, Empty, Row, Rows } from "@/components/block";
 import { MainTile, Tile, Tiles } from "@/components/card";
-import { Disclosure } from "@/components/disclosure";
 import { PageHead } from "@/components/page";
 import { Picture } from "@/components/picture";
 import { PHOTO_STAND, cityStand } from "@/components/stand";
@@ -26,6 +25,7 @@ import { CheckField, Field, Select, inputClass, pairClass } from "@/components/f
 import { LiveForm, LiveSearch, Results, SearchBar, SearchField } from "@/components/live-form";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
+import { Opener } from "@/components/sheet";
 import { Surface } from "@/components/surface";
 import { Segments } from "@/components/tabs";
 import { TipTick, Tick } from "@/components/tick";
@@ -214,16 +214,15 @@ export async function CityView({ db, id, f, from }: { db: SupabaseClient; id: st
             <CoverHero src={cover ? link(cover.photo) : null} stand={cityStand(c)} credit={cover?.credit} />
             <div className="flex flex-col gap-1 wrap-anywhere">
               {city ? (
-                <Disclosure
-                  look="more"
-                  label="Mudar a cidade ou a capa"
-                  head={<Name className="text-title-1 font-extrabold">{c.name}</Name>}
-                >
-                  <div className="flex flex-wrap gap-2">
-                    <ChooseCover city={id} has={Boolean(cover)} stand={cityStand(c)} />
-                    <EditCity city={city} countries={countries} removable={c.stops === 0 && c.tips === 0} />
-                  </div>
-                </Disclosure>
+                <div className="flex items-start justify-between gap-2">
+                  <Name className="min-w-0 flex-1 self-center text-title-1 font-extrabold">{c.name}</Name>
+                  <Opener menu look="more" label="Mudar a cidade ou a capa" title={c.name}>
+                    <div className="flex flex-wrap gap-2">
+                      <ChooseCover city={id} has={Boolean(cover)} stand={cityStand(c)} />
+                      <EditCity city={city} countries={countries} removable={c.stops === 0 && c.tips === 0} />
+                    </div>
+                  </Opener>
+                </div>
               ) : null}
               <p>{placeOf(c)}</p>
               <p className="text-meta text-muted">{join(visitOf(c), c.tips > 0 && tipFigures(c))}</p>

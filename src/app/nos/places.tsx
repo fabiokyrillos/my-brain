@@ -299,7 +299,7 @@ export async function PlaceView({ db, id, notice, editing, registering }: { db: 
           </section>
         }
         right={
-          <Block cards title="Visitas" count={p.visits > 0 ? visitsText(p.visits) : undefined} opens={{ label: "Nova visita", main: true, open: registering, form: <VisitForm placeId={id} /> }}>
+          <Block cards title="Visitas" count={p.visits > 0 ? visitsText(p.visits) : undefined} opens={{ label: "Nova visita", look: "main", open: registering, form: <VisitForm placeId={id} /> }}>
             {row.place_visits.length === 0 ? <Empty>Nenhuma visita ainda. Registre a primeira em “Nova visita”.</Empty> : null}
             <ul className="flex flex-col gap-3">
               {row.place_visits.map(({ visit_photos: photos, ...v }) => (
@@ -356,9 +356,8 @@ function VisitForm(of: VisitOf) {
 
 /** A new visit to a place of the list or a new one (`places`), or to the place on screen (`placeId`), or a saved one (`v`). */
 function VisitFields({ places, usualCity = null, placeId, v }: VisitOf) {
-  return (
+  const visit = (
     <>
-      {places ? <PlaceChoice places={places} usualCity={usualCity} /> : null}
       {placeId ? <input type="hidden" name="place_id" value={placeId} /> : null}
       {placeId ? <input type="hidden" name="stay" value="1" /> : null}
       {v ? <input type="hidden" name="id" value={v.id} /> : null}
@@ -370,13 +369,20 @@ function VisitFields({ places, usualCity = null, placeId, v }: VisitOf) {
           <input name="rating" defaultValue={typedRating(v?.rating ?? null)} inputMode="decimal" maxLength={4} className={inputClass} />
         </Field>
       </div>
-      <Field label="Com quem (opcional)">
-        <input name="companions" defaultValue={v?.companions ?? ""} maxLength={200} className={inputClass} />
-      </Field>
       <Field label="Notas (opcional)">
         <textarea name="notes" defaultValue={v?.notes ?? ""} rows={2} maxLength={2000} className={inputClass} />
       </Field>
       <DishFields saved={v?.visit_items.map((i) => ({ id: i.id, name: i.name, rating: typedRating(i.rating), notes: i.notes ?? "" }))} />
+      <Field label="Com quem (opcional)">
+        <input name="companions" defaultValue={v?.companions ?? ""} maxLength={200} className={inputClass} />
+      </Field>
     </>
+  );
+  return places ? (
+    <PlaceChoice places={places} usualCity={usualCity}>
+      {visit}
+    </PlaceChoice>
+  ) : (
+    visit
   );
 }

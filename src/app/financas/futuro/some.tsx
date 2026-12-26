@@ -1,5 +1,5 @@
 import { Rows } from "@/components/block";
-import { Fold } from "@/components/disclosure";
+import { Fold } from "@/components/fold";
 
 /** Some rows, the `first` of them, and the others behind a control. */
 export function Some<T>({ all, first, label, children }: { all: T[]; first: number; label: `Ver ${string}`; children: (one: T) => React.ReactNode }) {

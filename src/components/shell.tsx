@@ -7,6 +7,7 @@ import { type Answer, type LastTalk, MESSAGE_MAX, NOT_YET, OPEN_COOKIE, OPEN_FOR
 import { forget } from "@/lib/tab-memory";
 import { DEFAULT_TIMEZONE } from "@/lib/time";
 import { OFFLINE } from "./done-line";
+import { type Layer, hand, lay, lift, moved as changed, watchBack } from "./over";
 import { TalkPanel, UNREAD } from "./talk-panel";
 
 /**
@@ -446,9 +447,8 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
 
   const panel = useRef<{ aim: (to: How["to"], at?: string | null) => void }>(null);
   const opener = useRef<HTMLElement | null>(null);
-  /** The sheet has an entry of its own in the browser's history, so that "back" puts it away and not the page. */
-  const entry = useRef<string | null>(null);
-  const ours = useRef(false);
+  /** Over a page of a phone, "back" puts the sheet away and not the page. */
+  const layer = useRef<Layer | null>(null);
 
   const giveFocusBack = () => {
     const to = opener.current;
@@ -456,10 +456,8 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     if (to?.isConnected) to.focus({ preventScroll: true });
   };
   const dropEntry = () => {
-    if (entry.current === null) return;
-    entry.current = null;
-    ours.current = true;
-    history.back();
+    lift(layer.current);
+    layer.current = null;
   };
   const remember = (open: boolean) => {
     setDocked(open);
@@ -485,9 +483,14 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
       if (matchMedia(WIDE).matches) remember(true);
       else setSheet(true);
     });
-    if (!matchMedia(WIDE).matches && entry.current === null) {
-      history.pushState(null, "");
-      entry.current = location.href;
+    if (!matchMedia(WIDE).matches && !layer.current) {
+      const shut = () => {
+        dropEntry();
+        flushSync(() => setSheet(false));
+        giveFocusBack();
+      };
+      layer.current = { leave: (then) => (then ?? shut)(), shut, follows: true };
+      lay(layer.current);
     }
     panel.current?.aim(to);
   }, [go, choose, begin, example]);
@@ -527,29 +530,12 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
   /** A link inside the conversation: on a phone the sheet goes away, and the page takes the place of its entry. */
   const leave = useCallback(() => {
     if (!now.current.sheet) return;
-    entry.current = null;
+    hand(layer.current);
+    layer.current = null;
     setSheet(false);
   }, []);
 
-  useEffect(() => {
-    // Before the router hears of it, which would take the same address for a navigation.
-    const back = (e: PopStateEvent) => {
-      if (ours.current) ours.current = false;
-      else if (entry.current === null) return;
-      else {
-        if (location.href !== entry.current) {
-          entry.current = null;
-          return setSheet(false);
-        }
-        entry.current = null;
-        flushSync(() => setSheet(false));
-        giveFocusBack();
-      }
-      e.stopImmediatePropagation();
-    };
-    addEventListener("popstate", back, { capture: true });
-    return () => removeEventListener("popstate", back, { capture: true });
-  }, []);
+  useEffect(watchBack, []);
 
   // A phone turned on its side, a window made wider: the sheet becomes the panel.
   useEffect(() => {
@@ -580,6 +566,9 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
   const moved = useCallback(
     (path: string, asked: boolean) => {
       if (path === "/login") {
+        hand(layer.current);
+        layer.current = null;
+        changed();
         owed.current = null;
         hold(NOTHING);
         setDraft("");
@@ -594,11 +583,8 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
       }
       if (owed.current !== null) startTransition(() => router.refresh());
       comeBack();
-      // The page came while the sheet was already open: "back" must still find the sheet's own entry.
-      if (now.current.sheet && entry.current !== null && entry.current !== location.href) {
-        history.pushState(null, "");
-        entry.current = location.href;
-      }
+      // What was open over the page before goes with it, but for the conversation.
+      changed();
       if (!asked) return;
       // After the router has taken over the browser's history.
       const timer = setTimeout(() => {

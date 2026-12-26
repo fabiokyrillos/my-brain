@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Block, Empty } from "@/components/block";
 import { button } from "@/components/button";
-import { Fold } from "@/components/disclosure";
+import { Fold } from "@/components/fold";
 import { Field, Select } from "@/components/fields";
 import { LinkPending } from "@/components/link-pending";
 import { LiveForm } from "@/components/live-form";

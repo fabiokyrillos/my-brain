@@ -107,9 +107,9 @@ async function PlansBlocks({ db, all, order, period, today }: { db: SupabaseClie
                 </>
               }
               trail={<span className="font-semibold narrow:hidden">{formatMoney(p.installment_amount)}/mês</span>}
-              opens={{
-                look: "more",
+              menu={{
                 label: `Mais opções: ${p.description}`,
+                title: p.description,
                 form: (
                   <DeleteForm
                     action={deletePlan}

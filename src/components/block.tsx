@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { shortMonth } from "@/lib/time";
-import { Controls, Disclosure } from "./disclosure";
 import { type Edit, EditDialog } from "./edit-dialog";
 import { Icon } from "./icons";
 import { LinkPending } from "./link-pending";
 import type { Opens } from "./page";
+import { Opener } from "./sheet";
 import { type Ground, Surface } from "./surface";
 
 /**
@@ -28,7 +28,7 @@ export function Block({
   /** While it holds nothing: one quiet line in the place of its heading, which only a screen reader is told. */
   none?: string;
   action?: React.ReactNode;
-  /** One control and the form it opens; or two, for a block that holds two kinds of thing. */
+  /** One control and the form it opens in a sheet; or two, for a block that holds two kinds of thing. */
   opens?: Opens | Opens[];
   id?: string;
   on?: Ground;
@@ -42,8 +42,7 @@ export function Block({
       {title}
     </h2>
   ) : null;
-  const many = Array.isArray(opens);
-  const wide = !many && opens?.wide;
+  const controls = [opens ?? []].flat();
   const heading =
     name && none ? (
       <div className="relative">
@@ -51,21 +50,27 @@ export function Block({
         <Empty>{none}</Empty>
       </div>
     ) : name && count ? (
-      <div className={`flex flex-wrap items-baseline gap-x-3 ${opens && !wide ? "" : "justify-between"}`}>
+      <div className={`flex flex-wrap items-baseline gap-x-3 ${controls.length > 0 ? "" : "justify-between"}`}>
         {name}
-        <span className={`text-label text-muted ${wide ? "narrow:hidden" : ""}`}>{count}</span>
+        <span className="text-label text-muted">{count}</span>
       </div>
     ) : (
       name
     );
   return (
     <Surface as="section" on={on} id={id} className={`flex min-w-0 scroll-mt-4 flex-col ${cards ? "gap-3" : "gap-2"}`}>
-      {many ? (
-        <Controls head={heading} items={opens} />
-      ) : opens ? (
-        <Disclosure head={heading} label={opens.label} wide={opens.wide} open={opens.open} look={opens.main ? "main" : "button"}>
-          {opens.form}
-        </Disclosure>
+      {controls.length > 0 ? (
+        // The controls go above the head when there is no room for both, which happens with large text.
+        <div className="flex min-h-11 flex-wrap-reverse items-end justify-between gap-2">
+          <div className="min-w-0 grow basis-24 self-center">{heading}</div>
+          <div className="ml-auto flex max-w-full flex-wrap gap-2">
+            {controls.map(({ form, ...control }) => (
+              <Opener key={control.label} {...control}>
+                {form}
+              </Opener>
+            ))}
+          </div>
+        </div>
       ) : heading ? (
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2 *:first:grow">
           {heading}
@@ -167,7 +172,7 @@ export function Rows({ label, children }: { label?: string; children: React.Reac
 /**
  * One line of a block. `before`: a control or a mark in a slot of its own, before everything; `lead`: a slot 44 px wide (a Tick, a DayMonth, an icon); then the title and its second line;
  * then an amount or a control. `href` makes the whole line a link. `edit`: the dialog that edits it, opened by a pencil at
- * its end, or by the whole line. `opens`: what opens under the line, by a "⋯" or, for one field, a pencil. `roomy`: the
+ * its end, or by the whole line. `menu`: what else can be done to it, in a sheet, by a "⋯". `roomy`: the
  * row of the lists of Nós, with more air, each line of `meta` cut at the edge (not on a very narrow screen or with large
  * text). `picture`: a square of 48 px, or an `IconTile`, in the place of `lead`; `out`: `href` is a
  * file, or a page of another site, and opens in a new tab. A line that answers to a press as a whole ends in a chevron, and
@@ -185,7 +190,7 @@ export function Row({
   out = false,
   onPress,
   edit,
-  opens,
+  menu,
   leads = false,
   control,
   done = false,
@@ -208,7 +213,8 @@ export function Row({
   onPress?: () => void;
   /** `name`: what the control is called, "Editar: …". */
   edit?: Edit & { name: string; look?: "line" | "edit" };
-  opens?: { form: React.ReactNode; look: "more" | "edit"; label: string };
+  /** What else can be done to it, behind "⋯": `label` names the control, and `title` the sheet. */
+  menu?: { label: string; title: React.ReactNode; form: React.ReactNode };
   /** Its title is a control of its own that answers for the whole line. */
   leads?: boolean;
   /** What may also be done to it, 8 px away from what the line does. */
@@ -283,18 +289,19 @@ export function Row({
           <EditDialog {...edit} look="edit" />
         </div>
       ) : null}
+      {menu ? (
+        <div className="shrink-0 self-start">
+          <Opener menu look="more" label={menu.label} title={menu.title}>
+            {menu.form}
+          </Opener>
+        </div>
+      ) : null}
       {pick ? null : under}
     </Line>
   );
   return (
     <li id={id} className={`answers relative scroll-mt-4 ${roomy ? "min-h-16 py-3" : "min-h-13 py-1"}`}>
-      {opens ? (
-        <Disclosure head={line} label={opens.label} look={opens.look}>
-          {opens.form}
-        </Disclosure>
-      ) : (
-        line
-      )}
+      {line}
       {pick ? under : null}
     </li>
   );

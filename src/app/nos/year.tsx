@@ -7,12 +7,12 @@ import { counted } from "@/lib/text";
 import { type Moment, momentCounts, momentYears, readMoments } from "@/lib/us";
 import { YEAR_PARTS, YEAR_PART_KEYS, type YearPart, yearHref, yearsOf } from "@/lib/year-review";
 import { Columns } from "@/components/columns";
-import { Fold } from "@/components/disclosure";
 import { EditDialog } from "@/components/edit-dialog";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { Paper, type PaperWords } from "@/components/paper";
 import { SubmitButton } from "@/components/submit-button";
+import { Opener } from "@/components/sheet";
 import { Segments } from "@/components/tabs";
 import { JarTick } from "@/components/tick";
 import { deleteMoment, writeMoment } from "./actions";
@@ -71,11 +71,11 @@ export async function YearView({ session, year }: { session: Session; year: numb
                 <p className="pb-2 text-muted">O que valeu a pena este mês?</p>
               </>
             ) : null}
-            <Fold label="Guardar um momento" less="Fechar" look={inviting ? "primary" : "secondary"}>
+            <Opener label="Guardar um momento" look={inviting ? "main" : "button"}>
               <NoticeForm action={writeMoment} submit={<SubmitButton className="self-end">Guardar</SubmitButton>}>
                 <MomentFields members={members} year={year} userId={session.userId} />
               </NoticeForm>
-            </Fold>
+            </Opener>
           </div>
         </div>
       }

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Frame } from "./done-line";
 import { layout } from "./page-head";
 import { PendingCount } from "./pending-count";
+import type { Opens as Opening } from "./sheet";
 
 export { PageHead, RootButtons } from "./page-head";
 
@@ -20,5 +21,5 @@ export function Page({ children, strip }: { children: React.ReactNode; strip?: R
   );
 }
 
-/** A control of a block that opens a form right under it. `wide`: on a computer the form is always open. `main`: the main action of the page. `open`: an address opened it. */
-export type Opens = { label: string; form: React.ReactNode; wide?: boolean; main?: boolean; open?: boolean };
+/** A control of a block and the form that it opens, in a sheet. */
+export type Opens = Opening & { form: React.ReactNode };
