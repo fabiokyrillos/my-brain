@@ -9,7 +9,7 @@ export function Uncompared({ why }: { why: string }) {
   const id = useId();
   return (
     <>
-      <button type="button" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)} className="-my-1 inline-flex min-h-control items-center">
+      <button type="button" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)} className="-my-1 inline-flex min-h-control items-center desk:my-0.5">
         <span className="my-1 inline-flex items-center gap-1 rounded-full border border-control px-2.5 py-1 text-meta text-muted">
           sem comparação
           <Icon name="down" size={14} className={open ? "rotate-180" : ""} />
