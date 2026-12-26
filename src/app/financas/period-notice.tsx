@@ -10,7 +10,7 @@ export function PeriodNotice({ period, until, today }: Known) {
   if (periodState(period, today) === "ahead") {
     return <Notice kind="forecast">{monthOf(period) ? "Este mês" : "Este período"} ainda não chegou. Aqui está o que já foi lançado para ele, como as parcelas.</Notice>;
   }
-  return until === null ? <Unread>Não consegui ler até que mês os registros estão completos, então nada aqui é comparado. Tente de novo.</Unread> : null;
+  return until === null ? <Unread>Não consegui ler até que mês os registros estão completos, então nada aqui é comparado.</Unread> : null;
 }
 
 /** The mark of a period that has begun and goes past the complete records, for its `PeriodPicker`. */

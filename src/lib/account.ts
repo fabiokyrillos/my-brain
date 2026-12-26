@@ -37,7 +37,6 @@ export async function readAccount(db: SupabaseClient, month: string): Promise<Ac
   return data as Account;
 }
 
-export const NOT_READ = "Não consegui ler o que sai da conta. Tente de novo.";
 export const FORECAST = "Previsto";
 /** What "Importar fatura" says of it too. */
 const NO_TOTAL = "sem o total da fatura";

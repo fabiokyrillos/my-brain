@@ -9,6 +9,7 @@ import { useSay } from "@/components/done-line";
 import { Field, Select, inputClass } from "@/components/fields";
 import { Icon } from "@/components/icons";
 import { useLeave } from "@/components/leave";
+import { Again, Notice } from "@/components/notice";
 import { Opener, sheetBody } from "@/components/sheet";
 import { WorkButton } from "@/components/submit-button";
 import { TickButton } from "@/components/tick";
@@ -32,6 +33,8 @@ export function Checklist({ trip, groups, done, total }: { trip: string; groups:
   const [, start] = useTransition();
   const [open, setOpen] = useState<string | null>(null);
   const [left, setLeft] = useState(false);
+  /** The item whose tick could not be saved, and what it was to be. */
+  const [failed, setFailed] = useState<[string, boolean] | null>(null);
   const base = useId();
   const names = groups.map((g) => g.name).filter(Boolean);
   const isDone = (i: Item) => ticks[i.id] ?? i.is_done;
@@ -41,10 +44,11 @@ export function Checklist({ trip, groups, done, total }: { trip: string; groups:
 
   const change = (i: Item, to: boolean) => {
     say(null);
+    setFailed(null);
     start(async () => {
       setTick([i.id, to]);
       const saved = await tick(i.id, to).catch(() => false);
-      if (!saved) say({ error: UNSAVED });
+      if (!saved) setFailed([i.id, to]);
       // With "Só o que falta" the item leaves the list, and is put back from the line at the foot.
       else if (left && to) say({ text: "Item feito", undo: async () => ((await tick(i.id, false).catch(() => false)) ? null : UNSAVED), tick: i.id });
     });
@@ -60,7 +64,7 @@ export function Checklist({ trip, groups, done, total }: { trip: string; groups:
           </button>
         </>
       ) : (
-        <Empty>Nada na lista ainda. Escreva o primeiro em “Novo item”.</Empty>
+        <Empty title="Nada na lista ainda.">O que levar e o que resolver antes de ir fica aqui, para vocês dois marcarem.</Empty>
       )}
       {left && total > 0 && shown.length === 0 ? <Empty>Não falta nada: tudo feito.</Empty> : null}
       <div className="flex flex-col divide-y divide-line">
@@ -89,6 +93,13 @@ export function Checklist({ trip, groups, done, total }: { trip: string; groups:
                       .map((i) => (
                         <Row
                           key={i.id}
+                          foot={
+                            failed?.[0] === i.id ? (
+                              <Notice kind="danger" role="alert" action={<Again onPress={() => change(i, failed[1])} />}>
+                                {UNSAVED}
+                              </Notice>
+                            ) : undefined
+                          }
                           quiet={isDone(i)}
                           lead={<ItemTick item={i} checked={isDone(i)} onPress={() => change(i, !isDone(i))} />}
                           title={<span className={isDone(i) ? "line-through decoration-1" : ""}>{i.title}</span>}

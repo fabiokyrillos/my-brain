@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cardsOf } from "./statement.ts";
 import { type Subcategory, inOrder } from "./subcategories.ts";
@@ -6,7 +7,8 @@ import { addDays, isDate } from "./time.ts";
 import { PAYMENT_METHODS, type MoneyKind, type Order, type PaymentMethod } from "./vocab.ts";
 
 /**
- * Reads of the household's money, shared by the Finanças page and the agent's tools.
+ * Reads of the household's money, shared by the Finanças page and the agent's tools. What several parts of one page ask
+ * for is read once for all of them (`cache`, which lasts as long as the page is being made).
  * Every figure comes from the SQL functions of migration 20261221021939; what code makes of them (a balance, a share)
  * is made here, in cents, and tested in finance.test.ts. No secret here: every read goes through the caller's client,
  * and the browser uses the words and the money's format too.
@@ -20,17 +22,17 @@ export const RECORDS_COMPLETE_UNTIL = "2026-06-30";
  * hold only what was entered since. Read once per request, and given to whatever judges. Null when it could not be read:
  * then nothing is compared, and nothing says that a month is complete, or that it is not.
  */
-export async function readCompleteUntil(db: SupabaseClient): Promise<string | null> {
+export const readCompleteUntil = cache(async (db: SupabaseClient): Promise<string | null> => {
   const { data, error } = await db.from("finance_settings").select("records_complete_until").maybeSingle();
   if (error) console.error("finance_settings failed", error.code);
   return (data?.records_complete_until as string | undefined) ?? null;
-}
+});
 
 /** The day the latest imported invoice is due, or null, also when it could not be read: a help to who chooses that month, never a suggestion of one. */
-export async function lastInvoice(db: SupabaseClient): Promise<string | null> {
+export const lastInvoice = cache(async (db: SupabaseClient): Promise<string | null> => {
   const { data } = await db.from("statement_imports").select("invoice_due_on").order("invoice_due_on", { ascending: false }).limit(1).maybeSingle();
   return (data?.invoice_due_on as string | undefined) ?? null;
-}
+});
 
 /** The months to choose from in "Registros completos", the newest first: from January of last year to the last one that is over, and the `saved` one. */
 export function completeMonths(today: string, saved: string) {
@@ -208,11 +210,11 @@ export const escapeLike = (value: string) => value.replace(/[\\%_]/g, (c) => `\\
 
 export type Category = { id: string; kind: MoneyKind; name: string; is_active: boolean; /** By name, "Outros" the last. */ subcategories: Subcategory[] };
 
-export async function readCategories(db: SupabaseClient): Promise<Category[]> {
+export const readCategories = cache(async (db: SupabaseClient): Promise<Category[]> => {
   const { data, error } = await db.from("categories").select("id, kind, name, is_active, subcategories(id, name)").order("name");
   if (error) throw new Error(`categories failed: ${error.message}`);
   return (data as Category[]).map((c) => ({ ...c, subcategories: inOrder(c.subcategories) }));
-}
+});
 
 /** The categories of a kind to choose from: the active ones and those `kept` for another reason, by name. */
 export const categoriesOf = (categories: Category[], kind: MoneyKind, kept: (c: Category) => boolean = () => false) =>
@@ -282,10 +284,10 @@ export async function payers(db: SupabaseClient, p: Period) {
 export const noneLast = (rows: TotalRow[]) => [...rows.filter((r) => r.label), ...rows.filter((r) => !r.label)];
 
 /** The names already used for who paid, of any day: what a field suggests. */
-export async function payerNames(db: SupabaseClient) {
+export const payerNames = cache(async (db: SupabaseClient) => {
   const rows = await totals(db, { ...ALL, kind: "income", includeFuture: true }, "counterparty");
   return rows.map((r) => r.label).filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
-}
+});
 
 // Who paid, in an address (`de`) and in the select "De quem": a name, or, for the incomes with no payer, what stands for
 // it there, as an empty value is one that was not chosen.
@@ -486,12 +488,12 @@ export async function subcategoryCounts(db: SupabaseClient, c: Category) {
 export type MonthTotals = { month: string; spent: number; received: number };
 
 /** The totals of every month that has a row, of either kind, the ones launched ahead too, the oldest first. */
-export async function everyMonth(db: SupabaseClient): Promise<MonthTotals[]> {
+export const everyMonth = cache(async (db: SupabaseClient): Promise<MonthTotals[]> => {
   const [spent, received] = await Promise.all((["expense", "income"] as const).map((kind) => totals(db, { ...ALL, kind, includeFuture: true }, "month")));
   const of = (rows: TotalRow[]) => new Map(rows.map((r) => [r.label, r.total]));
   const [out, back] = [of(spent), of(received)];
   return [...new Set([...out.keys(), ...back.keys()])].sort().map((month) => ({ month, spent: out.get(month) ?? 0, received: back.get(month) ?? 0 }));
-}
+});
 
 /** The totals of both kinds in each month of a period, and how many transactions each is; a month without rows is zero. A month after the current one holds what is already launched for it. */
 export async function byMonth(db: SupabaseClient, f: Filters & Period, today: string): Promise<(MonthTotals & { items: Record<MoneyKind, number> })[]> {

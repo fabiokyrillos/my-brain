@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Select, pairClass } from "@/components/fields";
 import { Totals } from "@/components/figure";
 import { LiveForm, LiveSearch, Results, SearchBar } from "@/components/live-form";
+import { Part, early } from "@/components/part";
 import { PeriodPicker } from "@/components/period-picker";
+import { ChartShape, PartShapes, RowsShape } from "@/components/shapes";
 import { Segments } from "@/components/tabs";
 import { launched } from "@/lib/bulk";
 import {
@@ -37,6 +39,12 @@ import { ListView } from "./list";
 import { MonthsView } from "./months";
 
 export const metadata: Metadata = { title: "Lançamentos · My Brain" };
+
+const WAITING: Record<View, React.ReactNode> = {
+  lista: <RowsShape rows={8} amount />,
+  meses: <ChartShape />,
+  grupos: <RowsShape rows={6} bars amount />,
+};
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
@@ -81,7 +89,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     meses: async () => MonthsView({ db, asked, kind, filters, rows: await ofKind, period, order, today, complete: await completeUntil, among: among !== "" }),
     grupos: () => GroupsView({ db, asked, kind, filters, by, period, order, categories, among: among !== "" }),
   };
-  const [kept, complete, invoice, months, names, totals, still, inMonths, shown] = await Promise.all([
+  const shown = early(views[view]());
+  const [kept, complete, invoice, months, names, totals, still, inMonths] = await Promise.all([
     inactiveIn(db, period),
     completeUntil,
     lastInvoice(db),
@@ -90,7 +99,6 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     figures,
     later ? eachKind(db, { ...filters, ...later }) : [],
     ofKind,
-    views[view](),
   ]);
 
   const options = (k: MoneyKind) =>
@@ -142,7 +150,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             }))}
           />
           <Segments stay label="Como ver" tabs={offered.map((v) => ({ href: listHref(chosen, asked, v, { order }), label: VIEWS[v], active: v === view }))} />
-          {shown}
+          <Part what="Não consegui ler os lançamentos agora." safe="Eles estão guardados." waiting={<PartShapes>{WAITING[view]}</PartShapes>} read={shown}>
+            {(seen) => seen}
+          </Part>
         </Results>
       </LiveSearch>
     </MoneyPage>

@@ -43,7 +43,7 @@ const FEW = 3;
 /** The parts that have something, each with its rows. The dialog is of the list, not of a row: it stays whatever becomes of the row behind it. */
 export function TidyList({ rows, categories }: { rows: Shown[]; categories: WithSubcategories[] }) {
   const [open, setOpen] = useState<{ row: Shown; remember: () => void; back: () => void } | null>(null);
-  if (rows.length === 0 && !open) return <Empty>Tudo em ordem por aqui.</Empty>;
+  if (rows.length === 0 && !open) return <Empty title="Tudo em ordem por aqui.">Quando um lançamento pedir um acerto, ele aparece aqui.</Empty>;
   const line = (r: Shown) => <TidyLine key={r.stamp} row={r} open={(remember, back) => setOpen({ row: r, remember, back })} />;
   return (
     <>

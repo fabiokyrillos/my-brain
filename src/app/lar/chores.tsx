@@ -6,6 +6,8 @@ import { Fold } from "@/components/fold";
 import { EditDialog } from "@/components/edit-dialog";
 import { CheckField, Field, Select, inputClass, pairClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
+import { Part, early } from "@/components/part";
+import { PartShapes, RowsShape } from "@/components/shapes";
 import { SubmitButton } from "@/components/submit-button";
 import { StillRow } from "@/components/still-row";
 import { Segments } from "@/components/tabs";
@@ -58,13 +60,8 @@ export async function ChoresView({ session, all, year }: { session: Session; all
   const { days } = PERIODS[period];
   const done = () => db.from("chore_completions").select("id, chore_id, done_on, created_at, chores(title), members(display_name)");
 
-  const [everything, members, owners, turns, shares, byChore, recent, recorded] = await Promise.all([
-    all ? readChores(db, true) : activeChores(db),
-    readMembers(db),
-    readOwners(db),
-    readTurns(db),
-    readDivision(db, days),
-    readDivisionByChore(db, days),
+  const divided = early(Promise.all([readDivision(db, days), readDivisionByChore(db, days)]));
+  const made = early(Promise.all([
     rows<Done>(
       done().gt("done_on", addDays(today, -BACK)).order("done_on", { ascending: false }).order("created_at", { ascending: false }).limit(RECENT),
       "recent completions",
@@ -74,11 +71,17 @@ export async function ChoresView({ session, all, year }: { session: Session; all
       done().neq("source", "casa").gte("created_at", startOfDay(today, DEFAULT_TIMEZONE).toISOString()).order("created_at", { ascending: false }).limit(50),
       "completions of today",
     ),
-  ]);
-  const undoable = recorded.filter((r, i, list) => list.findIndex((x) => x.chore_id === r.chore_id) === i);
-  const history = [...recent, ...undoable.filter((r) => !recent.some((x) => x.id === r.id))].sort(
-    (a, b) => b.done_on.localeCompare(a.done_on) || b.created_at.localeCompare(a.created_at),
-  );
+  ]));
+  const [everything, members, owners, turns] = await Promise.all([all ? readChores(db, true) : activeChores(db), readMembers(db), readOwners(db), readTurns(db)]);
+  const opens = { label: "Nova tarefa", form: <NewChore members={members} /> };
+  // Of a house with no chore, not even an inactive one, every other block would only say that it has nothing.
+  if (everything.length === 0 && (all || (await readChores(db, true)).length === 0)) {
+    return (
+      <Empty whole title="Nenhuma tarefa ainda." opens={opens}>
+        O que se repete na casa fica aqui, com o dia de fazer e de quem é a vez.
+      </Empty>
+    );
+  }
 
   const active = everything.filter((c) => c.is_active);
   // What stands still for too long is behind the bell: here, only how many.
@@ -100,8 +103,8 @@ export async function ChoresView({ session, all, year }: { session: Session; all
       left={
         <>
           <div className="narrow:order-1">
-            <Block title="Agora" opens={{ label: "Nova tarefa", form: <NewChore members={members} /> }}>
-              {now.length === 0 ? <Empty>{everything.length === 0 ? "Nenhuma tarefa ainda. Crie a primeira em “Nova tarefa”." : "Nada para agora."}</Empty> : null}
+            <Block title="Agora" opens={opens}>
+              {now.length === 0 ? <Empty>Nada para agora.</Empty> : null}
               <Rows>
                 {now.map((c) => (
                   <ChoreRow
@@ -152,10 +155,14 @@ export async function ChoresView({ session, all, year }: { session: Session; all
       right={
         <>
           <div className="narrow:order-2">
-            <Division period={period} href={(p) => address({ year: p === "year" })} shares={shares} byChore={byChore} />
+            <Part what="Não consegui ler a divisão da casa." safe="As tarefas estão guardadas." waiting={<PartShapes><RowsShape on="card" rows={2} control /></PartShapes>} read={divided}>
+              {([shares, byChore]) => <Division period={period} href={(p) => address({ year: p === "year" })} shares={shares} byChore={byChore} />}
+            </Part>
           </div>
           <div className="narrow:order-5">
-            <Recent history={history} undoable={new Set(undoable.map((r) => r.id))} today={today} />
+            <Part what="Não consegui ler o que foi feito." safe="As tarefas estão guardadas." waiting={<PartShapes><RowsShape rows={4} lead="disc" /></PartShapes>} read={made}>
+              {([recent, recorded]) => <Recent recent={recent} recorded={recorded} today={today} />}
+            </Part>
           </div>
         </>
       }
@@ -211,7 +218,13 @@ function Division({ period, href, shares, byChore }: { period: Period; href: (p:
   );
 }
 
-function Recent({ history, undoable, today }: { history: Done[]; undoable: Set<string>; today: string }) {
+/** `recorded`: those recorded today, of any day, of which the latest of each chore can be undone. */
+function Recent({ recent, recorded, today }: { recent: Done[]; recorded: Done[]; today: string }) {
+  const latest = recorded.filter((r, i, list) => list.findIndex((x) => x.chore_id === r.chore_id) === i);
+  const undoable = new Set(latest.map((r) => r.id));
+  const history = [...recent, ...latest.filter((r) => !recent.some((x) => x.id === r.id))].sort(
+    (a, b) => b.done_on.localeCompare(a.done_on) || b.created_at.localeCompare(a.created_at),
+  );
   return (
     <Block title="Feitas recentemente">
       {history.length === 0 ? <Empty>Nada nos últimos {BACK} dias.</Empty> : null}

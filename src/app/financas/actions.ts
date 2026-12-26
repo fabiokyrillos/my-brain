@@ -103,6 +103,7 @@ export async function createTransaction(prev: NewState, formData: FormData): Pro
     ids,
     plan,
   };
+  refresh();
   // The form keeps what was typed until that page is there.
   return { error: null, values, tries: prev.tries + 1, launched };
 }

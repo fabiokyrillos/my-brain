@@ -15,7 +15,7 @@ export function LimitsBlock({ limits, month, categories }: { limits: Limit[]; mo
   // The month that the database calls the current one.
   const state = periodState(period, houseToday());
   return (
-    <Block title="Tetos do mês" none={limits.length === 0 ? "Nenhum teto definido." : undefined} action={<SetLimits limits={limits} categories={categories} />}>
+    <Block title="Tetos do mês" none={limits.length === 0 ? "Nenhum teto definido. Um teto mostra quanto de uma categoria já foi gasto no mês." : undefined} action={<SetLimits limits={limits} categories={categories} />}>
       {limits.length > 0 ? (
         <ul>
           {limits.map((l) => {

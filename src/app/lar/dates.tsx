@@ -7,12 +7,10 @@ import { CheckField, Field, Select, inputClass, pairClass } from "@/components/f
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { monthLabel, monthName } from "@/lib/finance";
-import type { Expiry } from "@/lib/expiries";
 import { type HouseDate, ageText, dateText, dayText, houseToday, kindLabel } from "@/lib/house";
 import { weekdayName } from "@/lib/time";
 import { DATE_KINDS } from "@/lib/vocab";
 import { deleteDate, writeDate } from "./actions";
-import { Expiries } from "./expiries";
 
 const YEARLY = { "1": "Todo ano", "0": "Uma vez" };
 
@@ -32,24 +30,30 @@ const editing = (d: HouseDate): Edit & { name: string; look: "line" } => ({
   remove: { action: deleteDate, id: d.date_id },
 });
 
-/** `dates`: the nearest first, as `dates_overview` gives them, with the ones that are behind at the end. `expiries`: null for an account that is not a member. */
-export function DatesView({ dates, expiries }: { dates: HouseDate[]; expiries: Expiry[] | null }) {
+/** `dates`: the nearest first, as `dates_overview` gives them, with the ones that are behind at the end. `expiries`: the block of what expires, of a member only. */
+export function DatesView({ dates, expiries }: { dates: HouseDate[]; expiries: React.ReactNode }) {
   const year = houseToday().slice(0, 4);
   const [next, ...others] = dates.filter((d) => d.days_until >= 0);
   const soon = others.filter((d) => d.days_until <= SOON);
   const later = Map.groupBy(others.filter((d) => d.days_until > SOON), (d) => d.next_on.slice(0, 7));
   const past = dates.filter((d) => d.days_until < 0).reverse();
-  const nothing =
-    dates.length === 0 ? "Nenhuma data ainda. Guarde a primeira em “Nova data”." : !next ? "Nenhuma data por vir." : `Nada ${next.days_until <= SOON ? "mais " : ""}nos próximos ${SOON} dias.`;
+  const opens = { label: "Nova data", form: <NewDate /> };
+  const nothing = !next ? "Nenhuma data por vir." : `Nada ${next.days_until <= SOON ? "mais " : ""}nos próximos ${SOON} dias.`;
 
   return (
     <Columns
       left={
         <>
           {next ? <NextDate d={next} /> : null}
-          {expiries ? <Expiries expiries={expiries} /> : null}
-          <Block title="Em seguida" opens={{ label: "Nova data", form: <NewDate /> }}>
-            {soon.length === 0 ? <Empty>{nothing}</Empty> : null}
+          {expiries}
+          <Block title="Em seguida" opens={dates.length > 0 ? opens : undefined}>
+            {dates.length === 0 ? (
+              <Empty title="Nenhuma data ainda." opens={opens}>
+                Aniversários e datas da casa ficam aqui, com quantos dias faltam.
+              </Empty>
+            ) : soon.length === 0 ? (
+              <Empty>{nothing}</Empty>
+            ) : null}
             <Rows>
               {soon.map((d) => (
                 <Row

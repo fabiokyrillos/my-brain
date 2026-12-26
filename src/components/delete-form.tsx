@@ -23,7 +23,7 @@ export function DeleteForm({ action, id, label, confirmLabel, also, said = "Excl
   const box = useRef<HTMLDivElement>(null);
   const remember = useLeave(box);
   const [armed, setArmed] = useState(false);
-  const [state, run, pending] = useNoticeAction(action, said);
+  const [state, run, pending] = useNoticeAction(action, said, true);
   return (
     <div ref={box} className={`flex flex-col gap-1 ${bin ? "items-end text-right" : "items-start"}`}>
       <ConfirmButton

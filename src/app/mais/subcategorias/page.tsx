@@ -36,7 +36,7 @@ export default async function SubcategoriesPage() {
           ))}
         </div>
       ) : (
-        <Empty>Nenhuma categoria tem subcategorias ainda. Comece uma aqui embaixo.</Empty>
+        <Empty title="Nenhuma categoria tem subcategorias ainda.">Uma subcategoria detalha a categoria, como “Farmácia” dentro de “Saúde”. Comece uma aqui embaixo.</Empty>
       )}
       {none.some((c) => c.is_active) ? (
         <Block title="Outra categoria">

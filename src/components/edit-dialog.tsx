@@ -10,6 +10,7 @@ import { type Done, useSay } from "./done-line";
 import { Icon } from "./icons";
 import { useLeave } from "./leave";
 import { LinkPending } from "./link-pending";
+import { followSaved } from "./motion";
 import { Notice } from "./notice";
 import { NoticeForm, type NoticeAction, useNoticeAction } from "./notice-form";
 import { useSaved } from "./saved";
@@ -50,7 +51,9 @@ export function EditDialog({ look, name, children, open: first = false, title, .
   const outer = useSaved();
   const saved = (done: Done) => {
     remember();
-    (outer ?? say)(done);
+    if (outer) return outer(done);
+    if (!done.removed) followSaved(opener.current);
+    say(done);
   };
 
   return (
@@ -88,7 +91,7 @@ const small = "fit-label/6";
 function Foot({ save = "Salvar", remove, turn, copy }: { save?: string; remove?: Removal; turn?: Turn; copy?: string }) {
   const leave = useLeaveSheet();
   const [armed, setArmed] = useState(false);
-  const [gone, run, pending] = useNoticeAction(remove?.action ?? nothing, remove?.said ?? "Excluído.");
+  const [gone, run, pending] = useNoticeAction(remove?.action ?? nothing, remove?.said ?? "Excluído.", true);
   const [turned, runTurn, turning] = useNoticeAction(turn?.action ?? nothing, turn?.said ?? "Salvo.");
   const notice = gone.notice ?? turned.notice;
   return (

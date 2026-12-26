@@ -252,7 +252,7 @@ export function Row({
           </a>
         ) : href ? (
           <Link href={href} className="stretch">
-            {title}
+            <span data-words>{title}</span>
             <LinkPending />
           </Link>
         ) : onPress ? (
@@ -261,10 +261,10 @@ export function Row({
           </button>
         ) : edit?.look === "line" ? (
           <EditDialog {...edit} look="line">
-            {title}
+            <span data-words>{title}</span>
           </EditDialog>
         ) : (
-          <span className={done ? "line-through decoration-1" : ""}>{title}</span>
+          <span data-words className={done ? "line-through decoration-1" : ""}>{title}</span>
         )}
         {roomy ? (
           lines.map((text, i) => (
@@ -356,7 +356,36 @@ export function Warned({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** What stands where a list would be: one sentence, and how to begin when it does not go without saying. */
-export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="text-muted">{children}</p>;
+/**
+ * What stands where there is nothing. Alone, one quiet sentence, for a part of a page that is often without anything. With
+ * a `title`, a place that nobody has used yet: one short sentence, one line of what it is for, and what begins it, as a
+ * button: `opens`, the form that the head of the block would open, which then is not there too, or `action`. `whole`: it
+ * stands for the whole screen, on a card of its own.
+ */
+export function Empty({ title, opens, action, whole = false, children }: { title?: string; opens?: Opens; action?: React.ReactNode; whole?: boolean; children: React.ReactNode }) {
+  if (!title) return <p className="text-muted">{children}</p>;
+  const { form, ...control } = opens ?? { form: null, label: "" };
+  const words = (
+    <>
+      {whole ? <h2 className="text-title-1 font-extrabold">{title}</h2> : <p className="font-semibold">{title}</p>}
+      <p className="max-w-prose text-muted">{children}</p>
+      {opens || action ? (
+        <div className="flex max-w-full flex-wrap gap-2 pt-2">
+          {opens ? (
+            <Opener look="main" {...control}>
+              {form}
+            </Opener>
+          ) : null}
+          {action}
+        </div>
+      ) : null}
+    </>
+  );
+  return whole ? (
+    <Surface as="section" className="flex flex-col items-start gap-2">
+      {words}
+    </Surface>
+  ) : (
+    <div className="flex flex-col items-start gap-1 pb-1">{words}</div>
+  );
 }

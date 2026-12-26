@@ -6,5 +6,5 @@ import { ReloadNotice } from "@/components/reload-notice";
 
 /** Hoje, which could not be read; and the sign-in, which has no frame. Every other page has its own. */
 export default function Failed(failure: Failure) {
-  return usePathname() === "/login" ? <ReloadNotice /> : <PageFailed {...failure} root title="Hoje" what="o seu dia" />;
+  return usePathname() === "/login" ? <ReloadNotice /> : <PageFailed {...failure} root title="Hoje" what="Não consegui juntar o que é de hoje agora." safe="Suas tarefas, lembretes e recados estão guardados." />;
 }

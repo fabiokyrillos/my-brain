@@ -7,6 +7,7 @@ import { Fold } from "@/components/fold";
 import { Field, inputClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { Page, PageHead } from "@/components/page";
+import { Part, early } from "@/components/part";
 import { SubmitButton } from "@/components/submit-button";
 import { Tick } from "@/components/tick";
 import { HouseTabs } from "../views";
@@ -18,6 +19,8 @@ import { dayText, readDates, readList, rows } from "@/lib/house";
 import { addToList, deleteItem, returnToList, updateItem } from "./actions";
 import { ChoresView } from "./chores";
 import { DatesView } from "./dates";
+import { Expiries } from "./expiries";
+import { Starters } from "./starters";
 
 export const metadata: Metadata = { title: "Casa · My Brain" };
 
@@ -43,8 +46,20 @@ export default async function HousePage({ searchParams }: { searchParams: Promis
 }
 
 async function Dates({ db }: { db: Session["supabase"] }) {
-  const [member, dates, expiries] = await Promise.all([isMember(), readDates(db), readExpiries(db)]);
-  return <DatesView dates={dates} expiries={member ? expiries : null} />;
+  const expiries = early(readExpiries(db));
+  const [member, dates] = await Promise.all([isMember(), readDates(db), Promise.allSettled([expiries])]);
+  return (
+    <DatesView
+      dates={dates}
+      expiries={
+        member ? (
+          <Part what="Não consegui ler os vencimentos agora." safe="Seus registros estão guardados." read={expiries}>
+            {(all) => <Expiries expiries={all} />}
+          </Part>
+        ) : null
+      }
+    />
+  );
 }
 
 function ItemFields({ i }: { i: { id: string; name: string; quantity: string | null } }) {
@@ -83,7 +98,11 @@ async function ShoppingView({ db, timezone }: { db: Session["supabase"]; timezon
     <Columns
       left={
         <Block title="Lista">
-          {open.length === 0 ? <Empty>Nada na lista. Escreva o primeiro item aqui embaixo.</Empty> : null}
+          {open.length === 0 ? (
+            <Empty title="Nada faltando." action={<Starters words={["Leite", "Pão", "Papel-toalha"]} />}>
+              O que acabar em casa entra aqui e sai quando alguém comprar.
+            </Empty>
+          ) : null}
           <Rows>
             {open.map((i) => (
               <Row

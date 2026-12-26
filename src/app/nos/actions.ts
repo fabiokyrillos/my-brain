@@ -46,8 +46,8 @@ export async function writeMoment(_: Notice, form: FormData): Promise<Notice> {
     markedBy: get(form, "marked_by") || null,
   });
   if ("error" in saved) return saved.error;
-  if (date.slice(0, 4) !== get(form, "year")) redirect(`/nos?ver=retrospectiva&ano=${date.slice(0, 4)}`);
   refresh();
+  if (date.slice(0, 4) !== get(form, "year")) redirect(`/nos?ver=retrospectiva&ano=${date.slice(0, 4)}`);
   return null;
 }
 
@@ -145,10 +145,8 @@ export async function addVisit(_: Notice, form: FormData): Promise<Notice> {
   if (known) return `Já existe o lugar ${placeLabel(known)}: escolha-o na lista e mude os dados dele em "Editar o lugar".`;
   const done = await recordVisit(supabase, place ?? { id }, visitOf(form), "app");
   if ("error" in done) return done.error;
-  if (get(form, "stay")) {
-    refresh();
-    return null;
-  }
+  refresh();
+  if (get(form, "stay")) return null;
   // The function that records a visit knows only the name, the neighbourhood, the kind and the cuisines of a new place.
   const saved = place && done.place_created ? await saveWithPin(supabase, form, place, done.place_id) : null;
   redirect(placePage(done.place_id, saved ? ("error" in saved ? "dados" : saved.note) : undefined));
@@ -177,8 +175,8 @@ export async function addWish(_: Notice, form: FormData): Promise<Notice> {
   if ("error" in place) return place.error;
   const saved = await saveWithPin(supabase, form, { ...place, notes: get(form, "notes").slice(0, 2000) || null, wants_to_go: true });
   if ("error" in saved) return saved.error;
-  if (saved.note) redirect(placePage(saved.id, saved.note));
   refresh();
+  if (saved.note) redirect(placePage(saved.id, saved.note));
   return null;
 }
 
@@ -194,6 +192,7 @@ export async function editPlace(_: Notice, form: FormData): Promise<Notice> {
     id,
   );
   if ("error" in saved) return saved.error;
+  refresh();
   redirect(placePage(id, saved.note ?? "salvo"));
 }
 
@@ -201,6 +200,7 @@ export async function editPlace(_: Notice, form: FormData): Promise<Notice> {
 export async function deletePlace(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
   if (!(await deleteVisits(supabase, { place: get(form, "id") }))) return "Não consegui excluir o lugar. Tente de novo.";
+  refresh();
   redirect("/nos?ver=lugares");
 }
 

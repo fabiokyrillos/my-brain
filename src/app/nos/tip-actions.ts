@@ -43,6 +43,7 @@ export async function writeTip(_: Notice, form: FormData): Promise<Notice | { id
   if ("error" in saved) return saved.error;
   if (!id) {
     const page = inner({ dica: saved.id, parada: get(form, "parada"), aba: get(form, "aba") });
+    refresh();
     if (form.has("photos")) return { id: saved.id, page };
     redirect(page);
   }
@@ -61,6 +62,7 @@ export async function setTipStatus(_: Notice, form: FormData): Promise<Notice> {
 export async function deleteTip(to: Record<string, string>, _: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
   if ((await deleteTipWithFiles(supabase, get(form, "id"))) === null) return "Não consegui excluir a dica. Tente de novo.";
+  refresh();
   redirect(inner(to));
 }
 
@@ -68,6 +70,7 @@ export async function deleteTip(to: Record<string, string>, _: Notice, form: For
 export async function deleteCity(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
   if (!(await deleteCityWithFiles(supabase, get(form, "id")))) return "Não consegui excluir a cidade. Tente de novo.";
+  refresh();
   redirect("/nos?ver=viagens&lista=cidades");
 }
 

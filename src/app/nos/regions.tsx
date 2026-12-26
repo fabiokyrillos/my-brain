@@ -89,7 +89,7 @@ export function Regions({ kind, page, visited: saved, options, today }: { kind: 
     start(async () => {
       addVisited(o);
       const error = await mark(null, formOf({ kind, code: o.code })).catch(() => OFFLINE);
-      if (error) return say({ error });
+      if (error) return say({ error, retry: () => markNow(o) });
       say({
         text: `Marcado: ${o.name}`,
         more: {

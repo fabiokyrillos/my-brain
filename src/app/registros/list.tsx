@@ -10,6 +10,7 @@ import { AREAS, type Area, KINDS, type Kind, VISIBILITIES } from "@/lib/vocab";
 import { Badge, FileCount } from "@/components/badge";
 import { Block, Empty, Rows } from "@/components/block";
 import { button } from "@/components/button";
+import { ClearLink } from "@/components/clear-link";
 import { WordRow } from "@/components/card";
 import { LinkPending } from "@/components/link-pending";
 import { OpenTalk } from "@/components/shell";
@@ -148,14 +149,22 @@ export function List({ session, read, asked, open, filtered, href }: { session: 
 
   if (read.entries.length === 0) {
     return asked.q ? (
-      <div className="flex flex-col items-start gap-3">
-        <Empty>Nada com essas palavras. A conversa procura pelo sentido, não só pelas palavras.</Empty>
-        <OpenTalk to="write" fresh text={asked.q} className={button.secondary}>
-          Perguntar na conversa
-        </OpenTalk>
-      </div>
+      <Empty
+        title="Nada com essas palavras."
+        action={
+          <OpenTalk to="write" fresh text={asked.q} className={button.secondary}>
+            Perguntar na conversa
+          </OpenTalk>
+        }
+      >
+        A conversa procura pelo sentido, não só pelas palavras.
+      </Empty>
+    ) : filtered ? (
+      <Empty title="Nenhum registro com estes filtros." action={<ClearLink href={href({ from: "", to: "", kind: "", person: "", area: "", id: open ?? "" })}>Limpar filtros</ClearLink>}>
+        Mude os filtros ou a área.
+      </Empty>
     ) : (
-      <Empty>{filtered ? "Nenhum registro com estes filtros. Mude ou limpe os filtros." : "Nenhum registro antes deste."}</Empty>
+      <Empty>Nenhum registro antes deste.</Empty>
     );
   }
   if (asked.q) return <Rows>{read.entries.map(card)}</Rows>;

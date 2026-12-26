@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { counted, fold } from "./text.ts";
 import { DEFAULT_TIMEZONE, addDays, isDate, todayLocal } from "./time.ts";
@@ -70,8 +71,9 @@ export const readDivisionByChore = (db: Db, days: number) =>
 export const readOwners = async (db: Db) =>
   new Map((await rows<{ id: string; assigned_to: string | null }>(db.from("chores").select("id, assigned_to"), "chore owners")).map((c) => [c.id, c.assigned_to]));
 export const readDates = (db: Db) => rows<HouseDate>(db.rpc("dates_overview"), "dates_overview");
-export const readMembers = (db: Db) =>
-  rows<HouseMember>(db.from("members").select("id, display_name").order("display_name"), "members");
+export const readMembers = cache((db: Db) =>
+  rows<HouseMember>(db.from("members").select("id, display_name").order("display_name"), "members"),
+);
 /** The shopping list, oldest first. */
 export const readList = (db: Db) =>
   rows<{ id: string; name: string; quantity: string | null }>(

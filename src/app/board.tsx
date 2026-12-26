@@ -15,12 +15,24 @@ import { addNote, editNote, putNoteBack, removeNote } from "./actions";
 /** `foot`: who and when, in words. */
 type Shown = { id: string; content: string; foot: string };
 
+/** The form of a new note, which "Dia livre" opens too. */
+export function NewNote({ max }: { max: number }) {
+  return (
+    <NoticeForm action={addNote} submit={<SubmitButton className="self-end">Anotar</SubmitButton>}>
+      <Checked>
+        <textarea data-focus name="content" required maxLength={max} rows={4} aria-label="Nova nota no mural" className={inputClass} />
+      </Checked>
+    </NoticeForm>
+  );
+}
+
 /** "Mural": the notes on the board, one card each, and the ticked ones behind a button. */
 export function Board({ open, ticked, tickedCount, max }: { open: Shown[]; ticked: Shown[]; tickedCount: number; max: number }) {
   const [showTicked, setShowTicked] = useState(false);
+  const opens = { label: "Nova nota", form: <NewNote max={max} /> };
   const words = (n: Shown) => (
     <div className="min-w-0 flex-1 py-1 whitespace-pre-wrap wrap-anywhere">
-      {n.content}
+      <span data-words>{n.content}</span>
       <span className="inline-block w-full text-meta text-muted">{n.foot}</span>
     </div>
   );
@@ -29,18 +41,13 @@ export function Board({ open, ticked, tickedCount, max }: { open: Shown[]; ticke
     <Block
       id="mural"
       title="Mural"
-      opens={{
-        label: "Nova nota",
-        form: (
-          <NoticeForm action={addNote} submit={<SubmitButton className="self-end">Anotar</SubmitButton>}>
-            <Checked>
-              <textarea data-focus name="content" required maxLength={max} rows={4} aria-label="Nova nota no mural" className={inputClass} />
-            </Checked>
-          </NoticeForm>
-        ),
-      }}
+      opens={open.length > 0 ? opens : undefined}
     >
-      {open.length === 0 ? <Empty>O mural está vazio. Toque em “Nova nota” para deixar um recado.</Empty> : null}
+      {open.length === 0 ? (
+        <Empty title="Nenhum recado." opens={{ ...opens, look: "button" }}>
+          O que vocês dois precisam ver ao abrir o app fica aqui.
+        </Empty>
+      ) : null}
       {open.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {open.map((n) => (

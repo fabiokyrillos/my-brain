@@ -39,14 +39,16 @@ export async function writeTrip(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
   const id = get(form, "id") || undefined;
   const saved = await saveTrip(supabase, { id, title: get(form, "title"), notes: get(form, "notes") });
+  const answer = said(saved);
   if (!id && "id" in saved) redirect(`/nos?ver=viagens&viagem=${saved.id}&aba=roteiro`);
-  return said(saved);
+  return answer;
 }
 
 export async function deleteTrip(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
   const { error } = await supabase.from("trips").delete().eq("id", get(form, "id"));
   if (error) return "Não consegui excluir a viagem. Tente de novo.";
+  refresh();
   redirect("/nos?ver=viagens");
 }
 
@@ -68,8 +70,9 @@ export async function writeCity(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
   const id = get(form, "id") || undefined;
   const saved = await saveCity(supabase, { id, ...cityOfForm(form), notes: get(form, "notes") });
+  const answer = said(saved);
   if (!id && "id" in saved) redirect(`/nos?ver=viagens&cidade=${saved.id}`);
-  return said(saved);
+  return answer;
 }
 
 export async function writeBooking(_: Notice, form: FormData): Promise<Notice> {

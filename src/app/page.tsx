@@ -11,10 +11,13 @@ import { Block, DayMonth, Empty, Late, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { Columns } from "@/components/columns";
 import { Icon } from "@/components/icons";
-import { Page, RootButtons } from "@/components/page";
+import { Page } from "@/components/page";
+import { Part, early } from "@/components/part";
+import { PartShapes, RowsShape } from "@/components/shapes";
 import { Tick } from "@/components/tick";
 import { NewsLine } from "@/components/version";
-import { Board } from "./board";
+import { Board, NewNote } from "./board";
+import { TodayHead } from "./heads";
 import { ExpiriesToday } from "./lar/expiries";
 import { Latest, readLatest } from "./registros/latest";
 import { TalkRow } from "./talk-row";
@@ -30,7 +33,10 @@ export default async function TodayPage() {
   const today = todayLocal(tz);
   const now = new Date().getTime();
 
-  const [reminders, chores, turns, dates, board, ticked, entries, expiries] = await Promise.all([openReminders(db), activeChores(db), readTurns(db), readDates(db), readBoard(db), readTicked(db, DONE_SHOWN), readLatest(db), readExpiries(db, { all: false })]);
+  const board = early(Promise.all([readBoard(db), readTicked(db, DONE_SHOWN)]));
+  const latest = early(readLatest(db));
+  const expiries = early(readExpiries(db, { all: false }));
+  const [reminders, chores, turns, dates] = await Promise.all([openReminders(db), activeChores(db), readTurns(db), readDates(db), Promise.allSettled([expiries])]);
 
   const timed = reminders.filter((r) => !isOld(r, tz)).map((r) => ({ ...r, ...localParts(r.due_at, tz) }));
   const due = {
@@ -63,19 +69,10 @@ export default async function TodayPage() {
 
   return (
     <Page>
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-          <div className="min-w-min flex-1 basis-40">
-            <p className="text-muted">{todayWords(tz)}</p>
-            <h1 className="text-title-1 wrap-break-word">Olá, {session.displayName}</h1>
-          </div>
-          <RootButtons />
-        </div>
-        <p className="text-muted">
-          {things > 0 ? `${counted(things, "coisa", "coisas")} para hoje` : "Nada para hoje"}
-          {comingDates.length > 0 ? ` e ${counted(comingDates.length, "data", "datas")} nesta semana` : ""}.
-        </p>
-      </header>
+      <TodayHead day={todayWords(tz)} name={session.displayName}>
+        {things > 0 ? `${counted(things, "coisa", "coisas")} para hoje` : "Nada para hoje"}
+        {comingDates.length > 0 ? ` e ${counted(comingDates.length, "data", "datas")} nesta semana` : ""}.
+      </TodayHead>
 
       <NewsLine />
 
@@ -83,7 +80,11 @@ export default async function TodayPage() {
         left={
           <>
             <Block title="Para hoje" action={<Link href="/lembretes" className={button.tonal}>Ver lembretes</Link>}>
-              {things === 0 ? <Empty>Nada para hoje.</Empty> : null}
+              {things === 0 ? (
+                <Empty title="Dia livre." opens={{ label: "Deixar um recado no mural", title: "Nova nota", look: "button", form: <NewNote max={NOTE_MAX} /> }}>
+                  {chores.some((c) => isStale(c.days_until)) ? "Nada vence hoje." : "Nada vence hoje e a casa está em dia."}
+                </Empty>
+              ) : null}
               <Rows>
                 {due.reminders.map((r) => (
                   <Row key={r.id} lead={<Tick kind="reminder" id={r.id} title={r.title} />} title={r.title} meta={reminderMeta(r)} />
@@ -117,13 +118,19 @@ export default async function TodayPage() {
               {coming.length > ROWS ? <p className="text-meta text-muted">E mais {coming.length - ROWS} nestes {AHEAD} dias.</p> : null}
             </Block>
 
-            <ExpiriesToday expiries={expiries} />
+            <Part what="Não consegui ler o que está para vencer." safe="Seus registros estão guardados." read={expiries}>
+              {(all) => <ExpiriesToday expiries={all} />}
+            </Part>
           </>
         }
         right={
           <>
-            <Board open={board.map(shown)} ticked={ticked.notes.map(shown)} tickedCount={ticked.count} max={NOTE_MAX} />
-            <Latest entries={entries} timezone={tz} />
+            <Part what="Não consegui ler o mural agora." safe="Os recados estão guardados." waiting={<PartShapes><RowsShape rows={2} control /></PartShapes>} read={board}>
+              {([open, ticked]) => <Board open={open.map(shown)} ticked={ticked.notes.map(shown)} tickedCount={ticked.count} max={NOTE_MAX} />}
+            </Part>
+            <Part what="Não consegui ler os últimos registros." safe="Eles estão guardados." waiting={<PartShapes><RowsShape rows={2} lead="tile" control /></PartShapes>} read={latest}>
+              {(entries) => <Latest entries={entries} timezone={tz} />}
+            </Part>
             <TalkRow example={EXAMPLE} />
           </>
         }

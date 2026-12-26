@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.22.0 · média · 2026-12-25
+O app responde
+- Marcar, salvar e desfazer agora têm movimento e confirmação.
+- A tela não pisca mais em cinza a cada toque: o que você já viu aparece na hora.
+- Telas vazias dizem para que servem e já oferecem o primeiro passo.
+
 ## 3.21.0 · média · 2026-12-25
 Janelas que sobem de baixo
 - Editar, escolher e filtrar abrem numa folha que sobe, pode ser arrastada e fecha com um gesto.

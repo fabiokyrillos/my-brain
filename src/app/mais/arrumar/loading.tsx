@@ -1,6 +1,14 @@
 import { BackLink } from "@/components/back-link";
 import { PageLoading } from "@/components/loading";
+import { RowsShape, TextShape } from "@/components/shapes";
 
 export default function Loading() {
-  return <PageLoading title="Para arrumar" back={<BackLink href="/mais">Conta e mais</BackLink>} page="o que arrumar" blocks={[3, 3, 3, 3]} columns />;
+  return (
+    <PageLoading title="Para arrumar" back={<BackLink href="/mais">Conta e mais</BackLink>} page="o que arrumar">
+      <TextShape />
+      <RowsShape rows={3} />
+      <RowsShape rows={2} />
+      <RowsShape rows={2} />
+    </PageLoading>
+  );
 }

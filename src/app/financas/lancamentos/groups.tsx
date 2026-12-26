@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Block, Empty } from "@/components/block";
+import { Block } from "@/components/block";
 import { Fold } from "@/components/fold";
 import { Segments } from "@/components/tabs";
 import { launched, thousands } from "@/lib/bulk";
@@ -8,6 +8,7 @@ import { type Asked, GROUPS, type Group, groupsOf, listHref, pressed } from "@/l
 import { NONE, NO_SUBCATEGORY } from "@/lib/subcategories";
 import { MONEY_KIND_KEYS, type MoneyKind, type Order } from "@/lib/vocab";
 import { AmountRow } from "@/components/amount-row";
+import { NoneOfThese, NoneYet } from "./nothing";
 
 const FIRST = 8;
 const AT_MOST = 50;
@@ -78,7 +79,7 @@ export async function GroupsView({ db, asked, kind, filters, by, period, order, 
       </div>
       {groups.length === 0 ? (
         <Block>
-          <Empty>{among ? "Nada com estes filtros neste período. Mude os filtros ou o período." : "Nenhum lançamento neste período. Comece em “Lançar”."}</Empty>
+          {among ? <NoneOfThese /> : <NoneYet />}
         </Block>
       ) : (
         <>

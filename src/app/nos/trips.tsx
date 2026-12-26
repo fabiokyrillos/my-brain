@@ -72,6 +72,16 @@ export async function TripsView({ db, list, query, map, view, order }: { db: Sup
   if (list === "cidades") return <CitiesView db={db} query={query} />;
   if (list === "paises") return <VisitedView db={db} kind={map} />;
   const trips = await readTrips(db);
+  if (trips.length === 0) {
+    return (
+      <>
+        <Empty whole title="Para onde vocês vão?" opens={{ ...newTrip, label: "Planejar uma viagem", title: newTrip.label }}>
+          Uma viagem junta roteiro, reservas, checklist e custos.
+        </Empty>
+        <Been visited={await readVisited(db)} />
+      </>
+    );
+  }
   const open = view ?? openingView(trips);
   return (
     <>
@@ -103,9 +113,9 @@ async function Ahead({ db, trips }: { db: SupabaseClient; trips: Trip[] }) {
   const ahead = trips.filter((t) => t.status !== "past");
   if (ahead.length === 0) {
     return (
-      <Block title="Próxima viagem" opens={newTrip}>
-        <Empty>{trips.length === 0 ? "Nenhuma viagem ainda." : "Nenhuma viagem pela frente."} Comece uma em “Nova viagem”.</Empty>
-      </Block>
+      <Empty whole title="Nenhuma viagem pela frente." opens={newTrip}>
+        A próxima fica aqui, com o roteiro, as reservas e o que falta fazer.
+      </Empty>
     );
   }
   const next = ahead.find((t) => t.status === "ongoing") ?? ahead.find((t) => t.status === "upcoming");
@@ -134,7 +144,7 @@ async function Past({ db, trips }: { db: SupabaseClient; trips: Trip[] }) {
   return (
     <Block cards title="Já aconteceram" count={past.length > 0 ? tripCount(past.length) : undefined} opens={newTrip}>
       {past.length === 0 ? (
-        <Empty>{trips.length === 0 ? "Nenhuma viagem ainda. Comece uma em “Nova viagem”." : "Nenhuma viagem aconteceu ainda."}</Empty>
+        <Empty>Nenhuma viagem aconteceu ainda.</Empty>
       ) : (
         <Cards>
           {past.map((t) => {
@@ -326,6 +336,7 @@ async function Itinerary({ db, t }: { db: SupabaseClient; t: Trip }) {
   const id = t.trip_id;
   const [stops, bookings, cities, countries, figures] = await Promise.all([readStops(db, id), readBookings(db, id), readCities(db), readCountries(db), readCityRows(db)]);
   const form = { trip: id, cities, countries };
+  const newStop = { label: "Nova parada", form: <NewRow action={writeStop} fields={<StopFields {...form} />} /> };
   const { of, rest } = bookingsByStop(stops, bookings);
 
   return (
@@ -334,11 +345,15 @@ async function Itinerary({ db, t }: { db: SupabaseClient; t: Trip }) {
       title="Paradas"
       count={t.stops > 0 ? counted(t.stops, "parada", "paradas") : undefined}
       opens={[
-        { label: "Nova parada", form: <NewRow action={writeStop} fields={<StopFields {...form} />} /> },
+        ...(stops.length > 0 ? [newStop] : []),
         { label: "Nova reserva", form: <NewRow action={writeBooking} fields={<BookingFields trip={id} />} /> },
       ]}
     >
-      {stops.length === 0 ? <Empty>Nenhuma parada ainda. A primeira, em “Nova parada”, dá as datas da viagem.</Empty> : null}
+      {stops.length === 0 ? (
+        <Empty title="Nenhuma parada ainda." opens={{ ...newStop, look: "main" }}>
+          Uma parada é uma cidade com o dia de chegar e o de sair. A primeira dá as datas da viagem.
+        </Empty>
+      ) : null}
       <ol className="grid gap-3 wide:grid-cols-2 wide:items-start">
         {stops.map((s) => {
           const city = cities.find((c) => c.id === s.city_id);

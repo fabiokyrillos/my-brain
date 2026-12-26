@@ -441,6 +441,26 @@
     text-align: left;
   }
 
+  /* The shapes of what is waited for: what comes at once never shows them (`shapes.tsx`). */
+  [data-late] {
+    animation: show var(--transition-duration-fast) 150ms backwards;
+  }
+  /* A row just ticked: its mark goes in with a bounce, and its title is struck until it leaves (`motion.ts`). */
+  [data-struck] [data-tick] svg {
+    animation: mark-in var(--transition-duration-fast) cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  [data-struck] [data-words] {
+    color: var(--color-muted);
+    text-decoration: line-through 1px;
+  }
+  /* The line that says what was done comes up from the foot, and goes back there. */
+  [data-line] {
+    animation: line-in var(--transition-duration-base) var(--ease-enter);
+  }
+  [data-line][data-leaving] {
+    animation: line-out var(--transition-duration-fast) var(--ease-exit) forwards;
+  }
+
   /*
    * A dialog (`Dialog`, `Sheet`). On a phone, a sheet at the foot, as tall as one of its two heights (`data-size`; the
    * same as in `src/lib/sheet-heights.ts`) of what is in view above the keyboard, or as the finger drags it (`--h`,
@@ -615,6 +635,15 @@
     [data-peek] {
       animation: none !important;
     }
+    [data-late] {
+      animation: show 1ms 150ms backwards !important;
+    }
+    [data-line] {
+      animation: show 120ms !important;
+    }
+    [data-line][data-leaving] {
+      animation: hide 120ms forwards !important;
+    }
     [data-talk] {
       transform: none;
     }
@@ -667,6 +696,23 @@
   to {
     opacity: 0;
     translate: 0 12px;
+  }
+}
+@keyframes line-in {
+  from {
+    opacity: 0;
+    translate: 0 1rem;
+  }
+}
+@keyframes line-out {
+  to {
+    opacity: 0;
+    translate: 0 1rem;
+  }
+}
+@keyframes mark-in {
+  from {
+    scale: 0.4;
   }
 }
 @keyframes show {

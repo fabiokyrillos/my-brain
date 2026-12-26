@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useRef, useTransition } from "react";
+import { useOptimistic, useRef, useState, useTransition } from "react";
 import { completeReminder, putNoteBack, tickOff } from "@/app/actions";
 import { markBought, markDone, returnToList, undoDone } from "@/app/lar/actions";
 import { reopenReminder, updateReminder } from "@/app/lembretes/actions";
@@ -9,7 +9,8 @@ import { setTipStatus } from "@/app/nos/tip-actions";
 import { button as looks } from "./button";
 import { OFFLINE, useSay } from "./done-line";
 import { Icon } from "./icons";
-import { useLeave } from "./leave";
+import { rowOf } from "./motion";
+import { Beside, type Outcome, useRowAction } from "./row-action";
 
 /** What an action reads, from plain values. */
 export const formOf = (fields: Record<string, string>) => {
@@ -18,8 +19,7 @@ export const formOf = (fields: Record<string, string>) => {
   return data;
 };
 
-/** `undo`: how it is taken back, when it can be. */
-export type Outcome = { error: string } | { undo?: () => Promise<string | null> };
+export type { Outcome };
 
 /** What each kind of item does when it is ticked, what the page says then, and how it is put back. */
 const KINDS = {
@@ -94,24 +94,15 @@ export function TickButton({ title, name = `Concluir: ${title}`, checked, onPres
  * "Desfazer". When the item leaves with the keyboard's focus on it, the next one gets it, or the heading of the list.
  */
 export function Tick({ kind, id, title, name }: { kind: keyof typeof KINDS; id: string; title: string; name?: string }) {
-  const say = useSay();
   const [checked, check] = useOptimistic(false);
-  const [, start] = useTransition();
   const button = useRef<HTMLButtonElement>(null);
-  const remember = useLeave(button);
-
-  const press = () => {
-    if (checked) return;
-    remember();
-    say(null);
-    start(async () => {
-      check(true);
-      const done = await KINDS[kind].run(id).catch(() => ({ error: OFFLINE }));
-      say("error" in done ? done : { text: KINDS[kind].text, undo: done.undo, tick: id });
-    });
-  };
-
-  return <TickButton ref={button} id={id} title={title} name={name} checked={checked} onPress={press} />;
+  const { press, problem } = useRowAction(button, { id, said: KINDS[kind].text, run: () => KINDS[kind].run(id), struck: true, starts: () => check(true) });
+  return (
+    <>
+      <TickButton ref={button} id={id} title={title} name={name} checked={checked} onPress={press} />
+      {problem}
+    </>
+  );
 }
 
 /** What a Tick of this kind does, for a control with words. */
@@ -119,23 +110,15 @@ export const doneWith = (kind: keyof typeof KINDS, id: string) => ({ said: KINDS
 
 /** A Tick in words, where a thing has more than one way out of its list. `title`: the thing's, for a screen reader. */
 export function WayOut({ id, title, label, said, run }: { id?: string; title: string; label: string; said: string; run: () => Promise<Outcome> }) {
-  const say = useSay();
-  const [pending, start] = useTransition();
   const button = useRef<HTMLButtonElement>(null);
-  const remember = useLeave(button);
-  const press = () => {
-    if (pending) return;
-    remember();
-    say(null);
-    start(async () => {
-      const done = await run().catch(() => ({ error: OFFLINE }));
-      say("error" in done ? done : { text: said, undo: done.undo, tick: id });
-    });
-  };
+  const { pending, press, problem } = useRowAction(button, { id, said, run });
   return (
-    <button ref={button} type="button" data-tick={id} aria-label={`${label}: ${title}`} aria-disabled={pending} aria-busy={pending} onClick={press} className={`${looks.tonal}`}>
-      {label}
-    </button>
+    <>
+      <button ref={button} type="button" data-tick={id} aria-label={`${label}: ${title}`} aria-disabled={pending} aria-busy={pending} onClick={press} className={`${looks.tonal}`}>
+        {label}
+      </button>
+      {problem}
+    </>
   );
 }
 
@@ -144,15 +127,30 @@ export function TipTick({ id, title, done }: { id: string; title: string; done: 
   const say = useSay();
   const [checked, check] = useOptimistic(done);
   const [, start] = useTransition();
+  const button = useRef<HTMLButtonElement>(null);
+  const [failed, setFailed] = useState<{ error: string; row: HTMLElement } | null>(null);
   const press = () => {
     say(null);
+    if (failed) button.current?.focus({ preventScroll: true });
+    setFailed(null);
     start(async () => {
       check(!checked);
       const error = await setTipStatus(null, formOf({ id, status: checked ? "want" : "done" })).catch(() => OFFLINE);
-      if (error) say({ error });
+      const row = rowOf(button.current);
+      if (error && row) setFailed({ error, row });
+      else if (error) say({ error, retry: press });
     });
   };
-  return <TickButton id={id} title={title} checked={checked} onPress={press} />;
+  return (
+    <>
+      <TickButton ref={button} id={id} title={title} checked={checked} onPress={press} />
+      {failed?.row.isConnected ? (
+        <Beside row={failed.row} onRetry={press}>
+          {failed.error}
+        </Beside>
+      ) : null}
+    </>
+  );
 }
 
 /** The Tick on the paper of a moment, with its words: it goes into the jar at home, and leaves the page. */

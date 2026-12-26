@@ -1,10 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Block, Empty } from "@/components/block";
+import { Block } from "@/components/block";
 import { ColumnChart } from "@/components/column-chart";
 import { launched } from "@/lib/bulk";
 import { type Filters, type Period, type TotalRow, byMonth, isPartial, leftOver, monthLabel, monthName, monthRange, sum } from "@/lib/finance";
 import { type Asked, countedMonths, emptyWords, everyOne, isolates, listHref, onlyKind, partOf } from "@/lib/money-views";
 import type { MoneyKind, Order } from "@/lib/vocab";
+import { NoneOfThese, NoneYet } from "./nothing";
 
 /** The months that the chart draws, the last ones; those before them are in its table. */
 const DRAWN = 24;
@@ -56,7 +57,7 @@ export async function MonthsView({ db, asked, kind: chosen, filters, rows, perio
     <Block on={items(every) > 0 ? "card" : "ground"}>
       <h2 tabIndex={-1} className="sr-only">Mês a mês</h2>
       {items(every) === 0 ? (
-        <Empty>{among ? "Nada com estes filtros neste período. Mude os filtros ou o período." : period.from > today ? "Nada lançado para este período." : "Nada recebido nem gasto neste período, até hoje."}</Empty>
+        among ? <NoneOfThese /> : <NoneYet title={period.from > today ? "Nada lançado para este período." : "Nada recebido nem gasto neste período, até hoje."} />
       ) : (
         <>
           {drawn.length < every.length ? <p className="text-meta text-muted">Os últimos {DRAWN} meses do período.</p> : null}

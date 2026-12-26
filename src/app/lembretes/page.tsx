@@ -6,7 +6,7 @@ import { EXAMPLE } from "@/lib/talk";
 import { formatDateTime } from "@/lib/time";
 import { RECURRENCES } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
-import { Block, Late, Row, Rows, WaysBack } from "@/components/block";
+import { Block, Empty, Late, Row, Rows, WaysBack } from "@/components/block";
 import { ButtonIcon, button } from "@/components/button";
 import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/fold";
@@ -58,16 +58,17 @@ export default async function RemindersPage() {
 
       {open.length === 0 ? (
         <Block>
-          <div className="flex flex-col items-start gap-4">
-            <p>{old.length > 0 ? "Fora os antigos, nenhum lembrete em aberto." : "Nenhum lembrete em aberto."}</p>
-            <p className="text-muted">
-              Lembretes nascem na conversa. Escreva do seu jeito, por exemplo: “{EXAMPLE}”.
-            </p>
-            <OpenTalk to="write" text={EXAMPLE} className={button.primary}>
-              <ButtonIcon name="plus" />
-              Pedir um lembrete
-            </OpenTalk>
-          </div>
+          <Empty
+            title={old.length > 0 ? "Fora os antigos, nenhum lembrete em aberto." : "Nenhum lembrete em aberto."}
+            action={
+              <OpenTalk to="write" text={EXAMPLE} className={button.primary}>
+                <ButtonIcon name="plus" />
+                Pedir um lembrete
+              </OpenTalk>
+            }
+          >
+            Lembretes nascem na conversa. Escreva do seu jeito, por exemplo: “{EXAMPLE}”.
+          </Empty>
         </Block>
       ) : (
         <Block title="Em aberto">

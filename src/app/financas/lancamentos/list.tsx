@@ -16,6 +16,7 @@ import { editTransaction } from "../edit-transaction";
 import { Selection } from "../selection";
 import { type Line, SELECT, Transactions } from "../transactions";
 import { Foot } from "./foot";
+import { NoneOfThese, NoneYet } from "./nothing";
 
 /** The orders beside the one that a list starts on, which an address does not name. */
 const { newest: NEWEST, ...OTHERS } = ORDERS;
@@ -69,15 +70,8 @@ export async function ListView({ db, categories, filters, later, count: counting
     : count > MANY
       ? `Mostrando os ${MANY} mais recentes de ${thousands(count)}. Busque ou filtre para chegar aos outros.`
       : `${count === 0 ? "Nenhum lançamento" : launched(count)} ${among || "neste período"}`;
-  const nothing = (
-    <Empty>
-      {among
-        ? `Nenhum lançamento com estes filtros${laterRows.length > 0 ? " até hoje" : ""}. Mude ou limpe os filtros.`
-        : laterRows.length > 0
-          ? "Nenhum lançamento até hoje neste período."
-          : "Nenhum lançamento neste período. Comece em “Lançar”."}
-    </Empty>
-  );
+  const nothing =
+    laterRows.length > 0 ? <Empty>{among ? "Nenhum lançamento com estes filtros até hoje." : "Nenhum lançamento até hoje neste período."}</Empty> : among ? <NoneOfThese /> : <NoneYet />;
 
   const to = (more: Record<string, string>, by = order) => address(LIST, { ...keep, ...orderParams(by), ...more });
   const same: Record<string, string> = choosing ? { selecao: "1" } : {};

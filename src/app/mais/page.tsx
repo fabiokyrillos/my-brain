@@ -46,7 +46,7 @@ export default async function MorePage() {
         <Rows>
           <Go href="/financas/importar" icon="file" title="Importar fatura" />
           {until === null ? (
-            <Row title={<Unread>Não consegui ler até que mês os registros estão completos. Tente de novo.</Unread>} />
+            <Row title={<Unread>Não consegui ler até que mês os registros estão completos.</Unread>} />
           ) : (
             <Row
               leads

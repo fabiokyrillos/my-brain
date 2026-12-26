@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, useContext, startTransition, useEffect, useRef, useState, useTransition } from "react";
 import { Icon, Spinner } from "./icons";
-import { Notice } from "./notice";
+import { Again, Notice } from "./notice";
 import { useTalk } from "./shell";
 import { firstLine } from "@/lib/talk";
 
@@ -12,10 +12,10 @@ export const OFFLINE = "Não consegui falar com o servidor. Confira a conexão e
 /** The same for a change of transactions: with no answer nobody knows whether it was done, and it does not say that nothing changed. */
 export const OFFLINE_NOW = `${OFFLINE} Antes, veja na lista se eles já mudaram.`;
 
-/** What the page has to say about the last action: done (with a way back, when there is one), or why it failed. `more`: what may be added to it, or the page that shows it. `gone`: the page to go to once it is undone, when this one goes with it. */
+/** What the page has to say about the last action: done (with a way back, when there is one), or why it failed. `more`: what may be added to it, or the page that shows it. `gone`: the page to go to once it is undone, when this one goes with it. `removed`: the thing is not there any more. `retry`: tries again what failed. */
 type More = { label: string; run: () => void; href?: undefined } | { label: string; href: string; run?: undefined };
-export type Done = { text: string; more?: More; undo?: () => Promise<string | null>; tick?: string; gone?: string };
-export type Said = Done | { error: string } | null;
+export type Done = { text: string; more?: More; undo?: () => Promise<string | null>; tick?: string; gone?: string; removed?: boolean };
+export type Said = Done | { error: string; retry?: () => void } | null;
 
 const Say = createContext<(said: Said) => void>(() => {});
 export const useSay = () => useContext(Say);
@@ -63,6 +63,13 @@ export function DoneLine({ text, more, undo, undoing, className = "" }: { text: 
   );
 }
 
+/** What is said, and for a moment what was: the line that leaves is still there while it moves away. */
+function useParting(said: Said) {
+  const [last, setLast] = useState(said);
+  if (said && said !== last) setLast(said);
+  return { shown: said ?? last, leaving: !said && last !== null, gone: () => setLast(null) };
+}
+
 /**
  * The `<main>` of a page and what stays at its foot: the line about the last action, and the action strip. The line has
  * no timer: it leaves with the next action, or with the view. An answer of the conversation that was not seen has a line
@@ -83,6 +90,7 @@ export function Frame({ className, strip, children }: { className: string; strip
   // What an action left for this address, when it is another one of the page that is already here.
   if (last.address !== address && kept?.address === address) setLast(kept);
   const said = last.address === address ? last.said : null;
+  const { shown, leaving, gone } = useParting(said);
 
   useEffect(() => {
     if (kept?.address !== address) keep(null);
@@ -96,11 +104,11 @@ export function Frame({ className, strip, children }: { className: string; strip
     back.current = null;
   }, [undoing]);
 
-  const undo = (done: { undo?: () => Promise<string | null>; tick?: string; gone?: string }) =>
+  const undo = (done: Done) =>
     start(async () => {
       const error = await (done.undo?.() ?? Promise.resolve(null)).catch(() => OFFLINE);
       back.current = error ? null : (done.tick ?? "");
-      if (error || !done.gone) return say(error ? { error } : { text: "Desfeito." });
+      if (error || !done.gone) return say(error ? { error, retry: () => undo(done) } : { text: "Desfeito." });
       sayOn(done.gone, { text: "Desfeito." });
       startTransition(() => router.replace(done.gone!));
     });
@@ -108,9 +116,9 @@ export function Frame({ className, strip, children }: { className: string; strip
   const foot = (
     <div
       data-strip={strip ? "" : undefined}
-      className={`sticky bottom-(--bar) z-strip -mx-(--gutter) ${strip || said || news ? "mt-auto" : "-mt-6"}`}
+      className={`sticky bottom-(--bar) z-strip -mx-(--gutter) ${strip || shown || news ? "mt-auto" : "-mt-6"}`}
     >
-      <div role="status" aria-atomic={false} className={`flex flex-col gap-2 lg:mx-auto lg:max-w-md ${said || news ? "px-3 pb-2" : ""}`}>
+      <div role="status" aria-atomic={false} className={`flex flex-col gap-2 lg:mx-auto lg:max-w-md ${shown || news ? "px-3 pb-2" : ""}`}>
         {news ? (
           <button
             type="button"
@@ -122,9 +130,16 @@ export function Frame({ className, strip, children }: { className: string; strip
             <span className="flex min-h-11 shrink-0 items-center px-2 font-semibold text-sun underline underline-offset-4">Abrir</span>
           </button>
         ) : null}
-        {said && "error" in said ? <Notice kind="danger">{said.error}</Notice> : null}
-        {said && "text" in said ? (
-          <DoneLine text={said.text} more={said.more} undoing={undoing} undo={said.undo && (() => undo(said))} />
+        {shown ? (
+          <div data-line data-leaving={leaving ? "" : undefined} inert={leaving} aria-hidden={leaving || undefined} onAnimationEnd={(e) => leaving && e.target === e.currentTarget && gone()}>
+            {"error" in shown ? (
+              <Notice kind="danger" action={shown.retry && <Again onPress={shown.retry} pending={undoing} />}>
+                {shown.error}
+              </Notice>
+            ) : (
+              <DoneLine text={shown.text} more={shown.more} undoing={undoing} undo={shown.undo && (() => undo(shown))} />
+            )}
+          </div>
         ) : null}
       </div>
       {strip ? <div className="border-t border-line bg-card px-(--gutter) py-2.5 lg:hidden">{strip}</div> : null}
