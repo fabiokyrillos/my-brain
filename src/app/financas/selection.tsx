@@ -90,7 +90,7 @@ export function Selection({
     start(async () => {
       const done = await openMany(at, ids).catch(() => ({ error: OFFLINE }));
       if ("changed" in done) changed();
-      else if ("error" in done) say(done);
+      else if ("error" in done) say({ ...done, retry: open });
       else setSheet({ ids, summary: done.summary });
     });
   };

@@ -41,7 +41,7 @@ export function First({ write }: { write: string | null }) {
             <li key={kind}>
               <Surface as={OpenTalk} on="well" room="p-2 pr-4" to="write" fresh text={text} className="press flex min-h-14 w-full items-center gap-3 text-left font-semibold">
                 <IconTile on="card" icon={KIND_ICONS[kind]} />
-                <span className="min-w-0 flex-1">{words}</span>
+                <span className="min-w-0 flex-1 wrap-anywhere">{words}</span>
                 <Icon name="right" size={18} className="shrink-0 text-muted" />
               </Surface>
             </li>

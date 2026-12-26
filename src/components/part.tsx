@@ -14,7 +14,7 @@ export function early<T>(read: Promise<T>): Promise<T> {
  */
 export function Part<T>({ what, safe, waiting = null, read, children }: { what: string; safe?: string; waiting?: React.ReactNode; read: Promise<T>; children: (value: T) => React.ReactNode }) {
   return (
-    <PartFailed what={what} safe={safe}>
+    <PartFailed what={what} safe={safe} at={new Date().getTime()}>
       <Suspense fallback={waiting}>
         <Come read={read}>{children}</Come>
       </Suspense>
