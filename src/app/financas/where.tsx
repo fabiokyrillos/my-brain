@@ -20,7 +20,7 @@ const FIRST = 5;
 /** Where it and the chart beside it have this room it is a table; a phone never has. The table is the tighter one when the two stand side by side. */
 const [ROWS, TABLE] = ["desk:@min-[34rem]/pair:hidden", "hidden desk:@min-[34rem]/pair:table"];
 /** What the column "Do teto" is given, by the room of the table, and what its words have of it (`--teto`). */
-const TETO = "[--teto:calc(35cqw-0.5rem)] @min-[34rem]/where:[--teto:calc(36cqw-1.5rem)]";
+const TETO = "[--teto:calc(36cqw-0.5rem)] @min-[34rem]/where:[--teto:calc(36cqw-1.5rem)]";
 /** The column of what is usual, where the table has room for five; where it has not, only a screen reader is told of it. */
 const [USUAL, UNSEEN] = ["hidden pl-3 text-right @min-[38rem]/where:table-cell", "sr-only @min-[38rem]/where:hidden"];
 
@@ -131,7 +131,7 @@ export function WhereBlock({ byCategory, limits, usual, month, categories, spent
                     Costume
                   </th>
                 ) : null}
-                <th scope="col" className={`w-[35%] pl-2 @min-[34rem]/where:w-[36%] @min-[34rem]/where:pl-6 ${known ? "@min-[38rem]/where:w-[28%]" : ""}`}>
+                <th scope="col" className={`w-[36%] pl-2 @min-[34rem]/where:pl-6 ${known ? "@min-[38rem]/where:w-[28%]" : ""}`}>
                   Do teto
                 </th>
               </tr>
@@ -200,8 +200,8 @@ const OverUsual = ({ children }: { children: React.ReactNode }) => (
   </span>
 );
 
-/** The size of what stands in one line of the column "Do teto", however long its amount; `mark`: with an icon before it. */
-const inTeto = (text: string, mark = false) => ({ fontSize: `min(var(--text-meta), (var(--teto) - ${mark ? 1.25 : 0}rem) / ${(text.length * 0.52).toFixed(2)})` });
+/** The size of what stands in one line of the column "Do teto", however long its amount: no text of it is wider than 0.54 of its size for each letter. `mark`: with an icon before it. */
+const inTeto = (text: string, mark = false) => ({ fontSize: `min(var(--text-meta), (var(--teto) - ${mark ? 1.125 : 0}rem) / ${(text.length * 0.545).toFixed(2)})` });
 
 /** What is left of a limit, or was passed. With large text it stops growing where an amount of nine figures would pass the end of the bar; with a `style` of its own it is one line. */
 const Against = ({ limit, style, children }: { limit: Limit; style?: React.CSSProperties; children: React.ReactNode }) => (
