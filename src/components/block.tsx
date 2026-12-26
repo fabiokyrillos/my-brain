@@ -213,8 +213,8 @@ export function Row({
   onPress?: () => void;
   /** `name`: what the control is called, "Editar: …". */
   edit?: Edit & { name: string; look?: "line" | "edit" };
-  /** What else can be done to it, behind "⋯": `label` names the control, and `title` the sheet. */
-  menu?: { label: string; title: React.ReactNode; form: React.ReactNode };
+  /** What else can be done to it, behind "⋯": `label` names the control, and `title` the sheet; `fields`: it has something to fill in, and not only buttons. */
+  menu?: { label: string; title: React.ReactNode; form: React.ReactNode; fields?: boolean };
   /** Its title is a control of its own that answers for the whole line. */
   leads?: boolean;
   /** What may also be done to it, 8 px away from what the line does. */
@@ -291,7 +291,7 @@ export function Row({
       ) : null}
       {menu ? (
         <div className="shrink-0 self-start">
-          <Opener menu look="more" label={menu.label} title={menu.title}>
+          <Opener menu fields={menu.fields} look="more" label={menu.label} title={menu.title}>
             {menu.form}
           </Opener>
         </div>

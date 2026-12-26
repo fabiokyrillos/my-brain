@@ -31,7 +31,7 @@ export function Pill({ act }: { act: Act }) {
       <Icon name="plus" size={20} stroke={2.6} className="text-sun" />
       <span className="grid grid-cols-[1fr] transition-[grid-template-columns,opacity] duration-base ease-standard group-data-small:grid-cols-[0fr] group-data-small:opacity-0">
         <span className="min-w-0 overflow-hidden">
-          <span className="block pr-1 pl-2 whitespace-nowrap @max-[15rem]:not-group-data-small:whitespace-normal">{act.label}</span>
+          <span className="block pr-1 pl-2 whitespace-nowrap @max-[15rem]:not-group-data-small:whitespace-normal">{act.short ?? act.label}</span>
         </span>
       </span>
     </>

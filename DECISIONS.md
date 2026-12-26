@@ -713,3 +713,18 @@ One line per decision, newest last.
 - 2026-12-26: A limit is a mark on its bar. While it holds, the mark is at the end; once it is passed, the bar is what was spent and the mark moves back to where the limit was, with what passed it in red. What is still to come in the month is hatched, on either side.
 - 2026-12-26: A chart is one control: a finger, the mouse or the arrow keys read it month by month, and what is read is written over it. It replaces one button for each month, which at 24 months were 24 stops of the keyboard in two rows.
 - 2026-12-26: In "Análise" the other year is a line over the columns of this one. No other chart got a reference line, as none receives a figure for one, and a mean made in the browser would be a new figure.
+- 2026-12-26: Phase 42 was merged as one pull request, commit `f0f57fdc` of `main` (#589), with production built from it in one deployment.
+- 2026-12-26: The specification of the redesign names no folder of the owner's computer: it says "the folder of the audit, outside the repository".
+- 2026-12-26: Money in at zero is plain ink, with no "+": green is for money that came in (`cameIn`).
+- 2026-12-26: Side information that is open stays open: a well of it is closed only where it was closed before.
+- 2026-12-26: "Mais opções" of an import and of a purchase in instalments stay in place.
+- 2026-12-26: A sheet that holds only buttons is as high as what it holds, up to the half (`fit`). The menu of a task that is not paused keeps the fixed half, as it has a form in it (who did it, and when).
+- 2026-12-26: The words of the empty and failed states of phase 40 are approved as they are.
+- 2026-12-26: `staleTimes` stays at five minutes.
+- 2026-12-26: No launch images are made for the installed app.
+- 2026-12-26: The pill "Guardar um momento" shows "Momento", and keeps its name for a screen reader (`short`).
+- 2026-12-26: On a phone, the sheet "Lançar" has "Importar fatura" in its head; a computer has it beside "Lançar" already.
+- 2026-12-26: Totals by category over months that are not in a row wait for a figure of the database; the sentence of "Onde mudou" stays.
+- 2026-12-26: No chart gets a line for a usual month, as no function gives that figure.
+- 2026-12-26: A limit is not drawn over the months, as it has no history.
+- 2026-12-26: A bar of a list stays the part of the whole that its words say, short as it may be.

@@ -8,8 +8,8 @@ import type { IconName } from "./icons";
  * the top. On a computer the control stays where the page has it, and it is the one that opens the form in both.
  */
 export type Dock = "main" | "more";
-/** A link, or what opens a sheet (`show`, told which control was pressed). `icon`: it may stand in the top bar by itself. `mark`: attributes of its own. */
-export type Act = { label: string; icon?: IconName; id?: string } & ({ href: string; scroll?: false; mark?: Record<`data-${string}`, string>; show?: undefined } | { show: (from: HTMLElement) => void; href?: undefined });
+/** A link, or what opens a sheet (`show`, told which control was pressed). `icon`: it may stand in the top bar by itself. `short`: what the pill shows of its name. `mark`: attributes of its own. */
+export type Act = { label: string; short?: string; icon?: IconName; id?: string } & ({ href: string; scroll?: false; mark?: Record<`data-${string}`, string>; show?: undefined } | { show: (from: HTMLElement) => void; href?: undefined });
 
 type Kept = { dock: Dock; act: Act };
 const Said = createContext<Kept[]>([]);
@@ -35,9 +35,9 @@ export function ActsProvider({ children }: { children: React.ReactNode }) {
 export const useActs = (dock: Dock) => useContext(Said).filter((x) => x.dock === dock).map((x) => x.act);
 
 /** A control that opens a sheet has its place in the frame too, while it is on the page. */
-export function useDocked(dock: Dock | undefined, label: string, icon: IconName | undefined, show: (from: HTMLElement) => void) {
+export function useDocked(dock: Dock | undefined, { label, short, icon }: Pick<Act, "label" | "short" | "icon">, show: (from: HTMLElement) => void) {
   const add = useContext(Add);
-  useLayoutEffect(() => (dock ? add({ dock, act: { label, icon, show } }) : undefined), [add, dock, label, icon, show]);
+  useLayoutEffect(() => (dock ? add({ dock, act: { label, short, icon, show } }) : undefined), [add, dock, label, short, icon, show]);
 }
 
 /** A link of the page that a phone has in the "⋯" of its top. */

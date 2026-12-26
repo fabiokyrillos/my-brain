@@ -9,6 +9,9 @@ type Size = keyof typeof MOST;
  */
 export const fitted = (value: string, most: number) => ({ fontSize: `min(${most}rem, ${Math.floor(1000 / (value.length * 0.58)) / 10}cqw)` });
 
+/** Green is for money that came in: a zero, or an amount that went back, is plain ink. */
+export const cameIn = (value: number) => (value > 0 ? "text-positive" : "");
+
 export type FigureOf = {
   /** What it is, over it. None where the heading of its block says it. */
   label?: string;

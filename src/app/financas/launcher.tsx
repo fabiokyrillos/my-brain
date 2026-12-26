@@ -1,15 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { button } from "@/components/button";
 import { useCloseSheet } from "@/components/dialog";
 import { useSay } from "@/components/done-line";
 import { followSaved } from "@/components/motion";
+import { LinkPending } from "@/components/link-pending";
 import { FormShape, Shapes } from "@/components/shapes";
 import { Notice } from "@/components/notice";
 import { inPlace } from "@/components/over";
 import { Sheet, WholeSheet, sheetBody } from "@/components/sheet";
 import { type Launched, blankTransaction, removeLaunched } from "./actions";
+import { IMPORT } from "./money-ways";
 import { type Blank, NewTransactionForm } from "./novo/new-form";
 
 const PAGE = "/financas/novo";
@@ -38,7 +41,19 @@ export function Launcher() {
   }, []);
 
   return asked ? (
-    <Sheet key={asked.turn} title="Novo lançamento" closed={() => setAsked(null)} opener={opener}>
+    <Sheet
+      key={asked.turn}
+      title="Novo lançamento"
+      // A computer has it beside "Lançar".
+      aside={
+        <Link href={IMPORT.href} className={`relative lg:hidden ${button.tonal}`}>
+          {IMPORT.label}
+          <LinkPending />
+        </Link>
+      }
+      closed={() => setAsked(null)}
+      opener={opener}
+    >
       <Launch search={asked.search} />
     </Sheet>
   ) : null;

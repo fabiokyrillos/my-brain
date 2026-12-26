@@ -445,7 +445,7 @@ async function Items({ db, t, others }: { db: SupabaseClient; t: Trip; others: T
       <Checklist trip={t.trip_id} groups={byGroup(items)} done={t.checklist_done} total={t.checklist_total} />
       {sources.length > 0 ? (
         <div className="max-lg:contents">
-          <Opener menu look="tonal" dock="more" label="Copiar de outra viagem">
+          <Opener menu fields look="tonal" dock="more" label="Copiar de outra viagem">
             <CopyChecklist trip={t.trip_id} sources={sources} />
           </Opener>
         </div>

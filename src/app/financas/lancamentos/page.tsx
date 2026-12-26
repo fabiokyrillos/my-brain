@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Select, pairClass } from "@/components/fields";
-import { Totals } from "@/components/figure";
+import { Totals, cameIn } from "@/components/figure";
 import { LiveForm, LiveSearch, Results, SearchBar } from "@/components/live-form";
 import { Part, early } from "@/components/part";
 import { PeriodPicker } from "@/components/period-picker";
@@ -145,7 +145,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             figures={totals.filter((t) => kind || t.items > 0).map((t) => ({
               label: `${[t.kind === "expense" ? "Gasto" : "Recebido", state === "ahead" && "já lançado", among].filter(Boolean).join(" ")}${among ? "," : ""} ${inPeriod(period)}${until}`,
               value: t.kind === "expense" ? formatMoney(t.total) : signedMoney(t.total),
-              tone: t.kind === "expense" ? "" : "text-positive",
+              tone: t.kind === "expense" ? "" : cameIn(t.total),
               note: t.items === 0 ? "nenhum lançamento" : `em ${launched(t.items)}${inHowMany}`,
             }))}
           />

@@ -7,7 +7,7 @@ import { type Known, type ReviewRow, WHOLE, beforeWords, beganWords, blocksOf, n
 import { AmountRow, amountSize } from "@/components/amount-row";
 import { Block, Empty, Row, Rows } from "@/components/block";
 import { Columns } from "@/components/columns";
-import { Totals } from "@/components/figure";
+import { Totals, cameIn } from "@/components/figure";
 import { YearChoice, offeredYears } from "./year";
 
 /** "Em números": the year in money and trips. Every figure is a row of `year_review`, and each row leads to what it is made of. */
@@ -47,7 +47,7 @@ export async function YearInFigures({ session, year }: { session: Session; year:
                 label="Totais do ano"
                 figures={figures.map((r) => {
                   const { name, made, amount } = wordsOf(r);
-                  return { label: name, value: amount, tone: r.part === "received" ? "text-positive" : "", note: made };
+                  return { label: name, value: amount, tone: r.part === "received" ? cameIn(r.amount) : "", note: made };
                 })}
               />
               {before ? <p className="text-meta text-muted">{beforeWords(before, year)}</p> : null}

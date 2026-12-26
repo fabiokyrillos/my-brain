@@ -71,7 +71,7 @@ export async function YearView({ session, year }: { session: Session; year: numb
                 <p className="pb-2 text-muted">O que valeu a pena este mês?</p>
               </>
             ) : null}
-            <Opener dock="main" label="Guardar um momento" look={inviting ? "main" : "button"}>
+            <Opener dock="main" short="Momento" label="Guardar um momento" look={inviting ? "main" : "button"}>
               <NoticeForm action={writeMoment} submit={<SubmitButton className="self-end">Guardar</SubmitButton>}>
                 <MomentFields members={members} year={year} userId={session.userId} />
               </NoticeForm>

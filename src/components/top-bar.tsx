@@ -70,7 +70,7 @@ function Trailing({ acts, raised = false, edge = false }: { acts: Act[]; raised?
     <>
       <IconButton look={look} icon="more" name="Mais ações" aria-haspopup="dialog" onClick={(e) => show(e.currentTarget)} className={place} />
       {open ? (
-        <Sheet title="Mais ações" size="medium" closed={closed} opener={opener}>
+        <Sheet title="Mais ações" size="fit" closed={closed} opener={opener}>
           <div className={sheetBody}>
             {acts.map((act) =>
               act.href !== undefined ? (

@@ -69,7 +69,7 @@ The token file already forbids any colour outside its list. The names below are 
 | Danger or error | `danger` on `danger-tint`, an octagon with "!", a full 1.5 px border |
 | Success of an action | the night line with a sun tick, with "Desfazer" |
 | Note | `note`, the paper shadow, the tilt |
-| Side information | `muted` on `sunken`, an "i", closed by default |
+| Side information | `muted` on `sunken`, an "i"; closed only where it was closed before |
 | You are here | `night` fill with white text (segments); a `sun` pill under an ink icon (the bar) |
 | Count waiting | a night badge with a white digit; no longer yellow |
 
@@ -129,7 +129,7 @@ Primary (night, white, a sun icon), secondary (card with a 1.5 px ink border), *
 A `well` track with a `night` thumb that slides (`base`). Equal widths, never scrolling sideways, never cut. They keep today's keyboard and focus behaviour.
 
 ### 5.8 Sheet
-On top of the native `<dialog>` and all its rules of today. `e3`, 24 px top corners, a grabber that drags and a close button that does the same. Two heights: medium (about half: pickers, filters, a row's menu, confirmations, a quick look) and large (about 92%: anything with a text field). It enters in `slow` and leaves in `base`, and follows the finger while dragged. The primary action stands in a foot that stays above the keyboard. With unsaved changes, leaving asks as it does today. From 1024 px the same content is a centred dialog or a panel at the right.
+On top of the native `<dialog>` and all its rules of today. `e3`, 24 px top corners, a grabber that drags and a close button that does the same. Two heights: medium (about half: pickers, filters, a quick look) and large (about 92%: anything with a text field); one that holds only buttons, a row's menu or a confirmation with no field, is as high as what it holds, up to the half. It enters in `slow` and leaves in `base`, and follows the finger while dragged. The primary action stands in a foot that stays above the keyboard. With unsaved changes, leaving asks as it does today. From 1024 px the same content is a centred dialog or a panel at the right.
 
 **What opens what:** something with children of its own is a page; input, a choice or a quick look at one thing is a sheet; more of what is already on screen expands in place; more than six fields, files or a review step is a flow of its own. A form never opens inside a list.
 
@@ -166,10 +166,27 @@ First person, speaking to "vocês". One sentence per summary. Silent about what 
 6. The native `<dialog>` and its rules: focus kept inside and returned, Escape, "Descartar as alterações?"; one focus ring; the skip link; Ctrl + J.
 7. Sizes in `rem`, wrapping before shrinking, `min-h` instead of fixed heights, pinch zoom, text that still reaches 200% with the browser's zoom.
 8. The ring as the one "done" control; the papers, the jar and "Rever o ano"; the coloured maps with their chips.
-9. Tabular figures; ink for what was spent and green with "+" for what came in.
+9. Tabular figures; ink for what was spent, and for a zero, and green with "+" for what came in.
 10. The bar with the conversation in its centre; the sheet that keeps its draft; answers with their sources and their own "Desfazer".
 11. The words of the app's `src/lib` that tests compare, unless a phase says which change.
 
 ## 10. The pictures of before
 
-`C:\Users\fabin\Documents\My Brain auditoria\antes\` has 369 states at two sizes with their measures, and `antes\tools\` has the one command that makes them again (`node run.mjs <name>`, about 16 minutes). Each phase makes a folder of its own with it before it is merged; it is how a change that nobody meant is seen. These tools stay outside the repository.
+The folder of the audit, outside the repository, has 369 states at two sizes with their measures, and the one command that makes them again (about 16 minutes). Each phase makes a folder of its own with it before it is merged; it is how a change that nobody meant is seen. These tools stay outside the repository.
+
+## 11. Decided after loop 1
+
+The coordinator's answers to what the reports of phases 35 to 42 asked. Where a section above said something else, it was corrected.
+
+1. No path of a computer is written in the repository: it says "the folder of the audit, outside the repository".
+2. Money in at zero is plain ink, with no "+". Green is for money that came in.
+3. Side information that was open stays open: a well of it is closed only where it was closed before.
+4. "Mais opções" of an import and of a purchase in instalments stay in place: more of what is on the screen expands there.
+5. A sheet that holds only buttons (a menu of a row, a confirmation), with no field, is as high as what it holds, up to the half. The two fixed heights stay for everything else.
+6. The words of the empty and the failed states of phase 40 are approved as they are.
+7. A page seen a moment ago is kept in the browser for five minutes (`staleTimes`).
+8. Launch images of the installed app are not made.
+9. The pill "Guardar um momento" shows "Momento"; its name for a screen reader stays "Guardar um momento".
+10. On a phone, the sheet "Lançar" has "Importar fatura" in its head, which leads to the page. It stays in the "⋯" and in "Conta e mais".
+11. The totals by category over months that are not in a row need a figure of the database, in a later loop. The sentence of "Onde mudou" stays.
+12. From phase 42, by the reading that changes the least: no chart gets a line for a usual month until the database gives that figure; a limit has no history, so it is not drawn over the months; a bar of a list stays the part of the whole that its words say, short as it may be.

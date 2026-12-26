@@ -3,7 +3,7 @@ import { amountSize } from "@/components/amount-row";
 import { Badge } from "@/components/badge";
 import { Block, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
-import { Figure, Figures, fitted } from "@/components/figure";
+import { Figure, Figures, cameIn, fitted } from "@/components/figure";
 import { Notice } from "@/components/notice";
 import { Surface } from "@/components/surface";
 import { type Account, type AccountRow, FORECAST, accountFoot, accountParts, accountTitle, accountWords, missingWords } from "@/lib/account";
@@ -58,7 +58,7 @@ export function AccountBlock({ account, month }: { account: Account; month: stri
           <Figures
             size="m"
             figures={[
-              { label: foot.income.label, value: signedMoney(foot.income.value), tone: "text-positive" },
+              { label: foot.income.label, value: signedMoney(foot.income.value), tone: cameIn(foot.income.value) },
               { label: foot.left.label, value: formatMoney(foot.left.value) },
             ]}
           />

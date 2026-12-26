@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Block, Empty } from "@/components/block";
 import { Columns } from "@/components/columns";
 import { Fold } from "@/components/fold";
-import { Figure } from "@/components/figure";
+import { Figure, cameIn } from "@/components/figure";
 import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { PeriodPicker } from "@/components/period-picker";
@@ -130,7 +130,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
                 {/* The two figures stand side by side, never three in a row, where each has room for what it is compared with. */}
                 <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(16rem,50%-1rem)),1fr))] gap-3 gap-x-8">
                   <Figure label={ahead ? "Gasto já lançado para o mês" : "Gasto no mês"} value={formatMoney(spent.total)} {...compared("expense", spent.total)} />
-                  <Figure label={ahead ? "Recebido já lançado" : "Recebido"} value={signedMoney(received.total)} tone="text-positive" {...compared("income", received.total)} />
+                  <Figure label={ahead ? "Recebido já lançado" : "Recebido"} value={signedMoney(received.total)} tone={cameIn(received.total)} {...compared("income", received.total)} />
                   <Figure on="well" size="m" label={ahead ? "Lançamentos" : "Diferença"} value={ahead ? String(count) : formatMoney(difference(received.total, spent.total))} className="col-span-full" />
                 </dl>
                 {later ? (
@@ -209,7 +209,7 @@ function MadeOf({ byCategory, byPayer, period, categories, spent, received }: { 
       name={p.label || NO_PAYER}
       href={listHref(period, { kind: "income", payer: p.label })}
       amount={signedMoney(p.total)}
-      tone="text-positive"
+      tone={cameIn(p.total)}
       value={p.total}
       whole={received}
       under={counted(p.items, "recebimento", "recebimentos")}
