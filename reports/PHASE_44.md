@@ -107,7 +107,11 @@ The checks that named "Mês", "Futuro", "Definir tetos" or "Tetos do mês" were 
 
 ## What the pictures showed
 
-PICTURES
+742 pictures (371 states at the two sizes, two of them new: the sheet of the account, and "Recebido" open), against those of phase 43 of the same day: none missing, none "NOT TAKEN", no page error outside the pictures of failure, nothing sideways. 568 are the same in words, headings, things to press and taps. The others are: "Resumo"; "Compromissos" (its address, its name, no tabs); one tab fewer on every page of Finanças; "Novidades"; and, as in every phase, what is drawn by chance or has an id in its address.
+
+Compared pixel by pixel too, outside Finanças: the version at the foot of the rail, "Novidades", what is drawn by chance, the hours of the conversations, the secret link of the calendar, some pixels of a map tile.
+
+"Resumo" was looked at in every state and at both sizes. Three things were corrected: "Outras 3 categorias" said "0%" when those were only limits with no spending; "menos de 1%" broke in two lines in the table; the page of a computer waited in one column. One picture (the costs of a trip, on a computer) had come without its style sheet, as the local server stalled; made again, it is the same as before.
 
 ## Deviations
 
@@ -137,7 +141,7 @@ Nothing applied, and nothing called.
 
 ## Weight
 
-- Lines of code under `src/` (TypeScript and CSS): 41,605 (41,225 before).
+- Lines of code under `src/` (TypeScript and CSS): 41,627 (41,225 before).
 - Dependencies in `package.json`: 18 (9 + 9), unchanged.
 - Test files: 71 (29 SQL, 42 TypeScript), unchanged.
 - Files in `supabase/migrations`: 34, unchanged.
