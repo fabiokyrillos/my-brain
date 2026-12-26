@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.7.0 · média · 2026-12-26
+O costume de cada categoria
+- Em "Para onde foi", cada barra sem teto ganhou uma marca do que é costume gastar na categoria, e um aviso quando o mês passou disso.
+- "Pede atenção" não mostra mais conta de todo mês que já está lançada para um dia à frente.
+- A tela não se mexe mais quando o cartão "Pede atenção" aparece.
+
 ## 4.6.0 · média · 2026-12-26
 O que pede atenção, num lugar só
 - O Resumo mostra um cartão "Pede atenção" quando há fatura faltando, teto estourado, conta de todo mês não lançada ou que subiu, ou cartão sem fatura há meses.

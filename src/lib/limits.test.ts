@@ -1,7 +1,7 @@
 // The words of the limits, the lines of "Para onde foi" and what its dialog saves, on invented rows. Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Limit, type LimitField, changedLimits, inView, limitProblem, limitWords, whereItWent } from "./limits.ts";
+import { type Limit, type LimitField, type Usual, changedLimits, inView, limitProblem, limitWords, overUsualWords, tickOf, usualMonthsWords, whereItWent, whereScale } from "./limits.ts";
 
 const one = (more: Partial<Limit> = {}): Limit => ({ category_id: "c1", category: "Feira", monthly_limit: 900, spent: 310.4, items: 3, to_come: 0, left_amount: 589.6, over: false, ...more });
 /** With plain spaces, where the words keep "R$" and its number in one line. */
@@ -45,6 +45,41 @@ test("Para onde foi: each category once, as it came, with its limit; then the li
   assert.equal(whereItWent([], [books], 0, "ahead")[0].total, 30);
   assert.deepEqual(whereItWent([], [], 0, "past"), []);
   assert.deepEqual(whereItWent(spent, [], 911, "past").map((r) => r.limit), [null, null, null]);
+});
+
+const usualOf = (rows: [string, number | null, number | null][]): Usual => ({ usual_months: ["2031-01", "2031-02", "2031-03"], rows: rows.map(([category, usual, over_usual]) => ({ category, usual, over_usual })) });
+
+test("what is usual: a tick and a word only for a category with no limit", () => {
+  const spent = [{ label: "Casa", total: 600, items: 2 }, { label: "Feira", total: 310.4, items: 3 }, { label: "Presentes", total: 80, items: 1 }, { label: "Troco", total: 0.6, items: 1 }];
+  const all = whereItWent(spent, [one()], 991, "past", usualOf([["Casa", 1200, -600], ["Feira", 100, 210.4], ["Presentes", 0, 80], ["Troco", 0.5, 0.1], ["Viagens", 5000, -5000]]));
+  assert.deepEqual(all.map((w) => w.name), ["Casa", "Feira", "Presentes", "Troco"], "one that has only a usual is no line");
+  assert.deepEqual(all.map(tickOf), [1200, null, null, 0.5]);
+  assert.deepEqual(all.map((w) => overUsualWords(w, "past")?.replaceAll("\u00a0", " ") ?? null), [null, null, "R$ 80,00 acima do costume", "R$ 0,10 acima do costume"]);
+  assert.equal(whereScale(all), 1200, "a usual may be the largest of all");
+});
+
+test("the word of the usual: by the month, and never of what is normal", () => {
+  const said = (over: number | null, state: Parameters<typeof overUsualWords>[1]) => overUsualWords(whereItWent([{ label: "Casa", total: 600, items: 2 }], [], 600, state, usualOf([["Casa", over === null ? null : 500, over]]))[0], state)?.replaceAll("\u00a0", " ") ?? null;
+  assert.equal(said(1234.5, "past"), "R$ 1.234,50 acima do costume");
+  assert.equal(said(1234.5, "current"), "Já passou R$ 1.234,50 do costume");
+  assert.equal(said(0.01, "current"), "Já passou R$ 0,01 do costume");
+  assert.equal(said(1234.5, "ahead"), null);
+  for (const over of [0, -0.01, -500, null]) for (const state of ["past", "current", "ahead"] as const) assert.equal(said(over, state), null);
+});
+
+test("with no usual read, or none known, every line is as without it", () => {
+  const spent = [{ label: "Casa", total: 600, items: 2 }, { label: "Feira", total: 310.4, items: 3 }];
+  for (const usual of [null, usualOf([]), usualOf([["Casa", null, null], ["Feira", null, null]])]) {
+    const all = whereItWent(spent, [], 910.4, "current", usual);
+    assert.deepEqual(all.map((w) => [tickOf(w), overUsualWords(w, "current")]), [[null, null], [null, null]]);
+    assert.equal(whereScale(all), 600);
+  }
+  assert.equal(whereScale([]), 0);
+});
+
+test("the months that a usual is the median of", () => {
+  assert.equal(usualMonthsWords(["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"]), "O costume de cada categoria é a mediana de junho a novembro de 2026.");
+  assert.equal(usualMonthsWords(["2030-11", "2030-12", "2031-01"]), "O costume de cada categoria é a mediana de novembro de 2030 a janeiro de 2031.");
 });
 
 test("the words never break an amount after R$", () => {

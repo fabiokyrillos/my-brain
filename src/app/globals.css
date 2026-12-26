@@ -228,6 +228,10 @@
   border: 1px dashed var(--hatch, var(--color-forecast));
   background: repeating-linear-gradient(135deg, var(--hatch, var(--color-forecast)) 0 1.5px, var(--hatch-ground, var(--color-forecast-tint)) 1.5px 5px) border-box;
 }
+/* The mark of what is usual on a bar: three dashes over 16 px. */
+@utility usual-tick {
+  background: repeating-linear-gradient(to bottom, var(--color-ink) 0 4px, transparent 4px 6px);
+}
 /* The edge of a thing that is chosen, or that is pressed: between a hairline and a rule. */
 @utility edge {
   border-width: 1.5px;

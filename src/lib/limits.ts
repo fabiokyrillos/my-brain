@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ABOVE_ZERO, type TotalRow, cents, parseAmount, type periodState, shareText, uncut } from "./finance.ts";
+import { ABOVE_ZERO, type TotalRow, cents, parseAmount, type periodState, shareText, spanWords, uncut } from "./finance.ts";
 
-// The limits of "Para onde foi": what each category may cost in a month, beside what it did. Every figure is one that `limits_overview`
-// gives; here they are only put in words, and what the dialog says is told apart from what was saved.
+// "Para onde foi": what each category may cost in a month, or what it usually does, beside what it did. Every figure is one that
+// `limits_overview` or `category_usual` gives; here they are only put in words, and what the dialog says is told apart from what was saved.
 
 export type Limit = {
   category_id: string;
@@ -31,17 +31,47 @@ export async function limitsOverview(db: SupabaseClient, month: string): Promise
   }));
 }
 
-/** A line of "Para onde foi": what a category had in the month, how much that is of all that was spent, and its limit. */
-export type Where = { name: string; total: number; share: string | null; limit: Limit | null };
+/** What is usual for the categories of a month; the comment of its migration says what each figure is. `usual`: null with fewer than three months to go by; `over_usual`: how much the month has over it, with what is launched for its days to come. */
+export type Usual = { usual_months: string[]; rows: { category: string; usual: number | null; over_usual: number | null }[] };
 
-/** The categories of a month as `finance_totals` gave them, the largest first, each with its limit; then the limits of those that had nothing. `whole`: all that was spent. */
-export function whereItWent(spent: TotalRow[], limits: Limit[], whole: number, state: ReturnType<typeof periodState>): Where[] {
+/** `category_usual`, of a `YYYY-MM` month. */
+export async function categoryUsual(db: SupabaseClient, month: string): Promise<Usual> {
+  const { data, error } = await db.rpc("category_usual", { p_month: `${month}-01` });
+  if (error) throw new Error(`category_usual failed: ${error.message}`);
+  return data as Usual;
+}
+
+/** A line of "Para onde foi": what a category had in the month, how much that is of all that was spent, its limit, and what is usual for it with how much the month is over that. */
+export type Where = { name: string; total: number; share: string | null; limit: Limit | null; usual: number | null; over: number | null };
+
+/**
+ * The categories of a month as `finance_totals` gave them, the largest first, each with its limit; then the limits of those that had nothing.
+ * `whole`: all that was spent; `usual`: null when it could not be read. One that has only a usual is no line.
+ */
+export function whereItWent(spent: TotalRow[], limits: Limit[], whole: number, state: ReturnType<typeof periodState>, usual: Usual | null = null): Where[] {
   const [of, had] = [new Map(limits.map((l) => [l.category, l])), new Set(spent.map((r) => r.label))];
+  const known = new Map(usual?.rows.map((r) => [r.category, r]));
+  const line = (name: string, total: number, share: string | null): Where => ({ name, total, share, limit: of.get(name) ?? null, usual: known.get(name)?.usual ?? null, over: known.get(name)?.over_usual ?? null });
   return [
-    ...spent.map((r) => ({ name: r.label, total: r.total, share: shareText(r.total, whole), limit: of.get(r.label) ?? null })),
-    ...limits.filter((l) => !had.has(l.category)).map((l) => ({ name: l.category, total: state === "ahead" ? l.to_come : l.spent, share: null, limit: l })),
+    ...spent.map((r) => line(r.label, r.total, shareText(r.total, whole))),
+    ...limits.filter((l) => !had.has(l.category)).map((l) => line(l.category, state === "ahead" ? l.to_come : l.spent, null)),
   ];
 }
+
+/** The one scale of the bars and of their ticks: the largest of what the categories have and of what is usual for them. */
+export const whereScale = (all: Where[]) => Math.max(0, ...all.flatMap((w) => [w.total, w.usual ?? 0]));
+
+/** Where the tick of a line is, as an amount: at what is usual for a category. One with a limit is measured by it and has none, and neither has a usual of zero. */
+export const tickOf = (w: Where) => (!w.limit && w.usual !== null && w.usual > 0 ? w.usual : null);
+
+/** What stands under a category with no limit that has more than is usual for it; null for any other, and in a month to come: what is normal is not told. */
+export function overUsualWords(w: Where, state: ReturnType<typeof periodState>) {
+  if (w.limit || w.over === null || w.over <= 0 || state === "ahead") return null;
+  return state === "past" ? `${uncut(w.over)} acima do costume` : `Já passou ${uncut(w.over)} do costume`;
+}
+
+/** What "costume" is, beside its key. */
+export const usualMonthsWords = (months: string[]) => `O costume de cada categoria é a mediana de ${spanWords(months)}.`;
 
 /** The lines of a phone: the `first` ones and every other that passed its limit, and the `rest`, which one line stands for. One alone is not worth that line. */
 export function inView(all: Where[], first: number): { seen: Where[]; rest: Where[] } {

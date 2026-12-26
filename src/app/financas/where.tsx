@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { AmountRow, lineAmount } from "@/components/amount-row";
 import { Block, Empty } from "@/components/block";
+import { Explained } from "@/components/explained";
 import { Fold } from "@/components/fold";
 import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
-import { Meter } from "@/components/meter";
+import { Meter, USUAL_TICK } from "@/components/meter";
 import { Unread } from "@/components/unread";
 import { limitPieces, ratio } from "@/lib/chart";
 import { type Category, type TotalRow, formatMoney, monthRange, periodState, shareText, sum } from "@/lib/finance";
 import { houseToday } from "@/lib/house";
-import { type Limit, type Where, inView, limitWords, whereItWent } from "@/lib/limits";
+import { type Limit, type Usual, type Where, inView, limitWords, overUsualWords, tickOf, usualMonthsWords, whereItWent, whereScale } from "@/lib/limits";
 import { listHref } from "@/lib/money-views";
 import { NO_LIMIT, SetLimits } from "./limits";
 
@@ -18,17 +19,22 @@ const FIRST = 5;
 
 /** Where it and the chart beside it have this room it is a table; a phone never has. The table is the tighter one when the two stand side by side. */
 const [ROWS, TABLE] = ["desk:@min-[34rem]/pair:hidden", "hidden desk:@min-[34rem]/pair:table"];
+/** The column of what is usual, where the table has room for five; where it has not, only a screen reader is told of it. */
+const [USUAL, UNSEEN] = ["hidden pl-3 text-right @min-[38rem]/where:table-cell", "sr-only @min-[38rem]/where:hidden"];
 
 /**
- * "Para onde foi": each category of a month (`YYYY-MM`) with what was spent on it, against its limit when it has one.
- * `spent`: all that was spent; `limits`: null when they could not be read; `member`: may set them; `nothing`: the month has no transaction.
+ * "Para onde foi": each category of a month (`YYYY-MM`) with what was spent on it, against its limit when it has one, and else beside what is usual for it.
+ * `spent`: all that was spent; `limits`, `usual`: null when they could not be read; `member`: may set them; `nothing`: the month has no transaction.
  */
-export function WhereBlock({ byCategory, limits, month, categories, spent, member, nothing }: { byCategory: TotalRow[]; limits: Limit[] | null; month: string; categories: Category[]; spent: number; member: boolean; nothing: boolean }) {
+export function WhereBlock({ byCategory, limits, usual, month, categories, spent, member, nothing }: { byCategory: TotalRow[]; limits: Limit[] | null; usual: Usual | null; month: string; categories: Category[]; spent: number; member: boolean; nothing: boolean }) {
   const period = monthRange(month);
   // The month that the database calls the current one.
   const state = periodState(period, houseToday());
-  const all = whereItWent(byCategory, limits ?? [], spent, state);
-  const largest = Math.max(...byCategory.map((c) => c.total), 0);
+  // Without the limits nobody knows which categories have one, and so are not measured by what is usual.
+  const all = whereItWent(byCategory, limits ?? [], spent, state, limits && usual);
+  const largest = whereScale(all);
+  const ticks = all.some((w) => tickOf(w) !== null);
+  const known = all.some((w) => w.usual !== null);
   const { seen, rest } = inView(all, FIRST);
   const restTotal = sum(rest.map((w) => w.total));
   const restShare = restTotal > 0 ? shareText(restTotal, spent) : null;
@@ -36,7 +42,25 @@ export function WhereBlock({ byCategory, limits, month, categories, spent, membe
 
   const line = (w: Where) => {
     const beside = w.share ? <span className="text-meta text-muted"> {w.share}</span> : null;
-    if (!w.limit) return <AmountRow key={w.name} name={w.name} href={href(w)} amount={formatMoney(w.total)} beside={beside} bar={<Meter open pieces={[{ size: ratio(w.total, largest), look: "share" }]} />} />;
+    if (!w.limit) {
+      const [tick, over] = [tickOf(w), overUsualWords(w, state)];
+      return (
+        <AmountRow
+          key={w.name}
+          name={w.name}
+          href={href(w)}
+          amount={formatMoney(w.total)}
+          beside={beside}
+          bar={
+            <>
+              <Meter open pieces={[{ size: ratio(w.total, largest), look: "share" }]} usual={tick === null ? undefined : ratio(tick, largest)} />
+              {tick === null ? null : <span className="sr-only">costume: {formatMoney(tick)}</span>}
+            </>
+          }
+          under={over ? <OverUsual>{over}</OverUsual> : null}
+        />
+      );
+    }
     const { amount, of, under } = limitWords(w.limit, state);
     return (
       <AmountRow
@@ -53,7 +77,22 @@ export function WhereBlock({ byCategory, limits, month, categories, spent, membe
   };
 
   return (
-    <Block title="Para onde foi" action={member && limits ? <SetLimits limits={limits} categories={categories} /> : null}>
+    <Block
+      title="Para onde foi"
+      action={
+        <>
+          {usual && ticks ? (
+            // On the narrowest phones it goes under the name, and not the control.
+            <Explained why={usualMonthsWords(usual.usual_months)} className="max-[22.5rem]:order-last">
+              {/* The table has no bars, and so no tick. */}
+              <span aria-hidden data-swatch="usual" className={`mr-0.5 h-4 ${USUAL_TICK} ${ROWS}`} />
+              costume
+            </Explained>
+          ) : null}
+          {member && limits ? <SetLimits limits={limits} categories={categories} /> : null}
+        </>
+      }
+    >
       {limits ? null : <Unread safe="Eles estão guardados.">Não consegui ler os tetos agora.</Unread>}
       {byCategory.length > 0 ? null : !nothing ? <Empty>Nenhuma despesa neste mês. O que você lançar aparece aqui, somado por categoria.</Empty> : limits?.length === 0 ? <Empty>{NO_LIMIT}</Empty> : null}
       {all.length > 0 ? (
@@ -82,10 +121,15 @@ export function WhereBlock({ byCategory, limits, month, categories, spent, membe
                 <th scope="col" className="w-23 text-right @min-[34rem]/where:w-34">
                   Compras
                 </th>
-                <th scope="col" className="w-16 pl-2 text-right @min-[34rem]/where:w-26 @min-[34rem]/where:pl-3">
+                <th scope="col" className={`w-16 pl-2 text-right @min-[34rem]/where:w-26 @min-[34rem]/where:pl-3 ${known ? "@min-[38rem]/where:w-20" : ""}`}>
                   Do total
                 </th>
-                <th scope="col" className="w-[33%] pl-3 @min-[34rem]/where:w-[36%] @min-[34rem]/where:pl-6">
+                {known ? (
+                  <th scope="col" className={`w-30 ${USUAL}`}>
+                    Costume
+                  </th>
+                ) : null}
+                <th scope="col" className={`w-[33%] pl-3 @min-[34rem]/where:w-[36%] @min-[34rem]/where:pl-6 ${known ? "@min-[38rem]/where:w-[28%]" : ""}`}>
                   Do teto
                 </th>
               </tr>
@@ -93,16 +137,36 @@ export function WhereBlock({ byCategory, limits, month, categories, spent, membe
             <tbody className="divide-y divide-line">
               {all.map((w) => {
                 const words = w.limit ? limitWords(w.limit, state) : null;
+                const [tick, over] = [tickOf(w), overUsualWords(w, state)];
                 return (
-                  <tr key={w.name} className="answers relative h-9 *:py-1">
+                  <tr key={w.name} className={`answers relative h-9 *:py-1 ${over ? "*:align-baseline" : ""}`}>
                     <td className="wrap-anywhere">
                       <Link href={href(w)} className="stretch">
                         {w.name}
                         <LinkPending />
                       </Link>
+                      {tick === null ? null : <span className={UNSEEN}> costume: {formatMoney(tick)}</span>}
+                      {over ? (
+                        // One line, which goes on under the amount and the share.
+                        <span className="block w-max max-w-[calc(100%+8.5rem)] text-meta">
+                          <OverUsual>{over}</OverUsual>
+                        </span>
+                      ) : null}
                     </td>
                     <td className="text-right font-semibold whitespace-nowrap">{formatMoney(w.total)}</td>
                     <td className="pl-2 text-right text-meta text-muted @min-[34rem]/where:pl-3 @min-[34rem]/where:whitespace-nowrap">{w.share}</td>
+                    {known ? (
+                      <td className={`text-meta whitespace-nowrap text-muted ${USUAL}`}>
+                        {w.usual === null ? (
+                          <>
+                            <span aria-hidden>—</span>
+                            <span className="sr-only">sem costume</span>
+                          </>
+                        ) : (
+                          formatMoney(w.usual)
+                        )}
+                      </td>
+                    ) : null}
                     <td className="pl-3 text-meta text-muted @min-[34rem]/where:pl-6">
                       {w.limit && words ? (
                         <>
@@ -123,6 +187,14 @@ export function WhereBlock({ byCategory, limits, month, categories, spent, membe
     </Block>
   );
 }
+
+/** How much a category has over what is usual for it. */
+const OverUsual = ({ children }: { children: React.ReactNode }) => (
+  <span data-over-usual className="fit-meta/5.5 text-warning">
+    <Icon name="up" size={14} stroke={2.4} className="mr-1 inline-block align-[-2px]" />
+    {children}
+  </span>
+);
 
 /** What is left of a limit, or was passed. With large text it stops growing where an amount of nine figures would pass the end of the bar. */
 const Against = ({ limit, children }: { limit: Limit; children: React.ReactNode }) => (

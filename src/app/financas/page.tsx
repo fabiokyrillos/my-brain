@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { Block, Empty, Row } from "@/components/block";
 import { Columns } from "@/components/columns";
 import { RowFold } from "@/components/fold";
@@ -8,7 +7,7 @@ import { Icon } from "@/components/icons";
 import { PeriodPicker } from "@/components/period-picker";
 import { Uncompared } from "@/components/uncompared";
 import { Part, early } from "@/components/part";
-import { MonthsShape, PanelShape, PartShapes, RowsShape } from "@/components/shapes";
+import { MonthsShape, PartShapes, RowsShape } from "@/components/shapes";
 import { launched } from "@/lib/bulk";
 import {
   type Filters,
@@ -40,7 +39,7 @@ import {
 import { readAccount, readSeries, readVerdict } from "@/lib/account";
 import { attentionRows, readAttention } from "@/lib/attention";
 import { COMMITMENTS, TABS, address, listHref } from "@/lib/money-views";
-import { limitsOverview } from "@/lib/limits";
+import { categoryUsual, limitsOverview } from "@/lib/limits";
 import { isMember, requireSession } from "@/lib/session";
 import { counted } from "@/lib/text";
 import { addDays, todayLocal } from "@/lib/time";
@@ -76,7 +75,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
   const later = state === "current" && period.to > today;
 
   const member = await isMember();
-  // Each may fail alone: the account is there without its verdict, and the categories without their limits.
+  // Each may fail alone: the account is there without its verdict, and the categories without their limits or what is usual.
   const verdict = member ? readVerdict(db, month).catch((error) => (console.error(error), null)) : null;
   const paidIn = member ? early(readAccount(db, month)) : null;
   const account = early(paidIn ? Promise.all([paidIn, verdict]) : Promise.resolve(null));
@@ -84,10 +83,11 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
   const asks = paidIn && early(Promise.all([readAttention(db, month), paidIn.catch(() => null)]).then(([of, its]) => attentionRows(of, its?.missing)));
   const around = early(member ? readSeries(db, shiftMonth(month, -BEFORE), AROUND) : Promise.resolve([]));
   const limits = member ? limitsOverview(db, month).catch((error) => (console.error(error), null)) : [];
-  const where = early(Promise.all([totals(db, { ...whole, kind: "expense" }, "category"), limits]));
+  const usual = member ? categoryUsual(db, month).catch((error) => (console.error(error), null)) : null;
+  const where = early(Promise.all([totals(db, { ...whole, kind: "expense" }, "category"), limits, usual]));
   const paid = early(ahead ? Promise.resolve([]) : payers(db, period));
   const completeUntil = readCompleteUntil(db);
-  const [categories, complete, invoice, months, spent, received, laterTotals, others] = await Promise.all([
+  const [categories, complete, invoice, months, spent, received, laterTotals, others, [settled]] = await Promise.all([
     readCategories(db),
     completeUntil,
     lastInvoice(db),
@@ -104,8 +104,12 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
         })),
       ),
     ),
+    // What asks for attention is often nothing, so no place can be kept for it: it and the panel over it come with the page, in one wait, and nothing under them moves.
+    Promise.allSettled([account, asks]),
   ]);
 
+  /** What was waited for above is drawn with the page, not as a part that comes after it. */
+  const held = settled.status === "fulfilled" ? settled.value : null;
   const count = spent.items + received.items;
   /** Three zeros say nothing: neither until today nor for the rest of the month. */
   const nothing = count === 0 && laterTotals.every((t) => t.items === 0);
@@ -141,9 +145,13 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
           <>
             {!member ? null : (
               <div className="narrow:order-1">
-                <Part what="Não consegui ler o que sai da conta agora." safe={SAFE} waiting={<PartShapes><PanelShape /></PartShapes>} read={account}>
-                  {(of) => of && <AccountHero account={of[0]} verdict={of[1]} month={month} made={made} />}
-                </Part>
+                {held ? (
+                  <AccountHero account={held[0]} verdict={held[1]} month={month} made={made} />
+                ) : (
+                  <Part what="Não consegui ler o que sai da conta agora." safe={SAFE} read={account}>
+                    {() => null}
+                  </Part>
+                )}
               </div>
             )}
             <div className="@container/pair narrow:order-3">
@@ -163,7 +171,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
                 {nothing && !member ? null : (
                   <div className="min-w-0">
                     <Part what="Não consegui somar as categorias agora." safe={SAFE} waiting={<PartShapes><RowsShape rows={5} bars amount control /></PartShapes>} read={where}>
-                      {([byCategory, all]) => <WhereBlock byCategory={byCategory} limits={all} month={month} categories={categories} spent={spent.total} member={member} nothing={nothing} />}
+                      {([byCategory, all, its]) => <WhereBlock byCategory={byCategory} limits={all} usual={its} month={month} categories={categories} spent={spent.total} member={member} nothing={nothing} />}
                     </Part>
                   </div>
                 )}
@@ -174,19 +182,14 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
         right={
           <>
             {asks && paidIn ? (
-              // It keeps no place while it waits, as most months have none: what holds it comes with it.
-              <Suspense fallback={null}>
-                <AttentionBlock read={asks} account={paidIn} className="narrow:order-1" />
-              </Suspense>
+              <AttentionBlock read={asks} account={paidIn} className="narrow:order-1" />
             ) : null}
-            {!member ? null : (
-              // The panel says what could not be read.
+            {held ? (
+              // When it could not be read, the panel says so.
               <div className="narrow:hidden empty:hidden">
-                <Part what="Não consegui ler o que sai da conta agora." waiting={<PartShapes><RowsShape on="side" rows={3} amount /></PartShapes>} read={account.catch(() => null)}>
-                  {(of) => of && <InvoicesBlock account={of[0]} verdict={of[1]} month={month} made={made} />}
-                </Part>
+                <InvoicesBlock account={held[0]} verdict={held[1]} month={month} made={made} />
               </div>
-            )}
+            ) : null}
             <div className="narrow:order-2">
               {nothing ? (
                 <Empty whole title={`Nada lançado em ${named}.`} action={<FirstLaunch />}>
