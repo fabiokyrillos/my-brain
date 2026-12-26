@@ -27,9 +27,9 @@ export function Expiries({ expiries }: { expiries: Expiry[] }) {
     <div className="flex min-w-0 flex-col gap-2">
       <Block
         title="Vencimentos"
-        none={expiries.length === 0 ? "Nada com vencimento ainda. Guarde um documento, um seguro ou uma garantia em “Novo”." : undefined}
+        none={expiries.length === 0 ? "Nada com vencimento ainda. Guarde um documento, um seguro ou uma garantia em “Novo vencimento”." : undefined}
         action={
-          <Link href={newExpiry()} aria-label="Novo vencimento" className={`relative ${button.secondary}`}>
+          <Link href={newExpiry()} aria-label="Novo vencimento" className={`relative ${button.secondary} max-lg:hidden`}>
             Novo
             <LinkPending />
           </Link>

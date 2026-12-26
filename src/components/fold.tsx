@@ -36,7 +36,7 @@ export function Fold({ label, less, rest, open, list = false, id, children }: Fo
       ref={box}
       id={id}
       open={first}
-      className="max-w-full scroll-mt-4 open:w-full"
+      className="max-w-full under-top open:w-full"
       onKeyDown={(e) => {
         if (e.key !== "Escape" || !e.currentTarget.open) return;
         e.stopPropagation();

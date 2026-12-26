@@ -233,24 +233,23 @@ export async function TripView({ db, id, tab, subcategory }: { db: SupabaseClien
   }
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <PageHead
-          title={t.title}
-          back={back}
-          edit={
-            <EditDialog
-              key={id}
-              look="edit"
-              name="Editar a viagem"
-              title="Editar viagem"
-              action={writeTrip}
-              fields={<TripFields t={t} />}
-              remove={{ action: deleteTrip, id, also: "Apaga também as paradas, as reservas e o checklist. As compras continuam em Finanças." }}
-            />
-          }
-        />
-        <p className="text-muted first-letter:uppercase">{tripDates(t)}</p>
-      </div>
+      <PageHead
+        title={t.title}
+        back={back}
+        edit={
+          <EditDialog
+            key={id}
+            look="edit"
+            dock="more"
+            name="Editar a viagem"
+            title="Editar viagem"
+            action={writeTrip}
+            fields={<TripFields t={t} />}
+            remove={{ action: deleteTrip, id, also: "Apaga também as paradas, as reservas e o checklist. As compras continuam em Finanças." }}
+          />
+        }
+        under={<p className="pt-1 text-muted first-letter:uppercase">{tripDates(t)}</p>}
+      />
       <TripTabs />
       {tab === "geral" ? <Overview db={db} t={t} /> : null}
       {tab === "roteiro" ? <Itinerary db={db} t={t} /> : null}
@@ -346,7 +345,7 @@ async function Itinerary({ db, t }: { db: SupabaseClient; t: Trip }) {
       count={t.stops > 0 ? counted(t.stops, "parada", "paradas") : undefined}
       opens={[
         ...(stops.length > 0 ? [newStop] : []),
-        { label: "Nova reserva", form: <NewRow action={writeBooking} fields={<BookingFields trip={id} />} /> },
+        { label: "Nova reserva", dock: "more" as const, form: <NewRow action={writeBooking} fields={<BookingFields trip={id} />} /> },
       ]}
     >
       {stops.length === 0 ? (
@@ -445,8 +444,8 @@ async function Items({ db, t, others }: { db: SupabaseClient; t: Trip; others: T
     <Block title="Checklist">
       <Checklist trip={t.trip_id} groups={byGroup(items)} done={t.checklist_done} total={t.checklist_total} />
       {sources.length > 0 ? (
-        <div>
-          <Opener menu look="tonal" label="Copiar de outra viagem">
+        <div className="max-lg:contents">
+          <Opener menu look="tonal" dock="more" label="Copiar de outra viagem">
             <CopyChecklist trip={t.trip_id} sources={sources} />
           </Opener>
         </div>

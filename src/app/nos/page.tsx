@@ -45,8 +45,11 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
 
   return (
     <Page>
-      {ownHead ? null : <PageHead title="Nós" root={!inner} />}
-      <UsTabs />
+      {/* On a phone one place, city or tip has its own name in the place of these. */}
+      <div className={inner && !ownHead ? "contents max-lg:hidden" : "contents"}>
+        {ownHead ? null : <PageHead title="Nós" root={!inner} />}
+        <UsTabs />
+      </div>
 
       {view === "retrospectiva" && part === "momentos" ? <YearView session={session} year={year} /> : null}
       {view === "retrospectiva" && part === "numeros" ? <YearInFigures session={session} year={year} /> : null}

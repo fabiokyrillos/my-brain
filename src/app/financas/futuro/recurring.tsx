@@ -57,6 +57,8 @@ export function RecurringBlock({ rows, changes, totals, categories }: Awaited<Re
   const opens = {
     label: "Nova",
     title: "Nova recorrência",
+    named: "Nova recorrência",
+    dock: "more" as const,
     form: (
       <NoticeForm action={saveRecurring} submit={<SubmitButton className="self-end">Salvar</SubmitButton>}>
         <CostFields categories={categories} />
@@ -66,7 +68,7 @@ export function RecurringBlock({ rows, changes, totals, categories }: Awaited<Re
   return (
     <Block title="Todo mês" opens={rows.length > 0 ? opens : undefined}>
       {rows.length === 0 ? (
-        <Empty title="Nenhuma recorrência ainda." opens={{ ...opens, label: "Nova recorrência", look: "button" }}>
+        <Empty title="Nenhuma recorrência ainda." opens={{ ...opens, label: "Nova recorrência", look: "button", dock: null }}>
           Aluguel, escola, assinaturas: o que se repete todo mês fica aqui, com o que já foi pago e o que falta.
         </Empty>
       ) : null}

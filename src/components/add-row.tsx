@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Checked } from "./fields";
 import { iconButton } from "./icon-button";
 import { Icon, Spinner } from "./icons";
 import { followSaved } from "./motion";
 import { NoticeForm } from "./notice-form";
+import { sheetBody } from "./sheet";
 
 /** The last line of a list: a field and a round "+". After a save the field is empty and has the focus, for the next one. */
 export function AddRow({ action, label, children }: { action: React.ComponentProps<typeof NoticeForm>["action"]; label: string; children: React.ReactNode }) {
@@ -53,5 +54,26 @@ function Add({ label }: { label: string }) {
     >
       {pending ? <Spinner /> : <Icon name="plus" stroke={2.6} />}
     </button>
+  );
+}
+
+/** The same in a sheet that stays open: one after the other, and under the field what went to the list last, by its field `of`. `added`: told of each. */
+export function AddMany({ action, of, added, ...row }: React.ComponentProps<typeof AddRow> & { of: string; added?: (form: FormData) => void }) {
+  const [last, setLast] = useState<string | null>(null);
+  return (
+    <div className={sheetBody}>
+      <AddRow
+        {...row}
+        action={async (previous, form) => {
+          const answer = await action(previous, form);
+          setLast(answer ? null : String(form.get(of) ?? "").trim());
+          if (!answer) added?.(form);
+          return answer;
+        }}
+      />
+      <p role="status" className="text-label wrap-anywhere text-muted">
+        {last ? `Na lista: ${last}` : ""}
+      </p>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { rows } from "@/lib/house";
-import { requireSession } from "@/lib/session";
+import { isMember, requireSession } from "@/lib/session";
 import { REMINDER, type Reminder, isOld, openReminders } from "@/lib/pending";
 import { EXAMPLE } from "@/lib/talk";
 import { formatDateTime } from "@/lib/time";
@@ -15,7 +15,7 @@ import { Page, PageHead } from "@/components/page";
 import { OpenTalk } from "@/components/shell";
 import { SubmitButton } from "@/components/submit-button";
 import { Tick } from "@/components/tick";
-import { deleteReminder, reopenReminder, updateReminder } from "./actions";
+import { createReminder, deleteReminder, reopenReminder, updateReminder } from "./actions";
 import { ReminderFields } from "./fields";
 
 export const metadata: Metadata = { title: "Lembretes · My Brain" };
@@ -52,6 +52,17 @@ export default async function RemindersPage() {
     );
   };
 
+  const opens = (await isMember())
+    ? {
+        label: "Novo lembrete",
+        form: (
+          <NoticeForm action={createReminder} submit={<SubmitButton className="self-end">Criar</SubmitButton>}>
+            <ReminderFields tz={tz} />
+          </NoticeForm>
+        ),
+      }
+    : undefined;
+
   return (
     <Page>
       <PageHead title="Lembretes" back={<BackLink href="/mais" className="lg:hidden">Conta e mais</BackLink>} />
@@ -60,6 +71,7 @@ export default async function RemindersPage() {
         <Block>
           <Empty
             title={old.length > 0 ? "Fora os antigos, nenhum lembrete em aberto." : "Nenhum lembrete em aberto."}
+            opens={opens && { ...opens, look: "button" }}
             action={
               <OpenTalk to="write" text={EXAMPLE} className={button.primary}>
                 <ButtonIcon name="plus" />
@@ -67,11 +79,11 @@ export default async function RemindersPage() {
               </OpenTalk>
             }
           >
-            Lembretes nascem na conversa. Escreva do seu jeito, por exemplo: “{EXAMPLE}”.
+            Crie um aqui ou peça na conversa, do seu jeito, por exemplo: “{EXAMPLE}”.
           </Empty>
         </Block>
       ) : (
-        <Block title="Em aberto">
+        <Block title="Em aberto" opens={opens}>
           <Rows>{open.map(line)}</Rows>
         </Block>
       )}

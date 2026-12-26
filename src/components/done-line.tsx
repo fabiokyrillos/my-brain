@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, useContext, startTransition, useEffect, useRef, useState, useTransition } from "react";
+import { type Act, useActs } from "./acts";
 import { Icon, Spinner } from "./icons";
 import { Again, Notice } from "./notice";
+import { Pill, pillRoom } from "./pill";
 import { useTalk } from "./shell";
 import { firstLine } from "@/lib/talk";
 
@@ -71,14 +73,17 @@ function useParting(said: Said) {
 }
 
 /**
- * The `<main>` of a page and what stays at its foot: the line about the last action, and the action strip. The line has
+ * The `<main>` of a page and what stays at its foot: the line about the last action and, above it, the pill of a phone (`act`,
+ * or the control of the page that says it is that: `dock`). The line has
  * no timer: it leaves with the next action, or with the view. An answer of the conversation that was not seen has a line
  * of its own above it, so that neither takes the other's place, and "Desfazer" stays where it was.
  */
-export function Frame({ className, strip, children }: { className: string; strip?: React.ReactNode; children: React.ReactNode }) {
+export function Frame({ className, act, children }: { className: string; act?: Act; children: React.ReactNode }) {
   const [path, query] = [usePathname(), useSearchParams().toString()];
   const address = query ? `${path}?${query}` : path;
   const { news, open } = useTalk();
+  const [own] = useActs("main");
+  const main = act ?? own;
   const [last, setLast] = useState<{ said: Said; address: string }>(() => (kept?.address === address ? kept : { said: null, address }));
   const [undoing, start] = useTransition();
   const back = useRef<string | null>(null);
@@ -114,11 +119,13 @@ export function Frame({ className, strip, children }: { className: string; strip
     });
 
   const foot = (
-    <div
-      data-strip={strip ? "" : undefined}
-      className={`sticky bottom-(--bar) z-strip -mx-(--gutter) ${strip || shown || news ? "mt-auto" : "-mt-6"}`}
-    >
-      <div role="status" aria-atomic={false} className={`flex flex-col gap-2 lg:mx-auto lg:max-w-md ${shown || news ? "px-3 pb-2" : ""}`}>
+    <div className={`pointer-events-none sticky bottom-(--bar) z-strip -mx-(--gutter) ${shown || news ? "mt-auto" : main ? "max-lg:mt-auto lg:-mt-6" : "-mt-6"}`}>
+      {main ? (
+        <div className={pillRoom}>
+          <Pill key={main.label} act={main} />
+        </div>
+      ) : null}
+      <div role="status" aria-atomic={false} className={`pointer-events-auto flex flex-col gap-2 lg:mx-auto lg:max-w-md ${shown || news ? "px-3 pb-2" : ""}`}>
         {news ? (
           <button
             type="button"
@@ -142,7 +149,6 @@ export function Frame({ className, strip, children }: { className: string; strip
           </div>
         ) : null}
       </div>
-      {strip ? <div className="border-t border-line bg-card px-(--gutter) py-2.5 lg:hidden">{strip}</div> : null}
     </div>
   );
 

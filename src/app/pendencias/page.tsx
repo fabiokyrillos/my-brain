@@ -31,10 +31,11 @@ export default async function PendingPage() {
 
   return (
     <Page>
-      <div className="flex flex-col gap-1">
-        <PageHead title="Pendências" back={<BackLink href="/">Hoje</BackLink>} />
-        <p className="text-muted">O que está parado há mais de 15 dias ou esperando uma resposta sua. Sai daqui quando você decide.</p>
-      </div>
+      <PageHead
+        title="Pendências"
+        back={<BackLink href="/">Hoje</BackLink>}
+        under={<p className="pt-1 text-muted">O que está parado há mais de 15 dias ou esperando uma resposta sua. Sai daqui quando você decide.</p>}
+      />
 
       {count === 0 ? (
         <Block>

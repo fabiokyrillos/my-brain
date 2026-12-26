@@ -8,6 +8,7 @@ import { forget } from "@/lib/tab-memory";
 import { DEFAULT_TIMEZONE } from "@/lib/time";
 import { OFFLINE } from "./done-line";
 import { type Layer, hand, lay, lift, moved as changed, watchBack } from "./over";
+import { trod, watchTrail } from "./trail";
 import { TalkPanel, UNREAD } from "./talk-panel";
 
 /**
@@ -536,6 +537,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
   }, []);
 
   useEffect(watchBack, []);
+  useEffect(watchTrail, []);
 
   // A phone turned on its side, a window made wider: the sheet becomes the panel.
   useEffect(() => {
@@ -565,6 +567,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
 
   const moved = useCallback(
     (path: string, asked: boolean) => {
+      trod();
       if (path === "/login") {
         hand(layer.current);
         layer.current = null;

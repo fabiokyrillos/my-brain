@@ -13,12 +13,12 @@ export const Waiting = ({ n, className = "" }: { n: number; className?: string }
 
 export const pendingName = (n: number) => (n > 0 ? `Pendências, ${n}` : "Pendências");
 
-/** The way to "Pendências", at the head of a root page on a phone. */
-export function Bell() {
+/** The way to "Pendências", at the head of a root page on a phone; `bar`: in its top bar, with nothing over the edge. */
+export function Bell({ bar = false }: { bar?: boolean }) {
   const { pending } = useTalk();
   return (
-    <IconButton look="raised" href="/pendencias" name={pendingName(pending)} icon="bell">
-      <Waiting n={pending} className="absolute -top-1 -right-1 ring-2 ring-paper" />
+    <IconButton look={bar ? "bare" : "raised"} href="/pendencias" name={pendingName(pending)} icon="bell">
+      <Waiting n={pending} className={`absolute ring-2 ring-paper ${bar ? "top-0.5 right-0.5" : "-top-1 -right-1"}`} />
     </IconButton>
   );
 }

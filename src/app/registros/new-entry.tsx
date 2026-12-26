@@ -19,6 +19,7 @@ import { formOf } from "@/components/tick";
 import { SUMMARY_MAX, textProblem } from "@/lib/entries";
 import { type Start, WARN, purchaseWords } from "@/lib/expiries";
 import { savedWithout } from "@/lib/files";
+import { TopBar } from "@/components/top-bar";
 import { AboutFields } from "./about-fields";
 import { createEntry } from "./actions";
 import { ChosenFiles, useChosenFiles } from "./add-files";
@@ -33,12 +34,20 @@ import { sendParts } from "./file-parts";
 export function NewEntry({ list, now, start }: { list: string; now: string; start: Start | null }) {
   return (
     <LeavePage keeps={{ path: "/registros", param: "novo" }}>
-      <article className="flex min-w-0 flex-col gap-4 narrow:grow">
+      <article className="flex min-w-0 flex-col gap-4 [--gap:1rem] narrow:grow">
+        <TopBar
+          name="Novo registro"
+          back={
+            <BackLink href={list} stay>
+              Registros
+            </BackLink>
+          }
+        />
         <div>
           <BackLink href={list} stay className="wide:hidden">
             Registros
           </BackLink>
-          <div className="flex min-h-11 items-center justify-between gap-3">
+          <div className="flex min-h-11 items-center justify-between gap-3 max-lg:min-h-(--top) max-lg:pl-[calc(var(--top)-0.5rem)]">
             <h1>Novo registro</h1>
             <IconButton href={list} scroll={false} name="Fechar o formulário" title="Fechar o formulário" icon="close" className="-mr-2 narrow:hidden" />
           </div>

@@ -48,7 +48,7 @@ export function AddPurchases({ trip, before, purchases }: { trip: string; before
   const { open, opener, show, closed } = useSheet();
   return (
     <>
-      <button ref={opener} type="button" aria-haspopup="dialog" onClick={show} className={`self-start ${button.secondary}`}>
+      <button ref={opener} type="button" aria-haspopup="dialog" onClick={(e) => show(e.currentTarget)} className={`self-start ${button.secondary}`}>
         Adicionar compras
       </button>
       {open ? (

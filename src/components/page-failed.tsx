@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useTransition } from "react";
+import type { Act } from "./acts";
 import { Lost } from "./lost";
 import { layout, PageHead } from "./page-head";
 
@@ -12,7 +13,7 @@ export type Failure = { error: Error & { digest?: string }; reset: () => void; r
  * A page that could not be read, from the `error.tsx` of its route: its own head and tabs, as while it was on its way
  * (`PageLoading`), what did not come (`what`), what is safe (`safe`), and "Tentar de novo", which reads it again and sends nothing.
  */
-export function PageFailed({ title = "", head, back, root, tabs, what, safe, error, reset, retry }: Failure & { title?: string; head?: React.ReactNode; back?: React.ReactNode; root?: boolean; tabs?: React.ReactNode; what: string; safe: string }) {
+export function PageFailed({ title = "", head, back, root, more, tabs, what, safe, error, reset, retry }: Failure & { title?: string; head?: React.ReactNode; back?: React.ReactNode; root?: boolean; more?: Act[]; tabs?: React.ReactNode; what: string; safe: string }) {
   const [pending, start] = useTransition();
   useEffect(() => console.error(error), [error]);
   // Next leaves a failure behind when the path changes; the tabs of one path change only what is after the "?".
@@ -26,7 +27,7 @@ export function PageFailed({ title = "", head, back, root, tabs, what, safe, err
 
   return (
     <main id="conteudo" className={layout}>
-      {head ?? <PageHead title={title} back={back} root={root} />}
+      {head ?? <PageHead title={title} back={back} root={root} more={more} />}
       {tabs}
       <Lost what={what} pending={pending} onRetry={() => start(() => retry())}>
         {/* What fails in the browser has no digest: it may be a save whose answer was lost on the way. */}

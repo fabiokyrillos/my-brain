@@ -37,6 +37,7 @@ import { OldPhotos } from "./old-photos";
 import { deleteCity, deleteTip, writeTip } from "./tip-actions";
 import { TipPhotos } from "./tip-photos";
 import { writeCity } from "./trip-actions";
+import { OneHead } from "../heads";
 import { CityFields } from "./trip-fields";
 
 /** "Cidades", under Viagens: the cities, the tips of one, and one tip with its photos. */
@@ -162,8 +163,16 @@ async function toTrip(db: SupabaseClient, from: From, city: string) {
   return <BackLink href={from.tab === "geral" ? trip : `${trip}&aba=roteiro#parada-${from.stop}`}>{stop.trip}</BackLink>;
 }
 
-/** What opens an inner page of Cidades: the way back, and, inside a trip, the page's own name in the place of "Nós". */
-const Top = ({ from, title, back }: { from: From; title: string; back: React.ReactNode }) => (from.stop ? <PageHead title={title} back={back} /> : back);
+/** What opens an inner page of Cidades: the way back, and, on a phone or inside a trip, the page's own name in the place of "Nós". */
+const Top = ({ from, title, back, trailing = false }: { from: From; title: string; back: React.ReactNode; trailing?: boolean }) =>
+  from.stop ? (
+    <PageHead title={title} back={back} trailing={trailing} />
+  ) : (
+    <>
+      <OneHead title={title} back={back} trailing={trailing} />
+      {back}
+    </>
+  );
 
 export const TIP_FILTERS = ["fazer", "feitas", "todas"] as const;
 const FILTER_LABELS = { fazer: "A fazer", feitas: "Feitas", todas: "Todas" };
@@ -217,11 +226,12 @@ export async function CityView({ db, id, f, from }: { db: SupabaseClient; id: st
     const photo = photos.get(t.tip_id);
     return photo ? link(photo) : null;
   };
-  /** Inside a trip, where "Nós" is not on the page, the city names it. */
+  /** Inside a trip, where "Nós" is not on the page, the city names it; on a phone its name is at the top. */
   const Name = from.stop ? "h1" : "h2";
 
   return (
     <>
+      <OneHead title={c.name} back={trip ?? toCities} trailing={Boolean(city)} />
       {trip ?? toCities}
       <Columns
         wide="right"
@@ -230,9 +240,9 @@ export async function CityView({ db, id, f, from }: { db: SupabaseClient; id: st
             <CoverHero src={cover ? link(cover.photo) : null} stand={cityStand(c)} credit={cover?.credit} />
             <div className="flex flex-col gap-1 wrap-anywhere">
               {city ? (
-                <div className="flex items-start justify-between gap-2">
-                  <Name className="min-w-0 flex-1 self-center text-title-1 font-extrabold">{c.name}</Name>
-                  <Opener menu look="more" label="Mudar a cidade ou a capa" title={c.name}>
+                <div className="flex items-start justify-between gap-2 max-lg:contents">
+                  <Name className="min-w-0 flex-1 self-center text-title-1 font-extrabold max-lg:hidden">{c.name}</Name>
+                  <Opener menu look="more" dock="more" label="Mudar a cidade ou a capa" title={c.name}>
                     <div className="flex flex-wrap gap-2">
                       <ChooseCover city={id} has={Boolean(cover)} stand={cityStand(c)} />
                       <EditCity city={city} countries={countries} removable={c.stops === 0 && c.tips === 0} />
@@ -343,7 +353,7 @@ export async function TipView({ db, id, from }: { db: SupabaseClient; id: string
 
   return (
     <>
-      <Top from={from} title={t.title} back={<BackLink href={from.stop ? cityOfStop(city, from.stop, from.tab) : cityPage(city)}>{cityName ?? "Voltar"}</BackLink>} />
+      <Top from={from} title={t.title} back={<BackLink href={from.stop ? cityOfStop(city, from.stop, from.tab) : cityPage(city)}>{cityName ?? "Voltar"}</BackLink>} trailing />
       <Columns
         left={
           <Surface as="section" className="flex flex-col gap-2">
@@ -352,7 +362,7 @@ export async function TipView({ db, id, from }: { db: SupabaseClient; id: string
                 <TipTick id={id} title={t.title} done={t.status === "done"} />
               </div>
               <div className="min-w-0 flex-1 pt-2">
-                {from.stop ? null : <h2>{t.title}</h2>}
+                {from.stop ? null : <h2 className="max-lg:hidden">{t.title}</h2>}
                 <p className="text-meta wrap-anywhere text-muted">{tipFacts(t)}</p>
               </div>
             </div>
@@ -362,9 +372,10 @@ export async function TipView({ db, id, from }: { db: SupabaseClient; id: string
               {link(t.source_url, "De onde veio")}
               {link(t.maps_url, "Ver no mapa")}
             </div>
-            <div>
+            <div className="max-lg:contents">
               <EditDialog
                 look="tonal"
+                dock="more"
                 title="Editar dica"
                 action={writeTip}
                 fields={<TipFields city={city} cities={cities} used={used} t={t} />}

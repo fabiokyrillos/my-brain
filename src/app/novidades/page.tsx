@@ -36,12 +36,15 @@ export default async function NewsPage() {
   return (
     <Page>
       <NewsSeen />
-      <div className="flex flex-col gap-1">
-        <PageHead title="Novidades" back={<BackLink href="/mais" className="lg:hidden">Conta e mais</BackLink>} />
-        <p className="text-muted">
-          Você está na versão <strong className="font-semibold text-ink">{version}</strong>.
-        </p>
-      </div>
+      <PageHead
+        title="Novidades"
+        back={<BackLink href="/mais" className="lg:hidden">Conta e mais</BackLink>}
+        under={
+          <p className="pt-1 text-muted">
+            Você está na versão <strong className="font-semibold text-ink">{version}</strong>.
+          </p>
+        }
+      />
       <div className="flex max-w-2xl flex-col gap-6">
         <div className="flex flex-col gap-2.5">
           {cards(RELEASES.slice(0, SHOWN))}

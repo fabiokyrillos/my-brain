@@ -18,7 +18,7 @@ export const fileClass = `min-h-12 w-full min-w-0 rounded-field border border-co
 /** The same, for a select or a date: their words cannot wrap, so large text stops growing where "setembro de 2026" would be cut. */
 export const lineClass = `${inputClass} text-ellipsis fit-body/5.5`;
 
-export function Field({ label, children }: { label: string; children: React.ReactNode }) {
+export function Field({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return (
     <Checked>
       <label className="flex min-w-0 flex-col gap-1.5 text-label">

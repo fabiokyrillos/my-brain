@@ -185,6 +185,12 @@
 @utility z-bar {
   z-index: 20; /* and the conversation beside the page */
 }
+@utility under-top {
+  scroll-margin-top: 1rem; /* what an address or a save brings into sight stops under the top bar and the tabs of a phone */
+  @media (width < 64rem) {
+    scroll-margin-top: calc(var(--top) + var(--safe-top) + 4.5rem);
+  }
+}
 @utility z-skip {
   z-index: 30;
 }
@@ -264,6 +270,8 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   /* The room that the navigation takes: at the foot of a phone, beside the page from 1024 px. */
   --bar: calc(3.5rem + 1px + var(--safe-bottom));
+  /* The bar at the top of a phone, as high as what is pressed in it. */
+  --top: max(44px, min(2.75rem, 13vw));
   --rail: 14.5rem;
   --gutter: 1rem;
 }
@@ -319,13 +327,30 @@
 }
 
 @layer base {
-  /* What the keyboard reaches stops above the bar and the action strip, not behind them. */
-  main :is(a, button, summary, input, select, textarea) {
-    scroll-margin-bottom: calc(var(--bar) + 8rem);
+  /* No glow, and no page pulled down, where the page ends. */
+  html {
+    overscroll-behavior-y: none;
   }
-  [data-strip] :is(a, button, summary, input, select, textarea),
-  main dialog :is(a, button, summary, input, select, textarea) {
-    scroll-margin-bottom: 0;
+
+  /* What the keyboard reaches stops above the bar and the action strip, and under the top of a phone, not behind them. */
+  main :is(a, button, summary, input, select, textarea) {
+    scroll-margin-block: calc(var(--top) + var(--safe-top) + 4.5rem) calc(var(--bar) + 8rem);
+  }
+  :is([data-strip], [data-top], [data-tabs], main dialog) :is(a, button, summary, input, select, textarea),
+  [data-pill] {
+    scroll-margin-block: 0;
+  }
+  @media (width >= 64rem) {
+    main :is(a, button, summary, input, select, textarea) {
+      scroll-margin-top: 0;
+    }
+  }
+  /* The lowest thing that stays at the top of a phone has an edge once the page goes under it. */
+  @media (width < 64rem) {
+    [data-top][data-ground]:not(:has(~ [data-tabs])),
+    [data-top][data-ground] ~ [data-tabs] {
+      border-bottom: 1px solid var(--color-line);
+    }
   }
 
   /* Under an open dialog the page stays where it is, and keeps its width when its scrollbar goes. */
@@ -418,7 +443,7 @@
     }
   }
   /* The frame of the app is not text: a long press neither selects it nor opens a menu on it. */
-  :is(button, summary, .press, [data-bar], [data-strip]) {
+  :is(button, summary, .press, [data-bar], [data-strip], [data-top], [data-tabs]) {
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
