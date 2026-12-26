@@ -4,11 +4,15 @@ import { Badge } from "@/components/badge";
 import { Empty, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { Figure, Figures, cameIn, fitted } from "@/components/figure";
+import { Icon } from "@/components/icons";
+import { LOOKS, Meter } from "@/components/meter";
 import { Notice } from "@/components/notice";
 import { Surface } from "@/components/surface";
 import {
   type Account,
   type AccountRow,
+  type Hero,
+  type Verdict,
   FORECAST,
   NO_INVOICES,
   PARTIAL,
@@ -21,22 +25,35 @@ import {
   accountWords,
   invoiceRows,
   missingWords,
+  usualWords,
+  verdictHero,
 } from "@/lib/account";
+import { monthPieces } from "@/lib/chart";
 import { formatMoney, monthRange, signedMoney } from "@/lib/finance";
 import { listHref } from "@/lib/money-views";
 import { AccountOpener } from "./account-sheet";
 
 const Foreseen = () => <Badge look="forecast">{FORECAST}</Badge>;
 
-/** `made`: what was received less what was bought in the month, where there is one. */
-type Of = { account: Account; month: string; made: number | null };
+/** `verdict`: null when it could not be read. `made`: what was received less what was bought in the month, where there is one. */
+type Of = { account: Account; verdict: Verdict | null; month: string; made: number | null };
 
-/** The panel that "Resumo" opens with: what is left in the account in a month (`YYYY-MM`), or what is foreseen to leave it; and, under it, the statement that is missing. */
+/** The panel that "Resumo" opens with: what is left in the account in a month (`YYYY-MM`), with its verdict and its bar, or what is foreseen to leave it; and, under it, the statement that is missing. */
 export function AccountHero(of: Of) {
-  const { account, month } = of;
+  const { account, verdict, month } = of;
   const ahead = account.state === "ahead";
-  const { label, value, words } = accountHero(account, month);
-  const state = ahead ? <Foreseen /> : account.missing.length > 0 ? <Badge look="warning">{PARTIAL}</Badge> : undefined;
+  const { label, value, words, usual, tag, parts = [], certain } = verdict ? verdictHero(account, verdict, month) : accountHero(account, month);
+  const state = ahead ? (
+    <Foreseen />
+  ) : account.missing.length > 0 ? (
+    <Badge look="warning">{PARTIAL}</Badge>
+  ) : tag ? (
+    <Badge look={tag.bad ? "alarm" : "sun"}>
+      {tag.bad ? <Icon name="danger" size={16} stroke={2.4} /> : null}
+      {tag.text}
+    </Badge>
+  ) : undefined;
+  const size = uncutSize([account.income_total, account.out_total, account.forecast?.total ?? 0, ...(verdict ? [verdict.income_to_come, verdict.out_expected, verdict.left] : [])], ahead ? "var(--text-meta)" : "var(--text-body)");
   return (
     <div className="flex flex-col gap-3">
       <AccountOpener
@@ -44,15 +61,51 @@ export function AccountHero(of: Of) {
         {...sheetOf(of)}
         about={
           <div className="@container flex flex-col gap-2">
-            <Figure as="heading" size="xl" label={label} state={state} value={formatMoney(value)} tone={ahead ? "text-forecast" : ""} />
-            <p style={uncutSize(account, ahead ? "var(--text-meta)" : "var(--text-body)")} className={ahead ? "text-meta text-muted" : "leading-normal"}>
-              {words}
+            <Figure as="heading" size="xl" label={label} state={state} apart={!ahead} value={formatMoney(value)} tone={ahead ? "text-forecast" : ""} />
+            <p style={size} className={ahead ? "text-meta text-muted" : "leading-normal wrap-anywhere"}>
+              {verdict && !ahead ? <Amounts>{words}</Amounts> : words}
             </p>
+            {usual ? (
+              <p style={size} className="text-meta font-semibold text-forecast">
+                {usual}
+              </p>
+            ) : null}
+            {verdict && parts.length > 0 ? <MonthBar verdict={verdict} parts={parts} /> : null}
+            {verdict && certain ? <p style={uncutSize([verdict.left_certain ?? 0], "var(--text-meta)")} className="text-meta text-muted">{certain}</p> : null}
           </div>
         }
       />
       <Missing account={account} />
     </div>
+  );
+}
+
+/** The amounts of a sentence, as `uncut` writes them, in bold. */
+const Amounts = ({ children }: { children: string }) => children.split(/(-?\u2060?R\$\u00a0[\d.]+,\d\d)/).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
+
+/** What comes in and what leaves in a month on one track, and under it each part with its figure, which is what a screen reader has of it. */
+function MonthBar({ verdict: v, parts }: { verdict: Verdict; parts: NonNullable<Hero["parts"]> }) {
+  return (
+    <>
+      <div className="py-1">
+        <Meter open {...monthPieces({ income: v.income_expected, paid: v.out_paid, due: v.out_due, foreseen: v.out_foreseen })} />
+      </div>
+      {/* One under the other on a phone; in one row where there is room, each in two lines when the row is short. */}
+      <dl className="flex flex-col gap-x-5 gap-y-1 text-meta @md:flex-row">
+        {parts.map(({ name, look, value }) => (
+          <div key={name} className="flex min-w-0 items-baseline gap-2">
+            <span aria-hidden data-swatch={look} className={`size-2.5 shrink-0 rounded-[3px] ${LOOKS[look]}`} />
+            <div className="flex min-w-0 flex-wrap gap-x-2">
+              <dt className="text-muted">{name}</dt>
+              {/* In one line beside the swatch, also in a narrow panel with large text. */}
+              <dd style={{ fontSize: `min(var(--text-meta), (100cqw - 1.125rem) / ${formatMoney(value).length * 0.6})` }} className="font-semibold whitespace-nowrap">
+                {formatMoney(value)}
+              </dd>
+            </div>
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }
 
@@ -92,8 +145,9 @@ export function InvoicesBlock(of: Of) {
 }
 
 /** The control and the sheet of "Sai da conta em …": what is paid in the month, beside what was bought in it. */
-function sheetOf({ account, month, made }: Of) {
+function sheetOf({ account, verdict, month, made }: Of) {
   const { state, today } = account;
+  const usual = verdict && usualWords(verdict);
   const title = accountTitle(state, month, today);
   return {
     label: accountLink(month, today),
@@ -117,6 +171,7 @@ function sheetOf({ account, month, made }: Of) {
             <p className="text-meta text-muted">Recebido menos gasto pelas compras do mês. Não é o que sobra na conta.</p>
           </section>
         )}
+        {usual ? <p className="pt-3 text-meta text-muted">{usual}</p> : null}
       </>
     ),
   };
@@ -131,7 +186,7 @@ function AccountParts({ account, month }: { account: Account; month: string }) {
     <>
       <div className="@container flex flex-col gap-1.5">
         <Figure as="words" value={formatMoney(account.total)} tone={ahead ? "text-forecast" : ""} />
-        <p style={uncutSize(account, "var(--text-meta)")} className="text-meta text-muted">
+        <p style={uncutSize([account.income_total, account.out_total, account.forecast?.total ?? 0], "var(--text-meta)")} className="text-meta text-muted">
           {accountWords(account)}
         </p>
       </div>
@@ -183,9 +238,8 @@ function Missing({ account }: { account: Account }) {
 }
 
 /** The sentences have amounts, each in one line: with large text they stop growing where the longest would pass the edge. */
-function uncutSize({ income_total, out_total, forecast }: Account, most: string) {
-  const amounts = [income_total, out_total, forecast?.total ?? 0].map((value) => `${formatMoney(value)}.`);
-  return fitted(amounts.reduce((a, b) => (b.length > a.length ? b : a)), most);
+function uncutSize(values: number[], most: string) {
+  return fitted(values.map((value) => `${formatMoney(value)}.`).reduce((a, b) => (b.length > a.length ? b : a)), most);
 }
 
 /** One line; `light`: what is only foreseen. One that has an `href` leads to "Lançamentos". */

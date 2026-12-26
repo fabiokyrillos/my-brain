@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.4.0 · média · 2026-12-26
+O mês em uma palavra
+- O Resumo diz se o mês está folgado, justo ou negativo, e conta a renda que ainda deve entrar.
+- Uma barra mostra o que já saiu da conta, o que ainda vence e o que sobra.
+- A conversa responde "quanto sobra?" com os mesmos números da tela.
+
 ## 4.3.0 · média · 2026-12-26
 No computador, cara de computador
 - As páginas de cada área ficam na lateral, e o topo guarda o nome da página, o mês e o botão principal.

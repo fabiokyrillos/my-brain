@@ -9,11 +9,11 @@ import { Unread } from "@/components/unread";
 import { limitPieces, ratio } from "@/lib/chart";
 import { type Category, type TotalRow, formatMoney, monthRange, periodState, shareText, sum } from "@/lib/finance";
 import { houseToday } from "@/lib/house";
-import { type Limit, type Where, limitWords, whereItWent } from "@/lib/limits";
+import { type Limit, type Where, inView, limitWords, whereItWent } from "@/lib/limits";
 import { listHref } from "@/lib/money-views";
 import { NO_LIMIT, SetLimits } from "./limits";
 
-/** The rows that stand before the fold; one more alone is not worth a line that stands for it. */
+/** The rows that stand before the fold, with every other that passed its limit (`inView`). */
 const FIRST = 5;
 
 /** A list as wide as this has the room of a table; a phone never has. */
@@ -29,8 +29,7 @@ export function WhereBlock({ byCategory, limits, month, categories, spent, membe
   const state = periodState(period, houseToday());
   const all = whereItWent(byCategory, limits ?? [], spent, state);
   const largest = Math.max(...byCategory.map((c) => c.total), 0);
-  const few = all.length > FIRST + 1 ? FIRST : all.length;
-  const rest = all.slice(few);
+  const { seen, rest } = inView(all, FIRST);
   const restTotal = sum(rest.map((w) => w.total));
   const restShare = restTotal > 0 ? shareText(restTotal, spent) : null;
   const href = (w: Where) => listHref(period, { kind: "expense", category: categories.find((c) => c.kind === "expense" && c.name === w.name) });
@@ -60,7 +59,7 @@ export function WhereBlock({ byCategory, limits, month, categories, spent, membe
       {all.length > 0 ? (
         <div className="@container/where">
           <div className={ROWS}>
-            <ul>{all.slice(0, few).map(line)}</ul>
+            <ul>{seen.map(line)}</ul>
             {rest.length > 0 ? (
               <div className="group">
                 <p className="flex min-h-control flex-wrap items-center gap-x-3 text-muted group-has-open:hidden">

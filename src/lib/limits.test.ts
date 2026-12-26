@@ -1,7 +1,7 @@
 // The words of the limits, the lines of "Para onde foi" and what its dialog saves, on invented rows. Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Limit, type LimitField, changedLimits, limitProblem, limitWords, whereItWent } from "./limits.ts";
+import { type Limit, type LimitField, changedLimits, inView, limitProblem, limitWords, whereItWent } from "./limits.ts";
 
 const one = (more: Partial<Limit> = {}): Limit => ({ category_id: "c1", category: "Feira", monthly_limit: 900, spent: 310.4, items: 3, to_come: 0, left_amount: 589.6, over: false, ...more });
 /** With plain spaces, where the words keep "R$" and its number in one line. */
@@ -77,4 +77,16 @@ test("one field that is no amount, and nothing is written", () => {
 
 test("an amount below zero is never in two lines: nothing may break after its sign", () => {
   assert.equal(limitWords(one({ spent: -40, left_amount: 940 }), "past").amount, "Ficou em -\u2060R$\u00a040,00");
+});
+
+test("on a phone: the first ones, then every other that passed its limit, and the rest behind one line", () => {
+  const w = (id: string, over?: boolean) => ({ id, limit: over === undefined ? null : { over } }) as unknown as Parameters<typeof inView>[0][number];
+  const ids = (all: ReturnType<typeof w>[]) => { const { seen, rest } = inView(all, 5); return [seen, rest].map((l) => l.map((x) => (x as unknown as { id: string }).id).join("")); };
+  const many = [w("a", true), w("b"), w("c", false), w("d"), w("e")];
+  assert.deepEqual(ids([...many, w("f"), w("g", true), w("h", false), w("i", true), w("j")]), ["abcdegi", "fhj"]);
+  assert.deepEqual(ids([...many, w("f"), w("g")]), ["abcde", "fg"]);
+  // One alone is not worth a line that opens it.
+  assert.deepEqual(ids([...many, w("f"), w("g", true)]), ["abcdefg", ""]);
+  assert.deepEqual(ids([...many, w("f", true), w("g", true)]), ["abcdefg", ""]);
+  assert.deepEqual(ids(many.slice(0, 3)), ["abc", ""]);
 });

@@ -9,7 +9,9 @@ const clamp = (value: number, least: number, most: number) => Math.min(Math.max(
 export const ratio = (part: number, whole: number) => (whole > 0 ? clamp(part / whole, 0, 1) : 0);
 
 /** What a piece of a bar is: what there is, the other of two, what is of neither, what is still to come, and what there is or is to come past a limit. */
-export type Look = "done" | "other" | "share" | "none" | "coming" | "past" | "past-coming";
+export type Look = "done" | "other" | "share" | "none" | "coming" | "past" | "past-coming" | MonthLook | `${Exclude<MonthLook, "left">}-past`;
+/** The pieces of a month of the account: what left it, what is due, what is foreseen to leave, and what is left. */
+type MonthLook = "paid" | "due" | "foreseen" | "left";
 /** `size`: how much of the bar, from 0 to 1. */
 export type Piece = { size: number; look: Look };
 
@@ -36,6 +38,32 @@ export function limitPieces({ limit, spent, coming }: { limit: number; spent: nu
       cut(Math.min(reached, limit), Math.min(all, limit), "coming"),
       cut(Math.max(reached, limit), all, "past-coming"),
     ].filter((p) => p.size > 0),
+  };
+}
+
+/**
+ * The bar of a month of the account. Its whole is the larger of what comes in and of what leaves; on it stand, one after the
+ * other, what left, what is due and what is foreseen, then what is left. When more leaves than comes in, the `mark` is where
+ * the income ends, and each is cut there. None begins before the end of another (a refund may be foreseen): together they
+ * are never more than the whole. Counted in cents, so that nothing is left of a month that ends in zero.
+ */
+export function monthPieces(of: { income: number; paid: number; due: number; foreseen: number }): { mark?: number; pieces: Piece[] } {
+  const [income, paid, due, foreseen] = [of.income, of.paid, of.due, of.foreseen].map((v) => Math.round(v * 100));
+  const out = paid + due + foreseen;
+  const whole = Math.max(income, out);
+  let at = 0;
+  const upTo = (end: number, look: Look, past: Look = look): Piece[] => {
+    const [from, to] = [at, clamp(end, at, Math.max(whole, at))];
+    const line = clamp(income, from, to);
+    at = to;
+    return [
+      { size: ratio(line - from, whole), look },
+      { size: ratio(to - line, whole), look: past },
+    ];
+  };
+  return {
+    ...(out > income ? { mark: ratio(income, whole) } : {}),
+    pieces: [...upTo(paid, "paid", "paid-past"), ...upTo(paid + due, "due", "due-past"), ...upTo(out, "foreseen", "foreseen-past"), ...upTo(income, "left")].filter((p) => p.size > 0),
   };
 }
 

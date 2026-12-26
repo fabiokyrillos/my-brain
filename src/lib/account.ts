@@ -1,11 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { launched } from "./bulk.ts";
-import { formatMoney, methodLabel, monthLabel, namedMonth, uncut } from "./finance.ts";
+import type { Look } from "./chart.ts";
+import { formatMoney, methodLabel, monthLabel, namedMonth, spanWords, uncut } from "./finance.ts";
 import { finals } from "./statement.ts";
 import type { PaymentMethod } from "./vocab.ts";
 
-// "Sai da conta": what is paid in a month, which is not what was bought in it. Every figure is one that `account_month`
-// gives; here they are only put in words, and nothing is added, subtracted or counted.
+// "Sai da conta": what is paid in a month, which is not what was bought in it. Every figure is one that `account_month` or
+// `month_verdict` gives; here they are only put in words, and nothing is added, subtracted or counted.
 
 /** A part of the forecast: how much, and how many it is made of. */
 type Part = { total: number; items: number };
@@ -35,6 +36,35 @@ export async function readAccount(db: SupabaseClient, month: string): Promise<Ac
   const { data, error } = await db.rpc("account_month", { p_month: `${month}-01` });
   if (error) throw new Error(`account_month failed: ${error.message}`);
   return data as Account;
+}
+
+/** The answer of `month_verdict`, over that of `account_month`; the comment of its migration says what each is. */
+export type Verdict = {
+  month: string;
+  today: string;
+  state: Account["state"];
+  income_in: number;
+  income_later: number;
+  /** The median of the `usual_months` (`YYYY-MM`); null with fewer than three. */
+  income_usual: number | null;
+  usual_months: string[];
+  income_to_come: number;
+  income_expected: number;
+  out_paid: number;
+  out_due: number;
+  out_foreseen: number;
+  out_expected: number;
+  left_certain: number | null;
+  left: number;
+  verdict: "folgado" | "justo" | "negativo" | null;
+  verdict_why: "missing" | "ahead" | "no_usual" | "no_income" | null;
+};
+
+/** `month_verdict`, of a `YYYY-MM` month. */
+export async function readVerdict(db: SupabaseClient, month: string): Promise<Verdict> {
+  const { data, error } = await db.rpc("month_verdict", { p_month: `${month}-01` });
+  if (error) throw new Error(`month_verdict failed: ${error.message}`);
+  return data as Verdict;
 }
 
 export const FORECAST = "Previsto";
@@ -136,8 +166,23 @@ export function accountFoot(a: Account) {
   };
 }
 
-/** What "Resumo" opens with, of a `YYYY-MM` month: what is left in the account and what it is made of, or, of a month to come, what is foreseen to leave it. */
-export function accountHero(a: Account, month: string) {
+/** What "Resumo" opens with. All but the first three only with the verdict of the month. */
+export type Hero = {
+  label: string;
+  value: number;
+  words: string;
+  /** What a usual income would leave of a month to come: a forecast. */
+  usual?: string;
+  /** The verdict, in words; `bad`: under zero. */
+  tag?: { text: string; bad: boolean };
+  /** What the bar is made of, each part that is above zero, and what is left or lacks. */
+  parts?: { name: string; look: Look; value: number }[];
+  /** What is left with what is certain alone, when that is another figure. */
+  certain?: string;
+};
+
+/** The same without the verdict, of a `YYYY-MM` month: what is left in the account and what it is made of, or, of a month to come, what is foreseen to leave it. */
+export function accountHero(a: Account, month: string): Hero {
   const [foot, words] = [accountFoot(a), accountWords(a)];
   if (!foot) return { label: accountTitle(a.state, month, a.today), value: a.total, words };
   const made = `Entraram ${uncut(a.income_total)}${a.state === "current" ? " até hoje" : ""} e saem ${uncut(a.out_total)}.`;
@@ -147,12 +192,78 @@ export function accountHero(a: Account, month: string) {
     words: words === MADE ? made : `${made} ${words}`,
   };
 }
+
+/** An amount whose sign its words say. */
+const unsigned = (value: number) => uncut(Math.abs(value));
+
+/** How what is left is said: of a month that is over, of the current one while something is still expected, and once nothing is. */
+function leftSaid(v: Verdict) {
+  const [good, bad] =
+    v.state === "past" ? ["Sobrou", "Faltou"] : v.income_to_come > 0 || v.out_due > 0 || v.out_foreseen > 0 ? ["Deve sobrar", "Deve faltar"] : ["Sobra", "Falta"];
+  return `${v.left < 0 ? bad : good} na conta`;
+}
+
+const verdictSaid = (v: Verdict) => (v.verdict ? `Mês ${v.verdict}` : null);
+const NO_USUAL = "Ainda não há meses completos para prever a renda.";
+
+/** What "Resumo" opens with, by the verdict of a `YYYY-MM` month: what is left with all that is expected, and what stands behind it. */
+export function verdictHero(a: Account, v: Verdict, month: string): Hero {
+  const about = accountWords(a);
+  if (v.state === "ahead") {
+    return {
+      label: accountTitle(v.state, month, v.today),
+      value: v.out_expected,
+      words: about,
+      ...(v.income_usual === null ? {} : { usual: `Com a renda de costume, ${v.left < 0 ? "faltariam" : "sobrariam"} ${unsigned(v.left)} antes das compras do dia a dia.` }),
+    };
+  }
+  const past = v.state === "past";
+  const words = past
+    ? [`Entraram ${uncut(v.income_in)} e saíram ${uncut(v.out_expected)}.`, about === MADE ? null : about]
+    : [`Entraram ${uncut(v.income_in)} até hoje${v.income_to_come > 0 ? ` e ainda devem entrar ${uncut(v.income_to_come)}` : ""}.`, `Saem ${uncut(v.out_expected)} no mês.`, v.income_usual === null ? NO_USUAL : null];
+  const said = verdictSaid(v);
+  const parts: NonNullable<Hero["parts"]> = [
+    { name: "Já saiu", look: "paid", value: v.out_paid },
+    { name: "Ainda vence", look: "due", value: v.out_due },
+    { name: FORECAST, look: "foreseen", value: v.out_foreseen },
+    v.left < 0 ? { name: "Falta", look: "paid-past", value: Math.abs(v.left) } : { name: "Sobra", look: "left", value: v.left },
+  ];
+  return {
+    label: `${leftSaid(v)} em ${namedMonth(month, v.today)}`,
+    value: v.left,
+    words: words.filter(Boolean).join(" "),
+    ...(said ? { tag: { text: said, bad: v.verdict === "negativo" } } : {}),
+    parts: parts.filter((p) => p.value > 0),
+    ...(!past && v.left_certain !== null && v.left_certain !== v.left ? { certain: `Pelo que já é certo: ${v.left_certain < 0 ? "falta" : "sobra"} ${unsigned(v.left_certain)}` } : {}),
+  };
+}
+
+/** What counts as a usual income, and of which months; null when there is none. */
+export const usualWords = (v: Verdict) => (v.income_usual === null ? null : `Renda de costume: a mediana de ${spanWords(v.usual_months)}, ${uncut(v.income_usual)}`);
+
 export const accountLink = (month: string, today: string) => `Ver a conta de ${namedMonth(month, today)}`;
 
 const money = (value: number) => ({ amount: value, amount_text: formatMoney(value) });
 
-/** What the assistant is given of a `YYYY-MM` month, as "Resumo" says it: no figure but those of `account_month`. */
-export function accountGiven(a: Account, month: string) {
+/** The figures of the verdict, as the assistant is given them: an amount that lacks is written without its sign, as `said` says it. */
+function verdictGiven(v: Verdict) {
+  const left = (said: string, value: number) => ({ said, amount: value, amount_text: formatMoney(Math.abs(value)) });
+  const said = verdictSaid(v);
+  return {
+    // Of a month to come with no usual income, what lacks would only be that nothing is known to come in.
+    ...(v.state !== "ahead" ? { left: left(leftSaid(v), v.left) } : v.income_usual === null ? {} : { left: left(`Com a renda de costume, ${v.left < 0 ? "faltariam" : "sobrariam"}, antes das compras do dia a dia`, v.left) }),
+    ...(v.left_certain === null ? {} : { left_certain: left(`Pelo que já é certo, ${v.left_certain < 0 ? "falta" : "sobra"}`, v.left_certain) }),
+    income_to_come: money(v.income_to_come),
+    ...(v.income_usual === null ? {} : { income_usual: money(v.income_usual) }),
+    out_paid: money(v.out_paid),
+    out_due: money(v.out_due),
+    out_foreseen: money(v.out_foreseen),
+    ...(said ? { verdict: said } : {}),
+  };
+}
+
+/** What the assistant is given of a `YYYY-MM` month, as "Resumo" says it: no figure but those of `account_month` and, when it could be read, of `month_verdict`. */
+export function accountGiven(a: Account, month: string, verdict: Verdict | null = null) {
   const { state, forecast } = a;
   const missing = missingWords(a.missing);
   const foot = accountFoot(a);
@@ -161,7 +272,9 @@ export function accountGiven(a: Account, month: string) {
     ...(state === "past" && a.invoices.length === 0 && !missing ? [`Say this too: ${accountWords(a)}`] : []),
     ...(a.invoices_without_total > 0 ? ["An invoice with no total is in no sum: say so."] : []),
     ...(forecast && forecast.total > 0 ? ["What is in forecast is foreseen, not certain: say it as such. The everyday purchases not launched yet are not in it: say so in one short line."] : []),
+    ...(verdict && state !== "past" && verdict.income_usual === null ? [`Say this too when asked what will be left: ${NO_USUAL}`] : []),
   ];
+  const standing: Partial<ReturnType<typeof verdictGiven>> = verdict ? verdictGiven(verdict) : foot ? { left: { said: foot.left.label, ...money(foot.left.value) } } : {};
   return {
     month: monthLabel(month),
     state,
@@ -172,7 +285,8 @@ export function accountGiven(a: Account, month: string) {
     invoices_total: money(a.invoices_total),
     ...(forecast ? { invoices_foreseen: money(forecast.cards_total) } : {}),
     paid_with_no_card: money(a.direct_total),
-    ...(foot ? { came_in: money(foot.income.value), left: { said: foot.left.label, ...money(foot.left.value) } } : {}),
+    ...(foot ? { came_in: money(foot.income.value) } : {}),
+    ...standing,
     parts: accountParts(a).map((p) => ({
       part: p.title,
       forecast: p.forecast,
