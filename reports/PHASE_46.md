@@ -34,15 +34,46 @@ Production build against the local database, invented rows, two invented members
 
 | What was done, or seen | Result | Broken on purpose |
 | --- | --- | --- |
-@@CHECKS@@
+| Twelve states of the current month, on a phone and a computer: label, figure, sentence and tag, against the own read | 24/24 each | the figure 12/24 |
+| Fifteen months of the household (over, current, to come, empty), the same | 30/30 each | not broken |
+| Months to come, with a usual income, without one, and lacking | 30/30 | not broken |
+| No figure in the hero that `month_verdict` did not give | 24/24 and 26/26 | not broken |
+| The edges of the verdict: one cent missing, nothing left, a tenth left, a tenth and a cent, each with ten incomes | 10/10 each | not broken |
+| The tag's fill, and the octagon only when negative | 22/22 | 14/22 |
+| The parts of the bar, their order and their looks; each ends where its figure does; none past the track; the mark where the income ends | 24/24 each | 16/24; 18/24; 18/24 |
+| The legend: parts above zero, in full | 24/24 | 8/24 |
+| The legend read from the accessibility tree, the bar hidden in it | 31/31; 24/24 | not broken |
+| "Pelo que já é certo" only when it is another figure | 24/24 | 12/24 |
+| The last line of the sheet | 24/24 | not broken |
+| The hero whole, nothing cut: 320 and 390 px, text at 100% and 200%; 1024 and 1280 px | 12/12 each | 0/12 (320 px at 200%) |
+| 390 x 844: the hero whole, and "Compras do mês" begins on the first screen | 12/12 | not broken |
+| Every text of the hero 4.5:1 or more (the lowest: 5.71); every mark 3:1 or more | 190/190; 90/90 | marks 96/98 |
+| The tool against the own read and the page, ten months | 10/10 each figure | `out_due` 8/10; `left` 6/8 |
+| The verdict refused by the server: "Resumo" word by word as 4.3.0 | 10/10 | not broken |
+| 4.3.0 and 4.4.0 side by side, twenty months, two sizes: "Resumo" but its hero, and the sheet but its last line | 40/40 each | not broken |
+| `account_month`, sixty months, with the new function and without it | the same text | not broken |
+| "Para onde foi" on a phone: each category over its limit in view, the closed line adds up the others | 10/10 each | 1/10 |
+| "Lançamentos" at 1280, 1366 and 1440 px: "Selecionar" and "Importar fatura" in view, one row of 56 px | 3/3 | 0/3 |
+| The standing flows (launch, edit, delete, tick and undo, import and undo, change several and undo), keyboard, sizes, colour, dialogs, reduced motion, and the checks of phases 39 to 45 | all passed, but for the line under this table | broken in their own phases |
+
+One old check does not pass, and gives the same in 4.3.0: against 3.22.0, the first screen of "Compromissos" on a phone has half a point less content (85.9% and 85.4%), by the pill over it. The other 36 screens have as much or more.
+
+Another failed once and then passed: a part of a page refused twice by the server ("Tentar de novo" said once, and standing still) gave 12/18 in the long run of every check, and 18/18 in two runs of its own right after, on the same code. The cause was not found; the likely one is the load of the machine.
 
 The states of the current month: income still expected; all of it came; nothing more to leave; one cent missing; more leaves than comes in; income launched for later, and lacking; no usual month; nothing left; a tenth left, and a cent more; nothing at all; amounts of seven digits.
 
-@@FOUND@@
+Found by them and corrected: with text at 200% on 320 px the figures of the legend, the line of what is certain and one long word passed the edge; a hero with no tag had a gap under its label.
+
+Checks corrected: the contrast one counted the colour of a border of 0 px, which hid the control broken on purpose; the comparison with 3.22.0 did not see the bar of that version; those of phase 44 looked for the words of before.
 
 ## What the pictures showed
 
-@@PICTURES@@
+Folder `fase-46` of the audit, compared with `fase-45`: 742 states in both, none missing, none NOT TAKEN, no page error outside the failures, nothing sideways.
+
+- In words, headings and what can be pressed, 687 are the same. The others are the hero of "Resumo" and its sheet, "Selecionar" back in the bar of a computer, this version in "Novidades", and what changes at every run: the moments drawn in Retrospectiva and the address of a new record. "Página não encontrada" on a computer had its words read while it loaded; its picture is the same as before.
+- Pixel by pixel, 1,484 files: 549 differ only by the number of the version in the rail; the rest are the screens above and hours or dates of the run.
+- "Resumo" makes one read more (19, 18 before); every other page makes as many as before.
+- Looked at: "Resumo" of the current month, of a past one, of one to come, empty, waiting, with a statement missing, its sheet, "Lançamentos" and "Novidades". The base screens of the other areas were compared by pixel, not looked at again one by one.
 
 ## Deviations
 
@@ -74,7 +105,11 @@ Nothing applied, and nothing read. The migration of this phase was already there
 
 ## Weight
 
-@@WEIGHT@@
+- Lines of code under `src/` (TypeScript and CSS): 42,355 (42,000 before).
+- Dependencies in `package.json`: 18 (9 + 9), unchanged.
+- Test files: 73 (30 SQL, 43 TypeScript), one more.
+- Files in `supabase/migrations`: 35, one more.
+- CI jobs: 1.
 
 ## Anything built that the prompt did not ask for
 
