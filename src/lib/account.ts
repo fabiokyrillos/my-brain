@@ -176,6 +176,7 @@ export function accountFoot(a: Account) {
 /** What "Resumo" opens with. All but the first three only with the verdict of the month. */
 export type Hero = {
   label: string;
+  /** Without its sign when the label says that it lacks. */
   value: number;
   words: string;
   /** What a usual income would leave of a month to come: a forecast. */
@@ -195,7 +196,7 @@ export function accountHero(a: Account, month: string): Hero {
   const made = `Entraram ${uncut(a.income_total)}${a.state === "current" ? " até hoje" : ""} e saem ${uncut(a.out_total)}.`;
   return {
     label: `${foot.left.value < 0 ? "Falta na conta" : foot.left.label} em ${namedMonth(month, a.today)}`,
-    value: foot.left.value,
+    value: Math.abs(foot.left.value),
     words: words === MADE ? made : `${made} ${words}`,
   };
 }
@@ -254,7 +255,7 @@ export function verdictHero(a: Account, v: Verdict, month: string): Hero {
   ];
   return {
     label: `${leftSaid(v)} em ${namedMonth(month, v.today)}`,
-    value: v.left,
+    value: Math.abs(v.left),
     words: words.filter(Boolean).join(" "),
     ...(said ? { tag: { text: said, bad: v.verdict === "negativo" } } : {}),
     parts: parts.filter((p) => p.value > 0),

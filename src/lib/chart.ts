@@ -41,6 +41,15 @@ export function limitPieces({ limit, spent, coming }: { limit: number; spent: nu
   };
 }
 
+/** The bar of one of a list, on the scale of the `largest`: what was spent, then what is still to come, which ends where both do. A refund makes neither longer. */
+export function sharePieces({ spent, coming, largest }: { spent: number; coming: number; largest: number }): Piece[] {
+  const [reached, all] = [Math.max(spent, 0), Math.max(spent + coming, 0)];
+  return [
+    { size: ratio(reached, largest), look: "share" as const },
+    { size: ratio(all - reached, largest), look: "coming" as const },
+  ].filter((p) => p.size > 0);
+}
+
 /**
  * The bar of a month of the account. Its whole is the larger of what comes in and of what leaves; on it stand, one after the
  * other, what left, what is due and what is foreseen, then what is left. When more leaves than comes in, the `mark` is where

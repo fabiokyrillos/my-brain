@@ -7,10 +7,10 @@ import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { Meter, USUAL_TICK } from "@/components/meter";
 import { Unread } from "@/components/unread";
-import { limitPieces, ratio } from "@/lib/chart";
+import { limitPieces, ratio, sharePieces } from "@/lib/chart";
 import { type Category, type TotalRow, formatMoney, monthRange, periodState, shareText, sum } from "@/lib/finance";
 import { houseToday } from "@/lib/house";
-import { type Limit, type Usual, type Where, inView, limitWords, overUsualWords, tickOf, usualMonthsWords, whereItWent, whereScale } from "@/lib/limits";
+import { type Limit, type Usual, type Where, inView, limitWords, overUsualWords, tickOf, usualMonthsWords, usualThen, whereItWent, whereScale } from "@/lib/limits";
 import { listHref } from "@/lib/money-views";
 import { NO_LIMIT, SetLimits } from "./limits";
 
@@ -19,19 +19,21 @@ const FIRST = 5;
 
 /** Where it and the chart beside it have this room it is a table; a phone never has. The table is the tighter one when the two stand side by side. */
 const [ROWS, TABLE] = ["desk:@min-[34rem]/pair:hidden", "hidden desk:@min-[34rem]/pair:table"];
+/** What the column "Do teto" is given, by the room of the table, and what its words have of it (`--teto`). */
+const TETO = "[--teto:calc(35cqw-0.5rem)] @min-[34rem]/where:[--teto:calc(36cqw-1.5rem)]";
 /** The column of what is usual, where the table has room for five; where it has not, only a screen reader is told of it. */
 const [USUAL, UNSEEN] = ["hidden pl-3 text-right @min-[38rem]/where:table-cell", "sr-only @min-[38rem]/where:hidden"];
 
 /**
  * "Para onde foi": each category of a month (`YYYY-MM`) with what was spent on it, against its limit when it has one, and else beside what is usual for it.
- * `spent`: all that was spent; `limits`, `usual`: null when they could not be read; `member`: may set them; `nothing`: the month has no transaction.
+ * `spent`: all that was spent; `limits`, `usual`: null when they could not be read, and what is usual is of no month before it (`usualThen`); `member`: may set them; `nothing`: the month has no transaction.
  */
 export function WhereBlock({ byCategory, limits, usual, month, categories, spent, member, nothing }: { byCategory: TotalRow[]; limits: Limit[] | null; usual: Usual | null; month: string; categories: Category[]; spent: number; member: boolean; nothing: boolean }) {
   const period = monthRange(month);
   // The month that the database calls the current one.
   const state = periodState(period, houseToday());
   // Without the limits nobody knows which categories have one, and so are not measured by what is usual.
-  const all = whereItWent(byCategory, limits ?? [], spent, state, limits && usual);
+  const all = whereItWent(byCategory, limits ?? [], spent, state, limits && usualThen(usual));
   const largest = whereScale(all);
   const ticks = all.some((w) => tickOf(w) !== null);
   const known = all.some((w) => w.usual !== null);
@@ -53,7 +55,7 @@ export function WhereBlock({ byCategory, limits, usual, month, categories, spent
           beside={beside}
           bar={
             <>
-              <Meter open pieces={[{ size: ratio(w.total, largest), look: "share" }]} usual={tick === null ? undefined : ratio(tick, largest)} />
+              <Meter open pieces={sharePieces({ spent: w.total, coming: w.coming, largest })} usual={tick === null ? undefined : ratio(tick, largest)} />
               {tick === null ? null : <span className="sr-only">costume: {formatMoney(tick)}</span>}
             </>
           }
@@ -114,7 +116,7 @@ export function WhereBlock({ byCategory, limits, usual, month, categories, spent
               </div>
             ) : null}
           </div>
-          <table className={`w-full table-fixed text-left ${TABLE}`}>
+          <table className={`w-full table-fixed text-left ${TABLE} ${TETO} ${known ? "@min-[38rem]/where:[--teto:calc(28cqw-1.5rem)]" : ""}`}>
             <thead>
               <tr className="border-b border-line text-label text-muted *:py-1.5 *:font-semibold">
                 <th scope="col">Categoria</th>
@@ -129,7 +131,7 @@ export function WhereBlock({ byCategory, limits, usual, month, categories, spent
                     Costume
                   </th>
                 ) : null}
-                <th scope="col" className={`w-[33%] pl-3 @min-[34rem]/where:w-[36%] @min-[34rem]/where:pl-6 ${known ? "@min-[38rem]/where:w-[28%]" : ""}`}>
+                <th scope="col" className={`w-[35%] pl-2 @min-[34rem]/where:w-[36%] @min-[34rem]/where:pl-6 ${known ? "@min-[38rem]/where:w-[28%]" : ""}`}>
                   Do teto
                 </th>
               </tr>
@@ -139,18 +141,16 @@ export function WhereBlock({ byCategory, limits, usual, month, categories, spent
                 const words = w.limit ? limitWords(w.limit, state) : null;
                 const [tick, over] = [tickOf(w), overUsualWords(w, state)];
                 return (
-                  <tr key={w.name} className={`answers relative h-9 *:py-1 ${over ? "*:align-baseline" : ""}`}>
+                  <tr key={w.name} className={`answers relative h-9 *:py-1 ${over || words?.counting ? "*:align-baseline" : ""}`}>
                     <td className="wrap-anywhere">
                       <Link href={href(w)} className="stretch">
                         {w.name}
                         <LinkPending />
                       </Link>
                       {tick === null ? null : <span className={UNSEEN}> costume: {formatMoney(tick)}</span>}
-                      {over ? (
-                        // One line, which goes on under the amount and the share.
-                        <span className="block w-max max-w-[calc(100%+8.5rem)] text-meta">
-                          <OverUsual>{over}</OverUsual>
-                        </span>
+                      {over || words?.counting ? (
+                        // What is said of the row at length: in one line, which goes on under the amount and the share.
+                        <span className="block w-max max-w-[calc(100%+8.5rem)] text-meta">{over ? <OverUsual>{over}</OverUsual> : <span className="text-muted">{words?.counting}</span>}</span>
                       ) : null}
                     </td>
                     <td className="text-right font-semibold whitespace-nowrap">{formatMoney(w.total)}</td>
@@ -167,11 +167,15 @@ export function WhereBlock({ byCategory, limits, usual, month, categories, spent
                         )}
                       </td>
                     ) : null}
-                    <td className="pl-3 text-meta text-muted @min-[34rem]/where:pl-6">
+                    <td className="pl-2 text-meta text-muted @min-[34rem]/where:pl-6">
                       {w.limit && words ? (
                         <>
-                          <span className="block">{words.of}</span>
-                          <Against limit={w.limit}>{words.under}</Against>
+                          <span style={inTeto(words.of)} className="block whitespace-nowrap">
+                            {words.of}
+                          </span>
+                          <Against limit={w.limit} style={inTeto(words.left, w.limit.over)}>
+                            {words.left}
+                          </Against>
                         </>
                       ) : limits ? (
                         "sem teto"
@@ -196,9 +200,12 @@ const OverUsual = ({ children }: { children: React.ReactNode }) => (
   </span>
 );
 
-/** What is left of a limit, or was passed. With large text it stops growing where an amount of nine figures would pass the end of the bar. */
-const Against = ({ limit, children }: { limit: Limit; children: React.ReactNode }) => (
-  <span className={`fit-meta/5.5 ${limit.over ? "text-warning" : ""}`}>
+/** The size of what stands in one line of the column "Do teto", however long its amount; `mark`: with an icon before it. */
+const inTeto = (text: string, mark = false) => ({ fontSize: `min(var(--text-meta), (var(--teto) - ${mark ? 1.25 : 0}rem) / ${(text.length * 0.52).toFixed(2)})` });
+
+/** What is left of a limit, or was passed. With large text it stops growing where an amount of nine figures would pass the end of the bar; with a `style` of its own it is one line. */
+const Against = ({ limit, style, children }: { limit: Limit; style?: React.CSSProperties; children: React.ReactNode }) => (
+  <span style={style} className={`${style ? "whitespace-nowrap" : "fit-meta/5.5"} ${limit.over ? "text-warning" : ""}`}>
     {limit.over ? <Icon name="warning" size={14} stroke={2.4} className="mr-1 inline-block align-[-2px]" /> : null}
     {children}
   </span>

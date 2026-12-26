@@ -32,6 +32,8 @@ export type FigureOf = {
   beside?: React.ReactNode;
   /** Under it: what it is made of. */
   note?: React.ReactNode;
+  /** A screen reader hears its name and its value as one: "Falta na conta em agosto: R$ 10,00". */
+  asOne?: boolean;
 };
 
 /**
@@ -39,10 +41,10 @@ export type FigureOf = {
  * `term` of a `Figures` or of another `<dl>`; a `heading`, when it names its block; `words`, alone. `on`: a ground of its own.
  * It is as wide as its place, never as its words: in a line that shares its room, it is given a width.
  */
-export function Figure({ label, state, apart = false, value, size = "l", like = value, tone = "", mark, beside, note, as = "term", on = "ground", className = "", children }: FigureOf & { as?: "term" | "heading" | "words"; on?: Ground; className?: string; children?: React.ReactNode }) {
+export function Figure({ label, state, apart = false, value, size = "l", like = value, tone = "", mark, beside, note, asOne = false, as = "term", on = "ground", className = "", children }: FigureOf & { as?: "term" | "heading" | "words"; on?: Ground; className?: string; children?: React.ReactNode }) {
   const [Label, Line] = ({ term: ["dt", "dd"], heading: ["h2", "p"], words: ["p", "p"] } as const)[as];
   const { fontSize } = fitted(like, MOST[size]);
-  const name = label ? <Label className={`${apart && state ? "min-w-0 flex-1 basis-36" : ""} font-sans text-overline wrap-anywhere hyphens-auto text-muted uppercase`}>{label}</Label> : null;
+  const name = label ? <Label aria-label={asOne ? `${label}: ${value}` : undefined} className={`${apart && state ? "min-w-0 flex-1 basis-36" : ""} font-sans text-overline wrap-anywhere hyphens-auto text-muted uppercase`}>{label}</Label> : null;
   return (
     <Surface on={on} data-figure={size} className={`@container flex min-w-0 flex-col gap-0.5 ${className}`}>
       {state ? (
@@ -55,6 +57,7 @@ export function Figure({ label, state, apart = false, value, size = "l", like = 
       )}
       <Line className={`flex flex-wrap gap-x-3 ${typeof beside === "string" ? "items-baseline" : "items-center"}`}>
         <span
+          aria-hidden={asOne || undefined}
           // The mark is part of the line that the value must fit in.
           style={{ fontSize: mark ? `min(${MOST[size]}, (100cqw - 2.25rem) / ${like.length * 0.58})` : fontSize }}
           className={`flex items-center gap-2 font-display leading-[1.125] whitespace-nowrap ${size === "m" ? "font-bold" : "font-extrabold"} ${tone}`}
