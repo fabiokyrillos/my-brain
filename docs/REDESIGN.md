@@ -134,7 +134,7 @@ On top of the native `<dialog>` and all its rules of today. `e3`, 24 px top corn
 **What opens what:** something with children of its own is a page; input, a choice or a quick look at one thing is a sheet; more of what is already on screen expands in place; more than six fields, files or a review step is a flow of its own. A form never opens inside a list.
 
 ### 5.9 Charts
-One primitive: geometry in a tested `src/lib/chart.ts` (ratios only, no arithmetic on money), an SVG plot with columns and a line, and one meter for every bar of progress (8 px high, a `well` track with a 1 px `control` edge, which is what reaches 3:1) with a marker for a limit. A bar's length means what its label says. A value above a limit is drawn past the marker. Reading by touch and drag on the phone, by hover on the desktop, by the arrow keys; a read-out of the chosen column; the table behind every chart stays.
+One primitive: geometry in a tested `src/lib/chart.ts` (ratios only, no arithmetic on money), an SVG plot with columns and a line, and one meter for every bar of progress (8 px high, a `well` track with a 1 px `control` edge, which is what reaches 3:1) with a marker for a limit, whole, and another for what is usual, broken. A bar's length means what its label says. A value above a limit is drawn past the marker. Reading by touch and drag on the phone, by hover on the desktop, by the arrow keys; a read-out of the chosen column; the table behind every chart stays.
 
 ## 6. The phone shell
 
@@ -197,13 +197,15 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 17. In the bar of a computer the badge of the records says less before any action goes to the "⋯": at 1440 px "Selecionar" is in view.
 18. The table of the months has no row of total: months that are over and months that are foreseen do not add up to anything.
 19. Timed on the hosted project by the coordinator: `month_series` takes about a quarter of a second for the eight months of "Resumo" and four tenths for the twelve of "Compromissos"; `finance_attention` about three tenths in the current month.
+20. A cost of every month that is launched for a later day of the month is launched: "Pede atenção" does not ask for it.
+21. The sentence of a cost that was not launched fits any name: "Falta lançar Escola em dezembro".
 
 ## 12. Finanças opens with what is left (phase 44)
 
 1. The tabs are "Resumo", "Lançamentos" and "Análise". "Compromissos" (what "Futuro" was) is a page of its own, which "Resumo" leads to.
 2. The one panel of "Resumo" says what is left in the account in the month, by `month_verdict` (section 14), and by `account_month` when that cannot be read; of a month to come, what is foreseen to leave it. What was received less what was bought is another figure, "Diferença", and is only in the sheet of the account, which says that it is not that.
 3. A statement that is missing is said right under the panel, as a row of "Pede atenção" (section 16), and never only in the sheet; the figure then has the word "parcial" beside its name.
-4. "Para onde foi" has each category once: against its limit when it has one, and else against the largest, in `compare`, without a track. It is the one list where a bar is not the part that its percentage says: the brief of the phase asks for it.
+4. "Para onde foi" has each category once: against its limit when it has one, and else against the largest, in `compare`, without a track, with a tick at what is usual for it (section 17). It is the one list where a bar is not the part that its percentage says: the brief of the phase asks for it.
 5. What asks for attention (section 16), the account over the months and a usual month in the charts (section 15) came when the database gave them.
 
 ## 13. The computer has a frame and a scale of its own (phase 45)
@@ -239,5 +241,14 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 2. **The head**: the triangle of a warning, the name, and how many rows it has, in a badge of `night`. What to put in order in the transactions is not counted.
 3. **A row** is one sentence that leads to where the thing is solved, after an icon in `warning` that says its kind. Nothing in it is `danger`: the octagon stays for a failure and for what is late. A cost of every month that was not launched also has "Lançar", which opens the form with its name, category and way of paying, and the amount to be said.
 4. **More than five rows**: the first five, and the others behind "Ver mais 3". The last one of all, in quiet type and with no icon, is what to put in order.
-5. **It comes by itself**, keeps no place while it waits, and moves the page once at most. When it cannot be read it says so in one quiet line, and a missing statement has its notice of before in its place.
+5. **It comes with the panel**, in the one wait of the page, as no place can be kept for what is often nothing: nothing moves when it comes. When it cannot be read it fails alone and says so in one quiet line, and a missing statement has its notice of before in its place.
 6. Nothing left the place where it was: the mark of a passed limit in "Para onde foi", the notice of a price in "Compromissos", "Para arrumar" in "Conta e mais". The assistant is given the same sentences.
+
+## 17. What is usual for each category (phase 49)
+
+1. **What is usual** is the median of a category in the last six settled months, by `category_usual` alone. It is of today, whatever the month that is shown. The page only reads the sign of `over_usual`.
+2. **The tick**: a category with no limit has one on its bar, at what is usual for it, broken where the mark of a limit is whole. Bars and ticks are on one scale: the largest of what the categories shown have and of what is usual for them. One with a limit is measured by it, and has no tick.
+3. **The word**, only when a category with no limit is over: "R$ … acima do costume" of a month that is over, "Já passou R$ … do costume" of the current one, in `warning`, after the arrow up. Of what is normal, and of a month to come, nothing is said.
+4. **The key** is one chip in the head of the group, there only when a tick is drawn: the tick and "costume". Pressed, it says which months it is made of.
+5. **On a computer** the table has the column "Costume" from 38rem on; with less room it leaves, and the word stays, in one line that goes on under the amount.
+6. When it cannot be read the group is as it was before, and nothing says so.

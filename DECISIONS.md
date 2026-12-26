@@ -771,3 +771,12 @@ One line per decision, newest last.
 - 2026-12-26: The warning of a missing statement is a row of "Pede atenção"; it stands as it was when the card cannot be read.
 - 2026-12-26: "Lançar" of a cost that was not launched names the cost in the address (`custo`), and the form reads the rest; the amount is never filled in.
 - 2026-12-26: The card "Pede atenção" has no red: a warning is the triangle, and the octagon stays for what failed or is late.
+- 2026-12-26: Phase 48 was merged as one pull request, commit `7b3411c3` of `main` (#595).
+- 2026-12-26: A cost of every month launched for a later day of the month is launched, and "Pede atenção" does not ask for it, by the coordinator.
+- 2026-12-26: The sentence of a cost that was not launched is "Falta lançar Escola em dezembro", which fits any name.
+- 2026-12-26: What is usual for a category is the median of its last six settled months, by `category_usual` alone; it is said in words only when a category with no limit is over it.
+- 2026-12-26: The scale of "Para onde foi" counts what is usual for every category that is shown, also of those with a limit, so bars and ticks are read together.
+- 2026-12-26: The mark of what is usual is broken and that of a limit is whole, so that they are told apart by shape.
+- 2026-12-26: The column "Costume" has the amount of every category that has one, also of those with a limit; when no category has one, there is no column.
+- 2026-12-26: When the limits cannot be read nothing of what is usual is said, as nobody knows which categories are measured by a limit.
+- 2026-12-26: "Pede atenção", the panel and "Faturas do mês" come with the page, in one wait, so that nothing moves; a slow account keeps the waiting shape of the whole page.

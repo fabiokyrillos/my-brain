@@ -18,8 +18,8 @@ const FIRST = 5;
 const ICONS: Record<Exclude<AttentionRow["kind"], "tidy">, IconName> = { statement_missing: "file", limit_over: "warning", recurring_not_launched: "calendar", recurring_up: "up", card_stale: "money" };
 
 /**
- * "Pede atenção": what asks for something in the month, each a row that leads to where it is solved. It comes by itself and
- * keeps no place while it waits; with nothing to say there is nothing of it. When its read fails (`read`) it says so in one
+ * "Pede atenção": what asks for something in the month, each a row that leads to where it is solved. The page waits for it
+ * as for the panel, as it keeps no place; with nothing to say there is nothing of it. When its read fails (`read`) it says so in one
  * line, after the statement that the `account` of the month lacks, if any, which is never left untold.
  */
 export async function AttentionBlock({ read, account, className }: { read: Promise<AttentionRow[]>; account: Promise<Account>; className: string }) {

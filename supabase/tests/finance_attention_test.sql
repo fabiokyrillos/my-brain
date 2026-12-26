@@ -1,7 +1,7 @@
--- What asks for attention in a month (migration 20261226165144_phase48_finance_attention.sql), on invented rows, with a day of the check's own.
+-- What asks for attention in a month (migrations 20261226165144_phase48_finance_attention.sql and 20261226185301_phase49_category_usual.sql), on invented rows, with a day of the check's own.
 -- Run against the local stack: npx supabase test db
 begin;
-select plan(60);
+select plan(63);
 create or replace function public.finance_today() returns date language sql stable set search_path = '' as $$ select date '2031-05-17' $$;
 
 insert into auth.users (id) values
@@ -128,8 +128,14 @@ select pg_temp.paid('  aluguel teste ', '2031-05-02', 1001);
 select is(pg_temp.item('recurring_not_launched'), null, 'launched in this month, whatever the capitals and the spaces: gone');
 delete from public.transactions where occurred_on = '2031-05-02';
 select is(pg_temp.kinds(), 'recurring_not_launched', 'the launch undone: back');
-select pg_temp.paid('Aluguel Teste', '2031-05-30', 1001);
-select is(pg_temp.kinds(), 'recurring_not_launched', 'one launched for later in the month is not one of today');
+select pg_temp.paid('Aluguel Teste', '2031-05-18', 1001);
+select is(pg_temp.kinds(), '-', 'launched for tomorrow, with its usual day past: it is launched');
+update public.transactions set occurred_on = '2031-05-31', description = ' ALUGUEL teste' where occurred_on = '2031-05-18';
+select is(pg_temp.item('recurring_not_launched'), null, 'or for the last day of the month, whatever the capitals and the spaces');
+update public.transactions set occurred_on = '2031-06-01' where occurred_on = '2031-05-31';
+select is(pg_temp.each('recurring_not_launched', 'name'), 'Aluguel Teste', 'for the next month only: nothing in this one, and it is listed');
+update public.transactions set occurred_on = '2031-05-31', description = 'Aluguel Teste 2' where occurred_on = '2031-06-01';
+select is(pg_temp.kinds(), 'recurring_not_launched', 'another expense of a later day is not it');
 select pg_temp.clear();
 select pg_temp.cost(202, 'Nova Teste', 3);
 select is(pg_temp.kinds(), '-', 'never paid: with no history nothing is said');

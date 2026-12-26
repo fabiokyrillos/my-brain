@@ -31,7 +31,7 @@ test("each thing in its sentence, in the order they come", () => {
   assert.deepEqual(rows.map((r) => [plain(r.said), r.under && plain(r.under)]), [
     ["Mercado passou R$ 1.234,50 do teto", undefined],
     ["Lazer passou R$ 0,01 do teto", undefined],
-    ["Condomínio ainda não foi lançado em maio", "costuma ser dia 5, cerca de R$ 850,40"],
+    ["Falta lançar Condomínio em maio", "costuma ser dia 5, cerca de R$ 850,40"],
     ["Clube subiu de R$ 39,90 para R$ 55,90 em maio", undefined],
     ["O cartão Banco Azul está sem fatura desde janeiro. As compras dele saíram da previsão.", undefined],
     ["175 coisas para arrumar nos lançamentos", undefined],
@@ -72,7 +72,7 @@ test("one thing to put in order, and a kind that is not known yet", () => {
 
 test("the assistant is given the same sentences, what stands under one after it", () => {
   assert.deepEqual(attentionSaid(attentionRows(of([WAITS, UP, TIDY]))).map(plain), [
-    "Condomínio ainda não foi lançado em maio: costuma ser dia 5, cerca de R$ 850,40",
+    "Falta lançar Condomínio em maio: costuma ser dia 5, cerca de R$ 850,40",
     "Clube subiu de R$ 39,90 para R$ 55,90 em maio",
     "175 coisas para arrumar nos lançamentos",
   ]);

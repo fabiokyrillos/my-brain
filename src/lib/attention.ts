@@ -52,7 +52,7 @@ function rowsOf(item: AttentionItem, month: string, missing: Account["missing"])
       return item.rows.map((r) => ({
         key: `${kind} ${r.id}`,
         kind,
-        said: `${r.name} ainda não foi lançado em ${monthName(month)}`,
+        said: `Falta lançar ${r.name} em ${monthName(month)}`,
         under: `costuma ser dia ${r.expected_day}, cerca de ${uncut(r.average)}`,
         href: MONTHLY_HREF,
         launch: address("/financas/novo", { custo: r.id }),
