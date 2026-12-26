@@ -304,7 +304,7 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
       ) : null}
 
       {months.some((m) => m.open) ? (
-        <div className="flex min-h-11 items-start">
+        <div className="flex min-h-control items-start">
           {month.open ? (
             <Link href={month.open.href} className={`${button.tonal} relative`}>
               {month.open.label ?? `Abrir ${monthLabel(month.open.month)}`}

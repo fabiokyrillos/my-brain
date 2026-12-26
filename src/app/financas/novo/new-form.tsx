@@ -119,7 +119,7 @@ function Form({
       onSubmit={problems.check}
       // A refused one comes back as it was written, and nothing of it is saved.
       data-unsaved={state.error ? "" : undefined}
-      className={whole ? sheetForm : "flex grow flex-col gap-3 lg:max-w-2xl lg:grow-0"}
+      className={whole ? sheetForm : "flex grow flex-col gap-3 desk:max-w-2xl desk:grow-0"}
     >
       <div className={whole ? sheetBody : "contents"}>
         {copied ? <p className="text-body wrap-anywhere text-muted">{copied}</p> : null}
@@ -219,7 +219,7 @@ function Form({
                 ))}
               </select>
             </Field>
-            <label className="flex min-h-11 items-center gap-3">
+            <label className="flex min-h-control items-center gap-3">
               <input type="checkbox" checked={split} onChange={(e) => setSplit(e.target.checked)} className="size-5" />
               Parcelado
             </label>
@@ -230,10 +230,10 @@ function Form({
                 </Field>
                 <fieldset className="flex flex-col">
                   <legend className="text-label">O valor acima é</legend>
-                  <label className="flex min-h-11 items-center gap-3">
+                  <label className="flex min-h-control items-center gap-3">
                     <input type="radio" className="size-5" name="amount_is_total" value="0" defaultChecked={!v.amountIsTotal} /> valor da parcela
                   </label>
-                  <label className="flex min-h-11 items-center gap-3">
+                  <label className="flex min-h-control items-center gap-3">
                     <input type="radio" className="size-5" name="amount_is_total" value="1" defaultChecked={v.amountIsTotal} /> valor total
                   </label>
                 </fieldset>
@@ -248,7 +248,7 @@ function Form({
             {notice}
           </Notice>
         ) : null}
-        <WorkButton type="submit" kind="primary" pending={pending} waiting="Lançando…" className="min-h-12">
+        <WorkButton type="submit" kind="primary" pending={pending} waiting="Lançando…" className="min-h-field">
           Lançar
         </WorkButton>
       </ActionStrip>

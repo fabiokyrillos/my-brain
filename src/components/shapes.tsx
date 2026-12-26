@@ -10,9 +10,9 @@ const Bar = ({ className, tone = "bg-well" }: { className: string; tone?: string
 /** Not before 150 ms, so that what comes at once does not blink (`data-late` in globals.css). `page`: what is on its way, for a screen reader. */
 export function Shapes({ page, children }: { page: string; children: React.ReactNode }) {
   return (
-    <div role="status" className="flex flex-col gap-6">
+    <div role="status" className="flex flex-col gap-section">
       <span className="sr-only">Carregando {page}…</span>
-      <div aria-hidden data-late data-waiting className="flex min-w-0 flex-col gap-6">
+      <div aria-hidden data-late data-waiting className="flex min-w-0 flex-col gap-section">
         {children}
       </div>
     </div>
@@ -21,16 +21,16 @@ export function Shapes({ page, children }: { page: string; children: React.React
 
 /** The same for one part of a page that is already there. */
 export const PartShapes = ({ children }: { children: React.ReactNode }) => (
-  <div aria-hidden data-late data-waiting className="flex min-w-0 flex-col gap-6">
+  <div aria-hidden data-late data-waiting className="flex min-w-0 flex-col gap-section">
     {children}
   </div>
 );
 
 /** The heading of a block, with its control at the right. */
 const Heading = ({ control = false }: { control?: boolean }) => (
-  <div className="flex min-h-11 items-center justify-between gap-3">
+  <div className="flex min-h-control items-center justify-between gap-3">
     <Bar className="h-5 w-32" />
-    {control ? <Bar className="h-11 w-28" /> : null}
+    {control ? <Bar className="h-control w-28" /> : null}
   </div>
 );
 
@@ -43,7 +43,7 @@ export function RowsShape({ rows, lead = "none", amount = false, bars = false, c
       {head ? <Heading control={control} /> : null}
       <div className="divide-y divide-line">
         {each(rows).map((row) => (
-          <div key={row} className="flex min-h-13 items-center gap-3 py-2">
+          <div key={row} className="flex min-h-row items-center gap-3 py-2 desk:py-1.5">
             {LEADS[lead] ? <span className={`shrink-0 bg-well ${LEADS[lead]}`} /> : null}
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <Bar className={`h-3.5 ${row % 2 ? "w-1/2" : "w-2/3"}`} />
@@ -152,15 +152,15 @@ export const PapersShape = ({ papers }: { papers: number }) => (
 /** A line that is a control as wide as the page: a search, tabs of a second level, a step from month to month. */
 export const LineShape = ({ look }: { look: "search" | "segments" | "month" }) =>
   look === "month" ? (
-    <div className="flex min-h-11 items-center justify-between gap-2 wide:justify-start wide:gap-10">
+    <div className="flex min-h-control items-center justify-between gap-2 desk:hidden">
       <Bar className="size-11" />
       <Bar className="h-5 w-40" />
       <Bar className="size-11" />
     </div>
   ) : look === "search" ? (
-    <span className="block h-12 w-full rounded-field border border-line bg-card" />
+    <span className="block h-field w-full rounded-field border border-line bg-card" />
   ) : (
-    <Bar className="h-13 w-full wide:w-96" />
+    <Bar className="h-13 w-full desk:h-10 wide:w-96" />
   );
 
 /** The first fields of a form. */
@@ -170,7 +170,7 @@ export const FormShape = ({ fields, tall = false }: { fields: number; tall?: boo
     {each(fields).map((i) => (
       <div key={i} className="flex flex-col gap-2">
         <Bar className="h-3 w-24" />
-        <span className="block h-12 rounded-field border border-line bg-card" />
+        <span className="block h-field rounded-field border border-line bg-card" />
       </div>
     ))}
   </div>

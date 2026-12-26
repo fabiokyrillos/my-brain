@@ -53,7 +53,7 @@ export async function YearView({ session, year }: { session: Session; year: numb
       stays
       left={
         // Beside the months it stays in view, so what does not fit in the window scrolls by itself.
-        <div className={`flex flex-col gap-6 ${first ? "wide:-mx-4 wide:-my-2 wide:max-h-[calc(100dvh-3rem)] wide:overflow-x-hidden wide:overflow-y-auto wide:px-4 wide:py-2" : "wide:max-w-xl"}`}>
+        <div className={`flex flex-col gap-section ${first ? "wide:-mx-4 wide:-my-2 wide:max-h-[calc(100dvh-var(--top)-2rem)] wide:overflow-x-hidden wide:overflow-y-auto wide:px-4 wide:py-2" : "wide:max-w-xl"}`}>
           <YearChoice years={years} year={year} part="momentos" />
           <header className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex min-w-0 flex-1 basis-44 flex-col gap-1">
@@ -64,7 +64,7 @@ export async function YearView({ session, year }: { session: Session; year: numb
             <JarButton key={year} year={year} papers={parts.jar.map((m) => ({ ...wordsOf(m), month: monthName(m.happened_on).toLowerCase(), at: m.in_pot_at }))} />
           </header>
           {first ? <Remember key={year} year={year} papers={parts.papers.map(wordsOf)} first={first} /> : null}
-          <div className={inviting ? "flex flex-col items-start gap-1 rounded-card border-2 border-dashed border-control p-4" : "max-lg:contents"}>
+          <div className={inviting ? "flex flex-col items-start gap-1 rounded-card border-2 border-dashed border-control p-4" : "phone:contents"}>
             {inviting ? (
               <>
                 <p className="font-semibold">{monthName(today)} ainda não tem um momento.</p>

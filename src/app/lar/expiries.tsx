@@ -2,8 +2,7 @@ import Link from "next/link";
 import { Block, Row, Rows, Warned } from "@/components/block";
 import { button } from "@/components/button";
 import { Fold } from "@/components/fold";
-import { LinkPending } from "@/components/link-pending";
-import { DATES, type Expiry, detailWords, newExpiry, rowWords } from "@/lib/expiries";
+import { DATES, type Expiry, detailWords, rowWords } from "@/lib/expiries";
 import { houseToday } from "@/lib/house";
 
 /** How many rows are seen before the fold, and on Hoje. */
@@ -28,12 +27,6 @@ export function Expiries({ expiries }: { expiries: Expiry[] }) {
       <Block
         title="Vencimentos"
         none={expiries.length === 0 ? "Nada com vencimento ainda. Guarde um documento, um seguro ou uma garantia em “Novo vencimento”." : undefined}
-        action={
-          <Link href={newExpiry()} aria-label="Novo vencimento" className={`relative ${button.secondary} max-lg:hidden`}>
-            Novo
-            <LinkPending />
-          </Link>
-        }
       >
         {expiries.length > 0 ? <Rows>{expiries.slice(0, SHOWN).map(row)}</Rows> : null}
         {expiries.length > SHOWN ? (

@@ -23,7 +23,7 @@ export function Starters({ words }: { words: string[] }) {
   };
   return (
     <>
-      <button type="button" onClick={(e) => write(e.currentTarget, "")} className={`${button.primary} max-lg:hidden`}>
+      <button type="button" onClick={(e) => write(e.currentTarget, "")} className={`${button.primary} phone:hidden`}>
         Adicionar item
       </button>
       {words.map((word) => (

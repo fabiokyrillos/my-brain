@@ -122,7 +122,7 @@ function LargePhoto({ photo, place, previous, next, change, remove, close }: Lar
           {step("Próxima ›", next)}
         </div>
         {photo.caption ? <p className="wrap-anywhere">{photo.caption}</p> : null}
-        <label className="flex min-h-11 items-center gap-3">
+        <label className="flex min-h-control items-center gap-3">
           <input
             type="checkbox"
             checked={photo.bought}

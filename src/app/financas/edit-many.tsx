@@ -115,7 +115,7 @@ function Steps({ at, ids, summary, categories, changed, done, checked, setChecke
     setValues({ ...values, category: picked, subcategory: same ? values.subcategory : "" });
   };
   const tick = (name: Name, label: string, change: (ticked: boolean) => void) => (
-    <label className="flex min-h-11 items-center gap-3">
+    <label className="flex min-h-control items-center gap-3">
       <input type="checkbox" checked={on[name]} onChange={(e) => change(e.target.checked)} className="size-5 shrink-0" />
       <span className="min-w-0">{label}</span>
     </label>

@@ -13,10 +13,10 @@ import { Surface } from "./surface";
 const VERSION = process.env.APP_VERSION ?? "";
 
 /** At the end of the account and of the rail: which version this is, and the way to what changed. */
-export function VersionLink({ className = "" }: { className?: string }) {
+export function VersionLink({ night = false, className = "" }: { night?: boolean; className?: string }) {
   const here = usePathname() === "/novidades";
   return (
-    <Link href="/novidades" aria-current={here ? "page" : undefined} className={`press relative inline-flex min-h-11 shrink-0 items-center text-meta text-muted ${className}`}>
+    <Link href="/novidades" aria-current={here ? "page" : undefined} className={`press relative inline-flex min-h-control shrink-0 items-center text-meta ${night ? "text-on-night-muted" : "text-muted"} ${className}`}>
       <span>
         My Brain {VERSION} · <span className="underline underline-offset-4">Novidades</span>
       </span>
@@ -63,7 +63,7 @@ export function NewsLine() {
     document.getElementById("conteudo")?.focus({ preventScroll: true });
   };
   return (
-    <Surface room="py-1 pr-1 pl-3" className="flex min-h-13 flex-wrap items-center gap-x-3">
+    <Surface room="py-1 pr-1 pl-3" className="flex min-h-row flex-wrap items-center gap-x-3">
       <p className="min-w-0 flex-1 basis-40 wrap-anywhere">Novidades na versão {VERSION}</p>
       <div className="ml-auto flex items-center gap-1">
         <Link href="/novidades" aria-label="Ver as novidades" className={`relative px-2 ${button.text}`}>

@@ -56,7 +56,7 @@ export function Thumbnails({ ids }: { ids: string[] }) {
 
   if (left === null && ids.length === 0) return null;
   return (
-    <div className="flex min-h-11 flex-wrap items-center gap-x-4 text-meta text-muted">
+    <div className="flex min-h-control flex-wrap items-center gap-x-4 text-meta text-muted">
       <p role="status" className="empty:hidden">
         {left !== null ? `Criando miniaturas: ${left === 1 ? "falta 1" : `faltam ${left}`}. Deixe esta página aberta.` : failed > 0 ? `${counted(failed, "foto não deu", "fotos não deram")} certo. Tente de novo.` : null}
       </p>

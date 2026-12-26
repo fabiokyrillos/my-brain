@@ -4,11 +4,11 @@
  */
 export function Columns({ left, right, wide, side, stays, mixed }: { left: React.ReactNode; right: React.ReactNode; wide?: "right"; side?: boolean; stays?: boolean; mixed?: boolean }) {
   if (!right) return left;
-  const column = `flex min-w-0 flex-col gap-6 ${mixed ? "narrow:contents" : ""}`;
+  const column = `flex min-w-0 flex-col gap-section ${mixed ? "narrow:contents" : ""}`;
   return (
-    <div className={`flex flex-col gap-6 wide:grid wide:items-start wide:gap-x-10 ${mixed ? "narrow:[reading-flow:flex-visual]" : ""} ${side ? "wide:grid-cols-[minmax(0,1fr)_21.25rem]" : wide ? "wide:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "wide:grid-cols-2"}`}>
-      <div className={`${column} ${stays ? "wide:sticky wide:top-8" : ""}`}>{left}</div>
-      <div className={`${column} ${side ? "wide:sticky wide:top-8" : ""}`}>{right}</div>
+    <div className={`flex flex-col gap-section wide:grid wide:items-start wide:gap-x-6 ${mixed ? "narrow:[reading-flow:flex-visual]" : ""} ${side ? "wide:grid-cols-[minmax(0,1fr)_21.25rem]" : wide ? "wide:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "wide:grid-cols-2"}`}>
+      <div className={`${column} ${stays ? "wide:sticky wide:top-[calc(var(--top)+1rem)]" : ""}`}>{left}</div>
+      <div className={`${column} ${side ? "wide:sticky wide:top-[calc(var(--top)+1rem)]" : ""}`}>{right}</div>
     </div>
   );
 }

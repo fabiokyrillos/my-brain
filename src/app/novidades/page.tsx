@@ -38,7 +38,7 @@ export default async function NewsPage() {
       <NewsSeen />
       <PageHead
         title="Novidades"
-        back={<BackLink href="/mais" className="lg:hidden">Conta e mais</BackLink>}
+        back={<BackLink phone href="/mais">Conta e mais</BackLink>}
         under={
           <p className="pt-1 text-muted">
             Você está na versão <strong className="font-semibold text-ink">{version}</strong>.

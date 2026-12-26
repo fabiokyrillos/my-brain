@@ -103,7 +103,7 @@ export default async function AnalysisPage({ searchParams }: { searchParams: Sea
             {shared.months.length > 0 ? <p className="text-meta text-muted">A comparação usa os mesmos meses dos dois anos: {shared.months.length === 1 ? "só " : ""}{monthsSpan(shared.months).slice(3)}.</p> : null}
           </div>
         ) : null}
-        <Results className="flex flex-col gap-6">
+        <Results className="flex flex-col gap-section">
           {complete === null ? (
             <Unread>Não consegui ler até que mês os registros estão completos, então não comparo os anos nem faço previsão.</Unread>
           ) : count === 0 ? (

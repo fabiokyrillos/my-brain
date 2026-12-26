@@ -129,7 +129,7 @@ function PlaceStory({ pin, story, again, back }: { pin: Pin; story: Story | null
               {told
                 ? told.last.map((v) => <Row key={v.id} title={v.day} meta={v.dishes ? <span className="block truncate">{v.dishes}</span> : null} trail={v.rating ? <span className="text-label">{v.rating}</span> : null} />)
                 : Array.from({ length: Math.min(visits, 3) }, (_, i) => (
-                    <li key={i} aria-hidden className="flex min-h-13 flex-col justify-center gap-2 py-1">
+                    <li key={i} aria-hidden className="flex min-h-row flex-col justify-center gap-2 py-1">
                       <span className={`h-3 w-32 ${wait}`} />
                       <span className={`h-3 w-48 ${wait}`} />
                     </li>

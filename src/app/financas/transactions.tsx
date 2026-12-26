@@ -20,8 +20,8 @@ const payerOf = (t: Transaction) => (t.kind === "income" ? t.counterparty?.trim(
 const amountOf = (t: Transaction) => (t.kind === "income" ? signedMoney(t.amount) : formatMoney(t.amount));
 const tone = (t: Transaction) => (t.kind === "income" ? "text-positive" : "");
 
-const cell = "py-2 pr-4 first:pl-2 last:pr-2";
-const HEADS: Record<string, string> = { Data: "w-[12%]", Descrição: "", Categoria: "w-[17%]", Forma: "w-[17%]", Parcela: "w-[12%]", Valor: "w-[16%] text-right" };
+const cell = "py-1 pr-4 first:pl-2 last:pr-2";
+const HEADS: Record<string, string> = { Data: "w-[12%]", Descrição: "", Categoria: "w-[21%]", Forma: "w-[15%]", Parcela: "w-[11%]", Valor: "w-[16%] text-right" };
 
 type LineProps = { t: Line; year?: string; later: boolean; on?: boolean; toggle?: (id: string) => void };
 
@@ -47,7 +47,7 @@ const TableLine = memo(function TableLine({ t, year, later, on = false, toggle }
   const payer = payerOf(t);
   const title = <span className="block truncate font-semibold">{t.description}</span>;
   return (
-    <tr className="answers relative h-12 focus-within:bg-sunken hover:bg-sunken">
+    <tr className="answers relative h-9 focus-within:bg-sunken hover:bg-sunken">
       {toggle ? (
         <td className="w-13 pl-1">
           <Ring t={t} on={on} toggle={toggle} />
@@ -62,8 +62,11 @@ const TableLine = memo(function TableLine({ t, year, later, on = false, toggle }
         {payer ? <span className="block truncate text-meta text-muted">de {payer}</span> : null}
       </td>
       <td className={cell}>
-        <span className="block truncate">{t.category}</span>
-        {t.subcategory ? <span className="block text-meta wrap-anywhere text-muted">{t.subcategory}</span> : null}
+        {/* Side by side where both fit. */}
+        <span className="flex flex-wrap items-baseline gap-x-2">
+          <span className="max-w-full truncate">{t.category}</span>
+          {t.subcategory ? <span className="text-meta wrap-anywhere text-muted">{t.subcategory}</span> : null}
+        </span>
       </td>
       <td className={`${cell} truncate`}>{methodLabel(t.payment_method)}</td>
       <td className={`${cell} truncate text-muted`}>{t.installment}</td>

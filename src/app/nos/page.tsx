@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireSession } from "@/lib/session";
 import { houseToday } from "@/lib/house";
 import { TRIP_TABS, COST_ORDER_KEYS, TRIP_VIEW_KEYS } from "@/lib/trip-views";
+import { isInside } from "@/lib/areas";
 import { oneOf } from "@/lib/vocab";
 import { readYear, readYearPart } from "@/lib/year-review";
 import { Page, PageHead } from "@/components/page";
@@ -38,18 +39,16 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
     return <TripsView db={db} list={oneOf(TRIP_LISTS, param("lista")) ?? "viagens"} query={param("q")} map={param("mapa") === "brasil" ? "state" : "country"} view={oneOf(TRIP_VIEW_KEYS, param("visao"))} order={oneOf(COST_ORDER_KEYS, param("ordem")) ?? "cara"} />;
   };
 
-  /** One place, trip, city or tip has the way back to its list, and not the buttons of a root page. */
-  const inner = ["lugar", "viagem", "cidade", "dica"].some(param);
-  /** A trip, a city or a tip opened from one, and "Onde já estivemos" have their own head; `UsTabs` leaves too. */
-  const ownHead = view === "viagens" && Boolean(param("viagem") || param("lista") === "paises" || (param("parada") && (param("cidade") || param("dica"))));
 
   return (
     <Page>
-      {/* On a phone one place, city or tip has its own name in the place of these. */}
-      <div className={inner && !ownHead ? "contents max-lg:hidden" : "contents"}>
-        {ownHead ? null : <PageHead title="Nós" root={!inner} />}
-        <UsTabs />
-      </div>
+      {/* One place, trip, city or tip, and "Onde já estivemos", have their own head in the place of these. */}
+      {isInside("/nos", param) ? null : (
+        <>
+          <PageHead title="Nós" root />
+          <UsTabs />
+        </>
+      )}
 
       {view === "retrospectiva" && part === "momentos" ? <YearView session={session} year={year} /> : null}
       {view === "retrospectiva" && part === "numeros" ? <YearInFigures session={session} year={year} /> : null}

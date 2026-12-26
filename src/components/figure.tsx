@@ -1,13 +1,14 @@
 import { type Ground, Surface } from "./surface";
 
-const MOST = { xl: 3, l: 2, m: 1.375 };
+/** On a computer the last two are smaller: they are among others there (globals.css). */
+const MOST = { xl: "3rem", l: "var(--figure-l)", m: "var(--figure-m)" };
 type Size = keyof typeof MOST;
 
 /**
  * The size of a figure that stays in one line inside the `@container` it is in, whatever its length and the size of the
- * text: `most`, in rem, or as large as its room lets it be. A character of these figures takes 0.56 of their size, counted here as 0.58.
+ * text: `most`, or as large as its room lets it be. A character of these figures takes 0.56 of their size, counted here as 0.58.
  */
-export const fitted = (value: string, most: number) => ({ fontSize: `min(${most}rem, ${Math.floor(1000 / (value.length * 0.58)) / 10}cqw)` });
+export const fitted = (value: string, most: string) => ({ fontSize: `min(${most}, ${Math.floor(1000 / (value.length * 0.58)) / 10}cqw)` });
 
 /** Green is for money that came in: a zero, or an amount that went back, is plain ink. */
 export const cameIn = (value: number) => (value > 0 ? "text-positive" : "");
@@ -53,7 +54,7 @@ export function Figure({ label, state, value, size = "l", like = value, tone = "
       <Line className={`flex flex-wrap gap-x-3 ${typeof beside === "string" ? "items-baseline" : "items-center"}`}>
         <span
           // The mark is part of the line that the value must fit in.
-          style={{ fontSize: mark ? `min(${MOST[size]}rem, (100cqw - 2.25rem) / ${like.length * 0.58})` : fontSize }}
+          style={{ fontSize: mark ? `min(${MOST[size]}, (100cqw - 2.25rem) / ${like.length * 0.58})` : fontSize }}
           className={`flex items-center gap-2 font-display leading-[1.125] whitespace-nowrap ${size === "m" ? "font-bold" : "font-extrabold"} ${tone}`}
         >
           {mark}

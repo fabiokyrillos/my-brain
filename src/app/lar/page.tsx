@@ -113,7 +113,7 @@ async function ShoppingView({ db, timezone }: { db: Session["supabase"]; timezon
               />
             ))}
             {/* The last row of the list on a computer; a phone has the pill. */}
-            <li className="pt-3 max-lg:hidden">
+            <li className="pt-3 phone:hidden">
               <AddRow action={addToList} label="Adicionar o item">
                 {NEW_ITEM}
               </AddRow>

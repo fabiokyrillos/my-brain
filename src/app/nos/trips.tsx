@@ -31,7 +31,7 @@ import { formatMoney } from "@/lib/finance";
 import { photoLinks } from "@/lib/photos";
 import { readCityRows, tipsLeft } from "@/lib/tips";
 import { countLoose, purchaseCount, readSpend } from "@/lib/trip-costs";
-import { type CostOrder, TRIP_VIEWS, TRIP_VIEW_KEYS, type TripTab, type TripsViewKey, openingView, tripPage, tripsHref } from "@/lib/trip-views";
+import { type CostOrder, TRIP_VIEWS, TRIP_VIEW_KEYS, type TripTab, type TripsViewKey, openingView, tripPage, tripsHref, TAB_LABELS } from "@/lib/trip-views";
 import type { RegionKind } from "@/lib/regions";
 import { counted, isId } from "@/lib/text";
 import { linkOf } from "@/lib/us";
@@ -236,6 +236,7 @@ export async function TripView({ db, id, tab, subcategory }: { db: SupabaseClien
       <PageHead
         title={t.title}
         back={back}
+        part={tab === "geral" ? undefined : { label: TAB_LABELS[tab], href: tripPage(id) }}
         edit={
           <EditDialog
             key={id}
@@ -444,7 +445,7 @@ async function Items({ db, t, others }: { db: SupabaseClient; t: Trip; others: T
     <Block title="Checklist">
       <Checklist trip={t.trip_id} groups={byGroup(items)} done={t.checklist_done} total={t.checklist_total} />
       {sources.length > 0 ? (
-        <div className="max-lg:contents">
+        <div className="phone:contents">
           <Opener menu fields look="tonal" dock="more" label="Copiar de outra viagem">
             <CopyChecklist trip={t.trip_id} sources={sources} />
           </Opener>

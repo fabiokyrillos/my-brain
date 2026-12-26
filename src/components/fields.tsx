@@ -8,12 +8,12 @@ export const sideClass = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(9r
 
 /** A field that was refused has its edge in the colour of a failure; what is wrong is said under it (`useProblems`). */
 const refused = "aria-invalid:edge aria-invalid:border-danger";
-export const inputClass = `min-h-12 w-full min-w-0 rounded-field border border-control bg-card px-3 py-2.5 text-body ${refused}`;
+export const inputClass = `min-h-field w-full min-w-0 rounded-field border border-control bg-card px-3 py-2.5 text-body desk:py-1.5 ${refused}`;
 
 /** The one amount of a form, as large as a figure. */
 export const amountClass = `min-w-0 flex-1 basis-[4.5em] rounded-field border border-control bg-card px-[min(0.75rem,3vw)] py-1 font-display text-figure-l text-[length:inherit]! ${refused}`;
 /** A file to choose, with the button of the browser drawn as one of ours. */
-export const fileClass = `min-h-12 w-full min-w-0 rounded-field border border-control bg-card p-1.5 text-meta file:mr-3 file:min-h-9 file:rounded-full file:bg-sunken file:px-4 file:font-semibold ${refused}`;
+export const fileClass = `min-h-field w-full min-w-0 rounded-field border border-control bg-card p-1.5 text-meta file:mr-3 file:min-h-9 file:rounded-full file:bg-sunken file:px-4 file:font-semibold desk:p-1 desk:file:min-h-7 ${refused}`;
 
 /** The same, for a select or a date: their words cannot wrap, so large text stops growing where "setembro de 2026" would be cut. */
 export const lineClass = `${inputClass} text-ellipsis fit-body/5.5`;
@@ -40,7 +40,7 @@ export const Checked = ({ className = "flex min-w-0 flex-col gap-1.5", children 
 /** A box to check, with its words beside it; the whole line answers to the finger. */
 export function CheckField({ name, value = "1", defaultChecked, children }: { name: string; value?: string; defaultChecked?: boolean; children: React.ReactNode }) {
   return (
-    <label className="flex min-h-11 items-center gap-3">
+    <label className="flex min-h-control items-center gap-3">
       <input type="checkbox" name={name} value={value} defaultChecked={defaultChecked} className="size-5 shrink-0" />
       <span className="min-w-0">{children}</span>
     </label>

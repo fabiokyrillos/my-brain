@@ -4,19 +4,20 @@ import { createContext, useContext, useLayoutEffect, useMemo, useState } from "r
 import type { IconName } from "./icons";
 
 /**
- * What can be done on a page and has its place in the frame of a phone: `main`, the pill at the foot; `more`, the "⋯" of
- * the top. On a computer the control stays where the page has it, and it is the one that opens the form in both.
+ * What can be done on a page and has its place in the frame: `main`, the pill at the foot of a phone and the primary button
+ * at the top of a computer; `more`, the "⋯" of the top, whose words a computer shows while they fit. `phone`: in that "⋯"
+ * only on a phone, since on a computer it stands beside the thing that it is of.
  */
-export type Dock = "main" | "more";
-/** A link, or what opens a sheet (`show`, told which control was pressed). `icon`: it may stand in the top bar by itself. `short`: what the pill shows of its name. `mark`: attributes of its own. */
-export type Act = { label: string; short?: string; icon?: IconName; id?: string } & ({ href: string; scroll?: false; mark?: Record<`data-${string}`, string>; show?: undefined } | { show: (from: HTMLElement) => void; href?: undefined });
+export type Dock = "main" | "more" | "phone";
+/** A link, or what opens a sheet (`show`, told which control was pressed). `icon`: it may stand in the top bar of a phone by itself. `short`: what the pill shows of its name. `mark`: attributes of its own. `desk`: only a computer has it. */
+export type Act = { label: string; short?: string; icon?: IconName; id?: string; desk?: boolean } & ({ href: string; scroll?: false; mark?: Record<`data-${string}`, string>; show?: undefined } | { show: (from: HTMLElement) => void; href?: undefined });
 
 type Kept = { dock: Dock; act: Act };
 const Said = createContext<Kept[]>([]);
 const Add = createContext<(one: Kept) => () => void>(() => () => {});
 
-/** In the frame of a page: what its controls say of themselves. */
-export function ActsProvider({ children }: { children: React.ReactNode }) {
+/** In the frame of a page: what its controls say of themselves, after the link that the page itself has as its `main`. */
+export function ActsProvider({ main, children }: { main?: Act; children: React.ReactNode }) {
   const [said, setSaid] = useState<Kept[]>([]);
   const add = useMemo(
     () => (one: Kept) => {
@@ -25,24 +26,25 @@ export function ActsProvider({ children }: { children: React.ReactNode }) {
     },
     [],
   );
+  const all = useMemo<Kept[]>(() => (main ? [{ dock: "main", act: main }, ...said] : said), [main, said]);
   return (
     <Add.Provider value={add}>
-      <Said.Provider value={said}>{children}</Said.Provider>
+      <Said.Provider value={all}>{children}</Said.Provider>
     </Add.Provider>
   );
 }
 
-export const useActs = (dock: Dock) => useContext(Said).filter((x) => x.dock === dock).map((x) => x.act);
+export const useActs = (...docks: Dock[]) => useContext(Said).filter((x) => docks.includes(x.dock)).map((x) => x.act);
 
-/** A control that opens a sheet has its place in the frame too, while it is on the page. */
+/** A control that opens a sheet has its place in the frame, while it is on the page. */
 export function useDocked(dock: Dock | undefined, { label, short, icon }: Pick<Act, "label" | "short" | "icon">, show: (from: HTMLElement) => void) {
   const add = useContext(Add);
   useLayoutEffect(() => (dock ? add({ dock, act: { label, short, icon, show } }) : undefined), [add, dock, label, short, icon, show]);
 }
 
-/** A link of the page that a phone has in the "⋯" of its top. */
-export function DockedLink({ label, href, scroll }: { label: string; href: string; scroll?: false }) {
+/** A link of the page that has its place in the frame. */
+export function DockedLink({ label, href, id, scroll }: { label: string; href: string; id?: string; scroll?: false }) {
   const add = useContext(Add);
-  useLayoutEffect(() => add({ dock: "more", act: { label, href, scroll } }), [add, label, href, scroll]);
+  useLayoutEffect(() => add({ dock: "more", act: { label, href, id, scroll } }), [add, label, href, id, scroll]);
   return null;
 }

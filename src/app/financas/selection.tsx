@@ -106,7 +106,7 @@ export function Selection({
 
   return (
     <div ref={box} className="flex flex-col gap-2">
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4">
+      <div className="flex min-h-control flex-wrap items-center justify-between gap-x-4">
         <p className="min-w-0 flex-1 basis-28 text-label">{about}</p>
         {offer ? (
           <button

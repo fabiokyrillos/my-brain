@@ -36,6 +36,8 @@ export function NewEntry({ list, now, start }: { list: string; now: string; star
     <LeavePage keeps={{ path: "/registros", param: "novo" }}>
       <article className="flex min-w-0 flex-col gap-4 [--gap:1rem] narrow:grow">
         <TopBar
+          narrow
+          titled
           name="Novo registro"
           back={
             <BackLink href={list} stay>
@@ -44,10 +46,7 @@ export function NewEntry({ list, now, start }: { list: string; now: string; star
           }
         />
         <div>
-          <BackLink href={list} stay className="wide:hidden">
-            Registros
-          </BackLink>
-          <div className="flex min-h-11 items-center justify-between gap-3 max-lg:min-h-(--top) max-lg:pl-[calc(var(--top)-0.5rem)]">
+          <div className="flex min-h-control items-center justify-between gap-3 phone:min-h-(--top) phone:pl-[calc(var(--top)-0.5rem)]">
             <h1>Novo registro</h1>
             <IconButton href={list} scroll={false} name="Fechar o formulário" title="Fechar o formulário" icon="close" className="-mr-2 narrow:hidden" />
           </div>
@@ -166,7 +165,7 @@ function Files({ choice, done }: { choice: React.ComponentProps<typeof ChosenFil
 function Save({ reading, sending, done }: { reading: boolean; sending: string | null; done: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <WorkButton type="submit" kind="primary" pending={pending || reading || done} waiting={sending ?? (reading ? "Lendo…" : "Salvando…")} className="min-h-12">
+    <WorkButton type="submit" kind="primary" pending={pending || reading || done} waiting={sending ?? (reading ? "Lendo…" : "Salvando…")} className="min-h-field">
       Salvar
     </WorkButton>
   );

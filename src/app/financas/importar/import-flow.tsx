@@ -175,7 +175,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Wi
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <section className="flex flex-col gap-2">
         <p>
           <strong>{preview.bank}</strong>
@@ -236,7 +236,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Wi
                     <Notice kind="warning">
                       Parcela {r.installmentNumber} de {r.installments}: esta compra não está nos registros.
                     </Notice>
-                    <label className="flex min-h-11 items-center gap-3">
+                    <label className="flex min-h-control items-center gap-3">
                       <input type="checkbox" checked={ticked.has(r.line)} onChange={() => toggle(r.line)} className="size-5 shrink-0" />
                       <span>
                         Lançar a compra inteira ({r.installments} vezes desde {shortDate(r.occurredOn)} de {r.occurredOn.slice(0, 4)})
@@ -295,7 +295,7 @@ function PreviewView({ preview, categories }: { preview: Preview; categories: Wi
             {result.error}
           </Notice>
         ) : null}
-        <WorkButton kind="primary" onClick={confirm} pending={saving} waiting="Importando…" disabled={chosen.length === 0 || uncategorised > 0} className="min-h-12">
+        <WorkButton kind="primary" onClick={confirm} pending={saving} waiting="Importando…" disabled={chosen.length === 0 || uncategorised > 0} className="min-h-field">
           Importar
         </WorkButton>
       </ActionStrip>

@@ -45,7 +45,7 @@ export function AccountHero(of: Of) {
         about={
           <div className="@container flex flex-col gap-2">
             <Figure as="heading" size="xl" label={label} state={state} value={formatMoney(value)} tone={ahead ? "text-forecast" : ""} />
-            <p style={uncutSize(account, ahead ? 0.8125 : 1)} className={ahead ? "text-meta text-muted" : "leading-normal"}>
+            <p style={uncutSize(account, ahead ? "var(--text-meta)" : "var(--text-body)")} className={ahead ? "text-meta text-muted" : "leading-normal"}>
               {words}
             </p>
           </div>
@@ -66,7 +66,7 @@ export function InvoicesBlock(of: Of) {
       {...sheetOf(of)}
       about={
         <>
-          <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3">
+          <div className="flex min-h-control flex-wrap items-center justify-between gap-x-3">
             <h2>Faturas do mês</h2>
             {rows.length > 0 ? <span className="text-label whitespace-nowrap text-muted">{formatMoney(account.invoices_total)}</span> : null}
           </div>
@@ -131,7 +131,7 @@ function AccountParts({ account, month }: { account: Account; month: string }) {
     <>
       <div className="@container flex flex-col gap-1.5">
         <Figure as="words" value={formatMoney(account.total)} tone={ahead ? "text-forecast" : ""} />
-        <p style={uncutSize(account, 0.8125)} className="text-meta text-muted">
+        <p style={uncutSize(account, "var(--text-meta)")} className="text-meta text-muted">
           {accountWords(account)}
         </p>
       </div>
@@ -183,7 +183,7 @@ function Missing({ account }: { account: Account }) {
 }
 
 /** The sentences have amounts, each in one line: with large text they stop growing where the longest would pass the edge. */
-function uncutSize({ income_total, out_total, forecast }: Account, most: number) {
+function uncutSize({ income_total, out_total, forecast }: Account, most: string) {
   const amounts = [income_total, out_total, forecast?.total ?? 0].map((value) => `${formatMoney(value)}.`);
   return fitted(amounts.reduce((a, b) => (b.length > a.length ? b : a)), most);
 }

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { peopleOf } from "@/lib/entries";
@@ -9,10 +8,8 @@ import { isId } from "@/lib/text";
 import { localMinute } from "@/lib/time";
 import { AREAS, AREA_KEYS, KINDS, KIND_KEYS, oneOf } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
-import { ButtonIcon, button } from "@/components/button";
 import { ClearLink } from "@/components/clear-link";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
-import { LinkPending } from "@/components/link-pending";
 import { Filters, LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
 import { Page, PageHead } from "@/components/page";
 import { Chips } from "@/components/tabs";
@@ -94,7 +91,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
                 ...areas.map((a) => ({ href: href({ area: a.area, ...keep }), label: AREAS[a.area], active: a.area === area, count: q ? undefined : a.count })),
               ]}
             />
-            <div className="flex min-h-11 flex-wrap-reverse items-end justify-between gap-2">
+            <div className="flex min-h-control flex-wrap-reverse items-end justify-between gap-2">
               <p className="min-w-0 grow basis-24 self-center text-label text-muted">{howMany(read, asked, person?.name ?? null)}</p>
               <Filters active={inFilter}>
                 <div className={pairClass}>
@@ -117,7 +114,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
               </Filters>
             </div>
           </LiveForm>
-          <Results className="flex min-w-0 flex-col gap-6">
+          <Results className="flex min-w-0 flex-col gap-section">
             <List session={session} read={read} asked={asked} open={open} filtered={filtered} href={href} />
           </Results>
         </LiveSearch>
@@ -126,17 +123,9 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
   );
 
   return (
-    <Page act={none || open || writing ? undefined : { label: "Novo registro", href: write, scroll: false, mark: { "data-new": "" } }}>
+    <Page act={none || writing ? undefined : { label: "Novo registro", href: write, scroll: false, mark: { "data-new": "" }, desk: Boolean(open) }}>
       <div className={open || writing ? "narrow:hidden" : "contents"}>
-        <PageHead title="Registros" back={<BackLink href="/mais" className="lg:hidden">Conta e mais</BackLink>}>
-          {none || writing ? null : (
-            <Link href={write} scroll={false} data-new className={`relative ${button.primary} max-lg:hidden`}>
-              <ButtonIcon name="plus" />
-              Novo registro
-              <LinkPending />
-            </Link>
-          )}
-        </PageHead>
+        <PageHead title="Registros" back={<BackLink phone href="/mais">Conta e mais</BackLink>} />
       </div>
       <Beside
         open={open ?? (writing ? NEW : null)}

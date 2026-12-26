@@ -93,6 +93,17 @@
   --text-moment-title-full--line-height: 2.375rem;
   --text-moment-title-full--font-weight: 800;
 
+  /*
+   * How high things are. A finger needs 44 px; a mouse does not, and a computer has a scale of its own (below, with its
+   * sizes of text and its corners).
+   */
+  --spacing-control: 2.75rem; /* a button, a pill, a segment, a line that is pressed */
+  --spacing-field: 3rem;
+  --spacing-icon: max(44px, min(2.75rem, 13vw)); /* a control that is only an icon: it grows with the text, until three of them would not leave room for a name */
+  --spacing-row: 3.25rem; /* a line of a list, with the room over and under it */
+  --spacing-line: 2.75rem; /* the same without it, and the ring at its start */
+  --spacing-section: 1.5rem; /* between the blocks of a page */
+
   --radius-*: initial;
   --radius-tag: 6px; /* small marks, and the corner of who said a thing */
   --radius-field: 12px;
@@ -186,9 +197,10 @@
   z-index: 20; /* and the conversation beside the page */
 }
 @utility under-top {
-  scroll-margin-top: 1rem; /* what an address or a save brings into sight stops under the top bar and the tabs of a phone */
-  @media (width < 64rem) {
-    scroll-margin-top: calc(var(--top) + var(--safe-top) + 4.5rem);
+  /* What an address or a save brings into sight stops under the top bar, and the tabs of a phone. */
+  scroll-margin-top: calc(var(--top) + var(--safe-top) + 4.5rem);
+  @variant desk {
+    scroll-margin-top: calc(var(--top) + 1rem);
   }
 }
 @utility z-skip {
@@ -275,7 +287,10 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   /* The room that the navigation takes: at the foot of a phone, beside the page from 1024 px. */
   --bar: calc(3.5rem + 1px + var(--safe-bottom));
-  /* The bar at the top of a phone, as high as what is pressed in it. */
+  /* The most that a figure takes (figure.tsx). */
+  --figure-l: var(--text-figure-l);
+  --figure-m: var(--text-figure-m);
+  /* The bar at the top: on a phone, as high as what is pressed in it. */
   --top: max(44px, min(2.75rem, 13vw));
   --rail: 14.5rem;
   --gutter: 1rem;
@@ -285,49 +300,94 @@
     --gutter: 1.5rem;
   }
 }
-@media (width >= 64rem) {
-  :root {
-    --bar: 0px;
-    --gutter: 2rem;
-  }
-  body:has([data-bar]) {
-    padding-left: var(--rail);
-  }
-}
-/* From 1280 px the conversation takes its room from the page; under that it lies over it. */
-@media (width >= 80rem) {
-  body:has([data-talk][open]) {
-    padding-right: 25rem;
-  }
-}
 
 /*
- * How a page is laid out follows the room it has, not the window: beside the conversation, a page of a wide window is as
- * narrow as a phone's. `wide:` has room for two columns, `narrow:` has not, `broad:` has room to spare. The bar, the rail
- * and the action strip follow the window (`lg:`).
+ * A computer is a window of 1024 px or more and a mouse (`COMPUTER` in src/lib/computer.ts, the same words). Anything else,
+ * a wide tablet too, has the frame and the scale of a phone. `desk:` and `phone:` are for the frame, and for the few sizes
+ * that the scale does not carry.
  */
-@custom-variant narrow {
-  @media (width < 64rem) {
+@custom-variant phone {
+  @media not ((width >= 64rem) and (pointer: fine)) {
     @slot;
   }
-  @media (width >= 64rem) {
+}
+@custom-variant desk {
+  @media (width >= 64rem) and (pointer: fine) {
+    @slot;
+  }
+}
+/*
+ * How a page is laid out follows the room it has, not the window: beside the conversation, a page of a wide window is as
+ * narrow as a phone's. `wide:` has room for two columns, `narrow:` has not, `broad:` has room to spare.
+ */
+@custom-variant narrow {
+  @media not ((width >= 64rem) and (pointer: fine)) {
+    @slot;
+  }
+  @media (width >= 64rem) and (pointer: fine) {
     @container page (width < 48rem) {
       @slot;
     }
   }
 }
 @custom-variant wide {
-  @media (width >= 64rem) {
+  @media (width >= 64rem) and (pointer: fine) {
     @container page (width >= 48rem) {
       @slot;
     }
   }
 }
 @custom-variant broad {
-  @media (width >= 64rem) {
+  @media (width >= 64rem) and (pointer: fine) {
     @container page (width >= 64rem) {
       @slot;
     }
+  }
+}
+
+@media (width >= 64rem) and (pointer: fine) {
+  :root {
+    --bar: 0px;
+    --top: 3.5rem;
+    /* The conversation, which leaves the page 640 px and its scrollbar. */
+    --talk: clamp(20rem, 100vw - var(--rail) - 41.0625rem, 25rem);
+
+    /* The compact scale (docs/REDESIGN.md, 4.8): the same roles, for a mouse and for eyes that are further away. */
+    --text-figure-l: 1.75rem;
+    --text-figure-l--line-height: 2rem;
+    --text-figure-m: 1.25rem;
+    --text-figure-m--line-height: 1.5rem;
+    --text-title-1: 1.25rem;
+    --text-title-1--line-height: 1.5rem;
+    --text-title-2: 1rem;
+    --text-title-2--line-height: 1.25rem;
+    --text-title-3: 0.9375rem;
+    --text-title-3--line-height: 1.25rem;
+    --text-body: 0.875rem;
+    --text-body--line-height: 1.25rem;
+    --text-label: 0.8125rem;
+    --text-label--line-height: 1.125rem;
+    --text-meta: 0.75rem;
+    --text-meta--line-height: 1rem;
+    --radius-panel: 12px;
+    --radius-card: 8px;
+    --radius-field: 6px;
+    --radius-tag: 4px;
+    --spacing-control: 2rem;
+    --spacing-field: 2.25rem;
+    --spacing-icon: 1.75rem;
+    --spacing-row: 2.25rem;
+    --spacing-line: 1.75rem;
+    --spacing-section: 1rem;
+  }
+  body:has([data-rail]) {
+    padding-left: var(--rail);
+  }
+}
+/* From 1280 px the conversation takes its room from the page; under that it lies over it. */
+@media (width >= 80rem) and (pointer: fine) {
+  body:has([data-talk][open]) {
+    padding-right: var(--talk);
   }
 }
 
@@ -345,13 +405,13 @@
   [data-pill] {
     scroll-margin-block: 0;
   }
-  @media (width >= 64rem) {
+  @media (width >= 64rem) and (pointer: fine) {
     main :is(a, button, summary, input, select, textarea) {
-      scroll-margin-top: 0;
+      scroll-margin-top: calc(var(--top) + 0.5rem);
     }
   }
   /* The lowest thing that stays at the top of a phone has an edge once the page goes under it. */
-  @media (width < 64rem) {
+  @media not ((width >= 64rem) and (pointer: fine)) {
     [data-top][data-ground]:not(:has(~ [data-tabs])),
     [data-top][data-ground] ~ [data-tabs] {
       border-bottom: 1px solid var(--color-line);
@@ -520,7 +580,7 @@
   [data-over][data-leaving]::backdrop {
     animation: hide var(--transition-duration-base) forwards;
   }
-  @media (width < 64rem) {
+  @media not ((width >= 64rem) and (pointer: fine)) {
     [data-over] {
       --tall: calc(var(--view-height, 100dvh) * 0.92);
       inset: calc(var(--view-top, 0px) + var(--view-height, 100dvh) - var(--h, var(--tall))) 0 auto;
@@ -547,7 +607,7 @@
         translate var(--transition-duration-base) var(--ease-standard);
     }
   }
-  @media (width >= 64rem) {
+  @media (width >= 64rem) and (pointer: fine) {
     [data-over] {
       inset: 0;
       width: 100%;
@@ -590,7 +650,7 @@
     max-height: none;
     margin: 0;
   }
-  @media (width < 64rem) {
+  @media not ((width >= 64rem) and (pointer: fine)) {
     [data-talk] {
       inset: calc(var(--view-top, 0px) + 3rem) 0 auto;
       width: 100%;
@@ -630,16 +690,16 @@
     }
   }
   /* On a computer, a panel at the right. */
-  @media (width >= 64rem) {
+  @media (width >= 64rem) and (pointer: fine) {
     [data-talk] {
       inset: 0 0 0 auto;
       z-index: 20;
-      width: 25rem;
+      width: var(--talk);
       height: 100dvh;
       border-left-width: 1px;
     }
   }
-  @media (64rem <= width < 80rem) {
+  @media (64rem <= width < 80rem) and (pointer: fine) {
     [data-talk] {
       box-shadow: var(--shadow-e3);
     }
@@ -683,7 +743,7 @@
     [data-talk] {
       transform: none;
     }
-    @media (width < 64rem) {
+    @media not ((width >= 64rem) and (pointer: fine)) {
       [data-talk],
       [data-talk]::backdrop {
         opacity: 0;
@@ -763,7 +823,7 @@
 }
 
 /* The panel of the conversation on a phone: only as the sheet, whatever a computer remembers. */
-@media (width < 64rem) {
+@media not ((width >= 64rem) and (pointer: fine)) {
   [data-talk]:not(:modal) {
     display: none;
   }

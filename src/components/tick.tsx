@@ -80,10 +80,10 @@ export function TickButton({ title, name = `Concluir: ${title}`, checked, onPres
       aria-label={name}
       aria-pressed={checked}
       onClick={onPress}
-      className={`grid size-11 place-items-center rounded-full ${wide ? "stretch" : "relative z-over"}`}
+      className={`grid size-line place-items-center rounded-full ${wide ? "stretch" : "relative z-over"}`}
     >
-      <span className={`grid size-7 place-items-center rounded-full border-2 transition-colors ${checked ? "border-night bg-night text-sun" : "border-ink bg-card text-transparent"}`}>
-        <Icon name="check" size={18} stroke={3.2} />
+      <span className={`grid size-7 place-items-center rounded-full border-2 transition-colors desk:size-5.5 ${checked ? "border-night bg-night text-sun" : "border-ink bg-card text-transparent"}`}>
+        <Icon name="check" size={18} stroke={3.2} className="desk:size-3.5" />
       </span>
     </button>
   );

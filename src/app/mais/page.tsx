@@ -69,7 +69,7 @@ export default async function MorePage() {
       <form action={signOut}>
         <SubmitButton waiting="Saindo…">Sair</SubmitButton>
       </form>
-      <VersionLink className="self-start lg:hidden" />
+      <VersionLink className="self-start desk:hidden" />
     </Page>
   );
 }

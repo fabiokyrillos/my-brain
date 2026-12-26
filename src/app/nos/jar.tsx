@@ -127,7 +127,7 @@ function OpenJar({ year, papers, closed }: { year: number; papers: JarPaper[]; c
       onKeyDown={(e) => e.key === "Escape" && e.stopPropagation()}
       className="m-0 h-dvh max-h-none w-full max-w-none flex-col overflow-hidden bg-night pt-(--safe-top) pb-(--safe-bottom) text-on-night open:flex"
     >
-      <div className="flex min-h-11 shrink-0 items-center justify-between gap-3 px-4 pt-3">
+      <div className="flex min-h-control shrink-0 items-center justify-between gap-3 px-4 pt-3">
         <p className="text-label">Retrospectiva · {year}</p>
         <IconButton name="Fechar" icon="close" onClick={() => box.current?.close()} className="-mr-2" />
       </div>

@@ -278,9 +278,9 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
       onClick={(e) => mode === "sheet" && pressedOut.current && e.target === e.currentTarget && close()}
       className="flex-col overflow-hidden border-line bg-card text-body text-ink open:flex"
     >
-      <div data-grab className="flex shrink-0 touch-none flex-col border-b border-line lg:touch-auto">
+      <div data-grab className="flex shrink-0 touch-none flex-col border-b border-line desk:touch-auto">
         <Grabber />
-        <div className="flex items-center gap-1 px-2 py-1.5 lg:py-3">
+        <div className="flex items-center gap-1 px-2 py-1.5 desk:py-3">
           <button type="button" aria-label={list ? "Voltar à conversa" : `Todas as conversas${elsewhere ? ", resposta nova" : ""}`} onClick={turnList} className={round}>
             <Icon name={list ? "left" : "list"} />
             {elsewhere && !list ? <Dot className="absolute top-1 right-1" /> : null}
@@ -288,7 +288,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
           {list ? (
             <h2 className="min-w-0 flex-1">Conversas</h2>
           ) : (
-            <div className="relative flex min-h-11 min-w-0 flex-1 flex-col justify-center">
+            <div className="relative flex min-h-control min-w-0 flex-1 flex-col justify-center">
               <h2 className={`text-body leading-tight ${talk ? "" : "line-clamp-3"}`}>
                 {talk ? (
                   <Saved.Provider value={setDone}>
@@ -390,7 +390,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
                 setDone(null);
                 send();
               }}
-              className="max-h-34 min-h-12 min-w-0 flex-1 resize-none rounded-panel border border-control bg-card px-4 py-3 placeholder:whitespace-nowrap"
+              className="max-h-34 min-h-field min-w-0 flex-1 resize-none rounded-panel border border-control bg-card px-4 py-3 placeholder:whitespace-nowrap"
             />
             <button
               type="submit"
@@ -405,7 +405,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
               {pending ? <Spinner /> : <Icon name="up" stroke={2.6} />}
             </button>
           </div>
-          <p className="hidden text-meta text-muted lg:pointer-fine:block">Enter envia. Shift + Enter quebra a linha.</p>
+          <p className="hidden text-meta text-muted desk:block">Enter envia. Shift + Enter quebra a linha.</p>
         </form>
       )}
     </dialog>

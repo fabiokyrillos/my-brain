@@ -1,30 +1,37 @@
 "use client";
 
 import Link from "next/link";
-import { useContext } from "react";
-import { button } from "./button";
+import { createContext, useContext } from "react";
 import { IconButton } from "./icon-button";
 import { Icon } from "./icons";
 import { LinkPending } from "./link-pending";
-import { InBar } from "./top-bar";
 import { useWayBack } from "./trail";
 
+/** Which part of the frame draws the way back: the top bar of a phone; that of a computer, its arrow; or a step of its trail. */
+export const InBar = createContext<"phone" | "arrow" | "step">("phone");
+
+/** One link of the trail, and the mark after it. */
+export const Step = ({ href, children }: { href: string; children: string }) => (
+  <>
+    <Link href={href} title={children} className="press relative min-w-0 max-w-48 shrink truncate rounded-tag py-1 text-label text-muted hover:underline">
+      {children}
+      <LinkPending />
+    </Link>
+    <Icon name="right" size={14} className="text-muted" />
+  </>
+);
+
 /**
- * The way up from a page or a view. On a computer, words, named after where it leads. In the top bar of a phone, an icon
- * that goes back to the screen that this one was opened from, as it was left, and up when there is none. `stay`: the page
- * itself puts the scroll where it was.
+ * The way up from a page or a view, always at the left of the top bar. On a computer, an arrow named after where it leads;
+ * `of`: that is a thing, which is a step of the trail too (the city of a tip). On a phone, an arrow that goes back to the
+ * screen that this one was opened from, as it was left, and up when there is none. `stay`: the page itself puts the
+ * scroll where it was. `phone`: a computer has no need of it, where the rail leads there.
  */
-export function BackLink({ href, stay = false, className = "", children }: { href: string; stay?: boolean; className?: string; children: React.ReactNode }) {
+export function BackLink({ href, stay = false, phone = false, of = false, children }: { href: string; stay?: boolean; phone?: boolean; of?: boolean; children: string }) {
   const from = useWayBack();
-  if (!useContext(InBar)) {
-    return (
-      <Link href={href} scroll={stay ? false : undefined} className={`relative -ml-1.5 self-start max-lg:hidden ${button.text} ${className}`}>
-        <Icon name="left" size={18} />
-        {children}
-        <LinkPending />
-      </Link>
-    );
-  }
+  const bar = useContext(InBar);
+  if (bar === "step") return of ? <Step href={href}>{children}</Step> : null;
+  if (bar === "arrow") return phone ? null : <IconButton href={href} scroll={stay ? false : undefined} name={children} title={children} icon="left" size={20} className="-ml-1.5" />;
   // The way up may name a place in that same page.
   const to = from && href.split("#")[0] !== from.address ? from.address : href;
   const same = to.split("?")[0] === href.split("?")[0];

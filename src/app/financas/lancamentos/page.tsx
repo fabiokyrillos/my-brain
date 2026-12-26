@@ -108,8 +108,18 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const inHowMany = long && state !== "ahead" && whole.length > 0 ? ` · ${whole.length - empty.length} de ${counted(whole.length, "mês", "meses")}` : "";
   const offered = (Object.keys(VIEWS) as View[]).filter((v) => v !== "grupos" || groupsOf(asked).length > 0);
 
+  const picker = {
+    path: LIST,
+    period,
+    today,
+    months: months.map((m) => m.month),
+    twelve: view === "meses",
+    mark: periodMark({ period, until: complete, today, invoice }),
+    keep: { ...askedParams(asked), ...stays },
+  };
+
   return (
-    <MoneyPage choosing={choosing}>
+    <MoneyPage choosing={choosing} period={<PeriodPicker bar {...picker} />}>
       <PayerNames names={names} />
       <LiveSearch>
         <LiveForm path={LIST} name={FILTERS} submit="Filtrar">
@@ -124,13 +134,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           </SearchBar>
         </LiveForm>
         <PeriodPicker
-          path={LIST}
-          period={period}
-          today={today}
-          months={months.map((m) => m.month)}
-          twelve={view === "meses"}
-          mark={periodMark({ period, until: complete, today, invoice })}
-          keep={{ ...askedParams(asked), ...stays }}
+          {...picker}
           beside={
             <Chosen
               chips={chips.map((c) => ({ of: c.of, label: c.label, href: address(LIST, { ...periodParams(chosen), ...askedParams(c.without), ...stays }) }))}
@@ -138,7 +142,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             />
           }
         />
-        <Results className="flex flex-col gap-6">
+        <Results className="flex flex-col gap-section">
           <PeriodNotice period={period} until={complete} today={today} invoice={invoice} />
           <Totals
             // With no kind chosen, one that has nothing until today says nothing.

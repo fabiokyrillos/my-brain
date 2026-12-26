@@ -46,7 +46,7 @@ export function Launcher() {
       title="Novo lançamento"
       // A computer has it beside "Lançar".
       aside={
-        <Link href={IMPORT.href} className={`relative lg:hidden ${button.tonal}`}>
+        <Link href={IMPORT.href} className={`relative desk:hidden ${button.tonal}`}>
           {IMPORT.label}
           <LinkPending />
         </Link>
