@@ -32,6 +32,8 @@ export async function YearInFigures({ session, year }: { session: Session; year:
     trips.length > 0 ? readSpend(db) : new Map(),
   ]);
   const ways: Known = { year, categories: known, plans: bought, trips: tripsOf(trips, went, spend) };
+  // The five categories are parts of all that was spent.
+  const spent = figures.find((r) => r.part === "spent")?.amount ?? 0;
   const until = untilWords(year, houseToday());
   return (
     <>
@@ -56,7 +58,7 @@ export async function YearInFigures({ session, year }: { session: Session; year:
                 <ul aria-label="Para onde foi">
                   {categories.map((r) => {
                     const { name, made, amount } = wordsOf(r);
-                    return <AmountRow key={r.place} name={name} href={wayOf(r, ways)} amount={amount} value={r.amount} largest={categories[0].amount} under={made} />;
+                    return <AmountRow key={r.place} name={name} href={wayOf(r, ways)} amount={amount} value={r.amount} whole={spent} under={made} />;
                   })}
                 </ul>
               </Block>

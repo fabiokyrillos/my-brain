@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { type Limit, emptyPart } from "@/lib/limits";
 import { Icon } from "./icons";
 import { LinkPending } from "./link-pending";
+import { Meter } from "./meter";
 import { chosenEdge, holdsFocus } from "./surface";
 
 /** An amount at the end of a line of a list: with large text it stops growing where seven figures would pass the edge. */
@@ -9,30 +9,17 @@ export const lineAmount = "fit-body/6";
 /** The same for one of any length, up to nine figures with a sign, with an arrow after it. */
 export const amountSize = (amount: string) => (amount.length > 15 ? "fit-body/4.6" : amount.length > 13 ? "fit-body/5.5" : lineAmount);
 
-/** The bar under a line of a list of amounts: its length against the largest of them. */
-export const Length = ({ value, largest }: { value: number; largest: number }) => (
-  <div aria-hidden className="h-1.5 rounded-full track">
-    <div className="h-1.5 rounded-full bg-night" style={{ width: `${largest > 0 ? Math.max((value / largest) * 100, 0) : 0}%` }} />
-  </div>
-);
-
-/** The bar of what has a limit: what stays empty of it is what is left, and once it is passed it is full, in the colour of a warning. */
-export const Used = ({ limit }: { limit: Pick<Limit, "left_amount" | "monthly_limit" | "over"> }) => (
-  <div aria-hidden className="h-1.5 rounded-full track">
-    <div className={`h-1.5 rounded-full ${limit.over ? "bg-warning-mark" : "bg-night"}`} style={{ marginRight: `${emptyPart(limit)}%` }} />
-  </div>
-);
-
 /** The look of the chosen line: over the padding of its block, so that its words and its amount stay where they were. */
 const here = `-mx-3 rounded-card border bg-card px-[calc(0.75rem-1px)] py-[calc(0.375rem-1px)] ${chosenEdge} ${holdsFocus}`;
 
 /**
- * A line of a list of amounts, which leads somewhere when it has an `href`: a name, its `amount` in words, and under them a bar, its `value`
- * against the `largest` of the list, or a `bar` of its own. `of`: what the amount is a part of, "de R$ …", after it; `beside`: after the name; `meta`: a line under it; `under`: the last line, how many it is made of;
+ * A line of a list of amounts, which leads somewhere when it has an `href`: a name, its `amount` in words, and under them a bar: how much its
+ * `value` is of the `whole` that the lines are parts of; where they make no whole, its length against the `largest` of them, with no track;
+ * or a `bar` of its own. `of`: what the amount is a part of, "de R$ …", after it; `beside`: after the name; `meta`: a line under it; `under`: the last line, how many it is made of;
  * `stay`: a press changes this page, which does not move; `chosen`: it is the one that the page shows, marked as the record that
  * is open beside its list, and a press lets it go. A line that is pressed ends in a chevron, or in the "x" of what is let go.
  */
-export function AmountRow({ name, href, amount, of, tone = "", value = 0, largest = 0, bar, beside, meta, under, stay = false, chosen = false }: {
+export function AmountRow({ name, href, amount, of, tone = "", value = 0, whole, largest = 0, bar, beside, meta, under, stay = false, chosen = false }: {
   name: string;
   href?: string;
   amount: string;
@@ -43,7 +30,7 @@ export function AmountRow({ name, href, amount, of, tone = "", value = 0, larges
   under?: React.ReactNode;
   stay?: boolean;
   chosen?: boolean;
-} & ({ value: number; largest: number; bar?: undefined } | { value?: undefined; largest?: undefined; bar: React.ReactNode })) {
+} & ({ value: number; whole: number; largest?: undefined; bar?: undefined } | { value: number; whole?: undefined; largest: number; bar?: undefined } | { value?: undefined; whole?: undefined; largest?: undefined; bar: React.ReactNode })) {
   // Of the two, the longer one says how large they are: the other may be of any length.
   const longest = of && of.length - 3 > amount.length ? of.slice(3) : amount;
   return (
@@ -73,7 +60,7 @@ export function AmountRow({ name, href, amount, of, tone = "", value = 0, larges
           {href ? <Icon name={chosen ? "close" : "right"} size={18} className="text-muted" /> : null}
         </span>
       </div>
-      {bar ?? <Length value={value} largest={largest} />}
+      {bar ?? <Meter done={value} total={whole ?? largest} open={whole === undefined} />}
       {under ? <p className="pt-1 text-meta text-muted">{under}</p> : null}
     </li>
   );

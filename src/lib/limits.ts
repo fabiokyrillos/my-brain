@@ -40,9 +40,6 @@ export function limitWords(l: Limit, state: ReturnType<typeof periodState>) {
   return { amount, of: `de ${uncut(l.monthly_limit)}`, under: left + counting };
 }
 
-/** How much of the bar stays empty, as a percentage: what is left of the limit; none of it once it is passed. */
-export const emptyPart = (l: Pick<Limit, "left_amount" | "monthly_limit">) => Math.min(Math.max((l.left_amount / l.monthly_limit) * 100, 0), 100);
-
 /** Why a text is no limit, or null: an empty field is a category with none. */
 export function limitProblem(text: string) {
   if (!text.trim()) return null;

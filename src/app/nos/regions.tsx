@@ -2,7 +2,6 @@
 
 import { useSearchParams } from "next/navigation";
 import { useOptimistic, useRef, useState, useTransition } from "react";
-import { Bar } from "@/components/bar";
 import { Block, Empty, Row, Rows } from "@/components/block";
 import { Stamp } from "@/components/card";
 import { Columns } from "@/components/columns";
@@ -14,6 +13,7 @@ import { Field, inputClass } from "@/components/fields";
 import { Figure } from "@/components/figure";
 import { useLeave } from "@/components/leave";
 import { SearchField } from "@/components/live-form";
+import { Meter } from "@/components/meter";
 import { Disc, RegionMap, Swatch } from "@/components/region-map";
 import { Surface } from "@/components/surface";
 import { Chips } from "@/components/tabs";
@@ -303,7 +303,7 @@ function HowMany({ kind, total, groups, only }: { kind: RegionKind; total: numbe
         <p className="text-muted">de {total} no total</p>
       ) : kind === "state" ? (
         <div className="min-w-24 flex-1">
-          <Bar thin done={total} total={all} />
+          <Meter done={total} total={all} />
         </div>
       ) : (
         <p className="text-muted">em {counted(groups, "continente", "continentes")}</p>

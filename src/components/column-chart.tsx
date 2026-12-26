@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { launched } from "@/lib/bulk";
-import { bareMoney, formatMoney, monthLabel, monthShort, roundAbove, shortAmount, signedMoney } from "@/lib/finance";
+import { columnPath, columnsOf, isNamed, monthAt, placeOf, runsOf, scaleOf } from "@/lib/chart";
+import { bareMoney, formatMoney, monthLabel, monthShort, shortAmount, signedMoney } from "@/lib/finance";
 import { button, pill } from "./button";
 import { Late } from "./block";
 import { Fold } from "./fold";
 import { LinkPending } from "./link-pending";
-import { Surface } from "./surface";
 
 export type ChartMonth = {
   month: string;
@@ -29,8 +29,10 @@ type TableMonth = { month: string; name: string; values: number[]; items?: numbe
 export type ChartView = {
   /** Its pill, when there is more than one. */
   label: string;
-  /** Two columns a month; or only one, drawn in ink, with no legend and no scale: the amount of the chosen month stands over it. */
+  /** Two columns a month; or only one, drawn in ink. */
   series: string[];
+  /** The first series is what the second is read against: a line over its columns. */
+  line?: boolean;
   /** What it draws may be below zero: a baseline, and the sign in every figure. */
   signed?: boolean;
   /** One per month: its amounts, how many transactions they are (a column of the table, for a view that has them), what they make (what was left, the difference between the years), if anything yet, and what they are of ("em 4 parcelas"). */
@@ -42,11 +44,25 @@ export type ChartView = {
   more?: TableMonth[];
 };
 
-const FILLS = ["bg-compare", "bg-night"];
-const OUTLINES = ["border-compare", "border-night"];
-const HEIGHT = "h-40";
-/** The row of columns is a rem wider than its container. */
-const OVER = "clamp(-1 * var(--in) * (100cqw + 1rem), -50%, (1 - var(--in)) * (100cqw + 1rem) - 100%)";
+const HEIGHT = 160;
+/** The width that is drawn until the browser has said the real one: until then the drawing is stretched to fit. */
+const GUESS = 300;
+/** How far a finger goes before it is reading the months, and not pressing one or moving the page. */
+const SLOP = 6;
+
+/** The colours of the first and of the second series. */
+const FILLS = ["fill-compare", "fill-night"];
+const STROKES = ["stroke-compare", "stroke-night"];
+const SWATCHES = ["bg-compare", "bg-night"];
+const DASHED = "edge border-dashed";
+
+/** Of so many months, one name of each how many, by the room of the chart: with the least, with some, with more. */
+const NAMED = { few: [1, 1, 1], some: [3, 2, 1], many: [6, 3, 2] };
+const HIDDEN = {
+  few: ["", "", ""],
+  some: ["@max-[12rem]:invisible", "@min-[12rem]:@max-[20rem]:invisible", ""],
+  many: ["@max-[12rem]:invisible", "@min-[12rem]:@max-[26rem]:invisible", "@min-[26rem]:@max-[44rem]:invisible"],
+};
 /** An amount of the table breaks only when the person's text is so large that two do not fit. */
 const amount = "py-2 pl-2 whitespace-nowrap @max-[13rem]:whitespace-normal @max-[13rem]:wrap-anywhere";
 
@@ -55,35 +71,54 @@ const roomy = "@max-[13rem]:hidden";
 const Items = ({ of }: { of?: number }) => (of ? <span className="block font-normal wrap-anywhere hyphens-auto text-muted @min-[13rem]:hidden">em {launched(of)}</span> : null);
 
 /**
- * One or two columns a month, from zero, on one scale. Pressing them selects their month, whose figures stand in the card
- * under the plot; the same numbers are in the table. All the figures come ready from the server. `nothing`: the months
- * that have nothing, named in a line under the plot, which says what the dashed mark is.
+ * A month after the other, as one or two columns from zero, or as a column and a line (`line`), on one scale with its
+ * figures at the left. One month is chosen: its figures stand over the plot. A finger that goes along the plot reads month
+ * by month, as do the arrow keys; the mouse shows the month it is over, and a press keeps it. The same numbers are in the
+ * table. All the figures come ready from the server. `nothing`: the months that have nothing, named in a line under the
+ * plot, which says what the dashed mark is. `coming`: every month is still to come, as the words over the chart say.
  */
-export function ColumnChart({ months, views, start = months.length - 1, nothing }: { months: ChartMonth[]; views: ChartView[]; start?: number; nothing?: string | null }) {
-  const [at, setAt] = useState(start);
+export function ColumnChart({ months, views, start = months.length - 1, nothing, coming = false }: { months: ChartMonth[]; views: ChartView[]; start?: number; nothing?: string | null; coming?: boolean }) {
+  const [kept, setKept] = useState(start);
+  /** The month under the mouse, until it leaves. */
+  const [over, setOver] = useState<number | null>(null);
   const [which, setWhich] = useState(0);
+  const [width, setWidth] = useState(GUESS);
+  const plot = useRef<HTMLDivElement>(null);
+  const down = useRef<number | null>(null);
+  const hatch = useId();
+  useEffect(() => {
+    const size = new ResizeObserver(([{ contentRect }]) => {
+      if (contentRect.width > 0) setWidth(contentRect.width);
+    });
+    if (plot.current) size.observe(plot.current);
+    return () => size.disconnect();
+  }, []);
+
+  const at = over ?? kept;
   const view = views[which];
   const month = months[at];
   const column = view.columns[at];
+  const last = months.length - 1;
 
-  const all = view.columns.flatMap((c) => c.values);
-  const [up, down] = [Math.max(0, ...all), Math.max(0, ...all.map((v) => -v))];
-  // The line stands on the side that goes further, at a round value that no column passes.
-  const line = up >= down ? roundAbove(up) : -roundAbove(down);
-  const [top, bottom] = [line > 0 ? line : up, line < 0 ? -line : down];
-  const height = top + bottom || 1;
-  const zero = (bottom / height) * 100;
+  const lines = scaleOf(view.columns.flatMap((c) => c.values));
+  const y = (value: number) => placeOf(value, lines, HEIGHT);
+  const zero = y(0);
+  /** The series that are columns, by their place; with a line, only the second. */
+  const drawn = view.series.map((_, k) => k).filter((k) => !(view.line && k === 0));
+  const { slot, wide, left } = columnsOf(months.length, drawn.length, width);
 
   const single = view.series.length === 1;
   const money = view.signed ? signedMoney : formatMoney;
+  const below = view.columns.some((c) => c.values.some((v) => v < 0));
   const partial = months.some((m) => m.partial);
   const ahead = months.some((m) => m.ahead);
   const empty = months.some((m) => m.empty);
   const counts = view.columns.some((c) => c.items !== undefined);
   const long = months.length > 12;
   const years = long || view.series.length === 1;
-  // Six, twelve or all the months to a row, by the room there is for their names.
-  const [few, some] = [Math.min(months.length, 6), Math.min(months.length, 12)];
+  const names = months.map((m) => m.month);
+  const room = long ? "many" : months.length > 6 ? "some" : "few";
+  const january = names.findIndex((m) => m.endsWith("-01"));
   /** The figures of a row of the table: how many, when the view says it, and the amounts; or that there is nothing. */
   const cells = ({ values, items }: { values: number[]; items?: number }) =>
     items === 0 ? (
@@ -105,7 +140,32 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing 
       {cells(m)}
     </tr>
   );
-  const rows = { "--few": few, "--some": some, "--all": months.length } as React.CSSProperties;
+
+  const monthUnder = (e: React.PointerEvent | React.MouseEvent) => {
+    const box = plot.current!.getBoundingClientRect();
+    return monthAt(e.clientX - box.left, box.width, months.length);
+  };
+  const keep = (i: number) => {
+    setOver(null);
+    setKept(Math.min(Math.max(i, 0), last));
+  };
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const page = long ? 12 : 3;
+    const to = { ArrowRight: at + 1, ArrowUp: at + 1, ArrowLeft: at - 1, ArrowDown: at - 1, PageUp: at + page, PageDown: at - page, Home: 0, End: last }[e.key];
+    if (to === undefined || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    keep(to);
+  };
+  /** A month as a screen reader is told it. */
+  const said = (i: number) => {
+    const [m, { values, note, result }] = [months[i], view.columns[i]];
+    const words = [...(m.empty ? ["nada"] : view.series.map((s, k) => `${s.toLowerCase()} ${money(values[k])}`)), note ?? "", result ? `${result.label.toLowerCase()} ${result.text}` : "", m.partial ? "registros incompletos" : "", m.ahead ? "já lançado, por vir" : ""];
+    return `${m.name[0].toUpperCase()}${m.name.slice(1)}: ${words.filter(Boolean).join(", ")}`;
+  };
+  const isComing = (m: ChartMonth) => coming || Boolean(m.ahead);
+  /** What stands for a series in the month that is chosen, as it is drawn there. */
+  const swatch = (k: number) =>
+    view.line && k === 0 ? "h-0.5! w-3.5! rounded-full bg-compare" : isComing(month) ? `rounded-tag hatched ${k === 0 && !single ? "-scale-x-100" : ""}` : month.partial ? `rounded-tag ${DASHED} ${k === 0 ? "border-compare" : "border-night"}` : `rounded-tag ${SWATCHES[single ? 1 : k]}`;
 
   return (
     <div className="@container flex flex-col gap-3">
@@ -119,87 +179,13 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing 
         </div>
       ) : null}
 
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-meta text-muted empty:hidden">
-        {single ? null : view.series.map((name, i) => (
-          <Key key={name} look={FILLS[i]}>{name}</Key>
-        ))}
-        {down > 0 ? <Key look="bg-danger">Abaixo de zero</Key> : null}
-        {partial ? <Key look="edge border-dashed border-ink">Registros incompletos</Key> : null}
-        {ahead ? <Key look="edge border-ink">Já lançado, por vir</Key> : null}
-        {empty && !nothing ? <Key look="h-0! rounded-none! border-t-2 border-dashed border-warning-mark">Mês sem nada</Key> : null}
-      </ul>
-
-      <div className="relative -mx-2">
-        {line !== 0 && !single ? (
-          <span aria-hidden className={`pointer-events-none absolute left-2 z-over text-nav leading-4 text-muted ${line > 0 ? "top-0" : "top-40"}`}>
-            {shortAmount(line)}
-          </span>
-        ) : null}
-        <div
-          role="group"
-          aria-label={`${view.series.join(" e ")} por mês`}
-          style={rows}
-          className="grid grid-cols-[repeat(var(--few),minmax(0,1fr))] gap-y-3 @min-[16rem]:grid-cols-[repeat(var(--some),minmax(0,1fr))] @min-[34rem]:grid-cols-[repeat(var(--all),minmax(0,1fr))]"
-        >
-          {months.map((m, i) => {
-            const { values, note, result } = view.columns[i];
-            const name = [...(m.empty ? ["nada"] : view.series.map((s, k) => `${s.toLowerCase()} ${money(values[k])}`)), note ?? "", result ? `${result.label.toLowerCase()} ${result.text}` : "", m.partial ? "registros incompletos" : "", m.ahead ? "já lançado, por vir" : ""];
-            return (
-              <button
-                key={m.month}
-                type="button"
-                aria-pressed={i === at}
-                aria-label={`${m.name[0].toUpperCase()}${m.name.slice(1)}: ${name.filter(Boolean).join(", ")}`}
-                onClick={() => setAt(i)}
-                onFocus={single ? () => setAt(i) : undefined}
-                className={`relative flex min-w-0 flex-col rounded-field pb-1 aria-pressed:bg-sunken ${single ? "pt-7" : line < 0 ? "" : "pt-4"}`}
-              >
-                {single && i === at ? (
-                  // Centred on its column, and against the edge of the row when it would pass it: `--in` is how far along the row the column is.
-                  <span
-                    aria-hidden
-                    style={{ "--in-few": ((i % few) + 0.5) / few, "--in-some": ((i % some) + 0.5) / some, "--in-all": (i + 0.5) / months.length, translate: OVER } as React.CSSProperties}
-                    className="absolute top-1 left-1/2 z-over fit-in-label/8 leading-5 font-semibold whitespace-nowrap [--in:var(--in-few)] @min-[16rem]:[--in:var(--in-some)] @min-[34rem]:[--in:var(--in-all)]"
-                  >
-                    {m.empty ? "nada" : money(values[0])}
-                  </span>
-                ) : null}
-                <span className={`relative block w-full ${HEIGHT}`}>
-                  {line !== 0 && !single ? <span className={`absolute inset-x-0 border-t border-dashed border-line ${line > 0 ? "top-0" : "bottom-0"}`} /> : null}
-                  <span className="absolute inset-0 flex justify-center gap-0.5 px-0.5">
-                    {values.map((v, k) => (
-                      <span key={k} className={`relative h-full min-w-0 flex-1 ${single ? "max-w-7" : long ? "max-w-[9px]" : months.length > 6 ? "max-w-[9px] @min-[27rem]:max-w-[14px]" : "max-w-[14px]"}`}>
-                        <Bar value={v} of={height} zero={zero} index={single ? 1 : k} outline={m.ahead ? "solid" : m.partial ? "dashed" : null} />
-                      </span>
-                    ))}
-                  </span>
-                  {m.empty ? <span className="absolute left-1/2 w-[min(1.25rem,70%)] -translate-x-1/2 translate-y-1/2 border-t-2 border-dashed border-warning-mark" style={{ bottom: `${zero}%` }} /> : null}
-                  {view.signed || down > 0 ? <span className="absolute inset-x-0 h-[1.5px] translate-y-1/2 bg-night" style={{ bottom: `${zero}%` }} /> : null}
-                </span>
-                <span className={`mt-1 self-center fit-in-nav/9 leading-[1.17] tracking-tight whitespace-nowrap ${line < 0 ? "pt-3" : ""} ${i === at ? "font-extrabold" : ""} ${m.empty ? "text-warning" : i === at ? "" : "text-muted"}`}>{monthShort(m.month)}</span>
-                {years ? (
-                  <span className="h-[1lh] self-center fit-in-nav/9 leading-[1.17] tracking-tight whitespace-nowrap text-muted">{i === 0 || m.month.endsWith("-01") ? m.month.slice(0, 4) : ""}</span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {nothing ? (
-        <p className="flex items-baseline gap-2 text-label text-warning">
-          <span aria-hidden className="w-5 shrink-0 -translate-y-1 border-t-2 border-dashed border-warning-mark" />
-          {nothing}
-        </p>
-      ) : null}
-
-      <Surface on="well" className="flex max-w-md flex-col gap-1">
+      <div data-chosen className="flex flex-col gap-1">
         <p className="font-semibold first-letter:uppercase">{month.name}</p>
-        <dl className="flex flex-col gap-1 fit-in-body/9">
+        <dl className="flex max-w-md flex-col gap-1 fit-in-body/9 @min-[34rem]:max-w-none @min-[34rem]:flex-row @min-[34rem]:flex-wrap @min-[34rem]:gap-x-8">
           {view.series.map((name, i) => (
             <div key={name} className="flex flex-wrap items-center justify-between gap-x-3">
               <dt className={single ? "sr-only" : "flex items-center gap-2 text-muted"}>
-                <span aria-hidden className={`size-2.5 rounded-tag ${FILLS[i]}`} />
+                <span aria-hidden className={`size-2.5 shrink-0 ${swatch(i)}`} />
                 {name}
               </dt>
               <dd className="font-semibold whitespace-nowrap">{month.empty ? `Nada ${name.toLowerCase()}` : money(column.values[i])}</dd>
@@ -210,18 +196,123 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing 
               <dt>{column.result.missing ? <Late>{column.result.label}</Late> : <span className="text-muted">{column.result.label}</span>}</dt>
               <dd className={`font-semibold ${column.result.missing ? "text-danger" : ""}`}>{column.result.text}</dd>
             </div>
+          ) : view.columns.some((c) => c.result) ? (
+            <div aria-hidden className="invisible @min-[34rem]:hidden">–</div>
           ) : null}
         </dl>
-        {column.note ? <p className="text-meta text-muted">{column.note}</p> : null}
-        {month.partial ? <p className="text-meta text-muted">Registros incompletos neste mês.</p> : null}
-        {month.ahead ? <p className="text-meta text-muted">Já lançado, por vir.</p> : null}
-        {month.open ? (
-          <Link href={month.open.href} className={`${button.tonal} relative self-start`}>
-            {month.open.label ?? `Abrir ${monthLabel(month.open.month)}`}
-            <LinkPending />
-          </Link>
-        ) : null}
-      </Surface>
+        {/* Their lines stay when the month has nothing to say in them, so that the plot does not move under the finger. */}
+        {view.columns.some((c) => c.note) ? <p className="min-h-[1lh] text-meta text-muted">{column.note}</p> : null}
+        {partial || ahead ? <p className="min-h-[1lh] text-meta text-muted">{month.partial ? "Registros incompletos neste mês." : month.ahead ? "Já lançado, por vir." : null}</p> : null}
+      </div>
+
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-meta text-muted empty:hidden">
+        {below ? <Key look="bg-danger">Abaixo de zero</Key> : null}
+        {partial ? <Key look={`${DASHED} border-ink`}>Registros incompletos</Key> : null}
+        {ahead ? <Key look="hatched">Já lançado, por vir</Key> : null}
+        {empty && !nothing ? <Key look="h-0! rounded-none! border-t-2 border-dashed border-warning-mark">Mês sem nada</Key> : null}
+      </ul>
+
+      <div className="flex gap-2 pt-2">
+        <div aria-hidden className="relative shrink-0 fit-in-nav/5 leading-none font-normal text-muted tabular-nums">
+          {lines.map((v) => (
+            <span key={v} className="block h-0 overflow-hidden whitespace-nowrap">{shortAmount(v)}</span>
+          ))}
+          {lines.map((v) => (
+            <span key={v} data-line={v} className="absolute right-0 -translate-y-1/2 whitespace-nowrap" style={{ top: y(v) }}>{shortAmount(v)}</span>
+          ))}
+        </div>
+        <div
+          ref={plot}
+          {...(last > 0
+            ? { role: "slider", tabIndex: 0, "aria-valuemin": 1, "aria-valuemax": months.length, "aria-valuenow": at + 1, "aria-valuetext": said(at), "aria-label": `${view.series.join(" e ")} por mês`, onKeyDown }
+            : { role: "img", "aria-label": `${view.series.join(" e ")} por mês. ${said(at)}` })}
+          onPointerDown={(e) => {
+            down.current = e.clientX;
+          }}
+          onPointerMove={(e) => {
+            if (e.pointerType !== "touch") setOver(monthUnder(e));
+            else if (down.current !== null && Math.abs(e.clientX - down.current) > SLOP) {
+              down.current = Infinity;
+              keep(monthUnder(e));
+            }
+          }}
+          onPointerUp={() => {
+            down.current = null;
+          }}
+          onPointerCancel={() => {
+            down.current = null;
+          }}
+          onPointerLeave={() => setOver(null)}
+          onClick={(e) => keep(monthUnder(e))}
+          className={`min-w-0 flex-1 touch-pan-y rounded-field select-none ${last > 0 ? "cursor-pointer" : ""}`}
+        >
+          <svg aria-hidden viewBox={`0 0 ${width} ${HEIGHT}`} preserveAspectRatio="none" className="block w-full overflow-visible" style={{ height: HEIGHT }}>
+            <defs>
+              {[45, -45].map((turn, k) => (
+                <pattern key={turn} id={`${hatch}${k}`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform={`rotate(${turn})`}>
+                  <rect width="5" height="5" className="fill-forecast-tint" />
+                  <rect width="1.5" height="5" className="fill-forecast" />
+                </pattern>
+              ))}
+            </defs>
+            {last > 0 ? <rect data-at x={slot * at} width={slot} y={0} height={HEIGHT} rx={Math.min(4, slot / 4)} className="fill-sunken" /> : null}
+            {lines.map((v) => (
+              <line key={v} x1={0} x2={width} y1={y(v)} y2={y(v)} className={v !== 0 ? "stroke-line" : below ? "stroke-night" : "stroke-control"} strokeWidth={v === 0 && below ? 1.5 : 1} />
+            ))}
+            {months.map((m, i) =>
+              drawn.map((k, n) => {
+                const value = view.columns[i].values[k];
+                if (value === 0) return null;
+                const [under, tone] = [value < 0, single ? 1 : k];
+                const look = isComing(m)
+                  ? { fill: `url(#${hatch}${single || k === 1 ? 0 : 1})`, className: "stroke-forecast", strokeWidth: 1, strokeDasharray: "3 2" }
+                  : m.partial
+                    ? { className: `fill-card ${under ? "stroke-danger" : STROKES[tone]}`, strokeWidth: 1.5, strokeDasharray: "3 2" }
+                    : { className: under ? "fill-danger" : FILLS[tone] };
+                return <path key={`${m.month} ${k}`} data-column={`${i} ${k}`} d={columnPath(left(i, n), wide, zero, y(value))} {...look} />;
+              }),
+            )}
+            {months.map((m, i) => (m.empty ? <line key={m.month} x1={slot * (i + 0.5) - Math.min(10, slot * 0.35)} x2={slot * (i + 0.5) + Math.min(10, slot * 0.35)} y1={zero} y2={zero} strokeWidth="2" strokeDasharray="3 2" className="stroke-warning-mark" /> : null))}
+            {view.line ? (
+              <g data-against>
+                {runsOf(names).map((run) => (
+                  <path key={run[0]} d={run.map((i, n) => `${n === 0 ? "M" : "L"}${(slot * (i + 0.5)).toFixed(2)} ${y(view.columns[i].values[0]).toFixed(2)}`).join("")} fill="none" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" className="stroke-compare" />
+                ))}
+                {months.map((m, i) => (
+                  <circle key={m.month} data-point={i} cx={slot * (i + 0.5)} cy={y(view.columns[i].values[0])} r="4" strokeWidth="1.5" className="fill-compare stroke-card" />
+                ))}
+              </g>
+            ) : null}
+            {last > 0 ? <rect x={slot * at + slot * 0.1} width={slot * 0.8} y={HEIGHT + 3} height={3} rx={1.5} className="fill-night" /> : null}
+          </svg>
+          <div aria-hidden className="grid pt-2.5" style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}>
+            {months.map((m, i) => (
+              <span key={m.month} className={`flex flex-col items-center fit-in-nav/5 leading-[1.17] tracking-tight whitespace-nowrap ${i === at ? "font-extrabold" : "font-semibold"} ${m.empty ? "text-warning" : i === at ? "" : "text-muted"} ${NAMED[room].map((every, k) => (isNamed(names, i, every) ? "" : HIDDEN[room][k])).join(" ")}`}>
+                {monthShort(m.month)}
+                {years ? <span className="h-[1lh] font-normal text-muted">{i === january || m.month.endsWith("-01") || (i === 0 && (january < 0 || january > 2)) ? m.month.slice(0, 4) : ""}</span> : null}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {nothing ? (
+        <p className="flex items-baseline gap-2 text-label text-warning">
+          <span aria-hidden className="w-5 shrink-0 -translate-y-1 border-t-2 border-dashed border-warning-mark" />
+          {nothing}
+        </p>
+      ) : null}
+
+      {months.some((m) => m.open) ? (
+        <div className="flex min-h-11 items-start">
+          {month.open ? (
+            <Link href={month.open.href} className={`${button.tonal} relative`}>
+              {month.open.label ?? `Abrir ${monthLabel(month.open.month)}`}
+              <LinkPending />
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
 
       <Fold label="Ver os números em tabela">
         <table className="w-full text-right text-meta tabular-nums">
@@ -273,16 +364,3 @@ const Key = ({ look, children }: { look: string; children: React.ReactNode }) =>
     {children}
   </li>
 );
-
-/** One column, from the zero of the scale up, or down in `danger`. An incomplete month is a dashed outline, one still to come a whole one. */
-function Bar({ value, of, zero, index, outline }: { value: number; of: number; zero: number; index: number; outline: "solid" | "dashed" | null }) {
-  if (value === 0) return null;
-  const below = value < 0;
-  const look = outline ? `edge ${outline === "dashed" ? "border-dashed" : ""} ${below ? "border-danger" : OUTLINES[index]}` : below ? "bg-danger" : FILLS[index];
-  return (
-    <span
-      className={`absolute inset-x-0 min-h-0.5 ${below ? "rounded-b-[4px]" : "rounded-t-[4px]"} ${look}`}
-      style={{ height: `${(Math.abs(value) / of) * 100}%`, ...(below ? { top: `${100 - zero}%` } : { bottom: `${zero}%` }) }}
-    />
-  );
-}

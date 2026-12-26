@@ -185,7 +185,6 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
 
 /** What the spending of a month was on, and who paid what was received. */
 function MadeOf({ byCategory, byPayer, period, categories, spent, received }: { byCategory: TotalRow[]; byPayer: TotalRow[]; period: Period; categories: Category[]; spent: number; received: number }) {
-  const largest = Math.max(...byCategory.map((c) => c.total), 0);
   // The last category is not worth a line that stands for it.
   const few = byCategory.length > 6 ? 5 : byCategory.length;
   const rest = byCategory.slice(few);
@@ -197,14 +196,13 @@ function MadeOf({ byCategory, byPayer, period, categories, spent, received }: { 
       href={listHref(period, { kind: "expense", category: categories.find((o) => o.kind === "expense" && o.name === c.label) })}
       amount={formatMoney(c.total)}
       value={c.total}
-      largest={largest}
+      whole={spent}
       beside={<Share part={c.total} whole={spent} />}
     />
   );
   // The first four who paid, then all the others behind a control; the incomes with no payer are not one of them.
   const payersNamed = byPayer.filter((p) => p.label).length;
   const firstPayers = payersNamed > 4 ? 4 : byPayer.length;
-  const mostPaid = Math.max(...byPayer.map((p) => p.total), 0);
   const payerLine = (p: TotalRow) => (
     <AmountRow
       key={p.label}
@@ -213,7 +211,7 @@ function MadeOf({ byCategory, byPayer, period, categories, spent, received }: { 
       amount={signedMoney(p.total)}
       tone="text-positive"
       value={p.total}
-      largest={mostPaid}
+      whole={received}
       under={counted(p.items, "recebimento", "recebimentos")}
     />
   );

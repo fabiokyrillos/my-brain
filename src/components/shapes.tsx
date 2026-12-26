@@ -47,7 +47,7 @@ export function RowsShape({ rows, lead = "none", amount = false, bars = false, c
             {LEADS[lead] ? <span className={`shrink-0 bg-well ${LEADS[lead]}`} /> : null}
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <Bar className={`h-3.5 ${row % 2 ? "w-1/2" : "w-2/3"}`} />
-              <Bar className={bars ? "h-1.5 w-full" : "h-2.5 w-1/3"} />
+              <Bar className={bars ? "h-2 w-full" : "h-2.5 w-1/3"} />
             </div>
             {amount ? <Bar className="h-3.5 w-20 shrink-0" /> : null}
           </div>

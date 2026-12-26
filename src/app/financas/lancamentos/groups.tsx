@@ -3,7 +3,7 @@ import { Block } from "@/components/block";
 import { Fold } from "@/components/fold";
 import { Segments } from "@/components/tabs";
 import { launched, thousands } from "@/lib/bulk";
-import { type Category, type Filters, NO_PAYER, type Period, type TotalRow, formatMoney, noneLast, signedMoney, totals } from "@/lib/finance";
+import { type Category, type Filters, NO_PAYER, type Period, type TotalRow, formatMoney, noneLast, signedMoney, sum, totals } from "@/lib/finance";
 import { type Asked, GROUPS, type Group, groupsOf, listHref, pressed } from "@/lib/money-views";
 import { NONE, NO_SUBCATEGORY } from "@/lib/subcategories";
 import { MONEY_KIND_KEYS, type MoneyKind, type Order } from "@/lib/vocab";
@@ -45,7 +45,8 @@ export async function GroupsView({ db, asked, kind, filters, by, period, order, 
     const all = noneLast(rows);
     const named = all.filter((r) => r.label);
     const shown = [...named.slice(0, AT_MOST), ...all.filter((r) => !r.label)];
-    const largest = Math.max(...rows.map((r) => r.total), 0);
+    // Of all that the rows make together, those that are not shown too.
+    const whole = sum(rows.map((r) => r.total));
     const line = (r: TotalRow) => (
       <AmountRow
         key={r.label}
@@ -54,7 +55,7 @@ export async function GroupsView({ db, asked, kind, filters, by, period, order, 
         amount={income ? signedMoney(r.total) : formatMoney(r.total)}
         tone={income ? "text-positive" : ""}
         value={r.total}
-        largest={largest}
+        whole={whole}
         under={launched(r.items)}
       />
     );

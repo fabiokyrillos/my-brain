@@ -1,7 +1,9 @@
-import { AmountRow, Used } from "@/components/amount-row";
+import { AmountRow } from "@/components/amount-row";
 import { Block } from "@/components/block";
 import { EditDialog } from "@/components/edit-dialog";
 import { Icon } from "@/components/icons";
+import { Meter } from "@/components/meter";
+import { limitPieces } from "@/lib/chart";
 import { type Category, bareMoney, categoriesOf, monthRange, periodState } from "@/lib/finance";
 import { houseToday } from "@/lib/house";
 import { type Limit, limitWords } from "@/lib/limits";
@@ -27,7 +29,7 @@ export function LimitsBlock({ limits, month, categories }: { limits: Limit[]; mo
                 href={listHref(period, { kind: "expense", category: categories.find((c) => c.id === l.category_id) })}
                 amount={amount}
                 of={of}
-                bar={<Used limit={l} />}
+                bar={<Meter {...limitPieces({ limit: l.monthly_limit, spent: l.spent, coming: l.to_come })} />}
                 under={
                   // With large text it stops growing where an amount of nine figures would pass the end of the bar.
                   <span className={`fit-meta/5.5 ${l.over ? "text-warning" : ""}`}>

@@ -1,7 +1,7 @@
 // The words of "Tetos do mês" and what its dialog saves, on invented rows. Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Limit, type LimitField, changedLimits, emptyPart, limitProblem, limitWords } from "./limits.ts";
+import { type Limit, type LimitField, changedLimits, limitProblem, limitWords } from "./limits.ts";
 
 const one = (more: Partial<Limit> = {}): Limit => ({ category_id: "c1", category: "Feira", monthly_limit: 900, spent: 310.4, items: 3, to_come: 0, left_amount: 589.6, over: false, ...more });
 /** With plain spaces, where the words keep "R$" and its number in one line. */
@@ -32,14 +32,6 @@ test("a month still to come: what is launched for it", () => {
 
 test("the words never break an amount after R$", () => {
   assert.ok(!Object.values(limitWords(one({ to_come: 75 }), "current")).join().includes("R$ "));
-});
-
-test("the bar: empty by what is left, full once it is passed, never outside", () => {
-  assert.equal(emptyPart(one({ left_amount: 900 })), 100);
-  assert.equal(emptyPart(one({ left_amount: 225 })), 25);
-  assert.equal(emptyPart(one({ left_amount: 0 })), 0);
-  assert.equal(emptyPart(one({ left_amount: -40 })), 0);
-  assert.equal(emptyPart(one({ left_amount: 950 })), 100);
 });
 
 test("what a field may say: nothing, or an amount above zero", () => {

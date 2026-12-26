@@ -4,8 +4,9 @@ import { type Purchase, type Spend, chosenRow, datedDay, daysBefore, eachText, i
 import { NO_SUBCATEGORY } from "@/lib/subcategories";
 import type { Trip } from "@/lib/trips";
 import { AmountRow, lineAmount } from "@/components/amount-row";
+import { Meter } from "@/components/meter";
+import { twoPieces } from "@/lib/chart";
 import { Badge } from "@/components/badge";
-import { TwoPartBar } from "@/components/bar";
 import { Block, Empty, Row, Rows } from "@/components/block";
 import { Figure } from "@/components/figure";
 import { FilterChip } from "@/components/filter-chip";
@@ -28,7 +29,6 @@ export async function Costs({ db, t, trips, asked, page }: { db: SupabaseClient;
     readBreakdown(db, t.trip_id),
     mine.then((all) => readSubcategories(db, all)),
   ]);
-  const largest = Math.max(...breakdown.map((r) => r.total), 0);
   const titles = new Map(trips.map((x) => [x.trip_id, x.title]));
   const cost = spent.get(t.trip_id);
   const row = chosenRow(asked, breakdown, subcategories);
@@ -49,7 +49,7 @@ export async function Costs({ db, t, trips, asked, page }: { db: SupabaseClient;
                 chosen={r === row}
                 amount={formatMoney(r.total)}
                 value={r.total}
-                largest={largest}
+                whole={cost?.total ?? 0}
                 under={purchaseCount(r.items)}
               />
             ))}
@@ -104,7 +104,7 @@ function Cost({ cost }: { cost: Spend }) {
   return (
     <Block on="card">
       <Figure as="heading" label="Custo da viagem" value={formatMoney(cost.total)} />
-      {rest > 0 ? <TwoPartBar done={cost.paid} rest={rest} /> : null}
+      {rest > 0 ? <Meter pieces={twoPieces(cost.paid, rest)} /> : null}
       <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
         {part(cost.paid, "já venceram")}
         {rest > 0 ? part(rest, "parcelas a vencer", "ml-auto text-right") : null}
