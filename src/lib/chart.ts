@@ -112,6 +112,32 @@ export function columnPath(left: number, wide: number, zero: number, end: number
   return `M${n(left)} ${n(zero)}V${n(to + turn)}Q${n(left)} ${n(to)} ${n(left + r)} ${n(to)}H${n(left + wide - r)}Q${n(left + wide)} ${n(to)} ${n(left + wide)} ${n(to + turn)}V${n(zero)}Z`;
 }
 
+/**
+ * A column in pieces, one on top of the other from the line of zero: where each begins and ends, on the scale of the values.
+ * It is as high as its `whole`, which the pieces never pass: a part may be under zero (a refund that is foreseen), and then
+ * those under it end where the whole does. A whole under zero is one piece, that of what makes it so. Counted in cents.
+ */
+export function stackOf(whole: number, parts: number[]): { part: number; from: number; to: number }[] {
+  const all = Math.round(whole * 100);
+  if (all < 0) return [{ part: parts.indexOf(Math.min(...parts)), from: 0, to: whole }];
+  let [at, sum] = [0, 0];
+  return parts
+    .map((value, part) => {
+      sum += Math.round(value * 100);
+      const from = at;
+      at = clamp(sum, at, all);
+      return { part, from: from / 100, to: at / 100 };
+    })
+    .filter((p) => p.to > p.from);
+}
+
+/** Where the name of a line that crosses the columns at `level` stands: at its right end, or its left one, whichever has no column that passes the line in its half; else over the plot. */
+export function levelEnd(wholes: number[], level: number): "right" | "left" | "over" {
+  const half = Math.ceil(wholes.length / 2);
+  const free = (some: number[]) => some.every((v) => v <= level);
+  return free(wholes.slice(-half)) ? "right" : free(wholes.slice(0, half)) ? "left" : "over";
+}
+
 /** Which month is under a point of a plot, the first or the last one for a point past an end. */
 export const monthAt = (x: number, width: number, count: number) => (width > 0 ? clamp(Math.floor((x / width) * count), 0, count - 1) : 0);
 
@@ -127,8 +153,7 @@ export function runsOf(months: string[]) {
   return runs;
 }
 
-/** Whether a month has its name under the plot when only one of each `every` has: counted from the first January, which always has. */
-export function isNamed(months: string[], at: number, every: number) {
-  const january = Math.max(months.findIndex((m) => m.endsWith("-01")), 0);
-  return (((at - january) % every) + every) % every === 0;
+/** Whether a month has its name under the plot when only one of each `every` has: counted from the first January, or from the month at `from`, which always has. */
+export function isNamed(months: string[], at: number, every: number, from = Math.max(months.findIndex((m) => m.endsWith("-01")), 0)) {
+  return (((at - from) % every) + every) % every === 0;
 }

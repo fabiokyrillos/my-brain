@@ -16,8 +16,8 @@ import { NO_LIMIT, SetLimits } from "./limits";
 /** The rows that stand before the fold, with every other that passed its limit (`inView`). */
 const FIRST = 5;
 
-/** A list as wide as this has the room of a table; a phone never has. */
-const [ROWS, TABLE] = ["desk:@min-[34rem]/where:hidden", "hidden desk:@min-[34rem]/where:table"];
+/** Where it and the chart beside it have this room it is a table; a phone never has. The table is the tighter one when the two stand side by side. */
+const [ROWS, TABLE] = ["desk:@min-[34rem]/pair:hidden", "hidden desk:@min-[34rem]/pair:table"];
 
 /**
  * "Para onde foi": each category of a month (`YYYY-MM`) with what was spent on it, against its limit when it has one.
@@ -79,13 +79,13 @@ export function WhereBlock({ byCategory, limits, month, categories, spent, membe
             <thead>
               <tr className="border-b border-line text-label text-muted *:py-1.5 *:font-semibold">
                 <th scope="col">Categoria</th>
-                <th scope="col" className="w-34 text-right">
+                <th scope="col" className="w-23 text-right @min-[34rem]/where:w-34">
                   Compras
                 </th>
-                <th scope="col" className="w-26 pl-3 text-right">
+                <th scope="col" className="w-16 pl-2 text-right @min-[34rem]/where:w-26 @min-[34rem]/where:pl-3">
                   Do total
                 </th>
-                <th scope="col" className="w-[36%] pl-6">
+                <th scope="col" className="w-[33%] pl-3 @min-[34rem]/where:w-[36%] @min-[34rem]/where:pl-6">
                   Do teto
                 </th>
               </tr>
@@ -102,8 +102,8 @@ export function WhereBlock({ byCategory, limits, month, categories, spent, membe
                       </Link>
                     </td>
                     <td className="text-right font-semibold whitespace-nowrap">{formatMoney(w.total)}</td>
-                    <td className="pl-3 text-right text-meta whitespace-nowrap text-muted">{w.share}</td>
-                    <td className="pl-6 text-meta text-muted">
+                    <td className="pl-2 text-right text-meta text-muted @min-[34rem]/where:pl-3 @min-[34rem]/where:whitespace-nowrap">{w.share}</td>
+                    <td className="pl-3 text-meta text-muted @min-[34rem]/where:pl-6">
                       {w.limit && words ? (
                         <>
                           <span className="block">{words.of}</span>

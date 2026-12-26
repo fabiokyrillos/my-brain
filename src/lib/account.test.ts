@@ -1,7 +1,7 @@
 // The words of "Sai da conta", on invented rows; every figure is one that the answer has. Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Account, type Verdict, accountFoot, accountGiven, accountHero, accountLink, accountParts, accountTitle, accountWords, invoiceRows, missingWords, usualWords, verdictHero } from "./account.ts";
+import { type Account, type Verdict, OUT_PARTS, accountFoot, accountGiven, accountHero, accountLink, accountParts, accountTitle, accountWords, comingWords, invoiceRows, missingWords, monthOut, usualLevel, usualWords, verdictHero } from "./account.ts";
 
 const none = { total: 0, items: 0 };
 const nothing = { cards: [], other_cards: none, card_recurring: none, direct_later: none, direct_recurring: none, cards_total: 0, total: 0 };
@@ -289,4 +289,46 @@ test("what the assistant is given when there is no usual income, no verdict, or 
   assert.ok(none.notes?.some((n) => n.includes("Ainda não há meses completos para prever a renda.")) && !JSON.stringify(none).includes("null"));
   assert.equal(accountGiven(a, "2030-09", judged(ahead)).left?.said, "Com a renda de costume, sobrariam, antes das compras do dia a dia");
   assert.deepEqual(accountGiven(now, "2030-08", null), accountGiven(now, "2030-08"));
+});
+
+test("a month to come with more income launched than usual speaks of what is launched, on the page and to the assistant", () => {
+  const a = one({ state: "ahead", left: null, forecast: { ...nothing, total: 450.1 }, total: 450.1 });
+  const ahead = (more: Partial<Verdict>) => judged({ month: "2030-09-01", state: "ahead", verdict: null, verdict_why: "ahead", left_certain: null, ...more });
+  const usual = (more: Partial<Verdict>) => { const said = verdictHero(a, ahead(more), "2030-09").usual; return said && plain(said); };
+  const more = { income_usual: 1850.1, income_later: 2500, income_to_come: 2500 };
+  assert.equal(usual({ ...more, left: 2049.9 }), "Com a renda já lançada, sobrariam R$ 2.049,90 antes das compras do dia a dia.");
+  assert.equal(usual({ ...more, left: -0.01 }), "Com a renda já lançada, faltariam R$ 0,01 antes das compras do dia a dia.");
+  assert.equal(accountGiven(a, "2030-09", ahead({ ...more, left: 2049.9 })).left?.said, "Com a renda já lançada, sobrariam, antes das compras do dia a dia");
+  assert.equal(accountGiven(a, "2030-09", ahead({ ...more, left: -5 })).left?.said, "Com a renda já lançada, faltariam, antes das compras do dia a dia");
+  // Less than a usual month is launched, or exactly one: it is the usual one that counts.
+  assert.match(usual({ income_usual: 1850.1, income_later: 1000, income_to_come: 1850.1 })!, /^Com a renda de costume/);
+  assert.match(usual({ income_usual: 1850.1, income_later: 1850.1, income_to_come: 1850.1 })!, /^Com a renda de costume/);
+  // No usual month: what is launched, and nothing when nothing is.
+  assert.match(usual({ income_usual: null, income_later: 700, income_to_come: 700 })!, /^Com a renda já lançada/);
+  assert.equal(usual({ income_usual: null, income_later: 0, income_to_come: 0 }), undefined);
+});
+
+test("no tag for a month from which nothing is known to leave", () => {
+  assert.equal(verdictHero(now, judged({ out_paid: 0, out_due: 0, out_foreseen: 0, out_expected: 0, left: 1850.1, verdict: null, verdict_why: "nothing_out" }), "2030-08").tag, undefined);
+});
+
+test("a month of the chart: the figures of the answer, untouched, and what a screen reader is told", () => {
+  const { said, ...of } = monthOut(judged(), "2030-07");
+  assert.deepEqual(of, { month: "2030-08", name: "agosto de 2030", open: "Abrir agosto", whole: 450.1, values: [300.05, 99.9, 50.15], ahead: false, foreseen: true });
+  assert.equal(OUT_PARTS.length, of.values.length);
+  assert.equal(plain(said), "Agosto de 2030: R$ 450,10, já saiu R$ 300,05, ainda vence R$ 99,90, previsto R$ 50,15");
+  assert.equal(plain(monthOut(judged({ out_due: 0, out_foreseen: 0, out_expected: 300.05 }), "2030-08").said), "Agosto de 2030: R$ 300,05, já saiu R$ 300,05, o mês do Resumo");
+  assert.equal(monthOut(judged({ out_foreseen: 0 })).foreseen, false);
+  // A refund that is foreseen is a forecast too, and no part above zero.
+  const back = monthOut(judged({ out_due: 0, out_foreseen: -40, out_expected: 260.05 }));
+  assert.deepEqual([back.foreseen, plain(back.said)], [true, "Agosto de 2030: R$ 260,05, já saiu R$ 300,05"]);
+});
+
+test("the line of the usual income, and the sentence of the months to come", () => {
+  const level = usualLevel([judged(), judged()])!;
+  assert.deepEqual([level.value, level.name, plain(level.said)], [1850.1, "entra no costume", "A linha é o que entra no costume: R$ 1.850,10"]);
+  assert.deepEqual([usualLevel([judged({ income_usual: null })]), usualLevel([])], [null, null]);
+  assert.equal(usualLevel([judged({ income_usual: 0 })])?.value, 0);
+  assert.equal(comingWords([judged(), judged({ state: "ahead" })]), "Dos meses que vêm, só o que já se sabe.");
+  assert.equal(comingWords([judged(), judged({ state: "past" })]), null);
 });

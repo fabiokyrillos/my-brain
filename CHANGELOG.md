@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.5.0 · média · 2026-12-26
+Os meses em volta
+- O Resumo ganhou um gráfico do que sai da conta: dois meses para trás e cinco para a frente, com a linha da renda de costume.
+- Em Compromissos, a previsão passa a ser a mesma do Resumo; o gráfico das parcelas continua, junto das compras parceladas.
+- Mês sem nada a sair não recebe mais o selo de folgado.
+
 ## 4.4.0 · média · 2026-12-26
 O mês em uma palavra
 - O Resumo diz se o mês está folgado, justo ou negativo, e conta a renda que ainda deve entrar.

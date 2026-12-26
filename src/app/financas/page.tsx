@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Block, Empty, LinkBlock } from "@/components/block";
+import { Block, Empty, Row } from "@/components/block";
 import { Columns } from "@/components/columns";
 import { RowFold } from "@/components/fold";
 import { Figure, cameIn } from "@/components/figure";
@@ -7,7 +7,7 @@ import { Icon } from "@/components/icons";
 import { PeriodPicker } from "@/components/period-picker";
 import { Uncompared } from "@/components/uncompared";
 import { Part, early } from "@/components/part";
-import { PanelShape, PartShapes, RowsShape } from "@/components/shapes";
+import { MonthsShape, PanelShape, PartShapes, RowsShape } from "@/components/shapes";
 import { launched } from "@/lib/bulk";
 import {
   type Filters,
@@ -29,13 +29,14 @@ import {
   readCategories,
   readCompleteUntil,
   readPeriod,
+  shiftMonth,
   signedMoney,
   total,
   totals,
   uncomparedWords,
   uncut,
 } from "@/lib/finance";
-import { readAccount, readVerdict } from "@/lib/account";
+import { readAccount, readSeries, readVerdict } from "@/lib/account";
 import { COMMITMENTS, TABS, address, listHref } from "@/lib/money-views";
 import { limitsOverview } from "@/lib/limits";
 import { isMember, requireSession } from "@/lib/session";
@@ -45,6 +46,7 @@ import { AmountRow } from "@/components/amount-row";
 import { AccountHero, InvoicesBlock } from "./account";
 import { eachKind } from "./filters";
 import { MoneyPage } from "./money-page";
+import { MonthsOut } from "./months-around";
 import { FirstLaunch } from "./nothing";
 import { PeriodNotice, periodMark } from "./period-notice";
 import { WhereBlock } from "./where";
@@ -54,8 +56,10 @@ export const metadata: Metadata = { title: "Finanças · My Brain" };
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
 const SAFE = "Seus lançamentos estão guardados.";
+/** The months around the one that is shown: so many before it, and how many there are with it. */
+const [BEFORE, AROUND] = [2, 8];
 
-/** "Resumo": how one month is going, and first what is left in the account. It has no filter, no list and no chart: each of its rows opens "Lançamentos" on what it says. */
+/** "Resumo": how one month is going, and first what is left in the account; then the months around it. It has no filter and no list: each of its rows opens "Lançamentos" on what it says. */
 export default async function MonthPage({ searchParams }: { searchParams: Search }) {
   const { supabase: db, timezone: tz } = await requireSession();
   const sp = await searchParams;
@@ -72,6 +76,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
   // Each may fail alone: the account is there without its verdict, and the categories without their limits.
   const verdict = member ? readVerdict(db, month).catch((error) => (console.error(error), null)) : null;
   const account = early(member ? Promise.all([readAccount(db, month), verdict]) : Promise.resolve(null));
+  const around = early(member ? readSeries(db, shiftMonth(month, -BEFORE), AROUND) : Promise.resolve([]));
   const limits = member ? limitsOverview(db, month).catch((error) => (console.error(error), null)) : [];
   const where = early(Promise.all([totals(db, { ...whole, kind: "expense" }, "category"), limits]));
   const paid = early(ahead ? Promise.resolve([]) : payers(db, period));
@@ -135,13 +140,29 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
                 </Part>
               </div>
             )}
-            {nothing && !member ? null : (
-              <div className="narrow:order-3">
-                <Part what="Não consegui somar as categorias agora." safe={SAFE} waiting={<PartShapes><RowsShape rows={5} bars amount control /></PartShapes>} read={where}>
-                  {([byCategory, all]) => <WhereBlock byCategory={byCategory} limits={all} month={month} categories={categories} spent={spent.total} member={member} nothing={nothing} />}
-                </Part>
+            <div className="@container/pair narrow:order-3">
+              {/* Side by side where the table of the categories has room beside the chart, and as high as each other there. */}
+              <div className="grid gap-x-6 gap-y-section desk:@min-[48rem]/pair:grid-cols-2">
+                <Block on="card" title="O que sai da conta" count={member ? `${AROUND} meses` : undefined}>
+                  {!member ? null : (
+                    <Part what="Não consegui ler os meses em volta agora." safe={SAFE} waiting={<PartShapes><MonthsShape /></PartShapes>} read={around}>
+                      {(series) => <MonthsOut series={series} shown={month} nothing="Nada sai da conta nestes meses, pelo que está lançado." />}
+                    </Part>
+                  )}
+                  {/* On a phone it is the only way there: it stands whatever became of the chart. */}
+                  <ul className="mt-auto border-t border-line font-semibold">
+                    <Row title="Compromissos: parcelas e contas de todo mês" href={commitments} />
+                  </ul>
+                </Block>
+                {nothing && !member ? null : (
+                  <div className="min-w-0">
+                    <Part what="Não consegui somar as categorias agora." safe={SAFE} waiting={<PartShapes><RowsShape rows={5} bars amount control /></PartShapes>} read={where}>
+                      {([byCategory, all]) => <WhereBlock byCategory={byCategory} limits={all} month={month} categories={categories} spent={spent.total} member={member} nothing={nothing} />}
+                    </Part>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
           </>
         }
         right={
@@ -190,11 +211,6 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
                 </Part>
               </div>
             )}
-            <div className="narrow:order-5">
-              <LinkBlock title="Compromissos" href={commitments}>
-                <p className="text-meta text-muted">Parcelas, contas de todo mês e os próximos meses</p>
-              </LinkBlock>
-            </div>
           </>
         }
       />

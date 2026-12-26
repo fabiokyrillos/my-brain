@@ -1,5 +1,5 @@
 import { Columns } from "@/components/columns";
-import { FiguresShape, LineShape, PanelShape, RowsShape } from "@/components/shapes";
+import { FiguresShape, LineShape, MonthsCardShape, PanelShape, RowsShape } from "@/components/shapes";
 import { MoneyLoading } from "./money-loading";
 
 export default function Loading() {
@@ -14,8 +14,11 @@ export default function Loading() {
             <div className="narrow:order-1">
               <PanelShape />
             </div>
-            <div className="narrow:order-3">
-              <RowsShape rows={3} amount bars control />
+            <div className="@container/pair narrow:order-3">
+              <div className="grid gap-x-6 gap-y-section desk:@min-[48rem]/pair:grid-cols-2">
+                <MonthsCardShape />
+                <RowsShape rows={3} amount bars control />
+              </div>
             </div>
           </>
         }

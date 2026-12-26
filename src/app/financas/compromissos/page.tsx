@@ -6,15 +6,18 @@ import { ColumnChart } from "@/components/column-chart";
 import { DeleteForm } from "@/components/delete-form";
 import { Figure } from "@/components/figure";
 import { Part, early } from "@/components/part";
-import { PartShapes, RowsShape } from "@/components/shapes";
+import { ChartShape, MonthsShape, PartShapes, RowsShape } from "@/components/shapes";
+import { Surface } from "@/components/surface";
 import { Segments } from "@/components/tabs";
-import { PLAN_ORDERS, type Plan, type PlanOrder, aheadWords, formatMoney, monthLabel, monthsAhead, orderPlans, paidOf, plans } from "@/lib/finance";
+import { readSeries } from "@/lib/account";
+import { type AheadMonth, PLAN_ORDERS, type Plan, type PlanOrder, aheadWords, formatMoney, monthLabel, monthsAhead, orderPlans, paidOf, plans, shiftMonth } from "@/lib/finance";
 import { COMMITMENTS, TABS, address } from "@/lib/money-views";
-import { requireSession } from "@/lib/session";
+import { isMember, requireSession } from "@/lib/session";
 import { todayLocal } from "@/lib/time";
 import { oneOf } from "@/lib/vocab";
 import { deletePlan } from "../actions";
 import { MoneyPage } from "../money-page";
+import { MonthsOut } from "../months-around";
 import { FirstLaunch } from "../nothing";
 import { RecurringBlock, readRecurring } from "./recurring";
 import { Some } from "./some";
@@ -23,12 +26,12 @@ export const metadata: Metadata = { title: "Compromissos · My Brain" };
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
-/** The months ahead that the chart draws; the ones after them are in its table. */
+/** The months ahead that each chart draws; the instalments of the ones after them are in the table. */
 const CHART_AHEAD = 12;
 /** The purchases that stand before the fold. */
 const FIRST = 5;
 
-/** "Compromissos": what is already committed. The months ahead, the purchases in instalments, and what comes back every month. */
+/** "Compromissos": what is already committed. What leaves the account in the months ahead, the purchases in instalments, and what comes back every month. */
 export default async function AheadPage({ searchParams }: { searchParams: Search }) {
   const { supabase: db, timezone: tz } = await requireSession();
   const sp = await searchParams;
@@ -37,38 +40,33 @@ export default async function AheadPage({ searchParams }: { searchParams: Search
   const all = param("todas") === "1";
   const bought = early(plans(db, null, false));
   const monthly = early(readRecurring(db));
-  const { months, total } = await monthsAhead(db, todayLocal(tz));
-  const drawn = months.slice(0, CHART_AHEAD);
+  const today = todayLocal(tz);
+  const instalments = early(monthsAhead(db, today));
+  const member = await isMember();
+  const ahead = early(member ? readSeries(db, shiftMonth(today.slice(0, 7), 1), CHART_AHEAD) : Promise.resolve([]));
   return (
     <MoneyPage inner="Compromissos">
-      <Block on={months.length > 0 ? "card" : "ground"} title="Já comprometido nos próximos meses">
-        {months.length === 0 ? (
-          <Empty>Nada lançado para os próximos meses. As parcelas de uma compra aparecem aqui, mês a mês.</Empty>
-        ) : (
-          <>
-            <dl className="pb-1">
-              <Figure label="Ao todo" value={formatMoney(total)} beside={`até ${monthLabel(months[months.length - 1].month)}`} />
-            </dl>
-            <ColumnChart
-              key={drawn.map((m) => m.month).join()}
-              start={0}
-              coming
-              months={drawn.map(({ month }) => ({ month, name: monthLabel(month), open: { month, href: `${TABS.resumo}?mes=${month}` } }))}
-              views={[
-                {
-                  label: "Comprometido",
-                  series: ["Comprometido"],
-                  columns: drawn.map((m) => ({ values: [m.total], note: aheadWords(m) })),
-                  more: months.slice(CHART_AHEAD).map((m) => ({ month: m.month, name: monthLabel(m.month), values: [m.total] })),
-                  totals: [{ label: "Total", values: [total] }],
-                },
-              ]}
-            />
-          </>
+      {!member ? null : (
+        <Block on="card" title="O que sai da conta nos próximos meses">
+          <Part what="Não consegui ler o que sai da conta agora." safe="Seus lançamentos estão guardados." waiting={<PartShapes><MonthsShape /></PartShapes>} read={ahead}>
+            {(series) => <MonthsOut series={series} nothing="Nada lançado para os próximos meses. As parcelas de uma compra aparecem aqui, mês a mês." />}
+          </Part>
+        </Block>
+      )}
+      <Part what="Não consegui ler as compras parceladas agora." safe="Elas estão guardadas." waiting={<PartShapes><ChartShape /><RowsShape rows={5} amount control /></PartShapes>} read={bought}>
+        {(every) => (
+          <PlansBlock
+            every={every}
+            all={all}
+            order={order}
+            period={{ mes: param("mes"), inicio: param("inicio"), fim: param("fim") }}
+            head={
+              <Part what="Não consegui somar as parcelas dos próximos meses." safe="Elas estão guardadas." waiting={<PartShapes><ChartShape /></PartShapes>} read={instalments}>
+                {(read) => read.months.length > 0 && <InstalmentsChart {...read} />}
+              </Part>
+            }
+          />
         )}
-      </Block>
-      <Part what="Não consegui ler as compras parceladas agora." safe="Elas estão guardadas." waiting={<PartShapes><RowsShape rows={5} amount control /></PartShapes>} read={bought}>
-        {(every) => <PlansBlock every={every} all={all} order={order} period={{ mes: param("mes"), inicio: param("inicio"), fim: param("fim") }} />}
       </Part>
       <Part what="Não consegui ler o que se repete todo mês." safe="As recorrências estão guardadas." waiting={<PartShapes><RowsShape rows={4} amount control /></PartShapes>} read={monthly}>
         {(read) => <RecurringBlock {...read} />}
@@ -77,8 +75,36 @@ export default async function AheadPage({ searchParams }: { searchParams: Search
   );
 }
 
-/** `every`: the purchases that are over too. `period`: that of the page it was opened from, which the links keep. */
-function PlansBlock({ every, all, order, period }: { every: Plan[]; all: boolean; order: PlanOrder; period: Record<string, string> }) {
+/** What is launched for each month to come, and all of it. */
+function InstalmentsChart({ months, total }: { months: AheadMonth[]; total: number }) {
+  const drawn = months.slice(0, CHART_AHEAD);
+  return (
+    <Surface className="mb-2 flex min-w-0 flex-col gap-2">
+      <h3>Parcelas nos próximos meses</h3>
+      <dl className="pb-1">
+        <Figure label="Ao todo" value={formatMoney(total)} beside={`até ${monthLabel(months[months.length - 1].month)}`} />
+      </dl>
+      <ColumnChart
+        key={drawn.map((m) => m.month).join()}
+        start={0}
+        coming
+        months={drawn.map(({ month }) => ({ month, name: monthLabel(month), open: { month, href: `${TABS.resumo}?mes=${month}` } }))}
+        views={[
+          {
+            label: "Comprometido",
+            series: ["Comprometido"],
+            columns: drawn.map((m) => ({ values: [m.total], note: aheadWords(m) })),
+            more: months.slice(CHART_AHEAD).map((m) => ({ month: m.month, name: monthLabel(m.month), values: [m.total] })),
+            totals: [{ label: "Total", values: [total] }],
+          },
+        ]}
+      />
+    </Surface>
+  );
+}
+
+/** `every`: the purchases that are over too. `period`: that of the page it was opened from, which the links keep. `head`: what stands before the list. */
+function PlansBlock({ every, all, order, period, head }: { every: Plan[]; all: boolean; order: PlanOrder; period: Record<string, string>; head: React.ReactNode }) {
   const shown = orderPlans(all ? every : every.filter((p) => p.remaining > 0), order);
   /** Neither any that is over nor any that is not. */
   const nothing = every.length === 0;
@@ -94,6 +120,7 @@ function PlansBlock({ every, all, order, period }: { every: Plan[]; all: boolean
         ) : null
       }
     >
+      {head}
       {shown.length > 1 ? (
         <Segments stay whole label="Ordem das compras parceladas" tabs={(Object.keys(PLAN_ORDERS) as PlanOrder[]).map((o) => ({ href: to(o, all), label: PLAN_ORDERS[o], active: o === order }))} />
       ) : null}
