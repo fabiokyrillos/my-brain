@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { startTransition, useState } from "react";
+import { type Dock, useDocked } from "./acts";
 import { button } from "./button";
 import { ConfirmButton } from "./confirm-button";
 import { LeaveButton, useLeaveSheet } from "./dialog";
@@ -41,12 +42,14 @@ export type Edit = {
 
 /**
  * The one way to edit something with more than one field: a control, and the dialog it opens. `look`: a row's own title
- * ("line"), a pencil ("edit"), words ("tonal") or a button. The form is made when it opens, so it always starts with what is saved.
+ * ("line"), a pencil ("edit"), words ("tonal") or a button. `dock`: a phone has it in the top bar, by its name. The form is
+ * made when it opens, so it always starts with what is saved.
  */
-export function EditDialog({ look, name, children, open: first = false, title, ...edit }: Edit & { look: keyof typeof LOOKS; name?: string; children?: React.ReactNode }) {
+export function EditDialog({ look, name, dock, children, open: first = false, title, ...edit }: Edit & { look: keyof typeof LOOKS; name?: string; dock?: Dock; children?: React.ReactNode }) {
   const { open, opener, show, closed } = useSheet(first);
   const remember = useLeave(opener);
   const say = useSay();
+  useDocked(dock, name ?? (typeof children === "string" ? children : ""), "pencil", show);
   // In something open, a save closes that too, and it says so.
   const outer = useSaved();
   const saved = (done: Done) => {
@@ -58,7 +61,7 @@ export function EditDialog({ look, name, children, open: first = false, title, .
 
   return (
     <>
-      <button ref={opener} type="button" aria-haspopup="dialog" aria-label={name} onClick={show} className={LOOKS[look]}>
+      <button ref={opener} type="button" aria-haspopup="dialog" aria-label={name} onClick={(e) => show(e.currentTarget)} className={`${LOOKS[look]} ${dock ? "max-lg:hidden" : ""}`}>
         {look === "edit" ? <Icon name="pencil" /> : children}
       </button>
       {open ? <EditSheet title={title} closed={closed} opener={opener} saved={saved} {...edit} /> : null}

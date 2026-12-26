@@ -36,6 +36,8 @@ const textMore = localFont({
 export const metadata: Metadata = {
   title: "My Brain",
   description: "O segundo cérebro da casa.",
+  // On the Home Screen of an iPhone: a window of its own, with the clock over the colour of the page and never over its words.
+  appleWebApp: { capable: true, title: "My Brain", statusBarStyle: "default" },
 };
 
 // `cover`: the bar paints the safe area under it. `resizes-content`: what is written stays above the keyboard. The colour is

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { pill } from "./button";
 import { LinkPending } from "./link-pending";
@@ -68,9 +68,24 @@ const track = "relative flex max-w-full shrink-0 flex-wrap self-start rounded-pa
 const segment = (on: boolean, whole = false) =>
   `press relative isolate inline-flex min-h-11 flex-1 basis-0 items-center justify-center rounded-panel px-[min(0.5rem,2vw)] text-center text-label leading-tight outline-offset-[-2px]! wide:min-w-28 wide:px-4 ${whole ? "wide:whitespace-nowrap" : "min-w-max whitespace-nowrap"} ${on ? "bg-night text-on-night" : "text-muted"}`;
 
-/** The views of one page, each with an address. */
+/** The views of one page, each with an address. On a phone they stay under the top bar, and nothing else does. */
 export function Tabs({ label, tabs }: { label: string; tabs: Tab[] }) {
-  return <Line label={label} tabs={tabs} current="page" />;
+  const box = useRef<HTMLDivElement>(null);
+  const [rows, setRows] = useState(1);
+  useEffect(() => {
+    const size = new ResizeObserver(() => {
+      const [line, first] = [box.current?.firstElementChild, box.current?.querySelector("a")];
+      if (line && first && first.offsetHeight > 0) setRows(Math.round((line.clientHeight - 8) / first.offsetHeight));
+    });
+    if (box.current) size.observe(box.current);
+    return () => size.disconnect();
+  }, []);
+  // In more than one row, with large text, they would take the page.
+  return (
+    <div ref={box} data-tabs={rows > 1 ? undefined : ""} className={`flex max-lg:-mx-(--gutter) max-lg:-mt-5 max-lg:-mb-1.5 max-lg:border-b max-lg:border-transparent max-lg:bg-paper max-lg:px-(--gutter) max-lg:py-1.5 lg:contents ${rows > 1 ? "" : "z-strip max-lg:sticky max-lg:top-[calc(var(--top)+var(--safe-top))]"}`}>
+      <Line label={label} tabs={tabs} current="page" />
+    </div>
+  );
 }
 
 /**

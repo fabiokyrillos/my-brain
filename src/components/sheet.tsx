@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useContext, useId, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useId, useRef, useState } from "react";
 import type { Height } from "@/lib/sheet-heights";
+import { type Dock, useDocked } from "./acts";
 import { button } from "./button";
 import { Dialog, LeaveButton, dialogTitle, useCloseSheet } from "./dialog";
 import { type Done, useSay } from "./done-line";
@@ -80,11 +81,15 @@ export const SheetFoot = ({ problem, children }: { problem: string | null; child
   </div>
 );
 
-/** A control (`opener`) and the sheet it opens. */
+/** A control (`opener`) and the sheet it opens. `show` may be told which control was pressed, when there is more than one: the focus goes back to that. */
 export function useSheet(first = false) {
   const [open, setOpen] = useState(first);
-  const opener = useRef<HTMLButtonElement>(null);
-  return { open, opener, show: () => setOpen(true), closed: () => setOpen(false) };
+  const opener = useRef<HTMLElement>(null);
+  const show = useCallback((from?: HTMLElement) => {
+    if (from) opener.current = from;
+    setOpen(true);
+  }, []);
+  return { open, opener: opener as React.RefObject<HTMLButtonElement | null>, show, closed: () => setOpen(false) };
 }
 
 export const LOOKS = {
@@ -108,21 +113,29 @@ export type Opens = {
   look?: "button" | "main" | "tonal" | "more";
   /** An address may open it. */
   open?: boolean;
+  /** Its place on a phone, where the page does not show it: the pill at the foot, or the "⋯" of the top. Null: where the page has it. */
+  dock?: Dock | null;
+  /** What it is called there, when its word on the page says less. */
+  named?: string;
 };
 
 /**
  * A control and what it opens, in a sheet: a form that creates something, whose button is the foot; or, with `menu`, what
- * else can be done to a thing. A save closes it and says so; with `stays`, the form is there for the next one.
+ * else can be done to a thing. A save closes it and says so; with `stays`, the form is there for the next one. `phone`: a
+ * computer has another way to do it.
  */
-export function Opener({ label, title = label, look = "button", open: first = false, menu = false, stays = false, children }: Opens & { menu?: boolean; stays?: boolean; children: React.ReactNode }) {
+export function Opener({ label, title = label, look = "button", open: first = false, dock, named = label, menu = false, stays = false, phone = false, children }: Opens & { menu?: boolean; stays?: boolean; phone?: boolean; children: React.ReactNode }) {
   const { open, opener, show, closed } = useSheet(first);
   const remember = useLeave(opener);
   const say = useSay();
+  useDocked(dock ?? undefined, named, look === "more" ? "more" : undefined, show);
   return (
     <>
-      <button ref={opener} type="button" aria-haspopup="dialog" aria-label={look === "more" ? label : undefined} onClick={show} className={LOOKS[look]}>
-        {look === "more" ? <Icon name="more" /> : label}
-      </button>
+      {phone ? null : (
+        <button ref={opener} type="button" aria-haspopup="dialog" aria-label={look === "more" ? label : undefined} onClick={(e) => show(e.currentTarget)} className={`${LOOKS[look]} ${dock ? "max-lg:hidden" : ""}`}>
+          {look === "more" ? <Icon name="more" /> : label}
+        </button>
+      )}
       {open ? (
         <Sheet title={title} size={menu ? "medium" : "large"} closed={closed} opener={opener}>
           {stays ? (

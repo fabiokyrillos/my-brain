@@ -19,6 +19,6 @@ function what(params: URLSearchParams): { what: string; safe: string } {
 
 export default function Failed(failure: Failure) {
   const params = useSearchParams();
-  const unnamed = params.get("dica") ? "Dica" : params.get("cidade") ? "Cidade" : "Viagem";
+  const unnamed = params.get("ver") === "lugares" ? "Lugar" : params.get("dica") ? "Dica" : params.get("cidade") ? "Cidade" : "Viagem";
   return <PageFailed {...failure} head={<UsHead unnamed={unnamed} />} {...what(params)} />;
 }

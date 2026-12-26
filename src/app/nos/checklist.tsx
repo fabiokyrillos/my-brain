@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useOptimistic, useRef, useState, useTransition } from "react";
-import { AddRow } from "@/components/add-row";
+import { AddMany } from "@/components/add-row";
 import { Bar } from "@/components/bar";
 import { Empty, Row, Rows } from "@/components/block";
 import { pill } from "@/components/button";
@@ -10,7 +10,7 @@ import { Field, Select, inputClass } from "@/components/fields";
 import { Icon } from "@/components/icons";
 import { useLeave } from "@/components/leave";
 import { Again, Notice } from "@/components/notice";
-import { Opener, sheetBody } from "@/components/sheet";
+import { Opener } from "@/components/sheet";
 import { WorkButton } from "@/components/submit-button";
 import { TickButton } from "@/components/tick";
 import { fold } from "@/lib/text";
@@ -130,42 +130,17 @@ export function Checklist({ trip, groups, done, total }: { trip: string; groups:
           );
         })}
       </div>
-      <div className="border-t border-line pt-3">
-        <Opener stays label="Novo item">
-          <NewItems
-            trip={trip}
-            groups={names}
-            added={(group) => setOpen(group)}
-          />
+      <div className="border-t border-line pt-3 max-lg:contents">
+        <Opener stays dock="main" label="Novo item">
+          {/* What was added is in front of the person when the sheet goes. */}
+          <AddMany action={writeItem} label="Adicionar o item" of="title" added={(form) => setOpen(String(form.get("new_group") || form.get("group") || "").trim())}>
+            <input type="hidden" name="trip_id" value={trip} />
+            <input name="title" required maxLength={160} placeholder="Item" aria-label="Item" className={`${inputClass} basis-full`} />
+            <GroupFields groups={names} />
+          </AddMany>
         </Opener>
       </div>
     </>
-  );
-}
-
-/** Items one after the other: after each the field is empty again, and says what went to the list. */
-function NewItems({ trip, groups, added }: { trip: string; groups: string[]; added: (group: string) => void }) {
-  const [last, setLast] = useState<string | null>(null);
-  return (
-    <div className={sheetBody}>
-      <AddRow
-        action={async (previous, form) => {
-          const answer = await writeItem(previous, form);
-          setLast(answer ? null : String(form.get("title") ?? "").trim());
-          // What was added is in front of the person when the sheet goes.
-          if (!answer) added(String(form.get("new_group") || form.get("group") || "").trim());
-          return answer;
-        }}
-        label="Adicionar o item"
-      >
-        <input type="hidden" name="trip_id" value={trip} />
-        <input name="title" required maxLength={160} placeholder="Item" aria-label="Item" className={`${inputClass} basis-full`} />
-        <GroupFields groups={groups} />
-      </AddRow>
-      <p role="status" className="text-label wrap-anywhere text-muted">
-        {last ? `Na lista: ${last}` : ""}
-      </p>
-    </div>
   );
 }
 

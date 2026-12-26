@@ -81,7 +81,7 @@ export default async function TodayPage() {
           <>
             <Block title="Para hoje" action={<Link href="/lembretes" className={button.tonal}>Ver lembretes</Link>}>
               {things === 0 ? (
-                <Empty title="Dia livre." opens={{ label: "Deixar um recado no mural", title: "Nova nota", look: "button", form: <NewNote max={NOTE_MAX} /> }}>
+                <Empty title="Dia livre." opens={{ label: "Deixar um recado no mural", title: "Nova nota", look: "button", dock: null, form: <NewNote max={NOTE_MAX} /> }}>
                   {chores.some((c) => isStale(c.days_until)) ? "Nada vence hoje." : "Nada vence hoje e a casa está em dia."}
                 </Empty>
               ) : null}

@@ -58,14 +58,14 @@ export function Block({
       name
     );
   return (
-    <Surface as="section" on={on} id={id} className={`flex min-w-0 scroll-mt-4 flex-col ${cards ? "gap-3" : "gap-2"}`}>
+    <Surface as="section" on={on} id={id} className={`flex min-w-0 under-top flex-col ${cards ? "gap-3" : "gap-2"}`}>
       {controls.length > 0 ? (
         // The controls go above the head when there is no room for both, which happens with large text.
         <div className="flex min-h-11 flex-wrap-reverse items-end justify-between gap-2">
           <div className="min-w-0 grow basis-24 self-center">{heading}</div>
           <div className="ml-auto flex max-w-full flex-wrap gap-2">
             {controls.map(({ form, ...control }) => (
-              <Opener key={control.label} {...control}>
+              <Opener key={control.label} dock="main" {...control}>
                 {form}
               </Opener>
             ))}
@@ -300,7 +300,7 @@ export function Row({
     </Line>
   );
   return (
-    <li id={id} className={`answers relative scroll-mt-4 ${roomy ? "min-h-16 py-3" : "min-h-13 py-1"}`}>
+    <li id={id} className={`answers relative under-top ${roomy ? "min-h-16 py-3" : "min-h-13 py-1"}`}>
       {line}
       {pick ? under : null}
     </li>
@@ -360,7 +360,7 @@ export function Warned({ children }: { children: React.ReactNode }) {
  * What stands where there is nothing. Alone, one quiet sentence, for a part of a page that is often without anything. With
  * a `title`, a place that nobody has used yet: one short sentence, one line of what it is for, and what begins it, as a
  * button: `opens`, the form that the head of the block would open, which then is not there too, or `action`. `whole`: it
- * stands for the whole screen, on a card of its own.
+ * stands for the whole screen, on a card of its own, and a phone has the button there; in a part of a page it has the pill.
  */
 export function Empty({ title, opens, action, whole = false, children }: { title?: string; opens?: Opens; action?: React.ReactNode; whole?: boolean; children: React.ReactNode }) {
   if (!title) return <p className="text-muted">{children}</p>;
@@ -372,7 +372,7 @@ export function Empty({ title, opens, action, whole = false, children }: { title
       {opens || action ? (
         <div className="flex max-w-full flex-wrap gap-2 pt-2">
           {opens ? (
-            <Opener look="main" {...control}>
+            <Opener look="main" dock={whole ? null : "main"} {...control}>
               {form}
             </Opener>
           ) : null}

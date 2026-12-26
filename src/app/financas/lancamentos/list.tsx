@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { DockedLink } from "@/components/acts";
 import { Block, Empty } from "@/components/block";
 import { button } from "@/components/button";
 import { Fold } from "@/components/fold";
@@ -91,22 +92,25 @@ export async function ListView({ db, categories, filters, later, count: counting
     <Block>
       <h2 tabIndex={-1} className="sr-only">Lista</h2>
       {choosing || count > 0 || laterRows.length > 0 ? (
-        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4">
+        <div className={`flex min-h-11 flex-wrap items-center justify-between gap-x-4 ${orders && !choosing ? "max-lg:hidden" : ""}`}>
           <p className="min-w-0 flex-1 basis-24 text-label text-muted">{choosing ? "Escolha os que quer mudar." : launched(count)}</p>
-          <Link id={SELECT} href={to(choosing ? {} : { selecao: "1" })} replace={choosing} scroll={false} className={`ml-auto ${button.tonal}`}>
+          <Link id={SELECT} href={to(choosing ? {} : { selecao: "1" })} replace={choosing} scroll={false} className={`ml-auto ${button.tonal} ${choosing ? "" : "max-lg:hidden"}`}>
             {choosing ? "Sair da seleção" : "Selecionar"}
             <LinkPending />
           </Link>
         </div>
       ) : null}
+      {!choosing && (count > 0 || laterRows.length > 0) ? <DockedLink label="Selecionar" href={to({ selecao: "1" })} scroll={false} /> : null}
       {orders ? (
         <>
           {/* Where there is no table, whose heads do the same. */}
-          <LiveForm path={LIST} submit="Ordenar" className="pb-1 wide:hidden">
+          <LiveForm path={LIST} submit="Ordenar" className={`pb-1 wide:hidden ${choosing ? "" : "max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-4"}`}>
             {Object.entries({ ...keep, ...same }).map(([name, value]) => (
               <input key={name} type="hidden" name={name} value={value} />
             ))}
-            <Field label="Ordem">
+            {/* On a phone, how many there are and their order share a line. */}
+            {choosing ? null : <p className="min-w-0 flex-1 basis-24 text-label text-muted lg:hidden">{launched(count)}</p>}
+            <Field label={<span className={choosing ? "" : "max-lg:sr-only"}>Ordem</span>}>
               <Select live name="ordem" options={OTHERS} value={byDay ? null : order} empty={NEWEST} />
             </Field>
           </LiveForm>

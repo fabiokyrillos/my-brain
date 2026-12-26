@@ -22,6 +22,7 @@ import { IconButton } from "@/components/icon-button";
 import { Icon } from "@/components/icons";
 import { KIND_ICONS } from "@/components/stand";
 import { Surface } from "@/components/surface";
+import { TopBar } from "@/components/top-bar";
 import { deleteEntry, removeAttachment, updateEntry } from "./actions";
 import { AboutFields } from "./about-fields";
 import { AddFiles } from "./add-files";
@@ -95,7 +96,8 @@ export async function Record({ session, id, list }: { session: Session; id: stri
   const found = await read(session, id);
   if (!found) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 max-lg:pt-(--top) max-lg:[--gap:1rem]">
+        <TopBar name="Registro" back={back} />
         {back}
         <div className="flex justify-end narrow:hidden">{close}</div>
         <Empty>Esse registro não existe mais.</Empty>
@@ -108,12 +110,14 @@ export async function Record({ session, id, list }: { session: Session; id: stri
 
   return (
     <article className="flex min-w-0 flex-col gap-6">
+      <TopBar name={e.summary ?? e.raw_text.trim()} back={back} />
       <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 max-lg:min-h-(--top)">
           {back}
           <div className="flex items-center gap-2 wide:grow wide:justify-end">
             <EditDialog
               look="button"
+              dock="more"
               title="Editar registro"
               action={updateEntry}
               fields={<EntryFields e={e} tz={tz} people={names} />}

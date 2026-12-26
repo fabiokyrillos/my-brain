@@ -26,7 +26,7 @@ export function ChooseCover({ city, has, stand }: { city: string; has: boolean; 
   const saved = (said: string) => (outer ?? say)({ text: said });
   return (
     <>
-      <button ref={opener} type="button" aria-haspopup="dialog" onClick={show} className={button.tonal}>
+      <button ref={opener} type="button" aria-haspopup="dialog" onClick={(e) => show(e.currentTarget)} className={button.tonal}>
         Escolher capa
       </button>
       {open ? (

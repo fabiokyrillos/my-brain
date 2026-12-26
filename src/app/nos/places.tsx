@@ -25,6 +25,7 @@ import { OutLink } from "@/components/round-link";
 import { placeStand } from "@/components/stand";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
+import { OneHead } from "../heads";
 import { addVisit, addWish, deletePlace, deleteVisit, editPlace, editVisit } from "./actions";
 import { Photos } from "./photos";
 import { PlaceFields } from "./place-fields";
@@ -222,6 +223,7 @@ export async function PlaceView({ db, id, notice, editing, registering }: { db: 
   if (!p || !data) {
     return (
       <>
+        <OneHead title="Lugar" back={back} trailing={false} />
         {back}
         <Empty>Esse lugar não existe mais.</Empty>
       </>
@@ -236,6 +238,7 @@ export async function PlaceView({ db, id, notice, editing, registering }: { db: 
 
   return (
     <>
+      <OneHead title={p.name} back={back} />
       {back}
       {Object.hasOwn(NOTICES, notice) ? (
         notice === "salvo" || notice === "ok" ? (
@@ -254,7 +257,7 @@ export async function PlaceView({ db, id, notice, editing, registering }: { db: 
           <section className="flex min-w-0 flex-col gap-4">
             {hero ? <Picture src={hero} stand={placeStand(p.kind)} eager className="aspect-video w-full rounded-panel" /> : null}
             <div className="flex flex-col items-start gap-1 wrap-anywhere">
-              <h2 className="text-title-1 font-extrabold">{p.name}</h2>
+              <h2 className="text-title-1 font-extrabold max-lg:hidden">{p.name}</h2>
               <p>{join(placeKind(p.kind), p.cuisines.join(", "))}</p>
               {p.neighborhood || row.city ? <p>{join(p.neighborhood, row.city)}</p> : null}
               <p className="font-semibold">{join(average(p), visitsText(p.visits))}</p>
@@ -280,10 +283,11 @@ export async function PlaceView({ db, id, notice, editing, registering }: { db: 
                 <p className="text-meta text-muted">Sem pino: não aparece no mapa.</p>
               )}
             </div>
-            <div>
+            <div className="max-lg:contents">
               <EditDialog
                 key={id}
                 look="tonal"
+                dock="more"
                 open={editing}
                 title="Editar lugar"
                 action={editPlace}

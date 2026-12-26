@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AddRow } from "@/components/add-row";
+import { AddMany, AddRow } from "@/components/add-row";
 import { Block, Empty, Row, Rows, WaysBack } from "@/components/block";
 import { Columns } from "@/components/columns";
 import { DeleteForm } from "@/components/delete-form";
@@ -7,12 +7,13 @@ import { Fold } from "@/components/fold";
 import { Field, inputClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { Page, PageHead } from "@/components/page";
+import { Opener } from "@/components/sheet";
 import { Part, early } from "@/components/part";
 import { SubmitButton } from "@/components/submit-button";
 import { Tick } from "@/components/tick";
 import { HouseTabs } from "../views";
 import { type Session, isMember, requireSession } from "@/lib/session";
-import { readExpiries } from "@/lib/expiries";
+import { newExpiry, readExpiries } from "@/lib/expiries";
 import { localParts } from "@/lib/time";
 import { oneOf } from "@/lib/vocab";
 import { dayText, readDates, readList, rows } from "@/lib/house";
@@ -35,7 +36,7 @@ export default async function HousePage({ searchParams }: { searchParams: Promis
 
   return (
     <Page>
-      <PageHead title="Casa" root />
+      <PageHead title="Casa" root more={view === "datas" && (await isMember()) ? [{ label: "Novo vencimento", href: newExpiry() }] : undefined} />
       <HouseTabs />
 
       {view === "tarefas" ? <ChoresView session={session} all={sp.inativas === "1"} year={sp.periodo === "12-meses"} /> : null}
@@ -76,15 +77,13 @@ function ItemFields({ i }: { i: { id: string; name: string; quantity: string | n
   );
 }
 
-/** The last row of the list: a field and a round "+". */
-function NewItem() {
-  return (
-    <AddRow action={addToList} label="Adicionar o item">
-      <input name="name" required maxLength={120} placeholder="Item" aria-label="Item" className={`${inputClass} flex-1 basis-32`} />
-      <input name="quantity" maxLength={60} placeholder="Quantidade" aria-label="Quantidade" className={`${inputClass} max-w-full flex-none basis-30`} />
-    </AddRow>
-  );
-}
+/** What is written of an item that goes on the list. */
+const NEW_ITEM = (
+  <>
+    <input name="name" required maxLength={120} placeholder="Item" aria-label="Item" className={`${inputClass} flex-1 basis-32`} />
+    <input name="quantity" maxLength={60} placeholder="Quantidade" aria-label="Quantidade" className={`${inputClass} max-w-full flex-none basis-30`} />
+  </>
+);
 
 async function ShoppingView({ db, timezone }: { db: Session["supabase"]; timezone: string }) {
   const [open, bought] = await Promise.all([
@@ -113,10 +112,18 @@ async function ShoppingView({ db, timezone }: { db: Session["supabase"]; timezon
                 edit={{ name: `Editar: ${i.name}`, title: "Editar item", action: updateItem, fields: <ItemFields i={i} /> }}
               />
             ))}
-            <li className="pt-3">
-              <NewItem />
+            {/* The last row of the list on a computer; a phone has the pill. */}
+            <li className="pt-3 max-lg:hidden">
+              <AddRow action={addToList} label="Adicionar o item">
+                {NEW_ITEM}
+              </AddRow>
             </li>
           </Rows>
+          <Opener phone stays dock="main" label="Novo item">
+            <AddMany action={addToList} label="Adicionar o item" of="name">
+              {NEW_ITEM}
+            </AddMany>
+          </Opener>
         </Block>
       }
       right={

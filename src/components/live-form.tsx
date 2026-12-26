@@ -214,7 +214,7 @@ export function Filters({ active, round = false, children }: { active: number; r
   const label = active > 0 ? `Filtrar (${active})` : "Filtrar";
   return (
     <>
-      <button ref={opener} type="button" aria-haspopup="dialog" aria-label={label} onClick={show} className={round ? (active > 0 ? iconButton.fieldOn : iconButton.field) : button.tonal}>
+      <button ref={opener} type="button" aria-haspopup="dialog" aria-label={label} onClick={(e) => show(e.currentTarget)} className={round ? (active > 0 ? iconButton.fieldOn : iconButton.field) : button.tonal}>
         {round ? <Icon name="filter" /> : label}
       </button>
       <Sheet stays title="Filtros" size="medium" open={open} closed={closed} opener={opener}>

@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.0.0 · grande · 2026-12-26
+Cara de app
+- No celular, o nome da tela e as abas ficam no topo enquanto você rola.
+- Um botão só para criar, sempre no mesmo canto.
+- O app instalado na Tela de Início ganhou acabamento próprio.
+
 ## 3.22.0 · média · 2026-12-25
 O app responde
 - Marcar, salvar e desfazer agora têm movimento e confirmação.

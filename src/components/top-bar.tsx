@@ -1,0 +1,92 @@
+"use client";
+
+import Link from "next/link";
+import { createContext, useRef, useState } from "react";
+import { type Act, useActs } from "./acts";
+import { Bell } from "./bell";
+import { button } from "./button";
+import { IconButton } from "./icon-button";
+import { LinkPending } from "./link-pending";
+import { inPlace } from "./over";
+import { useScrolled } from "./scrolled";
+import { Sheet, sheetBody, useSheet } from "./sheet";
+
+/** The way back in it is an icon (`BackLink`). */
+export const InBar = createContext(false);
+
+/**
+ * The top of a phone, 44 px that stay: the way back of a deeper screen at the left, one control at the right, and, once the
+ * large name has gone up behind it, the name and a ground. It takes no room of the page: the head stands in the same
+ * line, so nothing moves when the ground comes. `more`: what is in its "⋯" from the start.
+ */
+export function TopBar({ name, back, root, more = [] }: { name: React.ReactNode; back?: React.ReactNode; root?: boolean; more?: Act[] }) {
+  const bar = useRef<HTMLDivElement>(null);
+  const [named, setNamed] = useState(false);
+  /** Something other than the name is behind it. */
+  const [ground, setGround] = useState(false);
+  const acts = [...more, ...useActs("more")];
+  useScrolled((y) => {
+    if (!bar.current?.checkVisibility()) return;
+    const title = [...document.querySelectorAll<HTMLElement>("#conteudo h1")].find((h) => h.checkVisibility());
+    const [box, foot] = [title?.getBoundingClientRect(), bar.current.getBoundingClientRect().bottom];
+    // What comes after the name would pass under the controls: the ground comes right before it.
+    const past = y > 0 && (!box || box.bottom <= foot - 12);
+    setNamed(past);
+    // A name that is not in this line has things over it, which go up first.
+    setGround(past || (y > 8 && box !== undefined && box.top + y > bar.current.offsetHeight + 8));
+  });
+  return (
+    <div
+      ref={bar}
+      data-top
+      data-ground={ground ? "" : undefined}
+      className="pointer-events-none sticky top-0 z-strip -mx-(--gutter) -mt-(--safe-top) mb-[calc(-1*(var(--top)+var(--gap,1.5rem)))] flex h-[calc(var(--top)+var(--safe-top))] shrink-0 items-center gap-1 px-(--gutter) pt-(--safe-top) *:pointer-events-auto data-ground:pointer-events-auto data-ground:bg-paper lg:hidden"
+    >
+      <InBar.Provider value>{back}</InBar.Provider>
+      <p aria-hidden className={`pointer-events-none! min-w-0 flex-1 truncate fit-title-3/6 leading-tight font-bold transition-opacity duration-fast ${named ? "" : "opacity-0"}`}>
+        {name}
+      </p>
+      {acts.length > 0 ? (
+        <Trailing acts={acts} raised={root && !ground} edge={root} />
+      ) : root ? (
+        // The one in the head has gone up with it.
+        <div className={named ? "-mr-2" : "-mr-2 invisible"}>
+          <Bell bar />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** One control: what there is to do, when it is one thing with an icon of its own, or "⋯" and all of it in a sheet. */
+function Trailing({ acts, raised = false, edge = false }: { acts: Act[]; raised?: boolean; edge?: boolean }) {
+  const { open, opener, show, closed } = useSheet();
+  const [only] = acts;
+  const look = raised ? "raised" : "bare";
+  // On a root page it is in line with the round buttons beside it.
+  const place = edge ? "" : "-mr-2";
+  if (acts.length === 1 && only.icon && only.show) return <IconButton look={look} icon={only.icon} name={only.label} aria-haspopup="dialog" onClick={(e) => only.show(e.currentTarget)} className={place} />;
+  return (
+    <>
+      <IconButton look={look} icon="more" name="Mais ações" aria-haspopup="dialog" onClick={(e) => show(e.currentTarget)} className={place} />
+      {open ? (
+        <Sheet title="Mais ações" size="medium" closed={closed} opener={opener}>
+          <div className={sheetBody}>
+            {acts.map((act) =>
+              act.href !== undefined ? (
+                <Link key={act.label} href={act.href} scroll={act.scroll} className={`relative ${button.secondary}`}>
+                  {act.label}
+                  <LinkPending />
+                </Link>
+              ) : (
+                <button key={act.label} type="button" aria-haspopup="dialog" onClick={() => inPlace((from) => act.show(from ?? document.body))} className={button.secondary}>
+                  {act.label}
+                </button>
+              ),
+            )}
+          </div>
+        </Sheet>
+      ) : null}
+    </>
+  );
+}

@@ -64,14 +64,14 @@ export async function YearView({ session, year }: { session: Session; year: numb
             <JarButton key={year} year={year} papers={parts.jar.map((m) => ({ ...wordsOf(m), month: monthName(m.happened_on).toLowerCase(), at: m.in_pot_at }))} />
           </header>
           {first ? <Remember key={year} year={year} papers={parts.papers.map(wordsOf)} first={first} /> : null}
-          <div className={inviting ? "flex flex-col items-start gap-1 rounded-card border-2 border-dashed border-control p-4" : ""}>
+          <div className={inviting ? "flex flex-col items-start gap-1 rounded-card border-2 border-dashed border-control p-4" : "max-lg:contents"}>
             {inviting ? (
               <>
                 <p className="font-semibold">{monthName(today)} ainda não tem um momento.</p>
                 <p className="pb-2 text-muted">O que valeu a pena este mês?</p>
               </>
             ) : null}
-            <Opener label="Guardar um momento" look={inviting ? "main" : "button"}>
+            <Opener dock="main" label="Guardar um momento" look={inviting ? "main" : "button"}>
               <NoticeForm action={writeMoment} submit={<SubmitButton className="self-end">Guardar</SubmitButton>}>
                 <MomentFields members={members} year={year} userId={session.userId} />
               </NoticeForm>
