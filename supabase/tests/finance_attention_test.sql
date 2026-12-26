@@ -161,7 +161,7 @@ select pg_temp.clear();
 -- 6. A card with no statement for months: the current month only.
 select pg_temp.statement(107, 'Banco Um', '2031-01-31', '2031-01-20'), pg_temp.card('2031-02-01', 'Banco Um'), pg_temp.card('2031-05-17', 'Banco Um');
 select is(pg_temp.item('card_stale'), '{"kind": "card_stale", "count": 1, "rows": [{"bank": "Banco Um", "last_due_on": "2031-01-31", "items": 2}]}'::jsonb, 'its last statement was due the day before the three months: every key');
-select is(pg_temp.kinds('2031-04-01') || pg_temp.kinds('2031-06-01'), '--', 'never of another month');
+select is(coalesce(pg_temp.item('card_stale', '2031-04-01'), pg_temp.item('card_stale', '2031-06-01')), null, 'never of another month');
 select pg_temp.card('2031-05-18', 'Banco Um'), pg_temp.card('2031-01-31', 'Banco Um'), pg_temp.card('2031-03-01', 'Banco Dois'), pg_temp.card('2031-03-01', null);
 select is(pg_temp.each('card_stale', 'items'), '2', 'a purchase of tomorrow, one before the three months, those of a bank with no statement and those of none are not counted');
 update public.statement_imports set invoice_due_on = '2031-02-01';

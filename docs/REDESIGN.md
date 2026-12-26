@@ -195,14 +195,16 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 15. The menu of a task that opens with its form keeps the half of the screen.
 16. A usual month as a line in the charts comes with the months around it, in a later phase. A limit still has no history, and the bars of a list stay shares.
 17. In the bar of a computer the badge of the records says less before any action goes to the "⋯": at 1440 px "Selecionar" is in view.
+18. The table of the months has no row of total: months that are over and months that are foreseen do not add up to anything.
+19. Timed on the hosted project by the coordinator: `month_series` takes about a quarter of a second for the eight months of "Resumo" and four tenths for the twelve of "Compromissos"; `finance_attention` about three tenths in the current month.
 
 ## 12. Finanças opens with what is left (phase 44)
 
 1. The tabs are "Resumo", "Lançamentos" and "Análise". "Compromissos" (what "Futuro" was) is a page of its own, which "Resumo" leads to.
 2. The one panel of "Resumo" says what is left in the account in the month, by `month_verdict` (section 14), and by `account_month` when that cannot be read; of a month to come, what is foreseen to leave it. What was received less what was bought is another figure, "Diferença", and is only in the sheet of the account, which says that it is not that.
-3. A statement that is missing is said right under the panel, and never only in the sheet; the figure then has the word "parcial" beside its name.
+3. A statement that is missing is said right under the panel, as a row of "Pede atenção" (section 16), and never only in the sheet; the figure then has the word "parcial" beside its name.
 4. "Para onde foi" has each category once: against its limit when it has one, and else against the largest, in `compare`, without a track. It is the one list where a bar is not the part that its percentage says: the brief of the phase asks for it.
-5. Not there until the database gives them: what asks for attention, the account over the months, and a usual month in the charts.
+5. What asks for attention (section 16), the account over the months and a usual month in the charts (section 15) came when the database gave them.
 
 ## 13. The computer has a frame and a scale of its own (phase 45)
 
@@ -230,3 +232,12 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 4. **The read-out** is over the plot: the month, "Previsto" when some of it is, the figure, its parts above zero, and, of another month, "Abrir janeiro". Every month keeps the room of the one that says the most, so the plot stands still under a finger. It has no legend of its own.
 5. **The month that the page shows** has a short mark under its name, apart from the bar of the chosen column, and keeps its name where others lose theirs.
 6. **"Compromissos"** opens with the same chart, of twelve months from the next one. The chart of the instalments is the head of "Compras parceladas".
+
+## 16. What asks for attention (phase 48)
+
+1. **The card "Pede atenção"** of "Resumo" is there only when something asks for it: right under the panel on a phone, at the top of the right column on a computer. A month with nothing to say has no card and no word of it, and so has one with only transactions to put in order. What asks, and in which order, is said by `finance_attention` alone; the page has no threshold of its own.
+2. **The head**: the triangle of a warning, the name, and how many rows it has, in a badge of `night`. What to put in order in the transactions is not counted.
+3. **A row** is one sentence that leads to where the thing is solved, after an icon in `warning` that says its kind. Nothing in it is `danger`: the octagon stays for a failure and for what is late. A cost of every month that was not launched also has "Lançar", which opens the form with its name, category and way of paying, and the amount to be said.
+4. **More than five rows**: the first five, and the others behind "Ver mais 3". The last one of all, in quiet type and with no icon, is what to put in order.
+5. **It comes by itself**, keeps no place while it waits, and moves the page once at most. When it cannot be read it says so in one quiet line, and a missing statement has its notice of before in its place.
+6. Nothing left the place where it was: the mark of a passed limit in "Para onde foi", the notice of a price in "Compromissos", "Para arrumar" in "Conta e mais". The assistant is given the same sentences.
