@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.1.0 · média · 2026-12-26
+Gráficos que dá para ler
+- Gráficos com escala e valor: toque e arraste para ver cada mês.
+- As barras mostram o que dizem: o teto tem marca e o que passou aparece além dela.
+
 ## 4.0.0 · grande · 2026-12-26
 Cara de app
 - No celular, o nome da tela e as abas ficam no topo enquanto você rola.

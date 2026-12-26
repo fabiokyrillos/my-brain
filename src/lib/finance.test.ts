@@ -37,7 +37,6 @@ import {
   readPeriod,
   repeatMonths,
   repetition,
-  roundAbove,
   share,
   sharedMonths,
   shareText,
@@ -167,8 +166,7 @@ test("what was left, or missing", () => {
   assert.equal(leftOver(5, 5).label, "Sobrou");
 });
 
-test("the reference line of the chart", () => {
-  assert.deepEqual([0, 0.7, 10, 1001, 8400].map(roundAbove), [0, 0.8, 10, 1200, 10000]);
+test("the amount beside a line of a chart", () => {
   assert.deepEqual([800, 1500, 10000, -2500000].map(shortAmount), ["800", "1,5 mil", "10 mil", "-2,5 mi"]);
 });
 

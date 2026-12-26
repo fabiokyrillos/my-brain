@@ -52,6 +52,7 @@ export default async function AheadPage({ searchParams }: { searchParams: Search
             <ColumnChart
               key={drawn.map((m) => m.month).join()}
               start={0}
+              coming
               months={drawn.map(({ month }) => ({ month, name: monthLabel(month), open: { month, href: `${TABS.mes}?mes=${month}` } }))}
               views={[
                 {

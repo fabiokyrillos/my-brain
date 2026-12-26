@@ -226,12 +226,15 @@ function Answer({ year, other, span, now, then, missing, empty, any }: { year: n
   );
 }
 
+/** The other year is a line, which the columns of this one are read against; where a month has no records in one of the two, both are columns: a line would go through a zero that is none. */
 function Months({ every, now, then, year, other }: { every: MonthTotals[]; now: MonthTotals[]; then: MonthTotals[]; year: number; other: number }) {
+  const line = [...now, ...then].every((m) => every.includes(m));
   const without = (i: number) => ([[then[i], other], [now[i], year]] as const).filter(([m]) => !every.includes(m)).map(([, y]) => String(y));
   const told = (i: number, of: (m: MonthTotals) => number) => (without(i).length > 0 ? `sem lançamentos em ${listOf(without(i))}` : moreOrLess(of(then[i]), of(now[i])));
   const view = (label: string, of: (m: MonthTotals) => number, signed = false): ChartView => ({
     label,
     signed,
+    line,
     series: [String(other), String(year)],
     columns: now.map((m, i) => ({ values: [of(then[i]), of(m)], result: { label: "Diferença", text: told(i, of) } })),
     totals: [{ label: "Total", values: [sum(then.map(of)), sum(now.map(of))] }],

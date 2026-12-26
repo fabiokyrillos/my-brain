@@ -2,13 +2,13 @@
 
 import { useId, useOptimistic, useRef, useState, useTransition } from "react";
 import { AddMany } from "@/components/add-row";
-import { Bar } from "@/components/bar";
 import { Empty, Row, Rows } from "@/components/block";
 import { pill } from "@/components/button";
 import { useSay } from "@/components/done-line";
 import { Field, Select, inputClass } from "@/components/fields";
 import { Icon } from "@/components/icons";
 import { useLeave } from "@/components/leave";
+import { Meter } from "@/components/meter";
 import { Again, Notice } from "@/components/notice";
 import { Opener } from "@/components/sheet";
 import { WorkButton } from "@/components/submit-button";
@@ -80,7 +80,7 @@ export function Checklist({ trip, groups, done, total }: { trip: string; groups:
                       <span className="min-w-0 font-semibold wrap-anywhere">{g.name || (names.length > 0 ? NO_GROUP : "Itens")}</span>
                       <span className="text-meta font-normal text-muted">{count === g.items.length ? "tudo feito" : `${count} de ${g.items.length}`}</span>
                     </span>
-                    <Bar thin done={count} total={g.items.length} />
+                    <Meter done={count} total={g.items.length} />
                   </span>
                   <Icon name="down" size={18} className={`shrink-0 text-muted transition-transform ${on ? "rotate-180" : ""}`} />
                 </button>
@@ -237,7 +237,7 @@ export function ChecklistProgress({ done, total, name }: { done: number; total: 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <div className="min-w-12 flex-1">
-        <Bar done={done} total={total} />
+        <Meter done={done} total={total} />
       </div>
       <span className="max-w-full shrink-0 text-label">
         {name ? `${name}: ` : ""}

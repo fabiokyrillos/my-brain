@@ -38,7 +38,6 @@ import { linkOf } from "@/lib/us";
 import { BOOKING_KINDS, BRAZIL_STATES } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
 import { Badge } from "@/components/badge";
-import { Bar } from "@/components/bar";
 import { Block, Empty, Feature, LinkBlock, Row, Rows } from "@/components/block";
 import { Card, Cards } from "@/components/card";
 import { PageHead } from "@/components/page";
@@ -46,6 +45,7 @@ import { button } from "@/components/button";
 import { Columns } from "@/components/columns";
 import { EditDialog } from "@/components/edit-dialog";
 import { Icon } from "@/components/icons";
+import { Meter } from "@/components/meter";
 import { NoticeForm, type NoticeAction } from "@/components/notice-form";
 import { Picture } from "@/components/picture";
 import { RegionMap } from "@/components/region-map";
@@ -303,7 +303,7 @@ async function Overview({ db, t }: { db: SupabaseClient; t: Trip }) {
               >
                 {t.checklist_total > 0 ? (
                   <span className="pt-1.5">
-                    <Bar thin done={t.checklist_done} total={t.checklist_total} />
+                    <Meter done={t.checklist_done} total={t.checklist_total} />
                   </span>
                 ) : null}
               </Row>

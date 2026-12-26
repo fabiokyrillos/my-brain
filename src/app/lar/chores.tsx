@@ -5,6 +5,7 @@ import { Columns } from "@/components/columns";
 import { Fold } from "@/components/fold";
 import { EditDialog } from "@/components/edit-dialog";
 import { CheckField, Field, Select, inputClass, pairClass } from "@/components/fields";
+import { LOOKS, Meter } from "@/components/meter";
 import { NoticeForm } from "@/components/notice-form";
 import { Part, early } from "@/components/part";
 import { PartShapes, RowsShape } from "@/components/shapes";
@@ -170,8 +171,8 @@ export async function ChoresView({ session, all, year }: { session: Session; all
   );
 }
 
-/** The first member in ink and the other in grey, by their order and never by who did more; without an author, in the line's colour. */
-const partColour = (s: Share, i: number) => (s.member_id === null ? "bg-well" : i === 0 ? "bg-night" : "bg-control");
+/** The first member in ink and the other in grey, by their order and never by who did more; without an author, as the track. */
+const partLook = (s: Share, i: number) => (s.member_id === null ? "none" : i === 0 ? "done" : "other");
 const partName = (s: Share) => s.display_name ?? "Sem autor";
 
 function Division({ period, href, shares, byChore }: { period: Period; href: (p: Period) => string; shares: Share[]; byChore: ChoreShare[] }) {
@@ -187,17 +188,18 @@ function Division({ period, href, shares, byChore }: { period: Period; href: (p:
         <Empty>Nenhuma tarefa registrada nos últimos {PERIODS[period].label}.</Empty>
       ) : (
         <>
-          <div role="img" aria-label={shares.map((s) => `${partName(s)}: ${doneText(s.done)}`).join("; ")} className="flex h-4 gap-0.5 overflow-hidden rounded-full">
-            {shares.map((s, i) => {
+          <Meter
+            label={shares.map((s) => `${partName(s)}: ${doneText(s.done)}`).join("; ")}
+            pieces={shares.flatMap((s, i) => {
               const part = parts[i];
-              return part ? <span key={s.member_id ?? ""} className={`basis-0 ${partColour(s, i)}`} style={{ flexGrow: part.share, minWidth: part.least }} /> : null;
+              return part ? { size: part.share / 100, least: part.least, look: partLook(s, i) } : [];
             })}
-          </div>
+          />
           <ul>
             {shares.map((s, i) => (
               <li key={s.member_id ?? ""} className="flex min-h-8 flex-wrap items-center justify-between gap-x-3">
                 <span className="flex max-w-full items-center gap-2">
-                  <span aria-hidden className={`size-3 shrink-0 rounded-full ${partColour(s, i)}`} />
+                  <span aria-hidden className={`size-3 shrink-0 rounded-full ${LOOKS[partLook(s, i)]}`} />
                   <span className="min-w-0 wrap-anywhere">{partName(s)}</span>
                 </span>
                 <span className="ml-auto">{doneText(s.done)}</span>

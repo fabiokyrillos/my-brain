@@ -463,15 +463,7 @@ export function spanWords(months: string[]) {
   return first.slice(0, 4) === last.slice(0, 4) ? `${monthName(first)} a ${monthLabel(last)}` : `${monthLabel(first)} a ${monthLabel(last)}`;
 }
 
-/** The next round value at or above a positive amount: where a chart's reference line goes. */
-export function roundAbove(value: number) {
-  if (value <= 0) return 0;
-  const unit = 10 ** Math.floor(Math.log10(value));
-  const step = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((s) => cents(s * unit) >= cents(value)) ?? 10;
-  return cents(step * unit) / 100;
-}
-
-/** "800", "1,5 mil", "10 mil", "2 mi": the label of that line. */
+/** "800", "1,5 mil", "10 mil", "2 mi": the label of a line of a chart. */
 export function shortAmount(value: number) {
   const [n, word] = Math.abs(value) >= 1e6 ? [value / 1e6, "mi"] : Math.abs(value) >= 1000 ? [value / 1000, "mil"] : [value, ""];
   return `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} ${word}`.trim();
