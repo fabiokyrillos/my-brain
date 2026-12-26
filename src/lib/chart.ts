@@ -153,8 +153,7 @@ export function runsOf(months: string[]) {
   return runs;
 }
 
-/** Whether a month has its name under the plot when only one of each `every` has: counted from the first January, which always has. */
-export function isNamed(months: string[], at: number, every: number) {
-  const january = Math.max(months.findIndex((m) => m.endsWith("-01")), 0);
-  return (((at - january) % every) + every) % every === 0;
+/** Whether a month has its name under the plot when only one of each `every` has: counted from the first January, or from the month at `from`, which always has. */
+export function isNamed(months: string[], at: number, every: number, from = Math.max(months.findIndex((m) => m.endsWith("-01")), 0)) {
+  return (((at - from) % every) + every) % every === 0;
 }

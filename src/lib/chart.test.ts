@@ -118,6 +118,12 @@ test("a refund in a column never makes it higher than its whole, nor a piece beg
   assert.deepEqual(stackOf(0, [30, 0, -30]), []);
 });
 
+test("the month that the page is of keeps its name, whichever others lose theirs", () => {
+  const months = ["2030-12", "2031-01", "2031-02", "2031-03"];
+  assert.deepEqual(months.map((_, i) => isNamed(months, i, 2, 2)), [true, false, true, false]);
+  assert.deepEqual(months.map((_, i) => isNamed(months, i, 2)), [false, true, false, true]);
+});
+
 test("the name of the line stands at the end where no column passes it, else over the plot", () => {
   assert.equal(levelEnd([900, 800, 500, 400], 700), "right");
   assert.equal(levelEnd([700, 600, 500, 701], 700), "left");

@@ -135,6 +135,7 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
   const names = months.map((m) => m.month);
   const room = long ? "many" : months.length > 6 ? "some" : "few";
   const january = names.findIndex((m) => m.endsWith("-01"));
+  const here = months.findIndex((m) => m.here);
   /** The figures of a row of the table: how many, when the view says it, and the amounts; or that there is nothing. */
   const cells = ({ values, items }: { values: number[]; items?: number }) =>
     items === 0 ? (
@@ -237,7 +238,7 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-meta text-muted empty:hidden">
         {below ? <Key look="bg-danger">Abaixo de zero</Key> : null}
         {partial ? <Key look={`${DASHED} border-ink`}>Registros incompletos</Key> : null}
-        {ahead ? <Key look="hatched">Já lançado, por vir</Key> : null}
+        {ahead && !stack ? <Key look="hatched">Já lançado, por vir</Key> : null}
         {empty && !nothing ? <Key look="h-0! rounded-none! border-t-2 border-dashed border-warning-mark">Mês sem nada</Key> : null}
       </ul>
 
@@ -323,7 +324,7 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
             {level ? (
               // On a ground of its own, so that it is seen over a column too.
               <g data-level>
-                <line x1={0} x2={width} y1={y(level.value)} y2={y(level.value)} strokeWidth="5" className="stroke-card" />
+                <line x1={0} x2={width} y1={y(level.value)} y2={y(level.value)} strokeWidth="4" className="stroke-card" />
                 <line x1={0} x2={width} y1={y(level.value)} y2={y(level.value)} strokeWidth="2" strokeDasharray="6 4" className="stroke-positive" />
               </g>
             ) : null}
@@ -342,10 +343,10 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
           ) : null}
           <div aria-hidden className="grid pt-2.5" style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}>
             {months.map((m, i) => (
-              <span key={m.month} className={`flex flex-col items-center fit-in-nav/5 leading-[1.17] tracking-tight whitespace-nowrap ${i === at ? "font-extrabold" : "font-semibold"} ${m.empty ? "text-warning" : i === at ? "" : "text-muted"} ${NAMED[room].map((every, k) => (isNamed(names, i, every) ? "" : HIDDEN[room][k])).join(" ")}`}>
+              <span key={m.month} className={`flex flex-col items-center fit-in-nav/5 leading-[1.17] tracking-tight whitespace-nowrap ${i === at ? "font-extrabold" : "font-semibold"} ${m.empty ? "text-warning" : i === at ? "" : "text-muted"} ${NAMED[room].map((every, k) => (isNamed(names, i, every, here < 0 ? undefined : here) ? "" : HIDDEN[room][k])).join(" ")}`}>
                 {monthShort(m.month)}
-                {months.some((x) => x.here) ? <span data-here={m.here} className={`my-0.5 h-[3px] w-4 max-w-full rounded-full ${m.here ? "bg-ink" : ""}`} /> : null}
-                {years ? <span className="h-[1lh] font-normal text-muted">{i === january || m.month.endsWith("-01") || (i === 0 && (january < 0 || january > 2)) ? m.month.slice(0, 4) : ""}</span> : null}
+                {here >= 0 ? <span data-here={m.here} className={`my-0.5 h-[3px] w-4 max-w-full rounded-full ${m.here ? "bg-ink" : ""}`} /> : null}
+                {years ? <span className={`h-[1lh] font-normal text-muted ${here < 0 ? "" : "visible"}`}>{i === january || m.month.endsWith("-01") || (i === 0 && (january < 0 || january > 2)) ? m.month.slice(0, 4) : ""}</span> : null}
               </span>
             ))}
           </div>
@@ -423,9 +424,14 @@ function StackRead({ month, view, at, like, seen }: { month: ChartMonth; view: C
   const go = month.open ? (month.open.label ?? `Abrir ${monthLabel(month.open.month)}`) : null;
   return (
     <div {...(seen ? { "data-chosen": true } : { "aria-hidden": true })} className={`flex min-w-0 flex-col gap-1 [grid-area:1/1] ${seen ? "" : "invisible"}`}>
-      <div className="flex min-h-control flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1">
         <p className="font-semibold first-letter:uppercase">{month.name}</p>
         {stacked.badge ? <Badge look="forecast">{stacked.badge}</Badge> : null}
+      </div>
+      <div className="flex min-h-control flex-wrap items-center gap-x-3 gap-y-1">
+        <p data-whole style={fitted(like, "var(--figure-m)")} className={`font-display leading-[1.125] font-bold whitespace-nowrap ${month.ahead ? "text-forecast" : ""}`}>
+          {formatMoney(stacked.whole)}
+        </p>
         {!go || !month.open ? null : seen ? (
           <Link href={month.open.href} className={`${button.tonal} relative ml-auto`}>
             {go}
@@ -435,9 +441,6 @@ function StackRead({ month, view, at, like, seen }: { month: ChartMonth; view: C
           <span className={`${button.tonal} ml-auto`}>{go}</span>
         )}
       </div>
-      <p data-whole style={fitted(like, "var(--figure-m)")} className={`font-display leading-[1.125] font-bold whitespace-nowrap ${month.ahead ? "text-forecast" : ""}`}>
-        {formatMoney(stacked.whole)}
-      </p>
       <dl className="flex min-h-[1lh] flex-wrap gap-x-4 gap-y-0.5 text-meta">
         {view.series.map((name, k) =>
           values[k] > 0 ? (

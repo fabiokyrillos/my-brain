@@ -1,7 +1,7 @@
 -- The verdict of a month and the months in a row (migrations 20261226130645_phase46_month_verdict.sql and 20261226145708_phase47_month_series.sql), on invented rows, with a day of the check's own.
 -- Run against the local stack: npx supabase test db
 begin;
-select plan(113);
+select plan(112);
 create or replace function public.finance_today() returns date language sql stable set search_path = '' as $$ select date '2031-05-17' $$;
 
 insert into auth.users (id) values
@@ -209,7 +209,8 @@ select pg_temp.complete('2031-03-31');
 select is(pg_temp.judged('2031-06-01'), '-5000 | - | ahead', 'nor with no usual month');
 select pg_temp.came('2031-05-05', 800), pg_temp.paid('2031-05-06', 300);
 select is(pg_temp.judged('2031-05-01'), '500 | - | no_usual', 'the current month with no usual month to go by, though something came in');
-select is(pg_temp.judged('2031-03-01'), '1000 | folgado | -', 'a past month needs none');
+select pg_temp.paid('2031-03-06', 1);
+select is(pg_temp.judged('2031-03-01'), '999 | folgado | -', 'a past month needs none');
 select pg_temp.complete('2031-04-30');
 select is(pg_temp.judged('2031-05-01'), '700 | folgado | -', 'with one it is judged');
 select pg_temp.clear();

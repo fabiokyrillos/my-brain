@@ -85,7 +85,7 @@ export function WhereBlock({ byCategory, limits, month, categories, spent, membe
                 <th scope="col" className="w-16 pl-2 text-right @min-[34rem]/where:w-26 @min-[34rem]/where:pl-3">
                   Do total
                 </th>
-                <th scope="col" className="w-[30%] pl-3 @min-[34rem]/where:w-[36%] @min-[34rem]/where:pl-6">
+                <th scope="col" className="w-[33%] pl-3 @min-[34rem]/where:w-[36%] @min-[34rem]/where:pl-6">
                   Do teto
                 </th>
               </tr>
