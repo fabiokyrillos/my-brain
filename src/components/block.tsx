@@ -61,7 +61,7 @@ export function Block({
     <Surface as="section" on={on} id={id} className={`flex min-w-0 under-top flex-col ${cards ? "gap-3" : "gap-2"}`}>
       {controls.length > 0 ? (
         // The controls go above the head when there is no room for both, which happens with large text.
-        <div className="flex min-h-11 flex-wrap-reverse items-end justify-between gap-2">
+        <div className="flex min-h-control flex-wrap-reverse items-end justify-between gap-2">
           <div className="min-w-0 grow basis-24 self-center">{heading}</div>
           <div className="ml-auto flex max-w-full flex-wrap gap-2">
             {controls.map(({ form, ...control }) => (
@@ -72,7 +72,7 @@ export function Block({
           </div>
         </div>
       ) : heading ? (
-        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2 *:first:grow">
+        <div className="flex min-h-control flex-wrap items-center justify-between gap-x-3 gap-y-2 *:first:grow">
           {heading}
           {action}
         </div>
@@ -102,7 +102,7 @@ export function Feature({ label, state, title, href, go, picture, over = false, 
       </h2>
       {children}
       {go ? (
-        <span aria-hidden className="inline-flex min-h-11 items-center gap-1.5 self-end text-label font-semibold">
+        <span aria-hidden className="inline-flex min-h-control items-center gap-1.5 self-end text-label font-semibold">
           {go}
           <Icon name="right" size={18} />
         </span>
@@ -143,7 +143,7 @@ export function DateFeature({ date, label, title, meta, state, today, edit }: { 
   const [day, month] = dayOverMonth(date);
   return (
     <Surface as="section" on={today ? "today" : "card"} pressable className="flex min-w-0 flex-wrap items-start gap-4">
-      <span className={`flex size-16 shrink-0 flex-col items-center justify-center rounded-field leading-none ${today ? "bg-card" : "bg-sunken"}`}>
+      <span className={`flex size-16 shrink-0 desk:size-13 flex-col items-center justify-center rounded-field leading-none ${today ? "bg-card" : "bg-sunken"}`}>
         <span className="font-display text-title-1 leading-none font-extrabold">{day}</span>
         <span className="text-nav text-muted uppercase">{month}</span>
       </span>
@@ -236,14 +236,14 @@ export function Row({
   const Line = pick ? "label" : "div";
   const under = foot ? <div className="w-full min-w-0 wrap-anywhere">{foot}</div> : null;
   const line = (
-    <Line className={`flex flex-wrap items-center gap-1 ${roomy ? "min-h-10" : "min-h-11"}`}>
+    <Line className={`flex flex-wrap items-center gap-1 ${roomy ? "min-h-10 desk:min-h-8" : "min-h-line"}`}>
       {pick ? (
-        <span className="grid min-h-11 w-8 shrink-0 items-center self-start">
+        <span className="grid min-h-line w-8 shrink-0 items-center self-start">
           <input type="checkbox" checked={pick.checked} onChange={pick.onChange} aria-label={pick.name} className="size-5" />
         </span>
       ) : null}
-      {before ? <span className={`-ml-2 grid w-11 shrink-0 place-items-center self-start ${roomy ? "min-h-10" : "min-h-11"}`}>{before}</span> : null}
-      {lead ? <span className={`grid w-11 shrink-0 place-items-center self-start ${roomy ? "min-h-10" : "min-h-11"} ${before ? "" : roomy ? "-ml-0.5" : "-ml-2"}`}>{lead}</span> : null}
+      {before ? <span className={`-ml-2 grid w-11 shrink-0 place-items-center self-start desk:w-9 ${roomy ? "min-h-10 desk:min-h-8" : "min-h-line"}`}>{before}</span> : null}
+      {lead ? <span className={`grid w-11 shrink-0 place-items-center self-start desk:w-9 ${roomy ? "min-h-10 desk:min-h-8" : "min-h-line"} ${before ? "" : roomy ? "-ml-0.5" : "-ml-2"}`}>{lead}</span> : null}
       {picture ? <span className="mr-2 shrink-0 self-start">{picture}</span> : null}
       <div className={`flex min-w-0 flex-1 flex-col wrap-anywhere ${roomy ? "basis-32 *:first:font-semibold" : "basis-16"} ${quiet || done ? "text-muted" : ""}`}>
         {href && out ? (
@@ -300,7 +300,7 @@ export function Row({
     </Line>
   );
   return (
-    <li id={id} className={`answers relative under-top ${roomy ? "min-h-16 py-3" : "min-h-13 py-1"}`}>
+    <li id={id} className={`answers relative under-top ${roomy ? "min-h-16 py-3 desk:min-h-11 desk:py-1.5" : "min-h-row py-1"}`}>
       {line}
       {pick ? under : null}
     </li>

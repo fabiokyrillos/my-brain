@@ -86,7 +86,7 @@ export async function Record({ session, id, list }: { session: Session; id: stri
   const up = list ? `/registros?${list}` : "/registros";
   // Beside the list there is no way back to it, only a way to have it alone again.
   const back = (
-    <BackLink href={up} stay className="wide:hidden">
+    <BackLink href={up} stay>
       Registros
     </BackLink>
   );
@@ -96,9 +96,8 @@ export async function Record({ session, id, list }: { session: Session; id: stri
   const found = await read(session, id);
   if (!found) {
     return (
-      <div className="flex flex-col gap-4 max-lg:pt-(--top) max-lg:[--gap:1rem]">
-        <TopBar name="Registro" back={back} />
-        {back}
+      <div className="flex flex-col gap-4 phone:pt-(--top) phone:[--gap:1rem]">
+        <TopBar narrow titled name="Registro" back={back} />
         <div className="flex justify-end narrow:hidden">{close}</div>
         <Empty>Esse registro não existe mais.</Empty>
       </div>
@@ -109,15 +108,14 @@ export async function Record({ session, id, list }: { session: Session; id: stri
   const names = people.map((p) => p.name);
 
   return (
-    <article className="flex min-w-0 flex-col gap-6">
-      <TopBar name={e.summary ?? e.raw_text.trim()} back={back} />
+    <article className="flex min-w-0 flex-col gap-section">
+      <TopBar narrow titled name={e.summary ?? e.raw_text.trim()} back={back} />
       <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 max-lg:min-h-(--top)">
-          {back}
-          <div className="flex items-center gap-2 wide:grow wide:justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 phone:min-h-(--top)">
+          <div className="flex items-center gap-2 desk:grow desk:justify-end">
             <EditDialog
               look="button"
-              dock="more"
+              dock="phone"
               title="Editar registro"
               action={updateEntry}
               fields={<EntryFields e={e} tz={tz} people={names} />}

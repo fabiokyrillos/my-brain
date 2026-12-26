@@ -93,7 +93,7 @@ export function Combo({ name, label, options, value = "", none, picked }: { name
             onPointerDown={(e) => e.pointerType === "mouse" && e.preventDefault()}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => pick(o)}
-            className={`flex min-h-11 cursor-pointer items-center gap-3 px-3 py-1 ${i === at ? "bg-sunken font-semibold" : ""}`}
+            className={`flex min-h-control cursor-pointer items-center gap-3 px-3 py-1 ${i === at ? "bg-sunken font-semibold" : ""}`}
           >
             {o.lead}
             {o.label}

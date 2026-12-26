@@ -30,7 +30,7 @@ export default async function SubcategoriesPage() {
     <Page>
       <PageHead title="Subcategorias" back={<BackLink href="/mais">Conta e mais</BackLink>} />
       {some.length > 0 ? (
-        <div className="grid grid-cols-1 items-start gap-6 wide:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-section wide:grid-cols-2">
           {some.map((c, i) => (
             <CategoryBlock key={c.id} category={c} counts={counts[i]} />
           ))}

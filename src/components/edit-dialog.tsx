@@ -15,7 +15,7 @@ import { followSaved } from "./motion";
 import { Notice } from "./notice";
 import { NoticeForm, type NoticeAction, useNoticeAction } from "./notice-form";
 import { useSaved } from "./saved";
-import { Closing, LOOKS, Sheet, sheetBody, useSheet } from "./sheet";
+import { Closing, LOOKS, Sheet, docked, sheetBody, useSheet } from "./sheet";
 import { SubmitButton, WorkButton } from "./submit-button";
 
 type Turn = { action: NoticeAction; label: string; said: string; values: Record<string, string> };
@@ -42,7 +42,7 @@ export type Edit = {
 
 /**
  * The one way to edit something with more than one field: a control, and the dialog it opens. `look`: a row's own title
- * ("line"), a pencil ("edit"), words ("tonal") or a button. `dock`: a phone has it in the top bar, by its name. The form is
+ * ("line"), a pencil ("edit"), words ("tonal") or a button. `dock`: its place in the frame, by its name. The form is
  * made when it opens, so it always starts with what is saved.
  */
 export function EditDialog({ look, name, dock, children, open: first = false, title, ...edit }: Edit & { look: keyof typeof LOOKS; name?: string; dock?: Dock; children?: React.ReactNode }) {
@@ -61,7 +61,7 @@ export function EditDialog({ look, name, dock, children, open: first = false, ti
 
   return (
     <>
-      <button ref={opener} type="button" aria-haspopup="dialog" aria-label={name} onClick={(e) => show(e.currentTarget)} className={`${LOOKS[look]} ${dock ? "max-lg:hidden" : ""}`}>
+      <button ref={opener} type="button" aria-haspopup="dialog" aria-label={name} onClick={(e) => show(e.currentTarget)} className={`${LOOKS[look]} ${docked(dock)}`}>
         {look === "edit" ? <Icon name="pencil" /> : children}
       </button>
       {open ? <EditSheet title={title} closed={closed} opener={opener} saved={saved} {...edit} /> : null}
@@ -104,7 +104,7 @@ function Foot({ save = "Salvar", remove, turn, copy }: { save?: string; remove?:
           {notice}
         </Notice>
       ) : null}
-      <div className="-mx-4 flex shrink-0 flex-wrap items-center gap-x-[min(1rem,4vw)] gap-y-2 border-t border-line px-4 py-3 [&_:is(a,button)]:min-h-[min(2.75rem,14vw)]">
+      <div className="-mx-4 flex shrink-0 flex-wrap items-center gap-x-[min(1rem,4vw)] gap-y-2 border-t border-line px-4 py-3 [&_:is(a,button)]:min-h-[min(var(--spacing-control),14vw)]">
         {remove ? (
           <p role="status" className="basis-full pb-1 text-meta text-muted empty:hidden">
             {armed ? remove.also : null}

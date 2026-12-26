@@ -1,27 +1,28 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect } from "react";
+import { useAreaPages } from "@/components/area-pages";
 import { BackLink } from "@/components/back-link";
 import { Tabs } from "@/components/tabs";
-import { type MoneyTab, tabHref } from "@/lib/money-views";
+import { hasOwnHead, moneyTabs } from "@/lib/areas";
+import { tabHref } from "@/lib/money-views";
 import { TAB_LABELS, TRIP_TABS, tripPage } from "@/lib/trip-address";
-import { kept, readLeft, remember, tabOf, watch } from "@/lib/tab-memory";
+import { remember, tabOf } from "@/lib/tab-memory";
 
 /**
- * The tabs of the pages that have more than one view. They read the address by themselves, so that a page and what it
- * shows while it loads have the same ones.
+ * The tabs of the pages that have more than one view, which a computer has in its rail (`pagesOf`). They read the address
+ * by themselves, so that a page and what it shows while it loads have the same ones.
  */
 export function MoneyTabs() {
-  const [here, params] = [tabOf(usePathname()), useSearchParams()];
+  const { path, asks, left } = useAreaPages();
+  const here = tabOf(path);
   // What is on the page is how the tab is left, whatever the way in was.
-  const left = readLeft(useSyncExternalStore(watch, kept, () => null));
-  const query = params.toString();
+  const query = useSearchParams().toString();
   useEffect(() => {
     if (here) remember(here, query);
   }, [here, query]);
-  const tab = (of: MoneyTab, label: string) => ({ href: tabHref(of, (name) => params.get(name) ?? "", left), label, active: of === here });
-  return <Tabs label="Finanças" tabs={[tab("resumo", "Resumo"), tab("lancamentos", "Lançamentos"), tab("analise", "Análise")]} />;
+  return <Tabs rail label="Finanças" tabs={moneyTabs(path, asks, left)} />;
 }
 
 /** The way from "Compromissos" up to "Resumo", on the month of the address. */
@@ -30,38 +31,12 @@ export function ToSummary() {
   return <BackLink href={tabHref("resumo", (name) => params.get(name) ?? "")}>Resumo</BackLink>;
 }
 
-export function HouseTabs() {
-  const view = useSearchParams().get("ver");
-  return (
-    <Tabs
-      label="Casa"
-      tabs={[
-        { href: "/lar", label: "Tarefas", active: view !== "compras" && view !== "datas" },
-        { href: "/lar?ver=compras", label: "Compras", active: view === "compras" },
-        { href: "/lar?ver=datas", label: "Datas", active: view === "datas" },
-      ]}
-    />
-  );
-}
+export const HouseTabs = () => <Tabs rail label="Casa" tabs={useAreaPages().pages} />;
 
 export function UsTabs() {
-  const params = useSearchParams();
-  const view = params.get("ver");
-  const trips = view !== "lugares" && view !== "retrospectiva";
+  const { asks, pages } = useAreaPages();
   // Inside a trip, and in a city or a tip opened from one, the trip has its own tabs or the way back to them. "Onde já estivemos" has its own.
-  if (trips && (params.get("viagem") || params.get("lista") === "paises" || (params.get("parada") && (params.get("cidade") || params.get("dica"))))) return null;
-  const cities = params.get("lista") === "cidades" || params.has("cidade") || params.has("dica");
-  return (
-    <Tabs
-      label="Nós"
-      tabs={[
-        { href: "/nos", label: "Viagens", active: trips && !cities },
-        { href: "/nos?ver=viagens&lista=cidades", label: "Cidades", active: trips && cities },
-        { href: "/nos?ver=lugares", label: "Lugares", active: view === "lugares" },
-        { href: "/nos?ver=retrospectiva", label: "Retrospectiva", active: view === "retrospectiva" },
-      ]}
-    />
-  );
+  return hasOwnHead(asks) ? null : <Tabs rail label="Nós" tabs={pages} />;
 }
 
 /** The parts of one trip, in the place of the tabs of Nós. */

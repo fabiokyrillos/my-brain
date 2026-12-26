@@ -77,7 +77,7 @@ export function Review({ year, papers, closed }: { year: number; papers: PaperWo
             ))}
           </div>
         )}
-        <div className="flex min-h-11 items-center justify-between gap-3">
+        <div className="flex min-h-control items-center justify-between gap-3">
           <p className="text-label">{over ? year : `${year} · ${at + 1} de ${count}`}</p>
           <IconButton name="Fechar" icon="close" onClick={close} className="-mr-2" />
         </div>

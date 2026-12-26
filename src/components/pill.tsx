@@ -7,7 +7,7 @@ import { Icon } from "./icons";
 import { LinkPending } from "./link-pending";
 import { useScrolled } from "./scrolled";
 
-const look = "press group pointer-events-auto relative inline-flex min-h-12 max-w-full min-w-12 items-center justify-center rounded-full bg-night px-3.5 text-left text-body leading-tight font-semibold text-on-night shadow-e2";
+const look = "press group pointer-events-auto relative inline-flex min-h-field max-w-full min-w-12 items-center justify-center rounded-full bg-night px-3.5 text-left text-body leading-tight font-semibold text-on-night shadow-e2";
 /** How far the page goes, one way or the other, before the pill answers. */
 const STEP = 12;
 
@@ -50,4 +50,4 @@ export function Pill({ act }: { act: Act }) {
 }
 
 /** Where it stands: right above what else is at the foot of the page, and never over it. */
-export const pillRoom = "pointer-events-none flex justify-end px-(--gutter) pb-4 lg:hidden";
+export const pillRoom = "pointer-events-none flex justify-end px-(--gutter) pb-4 desk:hidden";

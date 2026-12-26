@@ -31,7 +31,7 @@ export const chosenEdge = "overflow-hidden border-ink before:absolute before:ins
 export const holdsFocus = "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ink";
 
 /** What stands at the right of a list on a computer is a card there, and on a phone the page itself. */
-export const sideCard = "wide:rounded-card wide:border wide:border-line wide:bg-card wide:shadow-e1 wide:p-5";
+export const sideCard = "wide:rounded-card wide:border wide:border-line wide:bg-card wide:shadow-e1 wide:p-4";
 /** What a pressed pin tells: over the foot of the map on a phone, a card beside it on a computer. */
 export const peekCard =
   "flex shrink-0 flex-col overflow-hidden border-line bg-card narrow:sticky narrow:bottom-(--bar) narrow:z-peek narrow:-mx-(--gutter) narrow:rounded-t-panel narrow:border-t narrow:shadow-e3 wide:w-90 wide:rounded-card wide:border";

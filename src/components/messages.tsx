@@ -176,7 +176,7 @@ function CardOf({ c, way }: { c: Card; way: Way }) {
           {words}
         </NoticeForm>
       ) : (
-        <div className="flex min-h-11 items-center">{words}</div>
+        <div className="flex min-h-control items-center">{words}</div>
       )}
     </div>
   );

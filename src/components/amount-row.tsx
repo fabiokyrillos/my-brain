@@ -10,7 +10,7 @@ export const lineAmount = "fit-body/6";
 export const amountSize = (amount: string) => (amount.length > 15 ? "fit-body/4.6" : amount.length > 13 ? "fit-body/5.5" : lineAmount);
 
 /** The look of the chosen line: over the padding of its block, so that its words and its amount stay where they were. */
-const here = `-mx-3 rounded-card border bg-card px-[calc(0.75rem-1px)] py-[calc(0.375rem-1px)] ${chosenEdge} ${holdsFocus}`;
+const here = `-mx-3 rounded-card border bg-card px-[calc(0.75rem-1px)] py-[calc(0.375rem-1px)] desk:py-[calc(0.25rem-1px)] ${chosenEdge} ${holdsFocus}`;
 
 /**
  * A line of a list of amounts, which leads somewhere when it has an `href`: a name, its `amount` in words, and under them a bar: how much its
@@ -34,8 +34,8 @@ export function AmountRow({ name, href, amount, of, tone = "", value = 0, whole,
   // Of the two, the longer one says how large they are: the other may be of any length.
   const longest = of && of.length - 3 > amount.length ? of.slice(3) : amount;
   return (
-    <li className={`answers relative ${chosen ? here : "py-1.5"}`}>
-      <div className="flex min-h-8 flex-wrap items-center gap-x-3 py-1">
+    <li className={`answers relative ${chosen ? here : "py-1.5 desk:py-1"}`}>
+      <div className="flex min-h-8 flex-wrap items-center gap-x-3 py-1 desk:min-h-6">
         <span className="min-w-0 flex-1 basis-24 wrap-anywhere">
           {href ? (
             <Link href={href} scroll={stay ? false : undefined} aria-current={chosen ? "true" : undefined} className={`stretch ${chosen ? "outline-none" : ""}`}>

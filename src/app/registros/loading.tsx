@@ -12,7 +12,7 @@ export default function Loading() {
   return (
     <PageLoading head={<EntriesHead />} page={one ? "o registro" : "os registros"}>
       {one || form ? (
-        <div className="flex flex-col gap-6 wide:hidden">
+        <div className="flex flex-col gap-section wide:hidden">
           {one ? (
             <>
               <TextShape lines={1} />
@@ -24,7 +24,7 @@ export default function Loading() {
           )}
         </div>
       ) : null}
-      <div className={`flex flex-col gap-6 ${one || form ? "narrow:hidden" : ""}`}>
+      <div className={`flex flex-col gap-section ${one || form ? "narrow:hidden" : ""}`}>
         <LineShape look="search" />
         <RowsShape rows={3} lead="tile" />
         <RowsShape rows={4} lead="tile" />

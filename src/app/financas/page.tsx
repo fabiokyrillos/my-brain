@@ -115,11 +115,12 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
 
   /** What the month shows of its purchases alone, never of the account: today's day is the end of both. */
   const made = ahead || nothing ? null : difference(received.total, spent.total);
+  const picker = { only: "month", path: TABS.resumo, period, today, months: months.map((m) => m.month), mark: periodMark({ period, until: complete, today, invoice }) } as const;
   const commitments = address(COMMITMENTS, { mes: month === today.slice(0, 7) ? "" : month });
 
   return (
-    <MoneyPage>
-      <PeriodPicker only="month" path={TABS.resumo} period={period} today={today} months={months.map((m) => m.month)} mark={periodMark({ period, until: complete, today, invoice })} />
+    <MoneyPage period={<PeriodPicker bar {...picker} />}>
+      <PeriodPicker {...picker} />
       <PeriodNotice period={period} until={complete} today={today} invoice={invoice} />
       <Columns
         side

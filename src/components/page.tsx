@@ -10,13 +10,13 @@ export { PageHead, RootButtons } from "./page-head";
 
 /**
  * The wrapper of every page: width, gutters, the gaps between sections, the room for the bar, and the line that says
- * what was just done. `act`: the link that creates what the page is about, which a phone has as the pill at its foot; a
- * control that opens a sheet says it by itself (`dock`). Every page counts what is behind the bell.
+ * what was just done. `act`: the link that creates what the page is about, the pill at the foot of a phone and the
+ * first button at the top of a computer; a control that opens a sheet says it by itself (`dock`). Every page counts what is behind the bell.
  */
 export function Page({ children, act }: { children: React.ReactNode; act?: Act }) {
   return (
-    <ActsProvider>
-      <Frame act={act} className={layout}>
+    <ActsProvider main={act}>
+      <Frame className={layout}>
         {children}
         <Suspense>
           <PendingCount />

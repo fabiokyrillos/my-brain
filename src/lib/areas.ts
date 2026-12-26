@@ -1,0 +1,73 @@
+import { COMMITMENTS, type MoneyTab, TABS, tabHref } from "./money-views.ts";
+import type { Left } from "./tab-memory.ts";
+
+// The areas of the app and the pages of each, and which of them an address is: the tabs of a phone and the rail of a
+// computer say the same. No secrets; tested in areas.test.ts.
+
+/** What an address says after the "?", "" for what it does not say. */
+export type Asks = (name: string) => string;
+export type AreaPage = { href: string; label: string; active: boolean };
+
+export const AREAS = [
+  { href: "/", label: "Hoje" },
+  { href: "/financas", label: "Finanças" },
+  { href: "/lar", label: "Casa" },
+  { href: "/nos", label: "Nós" },
+  { href: "/registros", label: "Registros" },
+  { href: "/lembretes", label: "Lembretes" },
+  { href: "/mais", label: "Conta e mais" },
+] as const;
+export type AreaHref = (typeof AREAS)[number]["href"];
+
+/** Whether a path is that of an area, or of a page under it. */
+export const isUnder = (href: string, path: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
+export const areaOf = (path: string) => AREAS.find((area) => isUnder(area.href, path)) ?? null;
+
+const MONEY_TABS: [MoneyTab, string][] = [["resumo", "Resumo"], ["lancamentos", "Lançamentos"], ["analise", "Análise"]];
+/** The three tabs of Finanças, each leading to how it was left. */
+export const moneyTabs = (path: string, asks: Asks, left: Left): AreaPage[] => MONEY_TABS.map(([tab, label]) => ({ href: tabHref(tab, asks, left), label, active: path === TABS[tab] }));
+
+const house = (asks: Asks): AreaPage[] => {
+  const view = asks("ver");
+  return [
+    { href: "/lar", label: "Tarefas", active: view !== "compras" && view !== "datas" },
+    { href: "/lar?ver=compras", label: "Compras", active: view === "compras" },
+    { href: "/lar?ver=datas", label: "Datas", active: view === "datas" },
+  ];
+};
+
+/** Whether "Nós" shows its trips or its cities, and not one of the other two views. */
+const inTrips = (asks: Asks) => asks("ver") !== "lugares" && asks("ver") !== "retrospectiva";
+const us = (asks: Asks): AreaPage[] => {
+  const [view, trips] = [asks("ver"), inTrips(asks)];
+  // One that was opened from a trip is still of the trip.
+  const cities = asks("lista") === "cidades" || (!asks("parada") && Boolean(asks("cidade") || asks("dica")));
+  return [
+    { href: "/nos", label: "Viagens", active: trips && !cities },
+    { href: "/nos?ver=viagens&lista=cidades", label: "Cidades", active: trips && cities },
+    { href: "/nos?ver=lugares", label: "Lugares", active: view === "lugares" },
+    { href: "/nos?ver=retrospectiva", label: "Retrospectiva", active: view === "retrospectiva" },
+  ];
+};
+
+/** The pages of the area that a path is in, one of them active at most; none for an area that is a single page. */
+export function pagesOf(path: string, asks: Asks, left: Left = {}): AreaPage[] {
+  if (path === "/lar") return house(asks);
+  if (path === "/nos") return us(asks);
+  if (!isUnder("/financas", path)) return [];
+  const tabs = moneyTabs(path, asks, left);
+  // It keeps the month of "Resumo", which it leads back to.
+  return [...tabs, { href: tabs[0].href.replace(TABS.resumo, COMMITMENTS), label: "Compromissos", active: path === COMMITMENTS }];
+}
+
+/** Whether a page of "Nós" has, in the place of the tabs of the area, those of a trip or none: a trip, "Onde já estivemos", and a city or a tip opened from a trip. */
+export const hasOwnHead = (asks: Asks) => inTrips(asks) && Boolean(asks("viagem") || asks("lista") === "paises" || (asks("parada") && (asks("cidade") || asks("dica"))));
+
+/** Whether an address is of one thing inside its area, which is then the first step of the way to it. */
+export const isInside = (path: string, asks: Asks) => {
+  const area = areaOf(path);
+  if (!area) return false;
+  if (path !== area.href) return true;
+  if (path === "/nos") return ["lugar", "viagem", "cidade", "dica"].some((name) => asks(name)) || (inTrips(asks) && asks("lista") === "paises");
+  return path === "/registros" && Boolean(asks("id") || asks("novo"));
+};

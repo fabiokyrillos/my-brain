@@ -74,7 +74,7 @@ export function Checklist({ trip, groups, done, total }: { trip: string; groups:
           return (
             <div key={g.name} className="flex flex-col">
               <h3 className="text-body text-ink">
-                <button type="button" aria-expanded={on} aria-controls={on ? id : undefined} onClick={() => setOpen(on ? null : g.name)} className="flex min-h-14 w-full items-center gap-3 py-2 text-left">
+                <button type="button" aria-expanded={on} aria-controls={on ? id : undefined} onClick={() => setOpen(on ? null : g.name)} className="flex min-h-14 desk:min-h-11 w-full items-center gap-3 py-2 text-left">
                   <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <span className="flex flex-wrap items-baseline justify-between gap-x-3">
                       <span className="min-w-0 font-semibold wrap-anywhere">{g.name || (names.length > 0 ? NO_GROUP : "Itens")}</span>
@@ -130,7 +130,7 @@ export function Checklist({ trip, groups, done, total }: { trip: string; groups:
           );
         })}
       </div>
-      <div className="border-t border-line pt-3 max-lg:contents">
+      <div className="border-t border-line pt-3 phone:contents">
         <Opener stays dock="main" label="Novo item">
           {/* What was added is in front of the person when the sheet goes. */}
           <AddMany action={writeItem} label="Adicionar o item" of="title" added={(form) => setOpen(String(form.get("new_group") || form.get("group") || "").trim())}>
@@ -205,7 +205,7 @@ export function CopyChecklist({ trip, sources }: { trip: string; sources: { id: 
         </select>
       </Field>
       {groups.map((g) => (
-        <label key={g.name} className="flex min-h-11 items-center gap-3">
+        <label key={g.name} className="flex min-h-control items-center gap-3">
           <input type="checkbox" checked={!left.includes(g.name)} onChange={(e) => setLeft(e.target.checked ? left.filter((x) => x !== g.name) : [...left, g.name])} className="size-5 shrink-0" />
           <span className="min-w-0 wrap-anywhere">
             {g.name || NO_GROUP} <span className="text-muted">({g.count})</span>

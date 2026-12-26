@@ -32,7 +32,7 @@ export function LoginForm() {
           {notice}
         </Notice>
       ) : null}
-      <SubmitButton kind="primary" waiting="Entrando…" className="min-h-12">
+      <SubmitButton kind="primary" waiting="Entrando…" className="min-h-field">
         Entrar
       </SubmitButton>
       {problems.said}

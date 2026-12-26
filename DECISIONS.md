@@ -736,3 +736,12 @@ One line per decision, newest last.
 - 2026-12-26: The limits may fail to be read alone: the categories stay, without them, and the page says so.
 - 2026-12-26: On a computer "Para onde foi" is a table with every category, without a fold, where the list has 34rem or more; beside an open conversation it is the list of a phone.
 - 2026-12-26: The prompt names the place and the control where a limit is set as they are now called: "Resumo", "Tetos".
+- 2026-12-26: Phase 44 was merged as one pull request, commit `20a2cfaa` of `main` (#591), with production built from it in one deployment.
+- 2026-12-26: A computer is a window of 1024 px or more with a fine pointer; everything else has the frame and the scale of a phone.
+- 2026-12-26: The pages of an area are in the rail of a computer and in the tabs of a phone, said once for both in `src/lib/areas.ts`.
+- 2026-12-26: A city or a tip opened from a stop of a trip is of "Viagens" in the rail, as its way back is.
+- 2026-12-26: The compact scale is made of other values of the same tokens, not of classes of a page.
+- 2026-12-26: The bar of a computer never breaks in two rows: it is measured, and what does not fit goes to its "⋯", then loses its words, never its name.
+- 2026-12-26: "Análise" keeps its two years in the page, as they are not a period of the page but what it compares; "Compromissos" has no period, as it begins at the next month.
+- 2026-12-26: In the table of "Lançamentos" the subcategory stands beside the category on a computer, so that a row has one line.
+- 2026-12-26: Beside a record that is open the bar of "Registros" is that of the list, and the record keeps its own controls.

@@ -48,7 +48,7 @@ export function TidyList({ rows, categories }: { rows: Shown[]; categories: With
   return (
     <>
       <p>Pequenos acertos nos lançamentos. Cada item some quando é resolvido.</p>
-      <div className="grid grid-cols-1 items-start gap-6 wide:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-section wide:grid-cols-2">
         {PART_KEYS.map((part) => {
           const of = rows.filter((r) => r.part === part);
           return of.length === 0 ? null : (
@@ -197,7 +197,7 @@ function Settling({ row, category, remember }: { row: Shown; category: WithSubca
           <fieldset className="flex min-w-0 flex-col">
             <legend className="pb-1">{row.lead}</legend>
             {row.choices.map((c, i) => (
-              <label key={i} className="flex min-h-11 items-center gap-3 py-1">
+              <label key={i} className="flex min-h-control items-center gap-3 py-1">
                 <input type="radio" name="choice" value={i} checked={choice === `${i}`} onChange={() => setChoice(`${i}`)} className="size-5 shrink-0" />
                 <span className="flex min-w-0 flex-col wrap-anywhere">
                   {/* Two ways may differ only by a space. */}

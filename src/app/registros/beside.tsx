@@ -54,7 +54,7 @@ export function Beside({ open, list, record }: { open: string | null; list: Reac
     >
       <div
         ref={side}
-        className={`flex min-w-0 flex-col gap-6 ${open ? "narrow:hidden" : ""}`}
+        className={`flex min-w-0 flex-col gap-section ${open ? "narrow:hidden" : ""}`}
       >
         {list}
       </div>
@@ -63,8 +63,7 @@ export function Beside({ open, list, record }: { open: string | null; list: Reac
           key={open}
           ref={page}
           tabIndex={-1}
-          // The form has its button at its foot, which is in sight also under the head of the page.
-          className={`min-w-0 outline-none narrow:flex narrow:grow narrow:flex-col wide:sticky wide:top-4 ${open === NEW ? "wide:max-h-[calc(100dvh-7.5rem)]" : "wide:max-h-[calc(100dvh-2rem)]"} wide:overflow-y-auto ${sideCard}`}
+          className={`min-w-0 outline-none narrow:flex narrow:grow narrow:flex-col wide:sticky wide:top-[calc(var(--top)+1rem)] wide:max-h-[calc(100dvh-var(--top)-2rem)] wide:overflow-y-auto ${sideCard}`}
         >
           {record}
         </div>

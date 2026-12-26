@@ -85,7 +85,7 @@ export async function GroupsView({ db, asked, kind, filters, by, period, order, 
         </Block>
       ) : (
         <>
-          <div className={groups.length > 1 ? "grid items-start gap-6 wide:grid-cols-2" : "contents"}>{groups.map(block)}</div>
+          <div className={groups.length > 1 ? "grid items-start gap-section wide:grid-cols-2" : "contents"}>{groups.map(block)}</div>
           <p className="text-label text-muted">
             {by === "subcategoria" && groups.some((g) => g.rows.some((r) => !r.label)) ? "Toque em “Sem subcategoria” para ver o que falta classificar." : "Toque em uma linha para ficar só com ela."}
           </p>

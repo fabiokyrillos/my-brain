@@ -1,35 +1,35 @@
 import type { Act } from "./acts";
 import { Bell } from "./bell";
+import type { DeskHead } from "./desk-bar";
 import { IconButton } from "./icon-button";
 import { TopBar } from "./top-bar";
 
-/** Width (1040 px of content at most), gutters, gaps between sections, and the room for the top of a phone and for the bar. */
+/** Width (a column on a phone, the window up to 1600 px on a computer), gutters, gaps between sections, and the room for the bars. */
 export const layout =
-  "mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-6 px-(--gutter) pt-[calc(var(--safe-top)+0.5rem)] pb-[calc(var(--bar)+1.5rem)] outline-offset-[-2px] max-lg:has-[[data-strip],[data-pill]]:pb-(--bar) lg:max-w-[69rem] lg:pt-8";
+  "mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-section px-(--gutter) pt-[calc(var(--safe-top)+0.5rem)] pb-[calc(var(--bar)+1.5rem)] outline-offset-[-2px] phone:has-[[data-strip],[data-pill]]:pb-(--bar) desk:max-w-[100rem] desk:pt-0";
 
 /** The line of a head on a phone keeps clear of the controls of the top bar. */
-const clears = (back: boolean, trailing: boolean) => `${back ? "max-lg:pl-[calc(var(--top)-0.5rem)]" : ""} ${trailing ? "max-lg:pr-[calc(var(--top)+0.25rem)]" : ""}`;
+const clears = (back: boolean, trailing: boolean) => `${back ? "phone:pl-[calc(var(--top)-0.5rem)]" : ""} ${trailing ? "phone:pr-[calc(var(--top)+0.25rem)]" : ""}`;
 
 /**
- * The top of a page: its name, and beside it the page's own links. `name`: what the top bar of a phone calls it, when that
- * is not its title. `root`: one of the four pages of the bar, which on a phone has the round buttons of the app at the
- * right. `edit`: the control that edits what the page is named after; `trailing`: a phone has a control in its top bar
- * (`edit`, or `more`, what is in its "⋯"). `under`: a line right under the name.
+ * The top of a page. On a computer all of it is in the bar (`DeskBar`, which takes `period`, `part` and the rest). On a
+ * phone, its name stands on the page. `name`: what the bar calls it, when that is not its title. `root`: one of the four
+ * pages of the bar of a phone, which there has the round buttons of the app at the right. `edit`: the control that edits
+ * what the page is named after, which has its place in the frame (`dock`); `trailing`: a phone has a control in its top
+ * bar (`edit`, or `more`, what is in its "⋯"). `under`: a line right under the name.
  */
-export function PageHead({ title, name = title, back, root = false, edit, more, trailing = Boolean(edit || more), under, children }: { title: React.ReactNode; name?: React.ReactNode; back?: React.ReactNode; root?: boolean; edit?: React.ReactNode; more?: Act[]; trailing?: boolean; under?: React.ReactNode; children?: React.ReactNode }) {
+export function PageHead({ title, name = title, back, root = false, edit, more, trailing = Boolean(edit || more), under, ...desk }: { title: React.ReactNode; name?: React.ReactNode; back?: React.ReactNode; root?: boolean; edit?: React.ReactNode; more?: Act[]; trailing?: boolean; under?: React.ReactNode } & DeskHead) {
   return (
     <>
-      <TopBar name={name} back={back} root={root} more={more} />
-      <header className="flex flex-col">
-        {back}
-        <div className={`flex min-h-(--top) flex-wrap justify-between gap-x-4 gap-y-2 lg:min-h-11 ${edit ? "items-start max-lg:items-center" : "items-center"} ${clears(Boolean(back), trailing)}`}>
-          <h1 className={`min-w-0 ${edit ? "flex-1 wrap-anywhere lg:pt-1" : ""}`}>{title}</h1>
-          {edit}
-          {children}
+      <TopBar name={name} back={back} root={root} more={more} {...desk} />
+      <header className={`flex flex-col ${under ? "" : "desk:hidden"}`}>
+        <div className={`flex min-h-(--top) flex-wrap items-center justify-between gap-x-4 gap-y-2 desk:hidden ${clears(Boolean(back), trailing)}`}>
+          <h1 className={`min-w-0 ${edit ? "flex-1 wrap-anywhere" : ""}`}>{title}</h1>
           {root ? <RootButtons /> : null}
         </div>
         {under}
       </header>
+      {edit}
     </>
   );
 }
@@ -37,7 +37,7 @@ export function PageHead({ title, name = title, back, root = false, edit, more, 
 /** On a phone, at the right of the head of a root page: what is not in the bar. A computer has it in the rail. */
 export function RootButtons() {
   return (
-    <div className="flex shrink-0 gap-2 lg:hidden">
+    <div className="flex shrink-0 gap-2 desk:hidden">
       <Bell />
       <IconButton look="raised" href="/mais" name="Conta e mais" icon="person" />
     </div>

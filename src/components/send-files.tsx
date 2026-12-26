@@ -45,7 +45,7 @@ export function FileButtons({ label, accept, camera, disabled, chosen }: { label
   return (
     <>
       {source(label, { accept, multiple: true })}
-      {camera ? source("Tirar foto", { accept: "image/*", capture: "environment" }, camera === "phone" ? "lg:hidden" : "") : null}
+      {camera ? source("Tirar foto", { accept: "image/*", capture: "environment" }, camera === "phone" ? "desk:hidden" : "") : null}
     </>
   );
 }

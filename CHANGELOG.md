@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.3.0 · média · 2026-12-26
+No computador, cara de computador
+- As páginas de cada área ficam na lateral, e o topo guarda o nome da página, o mês e o botão principal.
+- Letras e linhas mais compactas no computador: cabe mais na tela.
+
 ## 4.2.0 · média · 2026-12-26
 Finanças começa pelo que sobra
 - A primeira coisa da tela é quanto sobra na conta no mês, com o que entrou e o que sai.

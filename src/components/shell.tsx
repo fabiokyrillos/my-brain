@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { type Answer, type LastTalk, MESSAGE_MAX, NOT_YET, OPEN_COOKIE, OPEN_FOR, type Reading, type Talk, askTalk, openCookie, readOpenCookie, stillOpen } from "@/lib/talk";
+import { COMPUTER } from "@/lib/computer";
 import { forget } from "@/lib/tab-memory";
 import { DEFAULT_TIMEZONE } from "@/lib/time";
 import { OFFLINE } from "./done-line";
@@ -80,9 +81,8 @@ export function TakePending({ count, at }: { count: number | null; at: number })
   return null;
 }
 
-const WIDE = "(width >= 64rem)";
 const watchWidth = (changed: () => void) => {
-  const query = matchMedia(WIDE);
+  const query = matchMedia(COMPUTER);
   query.addEventListener("change", changed);
   return () => query.removeEventListener("change", changed);
 };
@@ -176,7 +176,7 @@ async function changeTalk<T extends object>(method: "PATCH" | "DELETE", body: ob
 export function ShellProvider({ docked: first, children }: { docked: boolean; children: React.ReactNode }) {
   const router = useRouter();
   const signedOut = usePathname() === "/login";
-  const wide = useSyncExternalStore(watchWidth, () => matchMedia(WIDE).matches, () => true);
+  const wide = useSyncExternalStore(watchWidth, () => matchMedia(COMPUTER).matches, () => true);
 
   /** What is shown, and the same for the handlers, which may run many at a time and must read what the last one left. */
   const [state, setState] = useState(NOTHING);
@@ -454,7 +454,9 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
   const giveFocusBack = () => {
     const to = opener.current;
     opener.current = null;
-    if (to?.isConnected) to.focus({ preventScroll: true });
+    // The bar at the top of a computer is another one on another page.
+    const at = to?.isConnected ? to : [...document.querySelectorAll<HTMLElement>("[data-talks]")].find((e) => e.checkVisibility());
+    at?.focus({ preventScroll: true });
   };
   const dropEntry = () => {
     lift(layer.current);
@@ -481,10 +483,10 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
         setDraft((typed) => (typed && typed !== example ? typed : text));
         setExample(text);
       }
-      if (matchMedia(WIDE).matches) remember(true);
+      if (matchMedia(COMPUTER).matches) remember(true);
       else setSheet(true);
     });
-    if (!matchMedia(WIDE).matches && !layer.current) {
+    if (!matchMedia(COMPUTER).matches && !layer.current) {
       const shut = () => {
         dropEntry();
         flushSync(() => setSheet(false));
@@ -519,7 +521,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
   const close = useCallback(() => {
     flushSync(() => {
       setSheet(false);
-      if (matchMedia(WIDE).matches) remember(false);
+      if (matchMedia(COMPUTER).matches) remember(false);
       // An example nobody touched is not a draft.
       setDraft((typed) => (typed === example ? "" : typed));
       setExample("");

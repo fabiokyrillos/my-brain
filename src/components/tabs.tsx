@@ -66,10 +66,10 @@ const Thumb = () => <span aria-hidden data-thumb className="pointer-events-none 
 /** As wide as each other where they fit; never cut nor out of sight: with large text what does not fit goes to a second row. */
 const track = "relative flex max-w-full shrink-0 flex-wrap self-start rounded-panel bg-well p-1 narrow:w-full";
 const segment = (on: boolean, whole = false) =>
-  `press relative isolate inline-flex min-h-11 flex-1 basis-0 items-center justify-center rounded-panel px-[min(0.5rem,2vw)] text-center text-label leading-tight outline-offset-[-2px]! wide:min-w-28 wide:px-4 ${whole ? "wide:whitespace-nowrap" : "min-w-max whitespace-nowrap"} ${on ? "bg-night text-on-night" : "text-muted"}`;
+  `press relative isolate inline-flex min-h-control flex-1 basis-0 items-center justify-center rounded-panel px-[min(0.5rem,2vw)] text-center text-label leading-tight outline-offset-[-2px]! wide:min-w-28 wide:px-4 ${whole ? "wide:whitespace-nowrap" : "min-w-max whitespace-nowrap"} ${on ? "bg-night text-on-night" : "text-muted"}`;
 
-/** The views of one page, each with an address. On a phone they stay under the top bar, and nothing else does. */
-export function Tabs({ label, tabs }: { label: string; tabs: Tab[] }) {
+/** The views of one page, each with an address. On a phone they stay under the top bar, and nothing else does. `rail`: a computer has them there, and not on the page. */
+export function Tabs({ label, tabs, rail = false }: { label: string; tabs: Tab[]; rail?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [rows, setRows] = useState(1);
   useEffect(() => {
@@ -82,7 +82,7 @@ export function Tabs({ label, tabs }: { label: string; tabs: Tab[] }) {
   }, []);
   // In more than one row, with large text, they would take the page.
   return (
-    <div ref={box} data-tabs={rows > 1 ? undefined : ""} className={`flex max-lg:-mx-(--gutter) max-lg:-mt-5 max-lg:-mb-1.5 max-lg:border-b max-lg:border-transparent max-lg:bg-paper max-lg:px-(--gutter) max-lg:py-1.5 lg:contents ${rows > 1 ? "" : "z-strip max-lg:sticky max-lg:top-[calc(var(--top)+var(--safe-top))]"}`}>
+    <div ref={box} data-tabs={rows > 1 ? undefined : ""} className={`flex phone:-mx-(--gutter) phone:-mt-5 phone:-mb-1.5 phone:border-b phone:border-transparent phone:bg-paper phone:px-(--gutter) phone:py-1.5 ${rail ? "desk:hidden" : "desk:contents"} ${rows > 1 ? "" : "z-strip phone:sticky phone:top-[calc(var(--top)+var(--safe-top))]"}`}>
       <Line label={label} tabs={tabs} current="page" />
     </div>
   );

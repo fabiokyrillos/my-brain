@@ -4,7 +4,7 @@ import { Badge } from "@/components/badge";
 import { EditDialog } from "@/components/edit-dialog";
 import { Field, Select } from "@/components/fields";
 import { Icon } from "@/components/icons";
-import { completeMonths, monthLabel } from "@/lib/finance";
+import { completeMonths, monthLabel, monthShort } from "@/lib/finance";
 import { moveCompleteUntil } from "./actions";
 
 /** What the dialog shows: the last day of the complete records, today, and when the latest imported invoice is due. */
@@ -54,8 +54,11 @@ export function CompleteUntil({ until, today, invoice, look, children }: Complet
 export const CompleteMark = (complete: Completeness) => (
   <CompleteUntil look="mark" {...complete}>
     <Badge look="line">
-      Registros completos até {monthLabel(complete.until.slice(0, 7))}
-      <Icon name="pencil" size={14} />
+      {/* In the bar of a computer it says less as its room ends (desk-bar.tsx). */}
+      <span className="group-data-tight/bar:hidden group-data-least/bar:hidden">Registros completos até {monthLabel(complete.until.slice(0, 7))}</span>
+      <span className="hidden group-data-tight/bar:inline group-data-least/bar:hidden!">Até {monthShort(complete.until.slice(0, 7))}. {complete.until.slice(0, 4)}</span>
+      <Icon name="flag" size={14} className="hidden group-data-least/bar:block" />
+      <Icon name="pencil" size={14} className="group-data-least/bar:hidden" />
     </Badge>
   </CompleteUntil>
 );

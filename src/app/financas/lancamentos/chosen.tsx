@@ -20,7 +20,8 @@ export function Chosen({ chips, clear }: { chips: { of: string; label: string; h
     if (before.current === shown) return;
     before.current = shown;
     if (document.activeElement !== document.body) return;
-    const to = shown ? box.current : (box.current?.previousElementSibling as HTMLElement | null);
+    // With none left, the period: beside them, or, on a computer, at the top.
+    const to = shown ? box.current : [box.current?.previousElementSibling, document.querySelector("[data-desk] h2 button")].find((e): e is HTMLElement => e instanceof HTMLElement && e.checkVisibility());
     to?.focus({ preventScroll: true });
   }, [shown]);
   return (

@@ -1,9 +1,9 @@
 import { Icon, type IconName } from "./icons";
 
 const off = "aria-disabled:opacity-60 disabled:opacity-60";
-const base = `press inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-[min(1.25rem,5vw)] py-2 text-center text-body leading-tight font-semibold ${off}`;
+const base = `press inline-flex min-h-control items-center justify-center gap-2 rounded-full px-[min(1.25rem,5vw)] py-2 text-center desk:px-4 desk:py-1 text-body leading-tight font-semibold ${off}`;
 /** Its corners are those of a pill of one line, also when its words take two. */
-const small = `press inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[1.375rem] px-[min(1rem,4vw)] py-1.5 text-center text-label leading-tight font-semibold ${off}`;
+const small = `press inline-flex min-h-control items-center justify-center gap-1.5 rounded-[1.375rem] px-[min(1rem,4vw)] py-1.5 text-center desk:px-3 desk:py-1 text-label leading-tight font-semibold ${off}`;
 
 /**
  * The looks of a button, for `<button>`, `SubmitButton` and links that act as one. Primary: the main action of a page,
@@ -17,7 +17,7 @@ export const button = {
   tonal: `${small} tonal`,
   danger: `${small} tonal text-danger`,
   armed: `${small} bg-danger text-card`,
-  text: `press inline-flex min-h-11 items-center gap-1.5 text-label underline underline-offset-4 ${off}`,
+  text: `press inline-flex min-h-control items-center gap-1.5 text-label underline underline-offset-4 ${off}`,
 };
 export type ButtonKind = keyof typeof button;
 
@@ -26,4 +26,4 @@ export const ButtonIcon = ({ name }: { name: IconName }) => <Icon name={name} si
 
 /** The look of what is chosen among a few: a tab, a filter, a kind. */
 export const pill = (on: boolean) =>
-  `press relative inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-label ${on ? "border-night bg-night text-on-night" : "border-control bg-card"}`;
+  `press relative inline-flex min-h-control shrink-0 items-center rounded-full border px-4 text-label desk:px-3 ${on ? "border-night bg-night text-on-night" : "border-control bg-card"}`;

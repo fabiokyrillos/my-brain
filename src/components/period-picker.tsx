@@ -36,9 +36,10 @@ const cell = "justify-center px-1!";
  * a whole year, the last twelve months, or two dates. The address says the period; `keep` is what else it says. `only`:
  * the page is about a month, and no other period is offered. `beside`: the period is the first chip of a line, without
  * arrows, and the chips of the filters come after it. `twelve`: what is chosen is seen month by month, so a single month
- * is the twelve that end with it, and the address keeps the month, which the other views go back to.
+ * is the twelve that end with it, and the address keeps the month, which the other views go back to. `bar`: the one at the
+ * top of a computer, which there is in the place of the one on the page.
  */
-export function PeriodPicker({ path, period, today, months, keep = {}, only, twelve = false, beside, mark }: {
+export function PeriodPicker({ path, period, today, months, keep = {}, only, twelve = false, beside, mark, bar = false }: {
   path: string;
   period: Period;
   today: string;
@@ -50,6 +51,7 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
   beside?: React.ReactNode;
   /** What stands with the period while it holds, under it: a badge. */
   mark?: React.ReactNode;
+  bar?: boolean;
 }) {
   const { open, opener, show, closed } = useSheet();
   const [year, setYear] = useState(Number(period.to.slice(0, 4)));
@@ -89,82 +91,98 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
   ];
 
   const name = (look: string) => (
-    <button ref={opener} type="button" aria-haspopup="dialog" aria-label={`${choose}, ${words}`} onClick={choosePeriod} className={`inline-flex min-h-11 max-w-full items-center gap-2 ${look}`}>
+    <button ref={opener} type="button" aria-haspopup="dialog" aria-label={`${choose}, ${words}`} onClick={choosePeriod} className={`inline-flex min-h-control max-w-full items-center gap-2 ${look}`}>
       <span className={month ? "first-letter:uppercase" : ""}>{words}</span>
       <Icon name="down" size={16} />
     </button>
   );
 
+  const sheet = open ? (
+    <Sheet title={choose} size="medium" closed={closed} opener={opener}>
+      <div className={`${sheetBody} gap-5!`}>
+        <Arrived at={shown} />
+        <div role="group" aria-labelledby={`${id}-year`} className="flex flex-col gap-2">
+          <p id={`${id}-year`} className="text-label">Ano</p>
+          <div className={grid}>
+            {years.map((y) => (
+              <button
+                key={y}
+                type="button"
+                aria-pressed={y === year}
+                onClick={() => setYear(y)}
+                className={`${pill(y === year)} ${cell} ${y !== year && !months.some((m) => m.startsWith(`${y}`)) ? "text-muted" : ""}`}
+              >
+                {y}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div role="group" aria-labelledby={`${id}-month`} className="flex flex-col gap-2">
+          <p id={`${id}-month`} className="text-label">Mês de {year}</p>
+          <div className={grid}>
+            {Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`).map((m) => (
+              <PeriodLink
+                key={m}
+                href={href(monthRange(m))}
+                shown={isShown(monthRange(m))}
+                aria-label={monthLabel(m)}
+                aria-current={m === month ? "true" : undefined}
+                className={`${pill(m === month)} ${cell} ${m !== month && !has.has(m) ? "text-muted" : ""}`}
+              >
+                {monthShort(m)}
+              </PeriodLink>
+            ))}
+          </div>
+        </div>
+        {only ? null : (
+          <>
+            <div className="flex flex-wrap gap-2">
+              {shortcuts.map(([label, p]) => (
+                <PeriodLink key={label} href={href(p)} shown={isShown(p)} aria-current={`${p.from} ${p.to}` === shown ? "true" : undefined} className={`${pill(`${p.from} ${p.to}` === shown)} max-w-full`}>
+                  {label}
+                </PeriodLink>
+              ))}
+            </div>
+            <OwnDates period={period} isShown={isShown} href={href} />
+          </>
+        )}
+      </div>
+    </Sheet>
+  ) : null;
+
+  if (bar) {
+    return (
+      <>
+        <div className="flex shrink-0 items-center rounded-full border border-control bg-card px-0.5">
+          {back ? <IconButton href={href(back)} name={size[0]} title={size[0]} icon="left" size={18} /> : null}
+          <h2 className="text-body font-semibold whitespace-nowrap">{name("press rounded-full px-2")}</h2>
+          {next ? <IconButton href={href(next)} name={size[1]} title={size[1]} icon="right" size={18} /> : null}
+        </div>
+        {mark}
+        {sheet}
+      </>
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-3">
+    <div className={`flex flex-col gap-3 ${beside === undefined ? "desk:hidden" : "desk:not-has-[li]:hidden"}`}>
       {beside === undefined ? (
-        <div className="flex items-center justify-between gap-2 wide:justify-start">
+        <div className="flex items-center justify-between gap-2">
           {back ? <Step href={href(back)} label={size[0]} icon="left" /> : null}
           {/* The longest month and its year stay in one line, whatever the size of the text. */}
-          <h2 className="@container min-w-0 flex-1 text-center wide:w-60 wide:flex-none">{name(only ? "justify-center fit-month" : "justify-center")}</h2>
+          <h2 className="@container min-w-0 flex-1 text-center">{name(only ? "justify-center fit-month" : "justify-center")}</h2>
           {next ? <Step href={href(next)} label={size[1]} icon="right" /> : null}
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          {name(`${pill(false)} border-ink!`)}
+          {name(`${pill(false)} border-ink! desk:hidden`)}
           {beside}
         </div>
       )}
 
-      {mark ? <div className={`-my-2 flex ${beside === undefined ? "justify-center wide:justify-start" : ""}`}>{mark}</div> : null}
+      {mark ? <div className={`-my-2 flex desk:hidden ${beside === undefined ? "justify-center" : ""}`}>{mark}</div> : null}
 
-      {open ? (
-        <Sheet title={choose} size="medium" closed={closed} opener={opener}>
-          <div className={`${sheetBody} gap-5!`}>
-            <Arrived at={shown} />
-            <div role="group" aria-labelledby={`${id}-year`} className="flex flex-col gap-2">
-              <p id={`${id}-year`} className="text-label">Ano</p>
-              <div className={grid}>
-                {years.map((y) => (
-                  <button
-                    key={y}
-                    type="button"
-                    aria-pressed={y === year}
-                    onClick={() => setYear(y)}
-                    className={`${pill(y === year)} ${cell} ${y !== year && !months.some((m) => m.startsWith(`${y}`)) ? "text-muted" : ""}`}
-                  >
-                    {y}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div role="group" aria-labelledby={`${id}-month`} className="flex flex-col gap-2">
-              <p id={`${id}-month`} className="text-label">Mês de {year}</p>
-              <div className={grid}>
-                {Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`).map((m) => (
-                  <PeriodLink
-                    key={m}
-                    href={href(monthRange(m))}
-                    shown={isShown(monthRange(m))}
-                    aria-label={monthLabel(m)}
-                    aria-current={m === month ? "true" : undefined}
-                    className={`${pill(m === month)} ${cell} ${m !== month && !has.has(m) ? "text-muted" : ""}`}
-                  >
-                    {monthShort(m)}
-                  </PeriodLink>
-                ))}
-              </div>
-            </div>
-            {only ? null : (
-              <>
-                <div className="flex flex-wrap gap-2">
-                  {shortcuts.map(([label, p]) => (
-                    <PeriodLink key={label} href={href(p)} shown={isShown(p)} aria-current={`${p.from} ${p.to}` === shown ? "true" : undefined} className={`${pill(`${p.from} ${p.to}` === shown)} max-w-full`}>
-                      {label}
-                    </PeriodLink>
-                  ))}
-                </div>
-                <OwnDates period={period} isShown={isShown} href={href} />
-              </>
-            )}
-          </div>
-        </Sheet>
-      ) : null}
+      {sheet}
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, useContext, startTransition, useEffect, useRef, useState, useTransition } from "react";
-import { type Act, useActs } from "./acts";
+import { useActs } from "./acts";
 import { Icon, Spinner } from "./icons";
 import { Again, Notice } from "./notice";
 import { Pill, pillRoom } from "./pill";
@@ -30,13 +30,13 @@ const keep = (next: typeof kept) => {
 /** `address`: the page that it leads to, "/pagina?a=b". */
 export const sayOn = (address: string, said: Said) => keep({ said, address: address.replace(/\?$/, "") });
 
-const moreLook = "ml-auto flex min-h-11 shrink-0 items-center px-2 font-semibold text-sun underline underline-offset-4 focus-visible:outline-sun";
+const moreLook = "ml-auto flex min-h-control shrink-0 items-center px-2 font-semibold text-sun underline underline-offset-4 focus-visible:outline-sun";
 
 /** What was done, and its way back. The page has one at its foot; what covers the page has its own. */
 export function DoneLine({ text, more, undo, undoing, className = "" }: { text: string; more?: More; undo?: () => void; undoing: boolean; className?: string }) {
   return (
-    <div className={`flex min-h-13 flex-wrap items-center justify-between gap-x-3 rounded-card bg-night py-1 pr-2 pl-4 text-label text-on-night ${className}`}>
-      <p className="flex min-h-11 min-w-0 flex-1 basis-40 items-center gap-2 wrap-anywhere">
+    <div className={`flex min-h-row flex-wrap items-center justify-between gap-x-3 rounded-card bg-night py-1 pr-2 pl-4 text-label text-on-night ${className}`}>
+      <p className="flex min-h-control min-w-0 flex-1 basis-40 items-center gap-2 wrap-anywhere">
         <Icon name="check" size={20} stroke={3} className="text-sun" />
         <span className="line-clamp-3 min-w-0">{text}</span>
       </p>
@@ -55,7 +55,7 @@ export function DoneLine({ text, more, undo, undoing, className = "" }: { text: 
           onClick={() => !undoing && undo()}
           aria-disabled={undoing}
           aria-busy={undoing}
-          className="ml-auto flex min-h-11 shrink-0 items-center gap-2 px-2 font-semibold text-sun underline underline-offset-4 focus-visible:outline-sun"
+          className="ml-auto flex min-h-control shrink-0 items-center gap-2 px-2 font-semibold text-sun underline underline-offset-4 focus-visible:outline-sun"
         >
           {undoing ? <Spinner size={16} /> : null}
           Desfazer
@@ -73,17 +73,16 @@ function useParting(said: Said) {
 }
 
 /**
- * The `<main>` of a page and what stays at its foot: the line about the last action and, above it, the pill of a phone (`act`,
- * or the control of the page that says it is that: `dock`). The line has
+ * The `<main>` of a page and what stays at its foot: the line about the last action and, above it, the pill of a phone (the
+ * first that the page has as its `main`: acts.tsx). The line has
  * no timer: it leaves with the next action, or with the view. An answer of the conversation that was not seen has a line
  * of its own above it, so that neither takes the other's place, and "Desfazer" stays where it was.
  */
-export function Frame({ className, act, children }: { className: string; act?: Act; children: React.ReactNode }) {
+export function Frame({ className, children }: { className: string; children: React.ReactNode }) {
   const [path, query] = [usePathname(), useSearchParams().toString()];
   const address = query ? `${path}?${query}` : path;
   const { news, open } = useTalk();
-  const [own] = useActs("main");
-  const main = act ?? own;
+  const main = useActs("main").filter((act) => !act.desk).at(0);
   const [last, setLast] = useState<{ said: Said; address: string }>(() => (kept?.address === address ? kept : { said: null, address }));
   const [undoing, start] = useTransition();
   const back = useRef<string | null>(null);
@@ -119,22 +118,22 @@ export function Frame({ className, act, children }: { className: string; act?: A
     });
 
   const foot = (
-    <div className={`pointer-events-none sticky bottom-(--bar) z-strip -mx-(--gutter) ${shown || news ? "mt-auto" : main ? "max-lg:mt-auto lg:-mt-6" : "-mt-6"}`}>
+    <div className={`pointer-events-none sticky bottom-(--bar) z-strip -mx-(--gutter) ${shown || news ? "mt-auto" : main ? "phone:mt-auto desk:-mt-section" : "-mt-section"}`}>
       {main ? (
         <div className={pillRoom}>
           <Pill key={main.label} act={main} />
         </div>
       ) : null}
-      <div role="status" aria-atomic={false} className={`pointer-events-auto flex flex-col gap-2 lg:mx-auto lg:max-w-md ${shown || news ? "px-3 pb-2" : ""}`}>
+      <div role="status" aria-atomic={false} className={`pointer-events-auto flex flex-col gap-2 desk:mx-auto desk:max-w-md ${shown || news ? "px-3 pb-2" : ""}`}>
         {news ? (
           <button
             type="button"
             onClick={(e) => open({ to: "read", from: e.currentTarget })}
-            className="flex min-h-13 w-full items-center gap-2 rounded-card bg-night py-1 pr-2 pl-4 text-left text-label text-on-night"
+            className="flex min-h-row w-full items-center gap-2 rounded-card bg-night py-1 pr-2 pl-4 text-left text-label text-on-night"
           >
             <Icon name="talk" size={20} stroke={2.2} className="text-sun" />
             <span className="min-w-0 flex-1 truncate">{firstLine(news.content)}</span>
-            <span className="flex min-h-11 shrink-0 items-center px-2 font-semibold text-sun underline underline-offset-4">Abrir</span>
+            <span className="flex min-h-control shrink-0 items-center px-2 font-semibold text-sun underline underline-offset-4">Abrir</span>
           </button>
         ) : null}
         {shown ? (

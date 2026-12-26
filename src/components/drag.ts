@@ -1,8 +1,7 @@
 import { type RefObject, useEffect, useEffectEvent, useLayoutEffect } from "react";
+import { COMPUTER } from "@/lib/computer";
 import { type Height, heightsOf, landing, placeOf } from "@/lib/sheet-heights";
 
-/** Where a sheet can be dragged: on a computer it is a box in the middle, or a panel at the side. */
-const PHONE = "(width < 64rem)";
 /** How far a finger goes before it is a drag, and not a press. */
 const SLACK = 6;
 
@@ -76,8 +75,8 @@ export function useDrag(box: RefObject<HTMLElement | null>, { on, heights = fals
 
     const range = () => (heights ? heightsOf(window.visualViewport?.height ?? window.innerHeight) : { medium: sheet.offsetHeight, large: sheet.offsetHeight });
     let ends = range();
-    /** On a phone it stands at the foot; what lies beside the page says it by its place. */
-    const atFoot = () => ("peek" in sheet.dataset ? getComputedStyle(sheet).position === "sticky" : matchMedia(PHONE).matches);
+    /** On a phone it stands at the foot, and can be dragged; on a computer it is a box in the middle. What lies beside the page says it by its place. */
+    const atFoot = () => ("peek" in sheet.dataset ? getComputedStyle(sheet).position === "sticky" : !matchMedia(COMPUTER).matches);
     const start = (y: number) => {
       ends = range();
       drag = { y, tall: sheet.offsetHeight, seen: [{ y, at: performance.now() }] };

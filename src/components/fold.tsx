@@ -29,7 +29,7 @@ function keepPlace(e: React.MouseEvent<HTMLElement>) {
 export function RowFold({ title, of, amount, tone = "", children }: { title: string; of: string; amount: string; tone?: string; children: React.ReactNode }) {
   return (
     <details className="group/row under-top" onKeyDown={shutByEscape}>
-      <summary onClick={keepPlace} className="press flex min-h-13 cursor-pointer list-none flex-wrap items-center gap-x-3 rounded-field py-1 [&::-webkit-details-marker]:hidden">
+      <summary onClick={keepPlace} className="press flex min-h-row cursor-pointer list-none flex-wrap items-center gap-x-3 rounded-field py-1 [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 flex-1 basis-24 flex-col wrap-anywhere">
           {title}
           <span className="text-meta text-muted group-open/row:hidden">{of}</span>

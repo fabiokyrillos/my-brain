@@ -1,0 +1,67 @@
+// The areas, their pages and the one in use, on invented addresses. Run: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { areaOf, hasOwnHead, isInside, pagesOf } from "./areas.ts";
+
+const at = (address: string) => {
+  const url = new URL(address, "http://x");
+  return [url.pathname, (name: string) => url.searchParams.get(name) ?? ""] as const;
+};
+const labels = (address: string) => pagesOf(...at(address)).map((p) => p.label);
+const inUse = (address: string) => pagesOf(...at(address)).filter((p) => p.active).map((p) => p.label);
+
+test("an address is of one area, and Hoje is only its own page", () => {
+  const areas = ["/", "/financas", "/financas/novo", "/lar", "/nos?viagem=a", "/registros", "/lembretes", "/mais/arrumar", "/pendencias", "/novidades", "/financasx"];
+  assert.deepEqual(areas.map((a) => areaOf(at(a)[0])?.label ?? null), ["Hoje", "Finanças", "Finanças", "Casa", "Nós", "Registros", "Lembretes", "Conta e mais", null, null, null]);
+});
+
+test("the pages of an area, and none where it is a single page", () => {
+  assert.deepEqual(labels("/financas"), ["Resumo", "Lançamentos", "Análise", "Compromissos"]);
+  assert.deepEqual(labels("/lar"), ["Tarefas", "Compras", "Datas"]);
+  assert.deepEqual(labels("/nos"), ["Viagens", "Cidades", "Lugares", "Retrospectiva"]);
+  for (const address of ["/", "/registros", "/lembretes", "/mais", "/mais/arrumar", "/pendencias"]) assert.deepEqual(labels(address), []);
+});
+
+test("one page is in use at most", () => {
+  const cases: [string, string[]][] = [
+    ["/financas?mes=2026-03", ["Resumo"]],
+    ["/financas/lancamentos?q=pao", ["Lançamentos"]],
+    ["/financas/analise", ["Análise"]],
+    ["/financas/compromissos", ["Compromissos"]],
+    ["/financas/novo", []],
+    ["/financas/importar", []],
+    ["/lar", ["Tarefas"]],
+    ["/lar?ver=outra", ["Tarefas"]],
+    ["/lar?ver=compras", ["Compras"]],
+    ["/lar?ver=datas", ["Datas"]],
+    ["/nos", ["Viagens"]],
+    ["/nos?ver=viagens&viagem=a&aba=custos", ["Viagens"]],
+    ["/nos?ver=viagens&lista=paises", ["Viagens"]],
+    ["/nos?ver=viagens&lista=cidades", ["Cidades"]],
+    ["/nos?ver=viagens&cidade=a", ["Cidades"]],
+    ["/nos?ver=viagens&dica=a", ["Cidades"]],
+    ["/nos?ver=viagens&dica=a&parada=b", ["Viagens"]],
+    ["/nos?ver=lugares&lugar=a", ["Lugares"]],
+    ["/nos?ver=retrospectiva&parte=numeros", ["Retrospectiva"]],
+  ];
+  for (const [address, page] of cases) assert.deepEqual(inUse(address), page, address);
+});
+
+test("the pages of Finanças lead to how each was left, and Compromissos to the month of Resumo", () => {
+  const hrefs = (address: string, left = {}) => pagesOf(...at(address), left).map((p) => p.href);
+  assert.deepEqual(hrefs("/financas?mes=2026-03"), ["/financas?mes=2026-03", "/financas/lancamentos?mes=2026-03", "/financas/analise?mes=2026-03", "/financas/compromissos?mes=2026-03"]);
+  assert.deepEqual(hrefs("/financas/analise", { resumo: "", lancamentos: "q=pao" }), ["/financas", "/financas/lancamentos?q=pao", "/financas/analise", "/financas/compromissos"]);
+});
+
+test("what is inside an area has it as the first step of its way", () => {
+  const inside = ["/financas/compromissos", "/financas/novo", "/mais/arrumar", "/nos?viagem=a", "/nos?ver=lugares&lugar=a", "/nos?ver=viagens&lista=paises", "/registros?id=a", "/registros?novo=1"];
+  const not = ["/", "/financas", "/lar?ver=datas", "/nos", "/nos?ver=viagens&lista=cidades", "/registros?q=pao", "/mais", "/pendencias"];
+  assert.deepEqual(inside.filter((a) => !isInside(...at(a))), []);
+  assert.deepEqual(not.filter((a) => isInside(...at(a))), []);
+});
+
+test("a trip, and a city opened from it, have a head of their own", () => {
+  const own = (address: string) => hasOwnHead(at(address)[1]);
+  assert.deepEqual(["/nos?viagem=a", "/nos?lista=paises", "/nos?cidade=a&parada=b", "/nos?dica=a&parada=b"].map(own), [true, true, true, true]);
+  assert.deepEqual(["/nos", "/nos?cidade=a", "/nos?parada=b", "/nos?ver=lugares&viagem=a"].map(own), [false, false, false, false]);
+});

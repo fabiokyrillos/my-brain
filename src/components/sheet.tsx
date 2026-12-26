@@ -14,7 +14,7 @@ import { followSaved } from "./motion";
 import { Notice } from "./notice";
 
 /** What a sheet shows of being one: a bar at its top, which is dragged. */
-export const Grabber = ({ className = "lg:hidden" }: { className?: string }) => <span aria-hidden className={`mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-control ${className}`} />;
+export const Grabber = ({ className = "desk:hidden" }: { className?: string }) => <span aria-hidden className={`mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-control ${className}`} />;
 
 /** The form in it is the whole sheet: a `NoticeForm` puts its fields in what scrolls, and its button in the foot. */
 const Whole = createContext(false);
@@ -40,7 +40,7 @@ export function Sheet({ title, aside, size = "large", field = size === "large", 
       className="flex-col overflow-hidden bg-card text-left text-body font-normal whitespace-normal text-ink open:flex data-ghost:flex"
       {...opened}
     >
-      <div data-grab className="relative flex shrink-0 touch-none flex-col lg:touch-auto">
+      <div data-grab className="relative flex shrink-0 touch-none flex-col desk:touch-auto">
         {height === FIT ? (
           <Grabber />
         ) : (
@@ -48,14 +48,14 @@ export function Sheet({ title, aside, size = "large", field = size === "large", 
             type="button"
             aria-label={height === "large" ? "Diminuir a janela" : "Aumentar a janela"}
             onClick={() => setHeight(height === "large" ? "medium" : "large")}
-            className="mx-auto -mb-6 flex h-11 w-20 cursor-grab items-start justify-center rounded-field lg:hidden"
+            className="mx-auto -mb-6 flex h-11 w-20 cursor-grab items-start justify-center rounded-field desk:hidden"
           >
             <Grabber />
           </button>
         )}
-        <div className={`pointer-events-none flex justify-between pr-2 pb-2 pl-4 *:pointer-events-auto ${height === FIT ? "pt-0.5 lg:pt-2" : "pt-2"} ${aside ? "items-start gap-1" : "items-center gap-3"}`}>
+        <div className={`pointer-events-none flex justify-between pr-2 pb-2 pl-4 *:pointer-events-auto ${height === FIT ? "pt-0.5 desk:pt-2" : "pt-2"} ${aside ? "items-start gap-1" : "items-center gap-3"}`}>
           <div className="pointer-events-none! flex min-w-0 flex-1 flex-wrap items-center gap-x-2 *:not-first:pointer-events-auto">
-            <h2 id={id} className={`min-w-0 ${aside ? "min-h-11 content-center" : ""} ${dialogTitle}`}>
+            <h2 id={id} className={`min-w-0 ${aside ? "min-h-control content-center" : ""} ${dialogTitle}`}>
               {title}
             </h2>
             {aside}
@@ -72,11 +72,11 @@ export function Sheet({ title, aside, size = "large", field = size === "large", 
 
 /** What scrolls in a sheet, between its name and its foot; `tall`: on a computer it keeps its height while what is in it grows and shrinks. */
 export const sheetBody = "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pt-1 pb-4";
-export const tall = "lg:basis-[34rem]";
+export const tall = "desk:basis-[34rem]";
 /** A form that takes a whole sheet: its fields scroll, and its button stays in sight. */
 export const sheetForm = "flex min-h-0 flex-1 flex-col";
 /** The foot of such a form, with the one button as wide as a phone. */
-export const sheetFoot = "grid shrink-0 gap-2 border-t border-line px-4 py-3 lg:justify-items-end";
+export const sheetFoot = "grid shrink-0 gap-2 border-t border-line px-4 py-3 desk:justify-items-end";
 
 /** The foot of a sheet that is no `NoticeForm`: what went wrong, and its buttons. */
 export const SheetFoot = ({ problem, children }: { problem: string | null; children: React.ReactNode }) => (
@@ -101,6 +101,9 @@ export function useSheet(first = false) {
   return { open, opener: opener as React.RefObject<HTMLButtonElement | null>, show, closed: () => setOpen(false) };
 }
 
+/** A control that has its place in the frame has none on the page. */
+export const docked = (dock?: Dock | null) => (!dock ? "" : dock === "phone" ? "phone:hidden" : "hidden!");
+
 export const LOOKS = {
   /** The whole row, which is `relative`, answers to the press. */
   line: "text-left stretch",
@@ -109,10 +112,10 @@ export const LOOKS = {
   more: `relative z-over ${iconButton.bare}`,
   tonal: button.tonal,
   /** A badge that opens: small to the eye, 44 px to the finger. */
-  mark: "relative inline-flex min-h-11 max-w-full items-center text-left",
+  mark: "relative inline-flex min-h-control max-w-full items-center text-left",
   button: button.secondary,
   /** The one way on from a panel, at its foot: words and a chevron, in the sun on night. */
-  way: "press -mb-2 inline-flex min-h-11 max-w-full items-center gap-1 self-start rounded-field text-left text-label in-data-[on=panel]:text-sun",
+  way: "press -mb-2 inline-flex min-h-control max-w-full items-center gap-1 self-start rounded-field text-left text-label in-data-[on=panel]:text-sun",
   /** The main action of the page. */
   main: button.primary,
 };
@@ -124,9 +127,9 @@ export type Opens = {
   look?: "button" | "main" | "tonal" | "more";
   /** An address may open it. */
   open?: boolean;
-  /** Its place on a phone, where the page does not show it: the pill at the foot, or the "⋯" of the top. Null: where the page has it. */
+  /** Its place in the frame (acts.tsx), and then the page does not show it. Null: where the page has it. */
   dock?: Dock | null;
-  /** What it is called there, when its word on the page says less. */
+  /** What it is called there, when that is not its word. */
   named?: string;
   /** What the pill shows of that name, when it is long. */
   short?: string;
@@ -134,8 +137,8 @@ export type Opens = {
 
 /**
  * A control and what it opens, in a sheet: a form that creates something, whose button is the foot; or, with `menu`, what
- * else can be done to a thing (`fields`: with something to fill in too). A save closes it and says so; with `stays`, the form is there for the next one. `phone`: a
- * computer has another way to do it.
+ * else can be done to a thing (`fields`: with something to fill in too). A save closes it and says so; with `stays`, the form is there for the next one. `phone`: it has no
+ * control on the page at all, only in the frame.
  */
 export function Opener({ label, title = label, look = "button", open: first = false, dock, named = label, short, menu = false, fields = false, stays = false, phone = false, children }: Opens & { menu?: boolean; fields?: boolean; stays?: boolean; phone?: boolean; children: React.ReactNode }) {
   const { open, opener, show, closed } = useSheet(first);
@@ -145,7 +148,7 @@ export function Opener({ label, title = label, look = "button", open: first = fa
   return (
     <>
       {phone ? null : (
-        <button ref={opener} type="button" aria-haspopup="dialog" aria-label={look === "more" ? label : undefined} onClick={(e) => show(e.currentTarget)} className={`${LOOKS[look]} ${dock ? "max-lg:hidden" : ""}`}>
+        <button ref={opener} type="button" aria-haspopup="dialog" aria-label={look === "more" ? label : undefined} onClick={(e) => show(e.currentTarget)} className={`${LOOKS[look]} ${docked(dock)}`}>
           {look === "more" ? <Icon name="more" /> : label}
         </button>
       )}

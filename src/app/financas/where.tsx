@@ -17,7 +17,7 @@ import { NO_LIMIT, SetLimits } from "./limits";
 const FIRST = 5;
 
 /** A list as wide as this has the room of a table; a phone never has. */
-const [ROWS, TABLE] = ["lg:@min-[34rem]/where:hidden", "hidden lg:@min-[34rem]/where:table"];
+const [ROWS, TABLE] = ["desk:@min-[34rem]/where:hidden", "hidden desk:@min-[34rem]/where:table"];
 
 /**
  * "Para onde foi": each category of a month (`YYYY-MM`) with what was spent on it, against its limit when it has one.
@@ -63,7 +63,7 @@ export function WhereBlock({ byCategory, limits, month, categories, spent, membe
             <ul>{all.slice(0, few).map(line)}</ul>
             {rest.length > 0 ? (
               <div className="group">
-                <p className="flex min-h-11 flex-wrap items-center gap-x-3 text-muted group-has-open:hidden">
+                <p className="flex min-h-control flex-wrap items-center gap-x-3 text-muted group-has-open:hidden">
                   <span className="flex-1 basis-24">
                     Outras {rest.length} categorias
                     {restShare ? <span className="text-meta text-muted"> {restShare}</span> : null}
@@ -78,7 +78,7 @@ export function WhereBlock({ byCategory, limits, month, categories, spent, membe
           </div>
           <table className={`w-full table-fixed text-left ${TABLE}`}>
             <thead>
-              <tr className="border-b border-line text-label text-muted *:py-2 *:font-semibold">
+              <tr className="border-b border-line text-label text-muted *:py-1.5 *:font-semibold">
                 <th scope="col">Categoria</th>
                 <th scope="col" className="w-34 text-right">
                   Compras
@@ -95,7 +95,7 @@ export function WhereBlock({ byCategory, limits, month, categories, spent, membe
               {all.map((w) => {
                 const words = w.limit ? limitWords(w.limit, state) : null;
                 return (
-                  <tr key={w.name} className="answers relative h-12 *:py-1.5">
+                  <tr key={w.name} className="answers relative h-9 *:py-1">
                     <td className="wrap-anywhere">
                       <Link href={href(w)} className="stretch">
                         {w.name}
