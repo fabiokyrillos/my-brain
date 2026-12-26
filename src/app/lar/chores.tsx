@@ -291,6 +291,7 @@ function ChoreRow({ c, house, ticks = false, lead, meta }: { c: Chore; house: Ho
       meta={said.length > 0 ? said.map((m, i) => (i === 0 ? m : <span key={i}> · {m}</span>)) : null}
       menu={{
         label: `Mais opções: ${c.title}`,
+        fields: c.is_active,
         title: c.title,
         form: (
           <div className="flex flex-col gap-2 *:pb-0">

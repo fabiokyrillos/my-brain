@@ -49,7 +49,7 @@ export function EditDialog({ look, name, dock, children, open: first = false, ti
   const { open, opener, show, closed } = useSheet(first);
   const remember = useLeave(opener);
   const say = useSay();
-  useDocked(dock, name ?? (typeof children === "string" ? children : ""), "pencil", show);
+  useDocked(dock, { label: name ?? (typeof children === "string" ? children : ""), icon: "pencil" }, show);
   // In something open, a save closes that too, and it says so.
   const outer = useSaved();
   const saved = (done: Done) => {

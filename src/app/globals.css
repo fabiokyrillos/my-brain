@@ -533,6 +533,12 @@
     [data-over][data-size="medium"] {
       --tall: calc(var(--view-height, 100dvh) * 0.5);
     }
+    /* Only buttons: from the foot, as high as they are, up to the half. */
+    [data-over][data-size="fit"] {
+      inset: auto 0 calc(100dvh - var(--view-top, 0px) - var(--view-height, 100dvh));
+      height: fit-content;
+      max-height: calc(var(--view-height, 100dvh) * 0.5);
+    }
     [data-over]:not([data-dragging]),
     [data-talk][data-settling] {
       transition:

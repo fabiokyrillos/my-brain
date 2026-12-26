@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.1.1 · pequena · 2026-12-26
+Acertos
+- Menus pequenos abrem do tamanho do que têm dentro.
+- No celular, "Importar fatura" também está dentro de "Lançar".
+
 ## 4.1.0 · média · 2026-12-26
 Gráficos que dá para ler
 - Gráficos com escala e valor: toque e arraste para ver cada mês.

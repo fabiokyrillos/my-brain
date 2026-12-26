@@ -8,6 +8,7 @@ import { type Asked, GROUPS, type Group, groupsOf, listHref, pressed } from "@/l
 import { NONE, NO_SUBCATEGORY } from "@/lib/subcategories";
 import { MONEY_KIND_KEYS, type MoneyKind, type Order } from "@/lib/vocab";
 import { AmountRow } from "@/components/amount-row";
+import { cameIn } from "@/components/figure";
 import { NoneOfThese, NoneYet } from "./nothing";
 
 const FIRST = 8;
@@ -53,7 +54,7 @@ export async function GroupsView({ db, asked, kind, filters, by, period, order, 
         name={r.label || (by === "subcategoria" ? NO_SUBCATEGORY : NO_PAYER)}
         href={pressed(period, asked, { kind: k, ...chosen(k, r.label) }, order)}
         amount={income ? signedMoney(r.total) : formatMoney(r.total)}
-        tone={income ? "text-positive" : ""}
+        tone={income ? cameIn(r.total) : ""}
         value={r.total}
         whole={whole}
         under={launched(r.items)}

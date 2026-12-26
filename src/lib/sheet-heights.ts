@@ -1,5 +1,7 @@
 /** The two heights of a sheet on a phone: about half of what is in view, and nearly all of it. The style says the same (`[data-over]`). */
 export type Height = "medium" | "large";
+/** What holds only buttons is as high as they are, up to the medium height. */
+export const FIT = "fit";
 export type Heights = Record<Height, number>;
 
 export const heightsOf = (view: number): Heights => ({ medium: view * 0.5, large: view * 0.92 });

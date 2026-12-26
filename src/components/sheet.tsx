@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useId, useRef, useState } from "react";
-import type { Height } from "@/lib/sheet-heights";
+import { FIT, type Height } from "@/lib/sheet-heights";
 import { type Dock, useDocked } from "./acts";
 import { button } from "./button";
 import { Dialog, LeaveButton, dialogTitle, useCloseSheet } from "./dialog";
@@ -24,33 +24,42 @@ export const WholeSheet = Whole.Provider;
 /**
  * The one sheet: at the foot of a phone, a box in the middle of a computer, with its name and "Fechar" at the top. `size`:
  * the height at which it opens on a phone, half of it for a choice or a few actions, nearly all of it for what has a text
- * field; it is dragged from one to the other, and its bar, pressed, does the same. How it is left is of `Dialog`.
+ * field; it is dragged from one to the other, and its bar, pressed, does the same. One that holds only buttons (`fit`) is as
+ * high as they are, up to the half, and is only dragged away. `aside`: a control in its head, under its name where there is
+ * no room beside it. How it is left is of `Dialog`.
  */
-export function Sheet({ title, size = "large", field = size === "large", children, ...opened }: { title: React.ReactNode; size?: Height; field?: boolean; children: React.ReactNode } & Pick<React.ComponentProps<typeof Dialog>, "closed" | "opener" | "open" | "stays">) {
+export function Sheet({ title, aside, size = "large", field = size === "large", children, ...opened }: { title: React.ReactNode; aside?: React.ReactNode; size?: Height | typeof FIT; field?: boolean; children: React.ReactNode } & Pick<React.ComponentProps<typeof Dialog>, "closed" | "opener" | "open" | "stays">) {
   const id = useId();
   const [height, setHeight] = useState(size);
   return (
     <Dialog
       field={field}
       aria-labelledby={id}
-      turn={setHeight}
+      turn={height === FIT ? undefined : setHeight}
       data-size={height}
       className="flex-col overflow-hidden bg-card text-left text-body font-normal whitespace-normal text-ink open:flex data-ghost:flex"
       {...opened}
     >
       <div data-grab className="relative flex shrink-0 touch-none flex-col lg:touch-auto">
-        <button
-          type="button"
-          aria-label={height === "large" ? "Diminuir a janela" : "Aumentar a janela"}
-          onClick={() => setHeight(height === "large" ? "medium" : "large")}
-          className="mx-auto -mb-6 flex h-11 w-20 cursor-grab items-start justify-center rounded-field lg:hidden"
-        >
+        {height === FIT ? (
           <Grabber />
-        </button>
-        <div className="pointer-events-none flex items-center justify-between gap-3 py-2 pr-2 pl-4 *:pointer-events-auto">
-          <h2 id={id} className={`pointer-events-none! min-w-0 ${dialogTitle}`}>
-            {title}
-          </h2>
+        ) : (
+          <button
+            type="button"
+            aria-label={height === "large" ? "Diminuir a janela" : "Aumentar a janela"}
+            onClick={() => setHeight(height === "large" ? "medium" : "large")}
+            className="mx-auto -mb-6 flex h-11 w-20 cursor-grab items-start justify-center rounded-field lg:hidden"
+          >
+            <Grabber />
+          </button>
+        )}
+        <div className={`pointer-events-none flex justify-between pr-2 pb-2 pl-4 *:pointer-events-auto ${height === FIT ? "pt-0.5 lg:pt-2" : "pt-2"} ${aside ? "items-start gap-1" : "items-center gap-3"}`}>
+          <div className="pointer-events-none! flex min-w-0 flex-1 flex-wrap items-center gap-x-2 *:not-first:pointer-events-auto">
+            <h2 id={id} className={`min-w-0 ${aside ? "min-h-11 content-center" : ""} ${dialogTitle}`}>
+              {title}
+            </h2>
+            {aside}
+          </div>
           <LeaveButton data-close aria-label="Fechar" className={`relative z-over ${iconButton.bare}`}>
             <Icon name="close" />
           </LeaveButton>
@@ -117,18 +126,20 @@ export type Opens = {
   dock?: Dock | null;
   /** What it is called there, when its word on the page says less. */
   named?: string;
+  /** What the pill shows of that name, when it is long. */
+  short?: string;
 };
 
 /**
  * A control and what it opens, in a sheet: a form that creates something, whose button is the foot; or, with `menu`, what
- * else can be done to a thing. A save closes it and says so; with `stays`, the form is there for the next one. `phone`: a
+ * else can be done to a thing (`fields`: with something to fill in too). A save closes it and says so; with `stays`, the form is there for the next one. `phone`: a
  * computer has another way to do it.
  */
-export function Opener({ label, title = label, look = "button", open: first = false, dock, named = label, menu = false, stays = false, phone = false, children }: Opens & { menu?: boolean; stays?: boolean; phone?: boolean; children: React.ReactNode }) {
+export function Opener({ label, title = label, look = "button", open: first = false, dock, named = label, short, menu = false, fields = false, stays = false, phone = false, children }: Opens & { menu?: boolean; fields?: boolean; stays?: boolean; phone?: boolean; children: React.ReactNode }) {
   const { open, opener, show, closed } = useSheet(first);
   const remember = useLeave(opener);
   const say = useSay();
-  useDocked(dock ?? undefined, named, look === "more" ? "more" : undefined, show);
+  useDocked(dock ?? undefined, { label: named, short, icon: look === "more" ? "more" : undefined }, show);
   return (
     <>
       {phone ? null : (
@@ -137,7 +148,7 @@ export function Opener({ label, title = label, look = "button", open: first = fa
         </button>
       )}
       {open ? (
-        <Sheet title={title} size={menu ? "medium" : "large"} closed={closed} opener={opener}>
+        <Sheet title={title} size={!menu ? "large" : fields ? "medium" : FIT} closed={closed} opener={opener}>
           {stays ? (
             <Saved.Provider value={null}>{children}</Saved.Provider>
           ) : (
