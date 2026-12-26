@@ -6,6 +6,7 @@ import { button } from "./button";
 import { inputClass } from "./fields";
 import { iconButton } from "./icon-button";
 import { Icon, Spinner } from "./icons";
+import { Sheet, sheetBody, useSheet } from "./sheet";
 
 const PAUSE = 300;
 
@@ -187,46 +188,38 @@ export function SearchField({ name, value, label, placeholder = label, from = 1,
 }
 
 /**
- * The search of a list: its field, and at the right a round button that opens the filters (`children`) under it. `active`:
- * how many are in use. Closed, they are still part of the form. With no `placeholder`, the label is written above the
- * field: for words that a phone has no room for inside it.
+ * The search of a list: its field, and at the right a round button that opens the filters (`children`) in a sheet, over the
+ * list that they change. `active`: how many are in use. Closed, they are still part of the form. With no `placeholder`, the
+ * label is written above the field: for words that a phone has no room for inside it.
  */
 export function SearchBar({ value, label, placeholder, active, children }: { value: string; label: string; placeholder?: string; active: number; children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const toggle = useRef<HTMLButtonElement>(null);
-  const id = useId();
   return (
-    <div
-      className="flex flex-col gap-3"
-      onKeyDown={(e) => {
-        if (e.key !== "Escape" || !open || e.target instanceof HTMLSelectElement) return;
-        e.stopPropagation();
-        setOpen(false);
-        toggle.current?.focus();
-      }}
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        {placeholder ? null : (
-          <span aria-hidden className="-mb-1 basis-full text-label">
-            {label}
-          </span>
-        )}
-        <SearchField round name="q" value={value} label={label} placeholder={placeholder ?? ""} className="flex-1" />
-        <button
-          ref={toggle}
-          type="button"
-          aria-expanded={open}
-          aria-controls={id}
-          aria-label={active > 0 ? `Filtrar (${active})` : "Filtrar"}
-          onClick={() => setOpen(!open)}
-          className={active > 0 ? iconButton.fieldOn : iconButton.field}
-        >
-          <Icon name="filter" />
-        </button>
-      </div>
-      <div id={id} hidden={!open} className="flex flex-col gap-3">
+    <div className="flex flex-wrap items-center gap-2">
+      {placeholder ? null : (
+        <span aria-hidden className="-mb-1 basis-full text-label">
+          {label}
+        </span>
+      )}
+      <SearchField round name="q" value={value} label={label} placeholder={placeholder ?? ""} className="flex-1" />
+      <Filters round active={active}>
         {children}
-      </div>
+      </Filters>
     </div>
+  );
+}
+
+/** "Filtrar": the control and the sheet with the filters of a `LiveForm`, which are fields of it also while that is closed. `round`: only the icon. */
+export function Filters({ active, round = false, children }: { active: number; round?: boolean; children: React.ReactNode }) {
+  const { open, opener, show, closed } = useSheet();
+  const label = active > 0 ? `Filtrar (${active})` : "Filtrar";
+  return (
+    <>
+      <button ref={opener} type="button" aria-haspopup="dialog" aria-label={label} onClick={show} className={round ? (active > 0 ? iconButton.fieldOn : iconButton.field) : button.tonal}>
+        {round ? <Icon name="filter" /> : label}
+      </button>
+      <Sheet stays title="Filtros" size="medium" open={open} closed={closed} opener={opener}>
+        <div className={sheetBody}>{children}</div>
+      </Sheet>
+    </>
   );
 }

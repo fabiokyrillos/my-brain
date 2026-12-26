@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Block, Empty, Late, Row, Rows } from "@/components/block";
 import { ColumnChart, type ChartView } from "@/components/column-chart";
 import { Columns } from "@/components/columns";
-import { Fold } from "@/components/disclosure";
+import { Fold } from "@/components/fold";
 import { Field, Select } from "@/components/fields";
 import { Figure } from "@/components/figure";
 import { Icon } from "@/components/icons";

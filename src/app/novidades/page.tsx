@@ -3,7 +3,7 @@ import { type Release, SIZES, type Size, releasesIn } from "@/lib/releases";
 import { requireSession } from "@/lib/session";
 import { BackLink } from "@/components/back-link";
 import { Cards, VersionCard } from "@/components/card";
-import { Fold } from "@/components/disclosure";
+import { Fold } from "@/components/fold";
 import { Page, PageHead } from "@/components/page";
 import { Surface } from "@/components/surface";
 import { NewsSeen } from "@/components/version";

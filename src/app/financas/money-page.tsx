@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ButtonIcon, button } from "@/components/button";
 import { Page, PageHead } from "@/components/page";
+import { Launcher } from "./launcher";
 import { MoneyTabs } from "../views";
 
 /** What the four tabs of Finanças have in common: the head, the tabs, and "Importar fatura" and "Lançar", at the foot of a phone. `choosing`: the selection has a bar of its own there. */
@@ -23,6 +24,7 @@ export function MoneyPage({ choosing = false, children }: { choosing?: boolean; 
       </PageHead>
       <MoneyTabs />
       {children}
+      <Launcher />
     </Page>
   );
 }

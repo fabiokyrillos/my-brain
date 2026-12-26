@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
+import { isOver } from "./over";
 
 /**
  * For a control that makes its own line leave a list. `remember` notes where the line stands before the action; when the
@@ -64,8 +65,8 @@ export function useWaysOut(on: boolean, unsaved: () => boolean, hold: (then: () 
     const { navigation } = window as Window & { navigation?: Navigation };
     const back = (e: Event) => {
       const { navigationType, destination } = e as Going;
-      // The sheet of the conversation has an entry of its own, at the address of the page: putting it away leaves nothing.
-      if (navigationType !== "traverse" || !e.cancelable || destination.url === location.href) return;
+      // What is over the page has an entry of its own: putting it away leaves nothing.
+      if (navigationType !== "traverse" || !e.cancelable || isOver() || destination.url === location.href) return;
       if (held(() => navigation?.traverseTo(destination.key), destination.url)) stop(e);
     };
     window.addEventListener("beforeunload", unload);

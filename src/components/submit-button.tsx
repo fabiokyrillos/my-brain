@@ -3,6 +3,7 @@
 import { useFormStatus } from "react-dom";
 import { type ButtonKind, button } from "./button";
 import { Spinner } from "./icons";
+import { useWholeSheet } from "./sheet";
 
 type Look = { children: React.ReactNode; kind?: ButtonKind; waiting?: string; className?: string };
 
@@ -37,8 +38,9 @@ export function WorkButton({
   );
 }
 
-/** Sends its form. */
+/** Sends its form. In the foot of a sheet it is the main action. */
 export function SubmitButton(look: Look) {
   const { pending } = useFormStatus();
-  return <WorkButton {...look} type="submit" pending={pending} />;
+  const whole = useWholeSheet();
+  return <WorkButton kind={whole ? "primary" : undefined} {...look} type="submit" pending={pending} />;
 }

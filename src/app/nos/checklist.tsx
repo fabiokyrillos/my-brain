@@ -5,13 +5,12 @@ import { AddRow } from "@/components/add-row";
 import { Bar } from "@/components/bar";
 import { Empty, Row, Rows } from "@/components/block";
 import { pill } from "@/components/button";
-import { DeleteForm } from "@/components/delete-form";
 import { useSay } from "@/components/done-line";
 import { Field, Select, inputClass } from "@/components/fields";
 import { Icon } from "@/components/icons";
 import { useLeave } from "@/components/leave";
-import { NoticeForm } from "@/components/notice-form";
-import { SubmitButton, WorkButton } from "@/components/submit-button";
+import { Opener, sheetBody } from "@/components/sheet";
+import { WorkButton } from "@/components/submit-button";
 import { TickButton } from "@/components/tick";
 import { fold } from "@/lib/text";
 import { copyFrom, deleteRow, tick, writeItem } from "./trip-actions";
@@ -61,7 +60,7 @@ export function Checklist({ trip, groups, done, total }: { trip: string; groups:
           </button>
         </>
       ) : (
-        <Empty>Nada na lista ainda. Escreva o primeiro item aqui embaixo.</Empty>
+        <Empty>Nada na lista ainda. Escreva o primeiro em “Novo item”.</Empty>
       )}
       {left && total > 0 && shown.length === 0 ? <Empty>Não falta nada: tudo feito.</Empty> : null}
       <div className="flex flex-col divide-y divide-line">
@@ -93,7 +92,24 @@ export function Checklist({ trip, groups, done, total }: { trip: string; groups:
                           quiet={isDone(i)}
                           lead={<ItemTick item={i} checked={isDone(i)} onPress={() => change(i, !isDone(i))} />}
                           title={<span className={isDone(i) ? "line-through decoration-1" : ""}>{i.title}</span>}
-                          opens={{ look: "edit", label: `Editar: ${i.title}`, form: <EditItem key={`${i.title}|${i.category}`} trip={trip} groups={names} item={i} /> }}
+                          edit={{
+                            name: `Editar: ${i.title}`,
+                            title: "Editar item",
+                            action: writeItem,
+                            fields: (
+                              <>
+                                <input type="hidden" name="trip_id" value={trip} />
+                                <input type="hidden" name="id" value={i.id} />
+                                <Field label="Item">
+                                  <input name="title" defaultValue={i.title} required maxLength={160} className={inputClass} />
+                                </Field>
+                                <div className="flex flex-wrap gap-3">
+                                  <GroupFields groups={names} value={i.category ?? ""} />
+                                </div>
+                              </>
+                            ),
+                            remove: { action: deleteRow.bind(null, "trip_checklist_items"), id: i.id },
+                          }}
                         />
                       ))}
                   </Rows>
@@ -104,21 +120,41 @@ export function Checklist({ trip, groups, done, total }: { trip: string; groups:
         })}
       </div>
       <div className="border-t border-line pt-3">
-        <AddRow
-          action={async (previous, form) => {
-            const answer = await writeItem(previous, form);
-            // What was added is in front of the person.
-            if (!answer) setOpen(String(form.get("new_group") || form.get("group") || "").trim());
-            return answer;
-          }}
-          label="Adicionar o item"
-        >
-          <input type="hidden" name="trip_id" value={trip} />
-          <input name="title" required maxLength={160} placeholder="Item" aria-label="Item" className={`${inputClass} basis-full`} />
-          <GroupFields groups={names} />
-        </AddRow>
+        <Opener stays label="Novo item">
+          <NewItems
+            trip={trip}
+            groups={names}
+            added={(group) => setOpen(group)}
+          />
+        </Opener>
       </div>
     </>
+  );
+}
+
+/** Items one after the other: after each the field is empty again, and says what went to the list. */
+function NewItems({ trip, groups, added }: { trip: string; groups: string[]; added: (group: string) => void }) {
+  const [last, setLast] = useState<string | null>(null);
+  return (
+    <div className={sheetBody}>
+      <AddRow
+        action={async (previous, form) => {
+          const answer = await writeItem(previous, form);
+          setLast(answer ? null : String(form.get("title") ?? "").trim());
+          // What was added is in front of the person when the sheet goes.
+          if (!answer) added(String(form.get("new_group") || form.get("group") || "").trim());
+          return answer;
+        }}
+        label="Adicionar o item"
+      >
+        <input type="hidden" name="trip_id" value={trip} />
+        <input name="title" required maxLength={160} placeholder="Item" aria-label="Item" className={`${inputClass} basis-full`} />
+        <GroupFields groups={groups} />
+      </AddRow>
+      <p role="status" className="text-label wrap-anywhere text-muted">
+        {last ? `Na lista: ${last}` : ""}
+      </p>
+    </div>
   );
 }
 
@@ -150,24 +186,6 @@ function GroupFields({ groups, value = "" }: { groups: string[]; value?: string 
         className={`${inputClass} flex-1 basis-32`}
       />
     </>
-  );
-}
-
-function EditItem({ trip, groups, item }: { trip: string; groups: string[]; item: Item }) {
-  return (
-    <div className="flex flex-col gap-4">
-      <NoticeForm action={writeItem} submit={<SubmitButton className="self-end">Salvar</SubmitButton>}>
-        <input type="hidden" name="trip_id" value={trip} />
-        <input type="hidden" name="id" value={item.id} />
-        <Field label="Item">
-          <input name="title" defaultValue={item.title} required maxLength={160} className={inputClass} />
-        </Field>
-        <div className="flex flex-wrap gap-3">
-          <GroupFields groups={groups} value={item.category ?? ""} />
-        </div>
-      </NoticeForm>
-      <DeleteForm action={deleteRow.bind(null, "trip_checklist_items")} id={item.id} />
-    </div>
   );
 }
 

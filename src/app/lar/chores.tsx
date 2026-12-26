@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Block, DayMonth, Empty, Late, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { Columns } from "@/components/columns";
-import { Fold } from "@/components/disclosure";
+import { Fold } from "@/components/fold";
 import { EditDialog } from "@/components/edit-dialog";
 import { CheckField, Field, Select, inputClass, pairClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
@@ -274,11 +274,11 @@ function ChoreRow({ c, house, ticks = false, lead, meta }: { c: Chore; house: Ho
       lead={ticks ? <Tick kind="chore" id={c.chore_id} title={c.title} /> : lead}
       title={c.title}
       meta={said.length > 0 ? said.map((m, i) => (i === 0 ? m : <span key={i}> · {m}</span>)) : null}
-      opens={{
-        look: "more",
+      menu={{
         label: `Mais opções: ${c.title}`,
+        title: c.title,
         form: (
-          <div className="flex flex-col">
+          <div className="flex flex-col gap-2 *:pb-0">
             {c.is_active ? (
               <Fold label={ticks ? "Outra pessoa ou outro dia" : "Registrar como feita"} less="Fechar">
                 <NoticeForm action={markDone} said="Tarefa registrada." submit={<SubmitButton className="self-end">Registrar</SubmitButton>}>

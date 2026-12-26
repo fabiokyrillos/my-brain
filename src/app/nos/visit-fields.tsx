@@ -6,8 +6,8 @@ import { Checked, Field, inputClass } from "@/components/fields";
 import { Surface } from "@/components/surface";
 import { PlaceFields } from "./place-fields";
 
-/** The place of a visit: one from the list, or a new name with what is known of it. */
-export function PlaceChoice({ places, usualCity }: { places: { id: string; label: string }[]; usualCity: string | null }) {
+/** The place of a visit: one from the list, or a new name with what is known of it. `children`: the visit, before the details of a new place. */
+export function PlaceChoice({ places, usualCity, children }: { places: { id: string; label: string }[]; usualCity: string | null; children: React.ReactNode }) {
   const [chosen, setChosen] = useState("");
   return (
     <>
@@ -21,7 +21,9 @@ export function PlaceChoice({ places, usualCity }: { places: { id: string; label
           ))}
         </select>
       </Field>
-      {chosen ? null : <PlaceFields usualCity={usualCity} />}
+      <PlaceFields off={chosen !== ""} usualCity={usualCity}>
+        {children}
+      </PlaceFields>
     </>
   );
 }

@@ -3,7 +3,7 @@ import { AddRow } from "@/components/add-row";
 import { Block, Empty, Row, Rows, WaysBack } from "@/components/block";
 import { Columns } from "@/components/columns";
 import { DeleteForm } from "@/components/delete-form";
-import { Fold } from "@/components/disclosure";
+import { Fold } from "@/components/fold";
 import { Field, inputClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { Page, PageHead } from "@/components/page";

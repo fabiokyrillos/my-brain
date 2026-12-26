@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Block, Empty, Row, Rows, WaysBack } from "@/components/block";
 import { button } from "@/components/button";
 import { DeleteForm } from "@/components/delete-form";
-import { Disclosure } from "@/components/disclosure";
+import { EditDialog } from "@/components/edit-dialog";
 import { Checked, inputClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
@@ -34,7 +34,7 @@ export function Board({ open, ticked, tickedCount, max }: { open: Shown[]; ticke
         form: (
           <NoticeForm action={addNote} submit={<SubmitButton className="self-end">Anotar</SubmitButton>}>
             <Checked>
-              <textarea data-focus name="content" required maxLength={max} rows={2} aria-label="Nova nota no mural" className={inputClass} />
+              <textarea data-focus name="content" required maxLength={max} rows={4} aria-label="Nova nota no mural" className={inputClass} />
             </Checked>
           </NoticeForm>
         ),
@@ -45,26 +45,24 @@ export function Board({ open, ticked, tickedCount, max }: { open: Shown[]; ticke
         <ul className="flex flex-col gap-2">
           {open.map((n) => (
             <Surface as="li" on="paper" room="py-1 pr-1 pl-2" key={n.id}>
-              <Disclosure
-                bare
-                look="edit"
-                label={`Editar: ${n.content}`}
-                head={
-                  <div className="flex items-start gap-1">
-                    <Tick kind="note" id={n.id} title={n.content} />
-                    {words(n)}
-                  </div>
-                }
-              >
-                <div className="pr-2 pb-1 pl-1">
-                  <NoticeForm action={editNote} submit={<SubmitButton className="self-end">Salvar</SubmitButton>}>
-                    <input type="hidden" name="id" value={n.id} />
-                    <Checked>
-                      <textarea data-focus name="content" defaultValue={n.content} required maxLength={max} rows={2} aria-label="Texto da nota" className={inputClass} />
-                    </Checked>
-                  </NoticeForm>
-                </div>
-              </Disclosure>
+              <div className="flex items-start gap-1">
+                <Tick kind="note" id={n.id} title={n.content} />
+                <div className="min-w-0 flex-1">{words(n)}</div>
+                <EditDialog
+                  look="edit"
+                  name={`Editar: ${n.content}`}
+                  title="Editar nota"
+                  action={editNote}
+                  fields={
+                    <>
+                      <input type="hidden" name="id" value={n.id} />
+                      <Checked>
+                        <textarea data-focus name="content" defaultValue={n.content} required maxLength={max} rows={4} aria-label="Texto da nota" className={inputClass} />
+                      </Checked>
+                    </>
+                  }
+                />
+              </div>
             </Surface>
           ))}
         </ul>

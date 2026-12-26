@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 3.21.0 · média · 2026-12-25
+Janelas que sobem de baixo
+- Editar, escolher e filtrar abrem numa folha que sobe, pode ser arrastada e fecha com um gesto.
+- Lançar abre por cima da tela em que você está.
+
 ## 3.20.0 · média · 2026-12-25
 Linhas, botões e avisos com papel definido
 - O que abre algo parece que abre; o que é só informação, não.

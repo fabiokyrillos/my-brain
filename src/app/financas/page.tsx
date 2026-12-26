@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Block, Empty } from "@/components/block";
 import { Columns } from "@/components/columns";
-import { Fold } from "@/components/disclosure";
+import { Fold } from "@/components/fold";
 import { Figure } from "@/components/figure";
 import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";

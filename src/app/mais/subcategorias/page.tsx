@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { AddRow } from "@/components/add-row";
 import { BackLink } from "@/components/back-link";
 import { Block, Empty, Row, Rows } from "@/components/block";
-import { DeleteForm } from "@/components/delete-form";
-import { Fold } from "@/components/disclosure";
+import { Fold } from "@/components/fold";
 import { Field, inputClass, lineClass, pairClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { Page, PageHead } from "@/components/page";
@@ -93,20 +92,19 @@ function SubcategoryRow({ subcategory: s, count, byHand }: { subcategory: Subcat
     <Row
       title={s.name}
       meta={usedWords(count)}
-      opens={{
-        look: "edit",
-        label: `Editar: ${s.name}`,
-        form: (
-          <div className="flex flex-col gap-4">
-            <NoticeForm key={s.name} action={renameSubcategory} submit={<SubmitButton className="self-end">Salvar</SubmitButton>}>
-              <input type="hidden" name="id" value={s.id} />
-              <Field label="Nome">
-                <input name="name" defaultValue={s.name} required maxLength={SUBCATEGORY_LENGTH} autoComplete="off" className={inputClass} />
-              </Field>
-            </NoticeForm>
-            <DeleteForm action={deleteSubcategory} id={s.id} also="Os lançamentos ficam, sem subcategoria." />
-          </div>
+      edit={{
+        name: `Editar: ${s.name}`,
+        title: "Editar subcategoria",
+        action: renameSubcategory,
+        fields: (
+          <>
+            <input type="hidden" name="id" value={s.id} />
+            <Field label="Nome">
+              <input name="name" defaultValue={s.name} required maxLength={SUBCATEGORY_LENGTH} autoComplete="off" className={inputClass} />
+            </Field>
+          </>
         ),
+        remove: { action: deleteSubcategory, id: s.id, also: "Os lançamentos ficam, sem subcategoria." },
       }}
     >
       {byHand ? <span className="text-meta text-muted">Compras com esta subcategoria só entram em uma viagem quando adicionadas à mão.</span> : null}

@@ -73,8 +73,8 @@ export default async function ImportPage() {
               meta={[formatDateTime(i.created_at, tz), i.members?.display_name && `por ${i.members.display_name}`, held[n].launched, i.file_name]
                 .filter(Boolean)
                 .join(" · ")}
-              opens={{
-                look: "more",
+              menu={{
+                title: `${held[n].name} · vence em ${longDay(i.invoice_due_on, "none")}`,
                 label: `Mais opções: ${held[n].name}, vence em ${longDay(i.invoice_due_on)}`,
                 form: (
                   <DeleteForm

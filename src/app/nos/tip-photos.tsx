@@ -5,7 +5,8 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { button } from "@/components/button";
 import { ConfirmButton } from "@/components/confirm-button";
-import { Dialog, LeaveButton, photoBox } from "@/components/dialog";
+import { LeaveButton } from "@/components/dialog";
+import { Sheet, sheetBody } from "@/components/sheet";
 import { Field, inputClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { Picture } from "@/components/picture";
@@ -112,12 +113,9 @@ function LargePhoto({ photo, place, previous, next, change, remove, close }: Lar
   );
 
   return (
-    <Dialog closed={close} aria-label="Foto da dica" className={photoBox}>
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-meta text-muted">{place}</span>
-          <LeaveButton className={button.secondary}>Fechar</LeaveButton>
-        </div>
+    <Sheet field={false} closed={close} title="Foto da dica">
+      <div className={sheetBody}>
+        <p className="text-meta text-muted">{place}</p>
         <Original key={photo.id} photo={photo} />
         <div className="flex justify-between gap-2">
           {step("‹ Anterior", previous)}
@@ -172,7 +170,7 @@ function LargePhoto({ photo, place, previous, next, change, remove, close }: Lar
           <ConfirmButton label="Excluir a foto" />
         </form>
       </div>
-    </Dialog>
+    </Sheet>
   );
 }
 

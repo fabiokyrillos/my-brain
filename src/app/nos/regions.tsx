@@ -7,7 +7,7 @@ import { Block, Empty, Row, Rows } from "@/components/block";
 import { Stamp } from "@/components/card";
 import { Columns } from "@/components/columns";
 import { Combo } from "@/components/combo";
-import { Fold } from "@/components/disclosure";
+import { Fold } from "@/components/fold";
 import { OFFLINE, useSay } from "@/components/done-line";
 import { type Edit, EditSheet } from "@/components/edit-dialog";
 import { Field, inputClass } from "@/components/fields";

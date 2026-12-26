@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { amountSize } from "@/components/amount-row";
 import { Block, Empty, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
-import { Fold } from "@/components/disclosure";
+import { Fold } from "@/components/fold";
 import { Field, Select, inputClass, sideClass } from "@/components/fields";
 import { Figure, Figures } from "@/components/figure";
 import { Icon } from "@/components/icons";
@@ -54,6 +54,7 @@ export async function RecurringBlock({ db }: { db: SupabaseClient }) {
       title="Todo mês"
       opens={{
         label: "Nova",
+        title: "Nova recorrência",
         form: (
           <NoticeForm action={saveRecurring} submit={<SubmitButton className="self-end">Salvar</SubmitButton>}>
             <CostFields categories={categories} />

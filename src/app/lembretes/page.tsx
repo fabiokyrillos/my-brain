@@ -9,7 +9,7 @@ import { BackLink } from "@/components/back-link";
 import { Block, Late, Row, Rows, WaysBack } from "@/components/block";
 import { ButtonIcon, button } from "@/components/button";
 import { DeleteForm } from "@/components/delete-form";
-import { Fold } from "@/components/disclosure";
+import { Fold } from "@/components/fold";
 import { NoticeForm } from "@/components/notice-form";
 import { Page, PageHead } from "@/components/page";
 import { OpenTalk } from "@/components/shell";

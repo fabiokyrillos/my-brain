@@ -10,7 +10,7 @@ import { IconButton } from "@/components/icon-button";
 import { useLeave } from "@/components/leave";
 import { SearchField } from "@/components/live-form";
 import { Notice } from "@/components/notice";
-import { Sheet } from "@/components/sheet";
+import { Sheet, sheetBody, tall, useSheet } from "@/components/sheet";
 import { WorkButton } from "@/components/submit-button";
 import { SegmentButtons } from "@/components/tabs";
 import { TickButton } from "@/components/tick";
@@ -45,19 +45,14 @@ type Days = { from: string; to: string } | null;
 
 /** "Adicionar compras": the control, and the sheet to choose them in. `before`: the days of "Antes desta viagem", which a trip with no dates does not have. */
 export function AddPurchases({ trip, before, purchases }: { trip: string; before: Days; purchases: Choice[] }) {
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const closed = () => {
-    setOpen(false);
-    trigger.current?.focus({ preventScroll: true });
-  };
+  const { open, opener, show, closed } = useSheet();
   return (
     <>
-      <button ref={trigger} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={`self-start ${button.secondary}`}>
+      <button ref={opener} type="button" aria-haspopup="dialog" onClick={show} className={`self-start ${button.secondary}`}>
         Adicionar compras
       </button>
       {open ? (
-        <Sheet title="Adicionar compras" closed={closed}>
+        <Sheet title="Adicionar compras" closed={closed} opener={opener}>
           <Choose trip={trip} before={before} purchases={purchases} />
         </Sheet>
       ) : null}
@@ -125,7 +120,7 @@ function Choose({ trip, before, purchases }: { trip: string; before: Days; purch
   );
   return (
     <>
-      <div data-unsaved={picked.length > 0 ? "" : undefined} className="flex min-h-0 shrink basis-[34rem] flex-col gap-3 overflow-y-auto overscroll-contain px-4 pt-1 pb-4">
+      <div data-unsaved={picked.length > 0 ? "" : undefined} className={`${sheetBody} ${tall}`}>
         <p className="text-label text-muted">
           Compras de “Viagens” que não são de nenhuma viagem{others.length > 0 ? " e, depois delas, as que outra viagem tem só pelas datas" : ""}.
         </p>

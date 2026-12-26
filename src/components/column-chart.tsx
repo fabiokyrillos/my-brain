@@ -6,7 +6,7 @@ import { launched } from "@/lib/bulk";
 import { bareMoney, formatMoney, monthLabel, monthShort, roundAbove, shortAmount, signedMoney } from "@/lib/finance";
 import { button, pill } from "./button";
 import { Late } from "./block";
-import { Fold } from "./disclosure";
+import { Fold } from "./fold";
 import { LinkPending } from "./link-pending";
 import { Surface } from "./surface";
 

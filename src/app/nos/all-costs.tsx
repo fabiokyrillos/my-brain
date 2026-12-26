@@ -5,7 +5,7 @@ import type { Trip } from "@/lib/trips";
 import { AmountRow } from "@/components/amount-row";
 import { Badge } from "@/components/badge";
 import { Block, Empty, Row, Rows } from "@/components/block";
-import { Fold } from "@/components/disclosure";
+import { Fold } from "@/components/fold";
 import { Segments } from "@/components/tabs";
 
 /** The trips that stand before the fold. */

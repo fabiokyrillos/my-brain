@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Block, Row, Rows, Warned } from "@/components/block";
 import { button } from "@/components/button";
-import { Fold } from "@/components/disclosure";
+import { Fold } from "@/components/fold";
 import { LinkPending } from "@/components/link-pending";
 import { DATES, type Expiry, detailWords, newExpiry, rowWords } from "@/lib/expiries";
 import { houseToday } from "@/lib/house";
