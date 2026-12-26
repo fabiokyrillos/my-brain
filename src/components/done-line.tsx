@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, useContext, startTransition, useEffect, useRef, useState, useTransition } from "react";
 import { Icon, Spinner } from "./icons";
@@ -11,8 +12,9 @@ export const OFFLINE = "Não consegui falar com o servidor. Confira a conexão e
 /** The same for a change of transactions: with no answer nobody knows whether it was done, and it does not say that nothing changed. */
 export const OFFLINE_NOW = `${OFFLINE} Antes, veja na lista se eles já mudaram.`;
 
-/** What the page has to say about the last action: done (with a way back, when there is one), or why it failed. `more`: what may be added to it. `gone`: the page to go to once it is undone, when this one goes with it. */
-export type Done = { text: string; more?: { label: string; run: () => void }; undo?: () => Promise<string | null>; tick?: string; gone?: string };
+/** What the page has to say about the last action: done (with a way back, when there is one), or why it failed. `more`: what may be added to it, or the page that shows it. `gone`: the page to go to once it is undone, when this one goes with it. */
+type More = { label: string; run: () => void; href?: undefined } | { label: string; href: string; run?: undefined };
+export type Done = { text: string; more?: More; undo?: () => Promise<string | null>; tick?: string; gone?: string };
 export type Said = Done | { error: string } | null;
 
 const Say = createContext<(said: Said) => void>(() => {});
@@ -26,16 +28,22 @@ const keep = (next: typeof kept) => {
 /** `address`: the page that it leads to, "/pagina?a=b". */
 export const sayOn = (address: string, said: Said) => keep({ said, address: address.replace(/\?$/, "") });
 
+const moreLook = "ml-auto flex min-h-11 shrink-0 items-center px-2 font-semibold text-sun underline underline-offset-4 focus-visible:outline-sun";
+
 /** What was done, and its way back. The page has one at its foot; what covers the page has its own. */
-export function DoneLine({ text, more, undo, undoing, className = "" }: { text: string; more?: { label: string; run: () => void }; undo?: () => void; undoing: boolean; className?: string }) {
+export function DoneLine({ text, more, undo, undoing, className = "" }: { text: string; more?: More; undo?: () => void; undoing: boolean; className?: string }) {
   return (
     <div className={`flex min-h-13 flex-wrap items-center justify-between gap-x-3 rounded-card bg-night py-1 pr-2 pl-4 text-label text-on-night ${className}`}>
       <p className="flex min-h-11 min-w-0 flex-1 basis-40 items-center gap-2 wrap-anywhere">
         <Icon name="check" size={20} stroke={3} className="text-sun" />
         <span className="line-clamp-3 min-w-0">{text}</span>
       </p>
-      {more ? (
-        <button type="button" onClick={more.run} className="ml-auto flex min-h-11 shrink-0 items-center px-2 font-semibold text-sun underline underline-offset-4 focus-visible:outline-sun">
+      {more?.href ? (
+        <Link href={more.href} className={moreLook}>
+          {more.label}
+        </Link>
+      ) : more?.run ? (
+        <button type="button" onClick={more.run} className={moreLook}>
           {more.label}
         </button>
       ) : null}

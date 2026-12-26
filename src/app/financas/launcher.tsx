@@ -88,7 +88,7 @@ function Launch({ search }: { search: string }) {
   // The page under it stays, and has what was launched in it.
   const launched = ({ to, text, ids, plan }: Launched) => {
     close();
-    say({ text, undo: () => removeLaunched(ids, plan), more: { label: "Ver", run: () => router.push(to) } });
+    say({ text, undo: () => removeLaunched(ids, plan), more: { label: "Ver", href: to } });
     router.refresh();
   };
   return (
