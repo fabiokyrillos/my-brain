@@ -124,6 +124,7 @@ Production build against the local database, two invented members, on a phone (3
 | The night line, the pill, the bar and the top all there, none over another; also with text at 200% | 60/60 | 50/60 |
 | At the end of every page with a pill, nothing is under it; 390, 320, and 320 px with text at 200% | 66/66 | 65/66 |
 | With reduced motion the states are the same | 10/10 | not run |
+| With the clock of an iPhone (59 px) and its home indicator (34 px) given by hand: the name and controls under the clock, the bar over the indicator with its buttons above it, the pill above the bar, the top bar covering what is under the clock, the tabs right below it | 37/37; 37/37; 22/22; 27/27; 18/18 | not run |
 
 Always:
 
@@ -142,7 +143,26 @@ Always:
 
 ## The pictures
 
-@@PICTURES@@
+`fase-41`: the same 369 states at the two sizes (738 pictures), none missing, none not taken; no error of the page outside the failure pictures; nothing scrolls sideways. Compared with `fase-40`, made on the same day.
+
+**On a computer** the frame is as it was. Pixel by pixel, 307 of the 369 first screens differ from 3.22.0 only in the number of the version at the foot of the rail, and 8 in nothing. The other 54: the conversation and the forms that show the hour, as the two households were made two hours apart; the papers drawn by chance; "Lembretes", with its new button; "Vencimentos" with its new word; maps, whose tiles are drawn at slightly different moments; and pictures taken at the end of a page of Finanças, which is 24 px shorter there (46 pictures): an empty space that the strip left.
+
+**On a phone** 224 states changed in something that is measured, as the phase asks:
+
+| What | Where |
+| --- | --- |
+| "Nós" and its tabs are no longer over a city, a tip or a place, which are called by their own name | 11 fewer words and 4 fewer controls, about |
+| "Importar fatura", "Selecionar", "Nova recorrência", "Nova reserva" and "Copiar de outra viagem" are one tap further, in the "⋯" | 22 states |
+| The word of the way back ("Conta e mais", "Viagens") is an arrow named "Voltar" | every inner page |
+| Pages are 16 to 144 px shorter, or up to 40 px taller where there was no strip and there is a pill, whose room is at the end | every page |
+
+No heading was lost but "Nós", as said, and no figure changed.
+
+**Seen**, at both sizes, the base screens at the top and scrolled, and on a phone the empty, waiting, failed and selection states. The first screen of "Lançamentos" shows two transactions; the pill covers the end of one or two rows until the page moves, and they are free at the end of the page. Corrected after this look: a place that failed to open was called "Viagem"; its picture and those of a city, a tip and a trip were made again.
+
+**The tools:** what is not on the screen of a phone is looked for in the "⋯", and that tap is counted (`lib/steps.mjs`, `lib/shoot.mjs`). No state changed its name.
+
+**What a page weighs:** 13 to 40 kB more script than in 3.22.0 (of 218 to 335), as the top, the pill and the sheet are now in every page. On a phone with a simulated 4G the largest paint moved 12 ms in the median (from 76 ms sooner to 64 ms later), and the reads are the same on all 37 pages.
 
 ## Deviations
 
@@ -161,7 +181,7 @@ Always:
 
 ## Not verified
 
-- A real iPhone: the installed app, the clock and the home indicator over it, the edge swipe and the real keyboard. The insets of the screen were not simulated either.
+- A real iPhone: the installed app, the clock and the home indicator over it, the edge swipe and the real keyboard. The two insets were given by hand to the browser, which is not the same.
 - A real screen reader: its tree was read.
 
 ## Hosted database
