@@ -80,7 +80,8 @@ Always:
 
 | What was done, or seen | Result |
 | --- | --- |
-| All of it again on the build of the branch, in one run | passed; one round read a page while it was changing (see "A fault") |
+| Every check above again in one run, on the branch as it was pushed for the pictures | passed, but for one round of "Ver" that read an empty page (see "A fault") |
+| After "Ver" became a link: the checks of "Lançar", three times, and the flows below | passed |
 | Launch, edit, delete a transaction; tick a chore and undo; import a statement and undo; change several and undo, seen in the database | 10/10 each |
 | Every address with the keyboard alone: each control reached, named, and with its focus shown | 37/37 each |
 | Nine dialogs with the keyboard | 9/9 each, 7/7 ask |
