@@ -1,7 +1,7 @@
 -- The verdict of a month (migration 20261226130645_phase46_month_verdict.sql), on invented rows, with a day of the check's own.
 -- Run against the local stack: npx supabase test db
 begin;
-select plan(98);
+select plan(85);
 create or replace function public.finance_today() returns date language sql stable set search_path = '' as $$ select date '2031-05-17' $$;
 
 insert into auth.users (id) values
@@ -72,12 +72,14 @@ select is(public.month_verdict('2031-06-01'),
 
 -- 2. Every key with something in it. Six settled months: 1000, 3000, 1200, 1100, 1500 and 1300, whose median is 1250.
 select pg_temp.came(d, a) from (values ('2030-11-05'::date, 1000), ('2030-12-05', 3000), ('2031-01-05', 1200), ('2031-02-05', 1100), ('2031-03-05', 1499.50), ('2031-03-31', 0.50), ('2031-04-05', 1300)) x (d, a);
-select pg_temp.statement(1, 'Banco Um', '2031-03-05', '2031-02-25', 400.10), pg_temp.statement(2, 'Banco Um', '2031-05-17', '2031-05-07', 100), pg_temp.statement(3, 'Banco Dois', '2031-05-18', '2031-05-08', 50), pg_temp.statement(4, 'Banco Um', '2031-07-20', '2031-07-10', 70);
+select pg_temp.statement(1, 'Banco Um', '2031-03-05', '2031-02-25', 400.10);
 select pg_temp.paid('2031-03-10', 200.05), pg_temp.paid('2031-05-17', 30), pg_temp.paid('2031-05-18', 20), pg_temp.paid('2031-07-10', 500);
 select pg_temp.came('2031-05-17', 400), pg_temp.came('2031-05-18', 300), pg_temp.came('2031-07-05', 100);
 select is(public.month_verdict('2031-03-01'),
   '{"month": "2031-03-01", "today": "2031-05-17", "state": "past", "income_in": 1500, "income_later": 0, "income_usual": 1250, "usual_months": ["2030-11", "2030-12", "2031-01", "2031-02", "2031-03", "2031-04"], "income_to_come": 0, "income_expected": 1500, "out_paid": 600.15, "out_due": 0, "out_foreseen": 0, "out_expected": 600.15, "left_certain": 899.85, "left": 899.85, "verdict": "folgado", "verdict_why": null}'::jsonb,
   'a past month: what came in and what left, and nothing expected');
+select pg_temp.statement(2, 'Banco Um', '2031-05-17', '2031-05-07', 100), pg_temp.statement(3, 'Banco Dois', '2031-05-18', '2031-05-08', 50), pg_temp.statement(4, 'Banco Um', '2031-07-20', '2031-07-10', 70);
+select is(pg_temp.judged('2031-03-01'), '899.85 | - | missing', 'the same month once another bank has a statement near it, and none in it: no verdict');
 select is(public.month_verdict('2031-05-01'),
   '{"month": "2031-05-01", "today": "2031-05-17", "state": "current", "income_in": 400, "income_later": 300, "income_usual": 1250, "usual_months": ["2030-11", "2030-12", "2031-01", "2031-02", "2031-03", "2031-04"], "income_to_come": 850, "income_expected": 1250, "out_paid": 130, "out_due": 50, "out_foreseen": 20, "out_expected": 200, "left_certain": 220, "left": 1050, "verdict": "folgado", "verdict_why": null}'::jsonb,
   'the current month: what is still to come in and to leave, and what is certain beside it');
@@ -249,8 +251,8 @@ declare m date; i integer;
 begin
   for i in 0..23 loop
     m := (date '2030-06-01' + make_interval(months => i))::date;
-    perform pg_temp.came(m + 4, 4000 + i * 13.37), pg_temp.came(m + 19, (i % 3) * 210.05);
-    perform pg_temp.paid(m + (i * 5) % 28, 300.10 + i), pg_temp.paid(m + 27, 90.09 * (i % 4)), pg_temp.paid(m + 2, case when i % 5 = 0 then -45.5 else 12.34 end);
+    perform pg_temp.came(m + 4, 4000 + i * 13.37), pg_temp.came(m + 19, (1 + i % 3) * 210.05);
+    perform pg_temp.paid(m + (i * 5) % 28, 300.10 + i), pg_temp.paid(m + 27, 90.09 * (1 + i % 4)), pg_temp.paid(m + 2, case when i % 5 = 0 then -45.5 else 12.34 end);
     if i < 12 then perform pg_temp.paid(m + 8, 70.07 + i, 'Teste Agua'); end if;
     if i % 7 <> 3 then
       perform pg_temp.statement(100 + i, 'Banco Um', m + 9, m - 1, case when i % 6 = 2 then null else 800.80 + i * 7 end);

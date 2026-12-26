@@ -14,6 +14,10 @@ const LOOKS = {
   forecast: "edge border-dashed border-forecast bg-forecast-tint px-2 text-forecast",
   /** What it stands beside lacks something. */
   warning: "bg-warning-tint px-2 text-warning",
+  /** On night: how the month is, when it is well. */
+  sun: "max-w-full bg-sun px-2 text-ink",
+  /** On night: and when it is not, beside its octagon. */
+  alarm: "max-w-full bg-card px-2 text-danger",
   /** A name among several. */
   name: "max-w-full bg-sunken px-2",
   /** The state of what stands out in a page: in two lines when the text is large. */
@@ -25,7 +29,7 @@ const LOOKS = {
  * is pressed has them, and it is never a pill. Never a zero.
  */
 export function Badge({ look = "strong", children }: { look?: keyof typeof LOOKS; children: React.ReactNode }) {
-  return <span className={`inline-flex min-h-6 shrink-0 items-center gap-1.5 rounded-tag text-label ${look === "ink" || look === "line" ? "" : "whitespace-nowrap"} ${LOOKS[look]}`}>{look === "name" ? <span className="truncate">{children}</span> : children}</span>;
+  return <span className={`inline-flex min-h-6 shrink-0 items-center gap-1.5 rounded-tag text-label ${["ink", "line", "sun", "alarm"].includes(look) ? "" : "whitespace-nowrap"} ${LOOKS[look]}`}>{look === "name" ? <span className="truncate">{children}</span> : children}</span>;
 }
 
 /** How many files a record has: a paperclip and the number. Nothing for none. */

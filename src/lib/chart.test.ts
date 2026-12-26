@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { columnPath, columnsOf, isNamed, limitPieces, monthAt, placeOf, ratio, runsOf, scaleOf, twoPieces } from "./chart.ts";
+import { columnPath, columnsOf, isNamed, limitPieces, monthAt, monthPieces, placeOf, ratio, runsOf, scaleOf, twoPieces } from "./chart.ts";
 
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
 
@@ -84,4 +84,20 @@ test("which months are named when there is no room for all: January always", () 
   assert.deepEqual(named(2), ["11", "01", "03"]);
   assert.deepEqual(named(3), ["01", "04"]);
   assert.ok(isNamed(["2031-03", "2031-04"], 0, 3));
+});
+
+test("the bar of a month: its parts in the ratios of the figures, one after the other, never past its track", () => {
+  const looks = (of: Parameters<typeof monthPieces>[0]) => monthPieces(of).pieces.map((p) => `${p.look} ${Math.round(p.size * 1000) / 1000}`);
+  assert.deepEqual(monthPieces({ income: 1000, paid: 500, due: 200, foreseen: 100 }), { pieces: [{ size: 0.5, look: "paid" }, { size: 0.2, look: "due" }, { size: 0.1, look: "foreseen" }, { size: 0.2, look: "left" }] });
+  // More leaves than comes in: the mark is where the income ends, and what stands across it is cut there.
+  assert.equal(monthPieces({ income: 600, paid: 500, due: 200, foreseen: 300 }).mark, 0.6);
+  assert.deepEqual(looks({ income: 600, paid: 500, due: 200, foreseen: 300 }), ["paid 0.5", "due 0.1", "due-past 0.1", "foreseen-past 0.3"]);
+  assert.deepEqual(looks({ income: 0, paid: 80, due: 20, foreseen: 0 }), ["paid-past 0.8", "due-past 0.2"]);
+  // Nothing is left of a month that ends in zero, and nothing lacks: 0.1 and 0.2 are 0.3.
+  assert.deepEqual(monthPieces({ income: 0.3, paid: 0.1, due: 0.2, foreseen: 0 }), { pieces: [{ size: 1 / 3, look: "paid" }, { size: 2 / 3, look: "due" }] });
+  assert.deepEqual(monthPieces({ income: 0, paid: 0, due: 0, foreseen: 0 }), { pieces: [] });
+  for (const what of [{ income: 1000, paid: -50, due: 100, foreseen: 20 }, { income: 100, paid: 500, due: 20, foreseen: -300 }, { income: 100, paid: 333.33, due: 33.33, foreseen: 0.01 }, { income: 10, paid: 50, due: 0, foreseen: -45 }]) {
+    const { mark, pieces } = monthPieces(what);
+    assert.ok(pieces.every((p) => p.size > 0 && p.size <= 1) && pieces.reduce((n, p) => n + p.size, 0) <= 1 + 1e-9 && (mark === undefined || (mark >= 0 && mark < 1)), JSON.stringify(what));
+  }
 });

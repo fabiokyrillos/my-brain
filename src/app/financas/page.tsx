@@ -35,7 +35,7 @@ import {
   uncomparedWords,
   uncut,
 } from "@/lib/finance";
-import { readAccount } from "@/lib/account";
+import { readAccount, readVerdict } from "@/lib/account";
 import { COMMITMENTS, TABS, address, listHref } from "@/lib/money-views";
 import { limitsOverview } from "@/lib/limits";
 import { isMember, requireSession } from "@/lib/session";
@@ -69,8 +69,9 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
   const later = state === "current" && period.to > today;
 
   const member = await isMember();
-  const account = early(member ? readAccount(db, month) : Promise.resolve(null));
-  // Each may fail alone: the categories are there without their limits.
+  // Each may fail alone: the account is there without its verdict, and the categories without their limits.
+  const verdict = member ? readVerdict(db, month).catch((error) => (console.error(error), null)) : null;
+  const account = early(member ? Promise.all([readAccount(db, month), verdict]) : Promise.resolve(null));
   const limits = member ? limitsOverview(db, month).catch((error) => (console.error(error), null)) : [];
   const where = early(Promise.all([totals(db, { ...whole, kind: "expense" }, "category"), limits]));
   const paid = early(ahead ? Promise.resolve([]) : payers(db, period));
@@ -130,7 +131,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
             {!member ? null : (
               <div className="narrow:order-1">
                 <Part what="Não consegui ler o que sai da conta agora." safe={SAFE} waiting={<PartShapes><PanelShape /></PartShapes>} read={account}>
-                  {(of) => of && <AccountHero account={of} month={month} made={made} />}
+                  {(of) => of && <AccountHero account={of[0]} verdict={of[1]} month={month} made={made} />}
                 </Part>
               </div>
             )}
@@ -149,7 +150,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
               // The panel says what could not be read.
               <div className="narrow:hidden empty:hidden">
                 <Part what="Não consegui ler o que sai da conta agora." waiting={<PartShapes><RowsShape on="side" rows={3} amount /></PartShapes>} read={account.catch(() => null)}>
-                  {(of) => of && <InvoicesBlock account={of} month={month} made={made} />}
+                  {(of) => of && <InvoicesBlock account={of[0]} verdict={of[1]} month={month} made={made} />}
                 </Part>
               </div>
             )}

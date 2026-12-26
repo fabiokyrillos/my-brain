@@ -27,11 +27,13 @@ export type DeskHead = {
 };
 
 /**
- * What the bar leaves out while it has no room, one step after the other: the secondary actions go into the "⋯"
- * (`data-full`), then the mark of the period says less (`data-tight`), then it and "Conversa" are only their icons
- * (`data-least`). After that the names are cut. All of it is on the page from the start, and is measured before it is seen.
+ * What the bar leaves out while it has no room, one step after the other: the mark of the period says less (`data-tight`),
+ * so that the actions stay in view; if that is not enough they go into the "⋯" (`data-full`), and the mark says all of it
+ * again where it can; then it and "Conversa" are only their icons (`data-least`). After that the names are cut. All of it is
+ * on the page from the start, and is measured before it is seen.
  */
-const STEPS = ["data-full", "data-tight", "data-least"];
+const STEPS = [[], ["data-tight"], ["data-full"], ["data-full", "data-tight"], ["data-full", "data-tight", "data-least"]];
+const MARKS = STEPS[STEPS.length - 1];
 
 function useRoom(bar: React.RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
@@ -41,10 +43,9 @@ function useRoom(bar: React.RefObject<HTMLElement | null>) {
     const fit = () => {
       if (line.offsetWidth === 0) return;
       line.toggleAttribute("data-measure", true);
-      for (const step of STEPS) line.removeAttribute(step);
       for (const step of STEPS) {
+        for (const mark of MARKS) line.toggleAttribute(mark, step.includes(mark));
         if (!passed()) break;
-        line.setAttribute(step, "");
       }
       line.removeAttribute("data-measure");
     };

@@ -18,6 +18,8 @@ export type FigureOf = {
   label?: string;
   /** A `Badge` after that. */
   state?: React.ReactNode;
+  /** The badge stands at the end of the line, and the name takes two lines beside it before it goes under. */
+  apart?: boolean;
   /** As the server gave it, or a function of `src/lib`: nothing is added up here. */
   value: string;
   size?: Size;
@@ -37,14 +39,14 @@ export type FigureOf = {
  * `term` of a `Figures` or of another `<dl>`; a `heading`, when it names its block; `words`, alone. `on`: a ground of its own.
  * It is as wide as its place, never as its words: in a line that shares its room, it is given a width.
  */
-export function Figure({ label, state, value, size = "l", like = value, tone = "", mark, beside, note, as = "term", on = "ground", className = "", children }: FigureOf & { as?: "term" | "heading" | "words"; on?: Ground; className?: string; children?: React.ReactNode }) {
+export function Figure({ label, state, apart = false, value, size = "l", like = value, tone = "", mark, beside, note, as = "term", on = "ground", className = "", children }: FigureOf & { as?: "term" | "heading" | "words"; on?: Ground; className?: string; children?: React.ReactNode }) {
   const [Label, Line] = ({ term: ["dt", "dd"], heading: ["h2", "p"], words: ["p", "p"] } as const)[as];
   const { fontSize } = fitted(like, MOST[size]);
-  const name = label ? <Label className="font-sans text-overline wrap-anywhere hyphens-auto text-muted uppercase">{label}</Label> : null;
+  const name = label ? <Label className={`${apart && state ? "min-w-0 flex-1 basis-36" : ""} font-sans text-overline wrap-anywhere hyphens-auto text-muted uppercase`}>{label}</Label> : null;
   return (
     <Surface on={on} data-figure={size} className={`@container flex min-w-0 flex-col gap-0.5 ${className}`}>
       {state ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${apart ? "min-h-6" : ""}`}>
           {name}
           {state}
         </div>

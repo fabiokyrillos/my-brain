@@ -43,6 +43,13 @@ export function whereItWent(spent: TotalRow[], limits: Limit[], whole: number, s
   ];
 }
 
+/** The lines of a phone: the `first` ones and every other that passed its limit, and the `rest`, which one line stands for. One alone is not worth that line. */
+export function inView(all: Where[], first: number): { seen: Where[]; rest: Where[] } {
+  const stays = (w: Where, i: number) => i < first || (w.limit?.over ?? false);
+  const rest = all.filter((w, i) => !stays(w, i));
+  return rest.length > 1 ? { seen: all.filter(stays), rest } : { seen: all, rest: [] };
+}
+
 /** What a row says, in a month that is over, under way or still to come: the amount, the limit it is of, and what is left or was passed. */
 export function limitWords(l: Limit, state: ReturnType<typeof periodState>) {
   const amount = { past: `Ficou em ${uncut(l.spent)}`, current: uncut(l.spent), ahead: `Já lançado: ${uncut(l.to_come)}` }[state];

@@ -1,7 +1,7 @@
 // The words of "Sai da conta", on invented rows; every figure is one that the answer has. Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Account, accountFoot, accountGiven, accountHero, accountLink, accountParts, accountTitle, accountWords, invoiceRows, missingWords } from "./account.ts";
+import { type Account, type Verdict, accountFoot, accountGiven, accountHero, accountLink, accountParts, accountTitle, accountWords, invoiceRows, missingWords, usualWords, verdictHero } from "./account.ts";
 
 const none = { total: 0, items: 0 };
 const nothing = { cards: [], other_cards: none, card_recurring: none, direct_later: none, direct_recurring: none, cards_total: 0, total: 0 };
@@ -186,4 +186,107 @@ test("what the assistant is given of a month: its words, and what was not said",
   assert.deepEqual(past.notes?.map((n) => n.split(":")[0]), ["Say this too, in one short line", "An invoice with no total is in no sum"]);
   const ahead = accountGiven(one({ state: "ahead", left: null, forecast: nothing }), "2030-09");
   assert.ok(!("certain" in ahead) && !("left" in ahead) && !("came_in" in ahead) && !("notes" in ahead));
+});
+
+/** An answer of `month_verdict` for the current month: 1,000.00 came in, 850.10 is still to come, 300.05 left, 99.90 is due and 50.15 is foreseen. */
+const judged = (more: Partial<Verdict> = {}): Verdict => ({
+  month: "2030-08-01",
+  today: "2030-08-14",
+  state: "current",
+  income_in: 1000,
+  income_later: 0,
+  income_usual: 1850.1,
+  usual_months: ["2030-02", "2030-03", "2030-04", "2030-05", "2030-06", "2030-07"],
+  income_to_come: 850.1,
+  income_expected: 1850.1,
+  out_paid: 300.05,
+  out_due: 99.9,
+  out_foreseen: 50.15,
+  out_expected: 450.1,
+  left_certain: 600.05,
+  left: 1400,
+  verdict: "folgado",
+  verdict_why: null,
+  ...more,
+});
+const now = one({ state: "current", forecast: nothing, invoices: [invoice()] });
+/** Nothing more is expected, in or out. */
+const settled = { income_to_come: 0, income_expected: 1000, out_due: 0, out_foreseen: 0, out_paid: 1000, out_expected: 1000, left_certain: 0, left: 0, verdict: "justo" as const };
+const past = (more: Partial<Verdict> = {}) => judged({ ...settled, month: "2030-05-01", state: "past", ...more });
+
+test("the hero's label: what is expected only while something is, and lacking only under zero", () => {
+  const label = (more: Partial<Verdict>, month = "2030-08") => verdictHero(now, judged(more), month).label;
+  assert.equal(label({}), "Deve sobrar na conta em agosto");
+  assert.equal(label({ left: -0.01 }), "Deve faltar na conta em agosto");
+  assert.equal(label(settled), "Sobra na conta em agosto");
+  assert.equal(label({ ...settled, left: -0.01 }), "Falta na conta em agosto");
+  for (const one of ["income_to_come", "out_due", "out_foreseen"] as const) assert.equal(label({ ...settled, [one]: 0.01 }), "Deve sobrar na conta em agosto");
+  assert.equal(verdictHero(one(), past(), "2030-05").label, "Sobrou na conta em maio");
+  assert.equal(verdictHero(one(), past({ left: -0.01 }), "2029-05").label, "Faltou na conta em maio de 2029");
+});
+
+test("the hero's tag: the verdict of the answer, bad only when negative, and none without one", () => {
+  const tag = (verdict: Verdict["verdict"]) => verdictHero(now, judged({ verdict }), "2030-08").tag;
+  assert.deepEqual([tag("folgado"), tag("justo"), tag("negativo"), tag(null)], [{ text: "Mês folgado", bad: false }, { text: "Mês justo", bad: false }, { text: "Mês negativo", bad: true }, undefined]);
+});
+
+test("the hero's sentence, in each state", () => {
+  const words = (more: Partial<Verdict>) => plain(verdictHero(now, judged(more), "2030-08").words);
+  assert.equal(words({}), "Entraram R$ 1.000,00 até hoje e ainda devem entrar R$ 850,10. Saem R$ 450,10 no mês.");
+  assert.equal(words(settled), "Entraram R$ 1.000,00 até hoje. Saem R$ 1.000,00 no mês.");
+  assert.equal(words({ ...settled, income_usual: null }), "Entraram R$ 1.000,00 até hoje. Saem R$ 1.000,00 no mês. Ainda não há meses completos para prever a renda.");
+  const over = (a: Account) => plain(verdictHero(a, past({ out_expected: 412.3 }), "2030-05").words);
+  assert.equal(over(one({ invoices: [invoice()] })), "Entraram R$ 1.000,00 e saíram R$ 412,30.");
+  // No statement in a month that is over is still said, as before.
+  assert.equal(over(one()), `Entraram R$ 1.000,00 e saíram R$ 412,30. ${accountWords(one())}`);
+});
+
+test("the hero of a month to come: what is foreseen to leave, and what a usual income would leave", () => {
+  const a = one({ state: "ahead", left: null, forecast: { ...nothing, total: 450.1 }, total: 450.1 });
+  const hero = (more: Partial<Verdict> = {}) => verdictHero(a, judged({ month: "2030-09-01", state: "ahead", verdict: null, verdict_why: "ahead", left_certain: null, ...more }), "2030-09");
+  const { usual, ...rest } = hero();
+  assert.deepEqual(rest, accountHero(a, "2030-09"));
+  assert.equal(plain(usual!), "Com a renda de costume, sobrariam R$ 1.400,00 antes das compras do dia a dia.");
+  assert.equal(plain(hero({ left: -20.5 }).usual!), "Com a renda de costume, faltariam R$ 20,50 antes das compras do dia a dia.");
+  assert.deepEqual(hero({ income_usual: null, left: -450.1 }), accountHero(a, "2030-09"));
+});
+
+test("the parts under the bar: only those above zero, and what is left or lacks", () => {
+  const parts = (more: Partial<Verdict>) => verdictHero(now, judged(more), "2030-08").parts!.map((p) => `${p.name} ${p.value} ${p.look}`);
+  assert.deepEqual(parts({}), ["Já saiu 300.05 paid", "Ainda vence 99.9 due", "Previsto 50.15 foreseen", "Sobra 1400 left"]);
+  assert.deepEqual(parts({ out_due: 0, out_foreseen: -3, left: -20.5 }), ["Já saiu 300.05 paid", "Falta 20.5 paid-past"]);
+  assert.deepEqual(parts({ ...settled, out_paid: 0 }), []);
+});
+
+test("what is already certain: said only of the month under way, and only when it is another figure", () => {
+  const certain = (more: Partial<Verdict>) => verdictHero(now, judged(more), "2030-08").certain;
+  assert.equal(plain(certain({})!), "Pelo que já é certo: sobra R$ 600,05");
+  assert.equal(plain(certain({ left_certain: -12 })!), "Pelo que já é certo: falta R$ 12,00");
+  assert.equal(certain({ left_certain: 1400 }), undefined);
+  assert.equal(verdictHero(one(), past({ left_certain: 5 }), "2030-05").certain, undefined);
+});
+
+test("the usual income, with the months it is made of", () => {
+  assert.equal(plain(usualWords(judged())!), "Renda de costume: a mediana de fevereiro a julho de 2030, R$ 1.850,10");
+  assert.equal(usualWords(judged({ income_usual: null, usual_months: ["2030-07"] })), null);
+});
+
+test("what the assistant is given with the verdict: the figures of the answer, in the words of the page", () => {
+  const given = accountGiven(now, "2030-08", judged());
+  const { left, left_certain, income_to_come, income_usual, out_paid, out_due, out_foreseen, verdict } = given;
+  assert.deepEqual([left?.said, left?.amount, plain(left!.amount_text)], ["Deve sobrar na conta", 1400, "R$ 1.400,00"]);
+  assert.deepEqual([left_certain?.said, left_certain?.amount], ["Pelo que já é certo, sobra", 600.05]);
+  assert.deepEqual([income_to_come?.amount, income_usual?.amount, out_paid?.amount, out_due?.amount, out_foreseen?.amount, verdict], [850.1, 1850.1, 300.05, 99.9, 50.15, "Mês folgado"]);
+  const lacks = accountGiven(now, "2030-08", judged({ left: -20.5, verdict: "negativo" }));
+  assert.deepEqual([lacks.left?.said, lacks.left?.amount, plain(lacks.left!.amount_text), lacks.verdict], ["Deve faltar na conta", -20.5, "R$ 20,50", "Mês negativo"]);
+});
+
+test("what the assistant is given when there is no usual income, no verdict, or no answer at all", () => {
+  const a = one({ state: "ahead", left: null, forecast: nothing });
+  const ahead = { month: "2030-09-01", state: "ahead" as const, verdict: null, left_certain: null };
+  const none = accountGiven(a, "2030-09", judged({ ...ahead, income_usual: null, left: -450.1 }));
+  assert.ok(!("left" in none) && !("left_certain" in none) && !("income_usual" in none) && !("verdict" in none));
+  assert.ok(none.notes?.some((n) => n.includes("Ainda não há meses completos para prever a renda.")) && !JSON.stringify(none).includes("null"));
+  assert.equal(accountGiven(a, "2030-09", judged(ahead)).left?.said, "Com a renda de costume, sobrariam, antes das compras do dia a dia");
+  assert.deepEqual(accountGiven(now, "2030-08", null), accountGiven(now, "2030-08"));
 });

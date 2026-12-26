@@ -10,6 +10,14 @@ export const LOOKS: Record<Look, string> = {
   coming: "hatched",
   past: "bg-danger",
   "past-coming": "hatched [--hatch:var(--color-danger)] [--hatch-ground:var(--color-danger-tint)]",
+  // The month of the account, on night. What passes the income is red, which alone is too dark there: its edge is what is seen.
+  paid: "bg-on-night",
+  due: "hatched [--hatch:var(--color-on-night)] [--hatch-ground:var(--color-night)]",
+  foreseen: "border border-dashed border-forecast-tint",
+  left: "bg-sun",
+  "paid-past": "border border-on-night bg-danger",
+  "due-past": "hatched [--hatch:var(--color-danger)] [--hatch-ground:var(--color-danger-tint)]",
+  "foreseen-past": "border border-dashed border-on-night bg-danger",
 };
 
 /**
@@ -32,7 +40,7 @@ export function Meter({ done = 0, total = 0, pieces, mark, open = false, label }
         ))}
         {rest > 0 ? <span className="basis-0" style={{ flexGrow: rest * 100 }} /> : null}
       </span>
-      {mark === undefined ? null : <span data-mark className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-full bg-ink outline-1 outline-paper" style={{ left: `min(${mark * 100}%, 100% - 1px)` }} />}
+      {mark === undefined ? null : <span data-mark className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-full bg-ink outline-1 outline-paper in-data-[on=panel]:bg-on-night in-data-[on=panel]:outline-night" style={{ left: `min(${mark * 100}%, 100% - 1px)` }} />}
     </span>
   );
 }

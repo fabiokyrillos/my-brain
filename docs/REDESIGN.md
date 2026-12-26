@@ -190,20 +190,34 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 10. On a phone, the sheet "Lançar" has "Importar fatura" in its head, which leads to the page. It stays in the "⋯" and in "Conta e mais".
 11. The totals by category over months that are not in a row need a figure of the database, in a later loop. The sentence of "Onde mudou" stays.
 12. From phase 42, by the reading that changes the least: no chart gets a line for a usual month until the database gives that figure; a limit has no history, so it is not drawn over the months; a bar of a list stays the part of the whole that its words say, short as it may be.
+13. The two years of "Análise" stay in the page: they are what it compares.
+14. A tablet with a keyboard keeps the frame of a phone, however wide it is.
+15. The menu of a task that opens with its form keeps the half of the screen.
+16. A usual month as a line in the charts comes with the months around it, in a later phase. A limit still has no history, and the bars of a list stay shares.
+17. In the bar of a computer the badge of the records says less before any action goes to the "⋯": at 1440 px "Selecionar" is in view.
 
 ## 12. Finanças opens with what is left (phase 44)
 
 1. The tabs are "Resumo", "Lançamentos" and "Análise". "Compromissos" (what "Futuro" was) is a page of its own, which "Resumo" leads to.
-2. The one panel of "Resumo" says what is left in the account in the month, by `account_month`; of a month to come, what is foreseen to leave it. What was received less what was bought is another figure, "Diferença", and is only in the sheet of the account, which says that it is not that.
+2. The one panel of "Resumo" says what is left in the account in the month, by `month_verdict` (section 14), and by `account_month` when that cannot be read; of a month to come, what is foreseen to leave it. What was received less what was bought is another figure, "Diferença", and is only in the sheet of the account, which says that it is not that.
 3. A statement that is missing is said right under the panel, and never only in the sheet; the figure then has the word "parcial" beside its name.
 4. "Para onde foi" has each category once: against its limit when it has one, and else against the largest, in `compare`, without a track. It is the one list where a bar is not the part that its percentage says: the brief of the phase asks for it.
-5. Not there until the database gives them: a verdict on the month, what already left beside what still falls due, what asks for attention, the account over the months, and a usual month.
+5. Not there until the database gives them: what asks for attention, the account over the months, and a usual month in the charts.
 
 ## 13. The computer has a frame and a scale of its own (phase 45)
 
 1. **A computer** is a window of 1024 px or more with a fine pointer. Everything else, a touch screen of any width too, has the frame and the scale of a phone: so has a computer's browser with its zoom at 200%.
 2. **The rail**, 232 px, on night: the areas, with the one in use on `sun`; under it its pages, 32 px each, the one in use white and bold; at the foot "Pendências", "Conta e mais" and the version. The tabs of an area are not on the page there.
-3. **The bar**, 56 px, always in view, on `paper`, with a line under it once the page has scrolled: the way back and the area, the name, the period with the badge of the records, the actions, the bell and "Conversa". It is never in two rows: what does not fit goes to its "⋯".
+3. **The bar**, 56 px, always in view, on `paper`, with a line under it once the page has scrolled: the way back and the area, the name, the period with the badge of the records, the actions, the bell and "Conversa". It is never in two rows: the badge says less, and then what does not fit goes to its "⋯".
 4. **The compact scale** is only other values of the tokens of section 4: a row of a table 36 px, of a list in two lines 44, a control 32, the main action and a field 36, an icon in a row 28; body 14 / 20, label 13 / 18, meta 12 / 16, `title-2` 16 / 20; radii 12, 8 and 6. The figure of a hero stays large. No target is under 24 px.
 5. **The page** is fluid up to 1600 px, with 24 px at its sides, and never under 640 px: where the conversation would make it so, it lies over the page.
 6. Not there yet: the search and command palette, the pane of details at the right, a rail that folds, shortcuts, widths that are dragged, a menu of the member, a third column.
+
+## 14. The verdict of the month (phase 46)
+
+1. **The label** says how sure the figure is: "Sobrou" or "Faltou" of a month that is over, "Deve sobrar" or "Deve faltar" while something is still expected in or out, "Sobra" or "Falta" once nothing is. The figure is `left` of `month_verdict`, which counts the income still to come.
+2. **The tag**, at the end of the label's line, or under it where there is no room: "Mês folgado" and "Mês justo" on `sun`, "Mês negativo" on white, in `danger`, with the octagon. None without a verdict: a statement is missing ("parcial"), there is no usual month, nothing comes in, or the month is to come.
+3. **The bar** has for track the larger of what comes in and of what leaves. On it, in this order: what left (white), what falls due (hatched), what is foreseen (a dashed outline), what is left (`sun`). When more leaves than comes in, a mark is where the income ends, and what is past it is `danger`, with a line of white or a light ground, as `danger` alone does not reach 3:1 on `night`. It is the one meter, 8 px high, hidden from a screen reader.
+4. **The legend** is what is read: each part above zero with its figure in full, one under the other on a phone, in one row where there is room.
+5. **Under it**, of the current month only and in quiet type, what is left by what is already certain, when that is another figure. The usual income and the months it is made of are the last line of the sheet.
+6. A month to come has no verdict and no bar: what is foreseen to leave is a floor. It says what a usual income would leave, as a forecast.

@@ -745,3 +745,14 @@ One line per decision, newest last.
 - 2026-12-26: "Análise" keeps its two years in the page, as they are not a period of the page but what it compares; "Compromissos" has no period, as it begins at the next month.
 - 2026-12-26: In the table of "Lançamentos" the subcategory stands beside the category on a computer, so that a row has one line.
 - 2026-12-26: Beside a record that is open the bar of "Registros" is that of the list, and the record keeps its own controls.
+- 2026-12-26: Phase 45 was merged as one pull request, commit `e3e62851` of `main` (#592).
+- 2026-12-26: What is left of a month and its verdict come only from `month_verdict`, for the page and for the conversation; neither adds anything up.
+- 2026-12-26: "Justo" is up to a tenth of what comes in, "negativo" is under zero; a month to come, one that lacks a statement and one with no usual month to go by are not judged.
+- 2026-12-26: When the verdict cannot be read, "Resumo" opens as it did in 4.3.0, and the page says nothing of it.
+- 2026-12-26: An amount that comes after "falta" or "faltariam" is written without its sign; the figure of the hero keeps it.
+- 2026-12-26: On a phone every category over its limit is in view in "Para onde foi": the first five, then the others that passed theirs, then the line that opens the rest.
+- 2026-12-26: In the bar of a computer the badge of the records says less before any action goes to the "⋯"; at 1440 px "Selecionar" is in view in "Lançamentos".
+- 2026-12-26: The two years of "Análise" stay in the page.
+- 2026-12-26: A tablet with a keyboard keeps the frame of a phone.
+- 2026-12-26: The menu of a task that opens with its form keeps the half of the screen.
+- 2026-12-26: A usual month as a line in the charts comes with the months around it; a limit has no history; the bars of a list stay shares.

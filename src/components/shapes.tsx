@@ -75,13 +75,16 @@ export function FiguresShape({ figures = 1, beside = false, under = false }: { f
   );
 }
 
-/** The one figure that a page opens with, on its panel, with the sentence and the way on under it. */
+/** The one figure that a page opens with, on its panel, with the sentence, the bar and the way on under it. */
 export const PanelShape = () => (
   <Surface on="panel" className="flex min-w-0 flex-col gap-3">
     <Bar tone={TONES.panel} className="h-2.5 w-40" />
     <Bar tone={TONES.panel} className="h-11 w-60" />
     <Bar tone={TONES.panel} className="h-3.5 w-full" />
     <Bar tone={TONES.panel} className="h-3.5 w-2/3" />
+    <Bar tone={TONES.panel} className="h-2 w-full" />
+    <Bar tone={TONES.panel} className="h-3 w-40" />
+    <Bar tone={TONES.panel} className="h-3 w-36" />
     <Bar tone={TONES.panel} className="my-3 h-3 w-36" />
   </Surface>
 );
