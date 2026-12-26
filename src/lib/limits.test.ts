@@ -1,7 +1,7 @@
-// The words of "Tetos do mês" and what its dialog saves, on invented rows. Run: npm test
+// The words of the limits, the lines of "Para onde foi" and what its dialog saves, on invented rows. Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Limit, type LimitField, changedLimits, limitProblem, limitWords } from "./limits.ts";
+import { type Limit, type LimitField, changedLimits, limitProblem, limitWords, whereItWent } from "./limits.ts";
 
 const one = (more: Partial<Limit> = {}): Limit => ({ category_id: "c1", category: "Feira", monthly_limit: 900, spent: 310.4, items: 3, to_come: 0, left_amount: 589.6, over: false, ...more });
 /** With plain spaces, where the words keep "R$" and its number in one line. */
@@ -28,6 +28,23 @@ test("a month that is over: where it stood, and what was left or passed", () => 
 test("a month still to come: what is launched for it", () => {
   assert.deepEqual(plain(one({ spent: 0, items: 0, to_come: 75, left_amount: 825 }), "ahead"), { amount: "Já lançado: R$ 75,00", of: "de R$ 900,00", under: "Faltam R$ 825,00" });
   assert.equal(plain(one({ spent: 0, items: 0, to_come: 950, left_amount: -50, over: true }), "ahead").under, "Passou R$ 50,00");
+});
+
+test("Para onde foi: each category once, as it came, with its limit; then the limits of those with nothing", () => {
+  const spent = [{ label: "Casa", total: 600, items: 2 }, { label: "Feira", total: 310.4, items: 3 }, { label: "Troco", total: 0.6, items: 1 }];
+  const [market, books, trips] = [one(), one({ category_id: "c2", category: "Livros", spent: 0, items: 0, to_come: 30 }), one({ category_id: "c3", category: "Passeios", spent: 0, items: 0 })];
+  const rows = whereItWent(spent, [market, books, trips], 911, "current");
+  assert.deepEqual(rows.map((r) => [r.name, r.total, r.share, r.limit]), [
+    ["Casa", 600, "66%", null],
+    ["Feira", 310.4, "34%", market],
+    ["Troco", 0.6, "menos de 1%", null],
+    ["Livros", 0, null, books],
+    ["Passeios", 0, null, trips],
+  ]);
+  // Of a month to come, what is launched for it.
+  assert.equal(whereItWent([], [books], 0, "ahead")[0].total, 30);
+  assert.deepEqual(whereItWent([], [], 0, "past"), []);
+  assert.deepEqual(whereItWent(spent, [], 911, "past").map((r) => r.limit), [null, null, null]);
 });
 
 test("the words never break an amount after R$", () => {

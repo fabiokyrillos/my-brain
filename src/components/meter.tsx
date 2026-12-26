@@ -4,6 +4,8 @@ import { type Look, type Piece, ratio } from "@/lib/chart";
 export const LOOKS: Record<Look, string> = {
   done: "bg-night",
   other: "bg-control",
+  /** What it is of the largest of its list, where the other bars are of a limit. */
+  share: "bg-compare",
   none: "track",
   coming: "hatched",
   past: "bg-danger",

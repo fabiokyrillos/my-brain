@@ -728,3 +728,11 @@ One line per decision, newest last.
 - 2026-12-26: No chart gets a line for a usual month, as no function gives that figure.
 - 2026-12-26: A limit is not drawn over the months, as it has no history.
 - 2026-12-26: A bar of a list stays the part of the whole that its words say, short as it may be.
+- 2026-12-26: Phase 43 was merged as one pull request, commit `975e9a63` of `main` (#590), with production built from it in one deployment.
+- 2026-12-26: The tabs of Finanças are "Resumo", "Lançamentos" and "Análise"; "Futuro" is the page "Compromissos", and its old address leads there with all that it asks for.
+- 2026-12-26: "Resumo" opens with what is left in the account, by `account_month`, on the one night panel; under zero its name is "Falta na conta" and the figure keeps its sign.
+- 2026-12-26: "Diferença" is only in the sheet of the account, with a sentence that says that it is not what is left.
+- 2026-12-26: "Para onde foi" lists each category once, with its limit or without one, then the limits with no spending; what orders and joins them is `whereItWent`, tested.
+- 2026-12-26: The limits may fail to be read alone: the categories stay, without them, and the page says so.
+- 2026-12-26: On a computer "Para onde foi" is a table with every category, without a fold, where the list has 34rem or more; beside an open conversation it is the list of a phone.
+- 2026-12-26: The prompt names the place and the control where a limit is set as they are now called: "Resumo", "Tetos".

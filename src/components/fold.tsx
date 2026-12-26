@@ -3,11 +3,47 @@
 import { useEffect, useRef, useState } from "react";
 import { openLabel } from "@/lib/folds";
 import { button } from "./button";
+import { lineAmount } from "./amount-row";
 import { type Done, useSay } from "./done-line";
+import { Icon } from "./icons";
 import { Saved, useSaved } from "./saved";
 
 /** The rest of a list, and a label that begins with "Ver", have their pair; any other says what it reads when open. */
 type FoldLabel = { label: string; rest: true; less?: undefined } | { label: `Ver ${string}`; rest?: undefined; less?: string } | { label: string; rest?: undefined; less: string };
+
+function shutByEscape(e: React.KeyboardEvent<HTMLDetailsElement>) {
+  if (e.key !== "Escape" || !e.currentTarget.open) return;
+  e.stopPropagation();
+  e.currentTarget.open = false;
+  e.currentTarget.querySelector("summary")?.focus();
+}
+
+/** Beside a longer column, a side that stays in view moves up as it grows: what was pressed is kept where it was. */
+function keepPlace(e: React.MouseEvent<HTMLElement>) {
+  const line = e.currentTarget;
+  const top = line.getBoundingClientRect().top;
+  requestAnimationFrame(() => window.scrollBy({ top: line.getBoundingClientRect().top - top, behavior: "instant" }));
+}
+
+/** A total as one line of a list, which opens in place the lines it is made of: its name, how many they are, in words, and the amount. */
+export function RowFold({ title, of, amount, tone = "", children }: { title: string; of: string; amount: string; tone?: string; children: React.ReactNode }) {
+  return (
+    <details className="group/row under-top" onKeyDown={shutByEscape}>
+      <summary onClick={keepPlace} className="press flex min-h-13 cursor-pointer list-none flex-wrap items-center gap-x-3 rounded-field py-1 [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-0 flex-1 basis-24 flex-col wrap-anywhere">
+          {title}
+          <span className="text-meta text-muted group-open/row:hidden">{of}</span>
+          <span className="hidden text-meta text-muted group-open/row:inline">{openLabel(of, { rest: true })}</span>
+        </span>
+        <span className={`ml-auto flex shrink-0 items-center gap-1 font-semibold whitespace-nowrap ${lineAmount}`}>
+          <span className={tone}>{amount}</span>
+          <Icon name="down" size={18} className="text-muted transition-transform duration-fast group-open/row:rotate-180" />
+        </span>
+      </summary>
+      {children}
+    </details>
+  );
+}
 
 /**
  * A closed section inside a block or a sheet: its name as a small button, and under it more of what is already there. `open` opens it;
@@ -37,12 +73,7 @@ export function Fold({ label, less, rest, open, list = false, id, children }: Fo
       id={id}
       open={first}
       className="max-w-full under-top open:w-full"
-      onKeyDown={(e) => {
-        if (e.key !== "Escape" || !e.currentTarget.open) return;
-        e.stopPropagation();
-        e.currentTarget.open = false;
-        e.currentTarget.querySelector("summary")?.focus();
-      }}
+      onKeyDown={shutByEscape}
     >
       {/* The browser opens it by itself: which of the two is seen, and read, is of the style. */}
       <summary className={`list-none [&::-webkit-details-marker]:hidden ${button.tonal}`}>

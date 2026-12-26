@@ -30,6 +30,7 @@ import {
   payerChoices,
   payerParam,
   noneLast,
+  payersWords,
   periodParams,
   periodState,
   periodWords,
@@ -236,6 +237,14 @@ test("who paid: the ones with no name last, whatever their amount, the others as
   const rows = [{ label: "", total: 900, items: 2 }, { label: "Fonte", total: 50, items: 1 }, { label: "Outra", total: 7, items: 1 }];
   assert.deepEqual(noneLast(rows).map((r) => r.label), ["Fonte", "Outra", ""]);
   assert.deepEqual(noneLast([]), []);
+});
+
+test("how many paid, and what has no name", () => {
+  const row = (label: string, items = 1) => ({ label, total: 10, items });
+  assert.equal(payersWords([row("Fonte")]), "1 pagador");
+  assert.equal(payersWords([row("Fonte", 4), row("Outra"), row("", 2)]), "2 pagadores e 2 recebimentos sem pagador");
+  assert.equal(payersWords([row("")]), "1 recebimento sem pagador");
+  assert.equal(payersWords([]), "");
 });
 
 test("who paid in an address, and back; the incomes with no payer too", () => {

@@ -9,7 +9,7 @@ import { EXPORT } from "@/lib/export";
 import { fold, formatMoney, methodLabel, monthLabel, monthName, shortDate } from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, houseLabels, readList, rows } from "@/lib/house";
 import { idFrom } from "@/lib/ids";
-import { TABS, monthHref } from "@/lib/money-views";
+import { COMMITMENTS, monthHref } from "@/lib/money-views";
 import { type Session, readSession } from "@/lib/session";
 import { TIDY } from "@/lib/tidy";
 import { formatDate, formatDateTime, localParts, relativeDay, todayLocal } from "@/lib/time";
@@ -368,7 +368,7 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
     role: m.role,
     content: m.content,
     at: m.created_at,
-    page: m.role !== "assistant" ? null : m.data?.copy ? { text: "Abrir Exportar meus dados", href: EXPORT } : m.data?.calendar ? { text: "Abrir Calendário", href: CALENDAR } : m.data?.tidy ? { text: "Abrir Para arrumar", href: TIDY } : m.data?.year ? { text: `Ver ${m.data.year} em números`, href: yearHref(m.data.year, "numeros") } : m.data?.month ? page(m.data.month, m.data.asked) : m.data?.prices ? { text: "Ver Futuro em Finanças", href: TABS.futuro } : m.data?.expiries ? { text: "Ver Datas em Casa", href: DATES } : null,
+    page: m.role !== "assistant" ? null : m.data?.copy ? { text: "Abrir Exportar meus dados", href: EXPORT } : m.data?.calendar ? { text: "Abrir Calendário", href: CALENDAR } : m.data?.tidy ? { text: "Abrir Para arrumar", href: TIDY } : m.data?.year ? { text: `Ver ${m.data.year} em números`, href: yearHref(m.data.year, "numeros") } : m.data?.month ? page(m.data.month, m.data.asked) : m.data?.prices ? { text: "Ver Compromissos em Finanças", href: COMMITMENTS } : m.data?.expiries ? { text: "Ver Datas em Casa", href: DATES } : null,
     cards: m.role === "assistant" ? cards(m) : [],
     sources: (m.role === "assistant" ? (m.data?.sources ?? []) : []).flatMap((id) => {
       const e = entryById.get(id);

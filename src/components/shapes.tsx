@@ -75,6 +75,17 @@ export function FiguresShape({ figures = 1, beside = false, under = false }: { f
   );
 }
 
+/** The one figure that a page opens with, on its panel, with the sentence and the way on under it. */
+export const PanelShape = () => (
+  <Surface on="panel" className="flex min-w-0 flex-col gap-3">
+    <Bar tone={TONES.panel} className="h-2.5 w-40" />
+    <Bar tone={TONES.panel} className="h-11 w-60" />
+    <Bar tone={TONES.panel} className="h-3.5 w-full" />
+    <Bar tone={TONES.panel} className="h-3.5 w-2/3" />
+    <Bar tone={TONES.panel} className="my-3 h-3 w-36" />
+  </Surface>
+);
+
 const HEIGHTS = ["h-full", "h-4/5", "h-3/5", "h-3/4", "h-2/5", "h-1/2", "h-1/3", "h-2/3"];
 /** A chart on its card: its name, the plot, and the figure of the chosen column. */
 export const ChartShape = () => (

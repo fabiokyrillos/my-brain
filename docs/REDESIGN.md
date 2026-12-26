@@ -24,7 +24,7 @@ Finanças first. A phone app that feels native and has a personality of its own,
 6. **Gestures:** a sheet can be dragged; nothing else new. No swipe on a row, no press and hold, no swipe between areas. Every gesture has a visible control that does the same.
 7. **Tabs inside an area are a segmented control** (section 5.7), never an underlined row, and they always fit.
 8. **The skeleton does not shimmer.**
-9. "Registros" and "Lembretes" stay areas. Finanças keeps its four tabs until its own phases (after this loop).
+9. "Registros" and "Lembretes" stay areas. Finanças has three tabs since phase 44 (section 12).
 10. Not built: a dark theme, push, a service worker, visual regression inside the repository, haptics.
 
 ## 4. Tokens
@@ -190,3 +190,11 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 10. On a phone, the sheet "Lançar" has "Importar fatura" in its head, which leads to the page. It stays in the "⋯" and in "Conta e mais".
 11. The totals by category over months that are not in a row need a figure of the database, in a later loop. The sentence of "Onde mudou" stays.
 12. From phase 42, by the reading that changes the least: no chart gets a line for a usual month until the database gives that figure; a limit has no history, so it is not drawn over the months; a bar of a list stays the part of the whole that its words say, short as it may be.
+
+## 12. Finanças opens with what is left (phase 44)
+
+1. The tabs are "Resumo", "Lançamentos" and "Análise". "Compromissos" (what "Futuro" was) is a page of its own, which "Resumo" leads to.
+2. The one panel of "Resumo" says what is left in the account in the month, by `account_month`; of a month to come, what is foreseen to leave it. What was received less what was bought is another figure, "Diferença", and is only in the sheet of the account, which says that it is not that.
+3. A statement that is missing is said right under the panel, and never only in the sheet; the figure then has the word "parcial" beside its name.
+4. "Para onde foi" has each category once: against its limit when it has one, and else against the largest, in `compare`, without a track. It is the one list where a bar is not the part that its percentage says: the brief of the phase asks for it.
+5. Not there until the database gives them: a verdict on the month, what already left beside what still falls due, what asks for attention, the account over the months, and a usual month.

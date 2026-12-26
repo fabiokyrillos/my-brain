@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Act } from "@/components/acts";
 import { ButtonIcon, button } from "@/components/button";
 
-/** The two actions of the four tabs of Finanças: on a phone, the pill at the foot and the "⋯" of the top. */
+/** The two actions of Finanças: on a phone, the pill at the foot and the "⋯" of the top. */
 export const LAUNCH = { label: "Lançar", href: "/financas/novo" } satisfies Act;
 export const IMPORT = { label: "Importar fatura", href: "/financas/importar" } satisfies Act;
 

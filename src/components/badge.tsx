@@ -12,6 +12,8 @@ const LOOKS = {
   line: "max-w-full border border-line px-2 text-muted",
   /** What is only foreseen. */
   forecast: "edge border-dashed border-forecast bg-forecast-tint px-2 text-forecast",
+  /** What it stands beside lacks something. */
+  warning: "bg-warning-tint px-2 text-warning",
   /** A name among several. */
   name: "max-w-full bg-sunken px-2",
   /** The state of what stands out in a page: in two lines when the text is large. */

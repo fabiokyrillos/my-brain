@@ -242,7 +242,7 @@ function Months({ every, now, then, year, other }: { every: MonthTotals[]; now: 
   return (
     <ColumnChart
       key={`${year} ${other}`}
-      months={now.map(({ month }) => ({ month, name: monthName(month), open: { month, href: `${TABS.mes}?mes=${month}` } }))}
+      months={now.map(({ month }) => ({ month, name: monthName(month), open: { month, href: `${TABS.resumo}?mes=${month}` } }))}
       views={[view("Gasto", (m) => m.spent), view("Recebido", (m) => m.received), view("Sobra", (m) => difference(m.received, m.spent), true)]}
     />
   );

@@ -39,8 +39,13 @@ export async function readAccount(db: SupabaseClient, month: string): Promise<Ac
 
 export const FORECAST = "Previsto";
 /** What "Importar fatura" says of it too. */
+/** The sentence of a month with nothing else to say of it. */
+const MADE = "O que é pago neste mês: as faturas que vencem nele e o que foi pago sem cartão.";
 const NO_TOTAL = "sem o total da fatura";
-const SOME_WITHOUT_TOTAL = "Fatura sem total não entra na soma.";
+/** Beside the name of a month that lacks a statement. */
+export const PARTIAL = "parcial";
+export const NO_INVOICES = "Nenhuma fatura que vence neste mês foi importada.";
+export const SOME_WITHOUT_TOTAL = "Fatura sem total não entra na soma.";
 
 /** The heading of a `YYYY-MM` month; the one of a month to come has the mark `FORECAST` beside it. */
 export const accountTitle = (state: Account["state"], month: string, today: string) => `${state === "ahead" ? "Previsto para sair" : "Sai da conta"} em ${namedMonth(month, today)}`;
@@ -52,7 +57,7 @@ export function accountWords(a: Account) {
   if (a.state === "ahead") return "Só o que já se sabe: o que está lançado e os custos de todo mês. As compras do dia a dia que ainda não foram lançadas não entram.";
   if (a.state === "past" && a.invoices.length === 0 && a.missing.length === 0) return "Nenhuma fatura com vencimento neste mês foi importada. Aqui está só o que foi pago sem cartão.";
   if (a.state === "current" && a.forecast && foreseen(a)) return `${uncut(a.out_total)} já certos e ${uncut(a.forecast.total)} previstos.`;
-  return "O que é pago neste mês: as faturas que vencem nele e o que foi pago sem cartão.";
+  return MADE;
 }
 
 /** The banks whose statement a past month lacks, or null: one with some of them says how many it has. */
@@ -76,6 +81,9 @@ function invoiceRow(i: Account["invoices"][number], today: string): AccountRow {
     ...(i.total === null ? { words: NO_TOTAL } : {}),
   };
 }
+
+/** The statements of the month one by one; `coming`: its day has not passed. */
+export const invoiceRows = (a: Account) => a.invoices.map((i) => ({ ...invoiceRow(i, a.today), coming: i.due_on >= a.today }));
 
 /** What is foreseen, as the lines that have something, by what each stands on. */
 function forecastRows(f: NonNullable<Account["forecast"]>) {
@@ -128,9 +136,22 @@ export function accountFoot(a: Account) {
   };
 }
 
+/** What "Resumo" opens with, of a `YYYY-MM` month: what is left in the account and what it is made of, or, of a month to come, what is foreseen to leave it. */
+export function accountHero(a: Account, month: string) {
+  const [foot, words] = [accountFoot(a), accountWords(a)];
+  if (!foot) return { label: accountTitle(a.state, month, a.today), value: a.total, words };
+  const made = `Entraram ${uncut(a.income_total)}${a.state === "current" ? " até hoje" : ""} e saem ${uncut(a.out_total)}.`;
+  return {
+    label: `${foot.left.value < 0 ? "Falta na conta" : foot.left.label} em ${namedMonth(month, a.today)}`,
+    value: foot.left.value,
+    words: words === MADE ? made : `${made} ${words}`,
+  };
+}
+export const accountLink = (month: string, today: string) => `Ver a conta de ${namedMonth(month, today)}`;
+
 const money = (value: number) => ({ amount: value, amount_text: formatMoney(value) });
 
-/** What the assistant is given of a `YYYY-MM` month, as the block of "Mês" says it: no figure but those of `account_month`. */
+/** What the assistant is given of a `YYYY-MM` month, as "Resumo" says it: no figure but those of `account_month`. */
 export function accountGiven(a: Account, month: string) {
   const { state, forecast } = a;
   const missing = missingWords(a.missing);
