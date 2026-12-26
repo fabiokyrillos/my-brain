@@ -30,7 +30,7 @@
 | 11. Totals by category over months that are not in a row | done | no change; written down |
 | 12. The questions of phase 42 | done | no line for a usual month (no function gives it); a limit is not drawn over the months (it has no history); the bar of a list stays the part of the whole |
 | Each answer in `DECISIONS.md` and in "Decided after loop 1" of `docs/REDESIGN.md` | done | section 11 of it |
-| Lint, types, `npm test`, build, pgTAP | done | clean; 440 unit tests; PGTAP |
+| Lint, types, `npm test`, build, pgTAP | done | clean; 440 unit tests; pgTAP 1,471 tests on an empty local database |
 | No SQL, no dependency | done | nothing under `supabase/`; `package.json` changed only in its version |
 
 ## Every sheet that holds only buttons
@@ -71,11 +71,21 @@ Production build against the local database, two invented members. What is expec
 | With something written in the form, it is asked about first | 4/4 | 0/4 |
 | The head of that sheet: nothing over another thing, and 44 px to press; the form still has the focus | 10/10 each | not broken |
 | On a computer it stays beside "Lançar", and is not in the box | 10/10 | not broken |
-| The standing flows, keyboard, sizes, contrast and reduced motion, and the checks of phases 39 to 41 | REGRESS | broken in their own phases |
+| The standing flows, keyboard, sizes, contrast and reduced motion, and the checks of phases 39 to 41 | all passed; three things are said below | broken in their own phases |
+
+Three things of the runs:
+
+- The first run found **a fault of this phase**: the head of every sheet had grown for the button of "Lançar", and at 320 px with text at 200% "Adicionar compras" had 76 px left to see its list in, where 4.1.0 has 110. The height is now only of the head that has the button; every sheet measures as in 4.1.0 again, and all the checks of the sheets ran again on the final build.
+- Two checks each failed once and passed when they ran again: that a list refused twice says so once (17/18, then 18/18), and that the figure of what came in is there (38/40, then 40/40 twice: the page was read while its shapes still stood). No cause in the app was found.
+- A check of phase 39 expected half of the screen for the three menus that are now as high as their buttons; it was changed to expect that.
 
 ## What the pictures showed
 
-PICTURES
+738 pictures (369 states at the two sizes), against those of phase 42 of the same day: the same states, none missing, none "NOT TAKEN", no page error outside the pictures of failure, nothing sideways. 717 are the same in words, headings, things to press and taps. The others are the five small sheets, "Novidades", and what is drawn by chance or has an id in its address.
+
+Compared pixel by pixel too. What differs: the version at the foot of the rail; the five small sheets; the zeros of a month with nothing received; the pill of "Retrospectiva"; "Novidades"; what is drawn by chance; the hours of the conversations and of the imports; the secret link of the calendar. In two pictures some edges of a reduced image or a map tile differ with nothing to see. No state of the pictures shows the sheet "Lançar" on a phone: its head was looked at apart, at 320 and 390 px and with text at 200%.
+
+The base screens were looked at at both sizes: nothing cut and nothing over another thing.
 
 ## Deviations
 
