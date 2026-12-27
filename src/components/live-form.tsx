@@ -182,7 +182,7 @@ export function SearchField({ name, value, label, placeholder = label, from = 1,
         placeholder={placeholder}
         aria-label={label}
         autoComplete="off"
-        className={`${inputClass} pr-10 ${round ? "rounded-full! pl-[44px]! text-ellipsis desk:pl-9! placeholder-shown:pr-3! placeholder-shown:[&::-webkit-search-cancel-button]:hidden" : ""} ${bar ? "phone:placeholder:text-label phone:placeholder:font-normal desk:placeholder:text-transparent" : ""} ${clear ? "peer pr-[48px]! placeholder:fit-body/5.2 [&::-webkit-search-cancel-button]:hidden" : ""}`}
+        className={`${inputClass} pr-10 ${round ? "rounded-full! pl-[44px]! text-ellipsis desk:pl-9! placeholder-shown:pr-3! placeholder-shown:[&::-webkit-search-cancel-button]:hidden" : ""} ${bar ? "phone:placeholder:text-label phone:placeholder:font-normal desk:placeholder:text-transparent" : ""} ${clear ? "peer pr-[48px]! placeholder:fit-body/5.25 [&::-webkit-search-cancel-button]:hidden" : ""}`}
       />
       {clear ? (
         <button type="button" aria-label={clear} onClick={empty} className={`${iconButton.inField} absolute inset-y-0 right-0.5 my-auto peer-placeholder-shown:hidden`}>

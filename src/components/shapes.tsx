@@ -255,6 +255,14 @@ export const FormShape = ({ fields, tall = false }: { fields: number; tall?: boo
   </div>
 );
 
+/** Where a file is chosen: its button, and a line under it. */
+export const DropShape = () => (
+  <Surface on="drop" className="flex flex-col items-center gap-3 py-6">
+    <Bar className="h-control w-44" />
+    <Bar className="h-3 w-64" />
+  </Surface>
+);
+
 /** A few lines of text, before what they are about. */
 export const TextShape = ({ lines = 2 }: { lines?: number }) => (
   <div className="flex max-w-prose flex-col gap-2.5 py-1">

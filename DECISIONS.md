@@ -810,3 +810,10 @@ One line per decision, newest last.
 - 2026-12-27: The amounts of "Análise" are those of `year_analysis` and `year_review`, one call of each for a page; only the difference of one month, which neither gives, is made by code, in cents, as in every other comparison. The two segments of a block are read with the page, so that a press waits for nothing.
 - 2026-12-27: A year with no transaction says so in the place of its first figure; the chart, with the other year, and the forecast stay.
 - 2026-12-27: The quiet line of a row that begins with its date is one line, cut at its end; a screen reader has it whole, and with large text it wraps.
+- 2026-12-27: A review shows first what needs a decision and opens the rest at a touch, by the coordinator: in "Importar fatura" a line of a phone is one row, and its category is chosen in a sheet.
+- 2026-12-27: A choice is repeated in other lines only when the person says so ("Usar também nas outras N linhas desta loja"), never in their ticks, and can be undone, by the coordinator. The shop is the description, capitals and the spaces around it aside.
+- 2026-12-27: A line does not move under the person's hand: the order of the table is made when the preview is read, by the coordinator.
+- 2026-12-27: The preview of a statement is read when the file is chosen; "Importar" is still the only thing that saves, by the coordinator.
+- 2026-12-27: An import whose answer was lost is not sent again at once: trying again reads the file first, and when the invoice is there from then on, it was imported.
+- 2026-12-27: The table of a review needs a page of 64rem (`broad`); with less, the invoice goes above the lines and the strip of a phone is used, also on a computer.
+- 2026-12-27: A class `fit-…/N` takes N in quarters only: another gives no rule, in silence, and `fit.test.ts` finds it.

@@ -358,7 +358,7 @@ function Against({ a, missing, categories }: { a: YearAnalysis; missing: string;
         meta={under(words.under)}
         trail={
           <span className="flex flex-col items-end text-right">
-            <span className="font-semibold">{words.amount}</span>
+            <span className={`font-semibold ${amountSize(words.amount)}`}>{words.amount}</span>
             {words.part ? (
               <span className={`flex items-center gap-1 text-meta ${words.more ? "text-warning" : "text-positive"}`}>
                 <Icon name="up" size={14} stroke={2.4} className={words.more ? "" : "rotate-180"} />

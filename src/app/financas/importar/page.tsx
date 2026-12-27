@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/session";
-import { formatDateTime, longDay } from "@/lib/time";
-import { formatMoney, readCategories, readImported } from "@/lib/finance";
+import { formatDateTime, longDay, todayLocal } from "@/lib/time";
+import { formatMoney, monthLabel, readCategories, readImported } from "@/lib/finance";
 import { rows } from "@/lib/house";
-import { finals } from "@/lib/statement";
+import { byMonthDue, invoiceName } from "@/lib/statement-review";
+import { counted } from "@/lib/text";
 import { BackLink } from "@/components/back-link";
 import { Page, PageHead } from "@/components/page";
-import { Block, Empty, Row, Rows } from "@/components/block";
-import { DeleteForm } from "@/components/delete-form";
+import { Block, Empty, Rows } from "@/components/block";
 import { ImportFlow } from "./import-flow";
-import { undoImport } from "./actions";
+import { ImportRow } from "./imports";
 
 export const metadata: Metadata = { title: "Importar fatura · My Brain" };
 
@@ -41,8 +41,7 @@ export default async function ImportPage() {
       const read = await readImported(db, i.id);
       // "0 lançamentos" would be said of what its "Desfazer" deletes.
       if (!read) throw new Error("the transactions of an import failed");
-      const { count, cards } = read;
-      return { name: [i.bank, finals(cards)].filter(Boolean).join(" · "), launched: `${count} ${count === 1 ? "lançamento" : "lançamentos"}` };
+      return { ...i, name: invoiceName(i.bank, read.cards), launched: counted(read.count, "lançamento", "lançamentos") };
     }),
   );
   const options = categories
@@ -52,45 +51,30 @@ export default async function ImportPage() {
   return (
     <Page>
       <PageHead title="Importar fatura" back={<BackLink href="/financas">Finanças</BackLink>} />
-      <p className="text-muted">
-        O arquivo .csv da fatura do cartão. Primeiro vem a prévia; nada é salvo antes de você confirmar.
-      </p>
-
-      <ImportFlow categories={options} />
-
-      <Block title="Importações">
-        {imports.length === 0 ? <Empty>Nenhuma fatura importada ainda. Escolha o arquivo acima para começar.</Empty> : null}
-        <Rows>
-          {imports.map((i, n) => (
-            <Row
-              key={i.id}
-              title={
-                <>
-                  {held[n].name} · vence em {longDay(i.invoice_due_on, "none")} ·{" "}
-                  {i.invoice_total === null ? "sem o total da fatura" : <span className="whitespace-nowrap">{formatMoney(Number(i.invoice_total))}</span>}
-                </>
-              }
-              meta={[formatDateTime(i.created_at, tz), i.members?.display_name && `por ${i.members.display_name}`, held[n].launched, i.file_name]
-                .filter(Boolean)
-                .join(" · ")}
-              menu={{
-                title: `${held[n].name} · vence em ${longDay(i.invoice_due_on, "none")}`,
-                label: `Mais opções: ${held[n].name}, vence em ${longDay(i.invoice_due_on)}`,
-                form: (
-                  <DeleteForm
-                    action={undoImport}
+      <ImportFlow categories={options} today={todayLocal(tz)}>
+        <Block title="Faturas importadas">
+          {held.length === 0 ? <Empty>Nenhuma fatura importada ainda. Escolha o arquivo acima para começar.</Empty> : null}
+          {byMonthDue(held).map(({ month, imports: its }) => (
+            <div key={month} className="flex flex-col gap-1">
+              <h3 className="text-label text-muted first-letter:uppercase">{monthLabel(month)}</h3>
+              <Rows label={`Vencem em ${monthLabel(month)}`}>
+                {its.map((i) => (
+                  <ImportRow
+                    key={i.id}
                     id={i.id}
-                    label="Desfazer importação"
-                    confirmLabel="Confirmar e desfazer"
-                    also={`Apaga ${held[n].launched}.`}
-                    said="Importação desfeita."
+                    name={i.name}
+                    due={longDay(i.invoice_due_on, "none")}
+                    meta={`vence dia ${Number(i.invoice_due_on.slice(8))} · ${i.launched}`}
+                    total={i.invoice_total === null ? null : formatMoney(Number(i.invoice_total))}
+                    about={[`Importada em ${formatDateTime(i.created_at, tz)}`, i.members?.display_name && `por ${i.members.display_name}`, i.file_name].filter(Boolean).join(" · ")}
+                    also={`Apaga ${i.launched}.`}
                   />
-                ),
-              }}
-            />
+                ))}
+              </Rows>
+            </div>
           ))}
-        </Rows>
-      </Block>
+        </Block>
+      </ImportFlow>
     </Page>
   );
 }

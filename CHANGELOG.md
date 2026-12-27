@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.11.0 · média · 2026-12-27
+Conferir a fatura ficou rápido
+- Cada compra da fatura agora ocupa uma linha, e o que falta escolher aparece primeiro.
+- A categoria escolhida pode valer para as outras compras da mesma loja.
+- No computador, a fatura é uma tabela, com o total sempre à vista.
+- As faturas importadas estão agrupadas pelo mês em que vencem.
+
 ## 4.10.0 · média · 2026-12-27
 O ano num lugar só
 - A Análise agora conta o ano inteiro: quanto sobrou, mês a mês com o ano anterior e o costume, para onde foi, o que vocês mais compraram e as viagens.
