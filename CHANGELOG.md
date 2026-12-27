@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.8.1 · pequena · 2026-12-27
+Comparações mais curtas
+- Em "Compras do mês", cada comparação cabe em uma linha; toque nela para ver o valor do outro período.
+- No computador, o foco do teclado não se perde mais ao fechar a conversa.
+
 ## 4.8.0 · média · 2026-12-26
 O mês em andamento, comparado
 - "Compras do mês" agora compara o mês corrente com os mesmos dias do mês passado e do ano passado.

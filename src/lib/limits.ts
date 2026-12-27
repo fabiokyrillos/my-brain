@@ -92,16 +92,16 @@ export function inView(all: Where[], first: number): { seen: Where[]; rest: Wher
   return rest.length > 1 ? { seen: all.filter(stays), rest } : { seen: all, rest: [] };
 }
 
-/** What is launched for the days to come of the current month, in words; null when nothing is. */
-export const countingWords = (coming: number) => (coming !== 0 ? `contando ${uncut(coming)} que ainda vencem este mês` : null);
+/** What is launched for the days to come of the current month, in words; null when nothing is. `spent`: the amount that it stands under: when that is zero, nothing is counted in it. */
+export const countingWords = (coming: number, spent?: number) => (coming === 0 ? null : spent === 0 ? `${uncut(coming)} ainda vencem este mês` : `contando ${uncut(coming)} que ainda vencem este mês`);
 
-/** What a row says, in a month that is over, under way or still to come: the amount, the limit it is of, and `under` it what is left or was passed, `left`, with what that counts, `counting`; a table has the two apart. */
+/** What a row says, in a month that is over, under way or still to come: the amount, the limit it is of, and `under` it what is left or was passed, `left`, with what that counts; a table has the two apart, `counting` under the amount. */
 export function limitWords(l: Limit, state: ReturnType<typeof periodState>) {
   const amount = { past: `Ficou em ${uncut(l.spent)}`, current: uncut(l.spent), ahead: `Já lançado: ${uncut(l.to_come)}` }[state];
   // The function gives it with a sign, which the word says.
   const left = `${l.over ? "Passou" : state === "past" ? "Sobraram" : "Faltam"} ${uncut(Math.abs(l.left_amount))}`;
-  const counting = state === "current" ? countingWords(l.to_come) : null;
-  return { amount, of: `de ${uncut(l.monthly_limit)}`, left, counting, under: [left, counting].filter(Boolean).join(", ") };
+  const coming = state === "current" ? l.to_come : 0;
+  return { amount, of: `de ${uncut(l.monthly_limit)}`, left, counting: countingWords(coming, l.spent), under: [left, countingWords(coming)].filter(Boolean).join(", ") };
 }
 
 /** Why a text is no limit, or null: an empty field is a category with none. */

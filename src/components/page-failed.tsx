@@ -26,7 +26,7 @@ export function PageFailed({ title = "", head, back, root, more, tabs, what, saf
   }, [address, reset]);
 
   return (
-    <main id="conteudo" className={layout}>
+    <main id="conteudo" tabIndex={-1} className={layout}>
       {head ?? <PageHead title={title} back={back} root={root} more={more} />}
       {tabs}
       <Lost what={what} pending={pending} onRetry={() => start(() => retry())}>

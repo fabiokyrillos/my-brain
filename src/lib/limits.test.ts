@@ -20,6 +20,9 @@ test("the month under way: what is left, what is still to come, and what was pas
     under: "Passou R$ 25,00, contando R$ 75,00 que ainda vencem este mês",
   });
   assert.equal(plain(one({ spent: 0, items: 0, left_amount: 900 }), "current").amount, "R$ 0,00");
+  // Under an amount of zero nothing is counted; after what is left, it still is.
+  const none = plain(one({ spent: 0, items: 0, to_come: 75, left_amount: 825 }), "current");
+  assert.deepEqual([none.counting, none.under], ["R$ 75,00 ainda vencem este mês", "Faltam R$ 825,00, contando R$ 75,00 que ainda vencem este mês"]);
 });
 
 test("a month that is over: where it stood, and what was left or passed", () => {
@@ -85,7 +88,9 @@ test("a category that has only something still to come: after those that have so
 
 test("what is still to come, in words", () => {
   assert.equal(countingWords(232.6)?.replaceAll("\u00a0", " "), "contando R$ 232,60 que ainda vencem este mês");
-  assert.equal(countingWords(0), null);
+  assert.equal(countingWords(232.6, 0.01)?.replaceAll("\u00a0", " "), "contando R$ 232,60 que ainda vencem este mês");
+  assert.equal(countingWords(232.6, 0)?.replaceAll("\u00a0", " "), "R$ 232,60 ainda vencem este mês", "with nothing spent there is nothing that it is counted in");
+  for (const spent of [undefined, 0, 5]) assert.equal(countingWords(0, spent), null);
 });
 
 test("a month before the first of those that a usual is made of is not read against it", () => {

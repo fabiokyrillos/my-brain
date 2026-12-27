@@ -452,19 +452,30 @@ export function uncomparedWords(others: { words: string; known: boolean }[]) {
 export const sharedWhy = (figures: { why: string; compared: boolean }[]) => (figures.length > 0 && figures.every((f) => f.why && !f.compared && f.why === figures[0].why) ? figures[0].why : null);
 
 /**
- * How a month's total stands to another's, `before`: "12% a mais", "5% a menos", "igual a …" when it rounds to no
- * difference, "mais de 10 vezes" when a percentage would say nothing. Null when there is nothing to compare with.
+ * How a month's total stands to that of another, `before`, in one line: `text` is the way ("12% a mais", "5% a menos", "mais de 10
+ * vezes" when a percentage would say nothing) and `than` the other month after it ("que novembro"); of one that rounds to no
+ * difference, "igual a novembro" is all of it. Null when there is nothing to compare with.
  */
 export function comparedWords(before: number, after: number, name: string) {
   const { value, percent } = change(before, after);
   if (percent === null) return null;
-  if (percent === 0) return { way: "same" as const, text: `igual a ${name}` };
-  if (value < 0) return { way: "less" as const, text: `${percent}% a menos` };
-  return { way: "more" as const, text: percent > 999 ? "mais de 10 vezes" : `${percent}% a mais` };
+  if (percent === 0) return { way: "same" as const, text: `igual a ${name}`, than: "" };
+  if (value < 0) return { way: "less" as const, text: `${percent}% a menos`, than: `que ${name}` };
+  return percent > 999 ? { way: "more" as const, text: "mais de 10 vezes", than: name } : { way: "more" as const, text: `${percent}% a mais`, than: `que ${name}` };
 }
 
-/** What comes after those words when the other is days of a month: "12% a menos", "que até 26 de novembro". */
-export const againstDays = (said: string, upTo: string) => (/ a (mais|menos)$/.test(said) ? `que ${upTo}` : upTo);
+/** What a comparison opens when it is pressed, the amount of the other month, or of its days: "Novembro: R$ …", "Até 26 de novembro: R$ …". */
+export function comparedWith({ words, upTo }: { words: string; upTo: string | null }, before: number) {
+  const of = upTo ?? words;
+  return `${of[0].toUpperCase()}${of.slice(1)}: ${uncut(before)}`;
+}
+
+/** What is said under the figures of the month under way: until when they count, and what they are compared with when they are (`compared`). Null on the last day of a month that is compared with nothing: all of it is there. */
+export function untilTodayWords(today: string, compared: boolean) {
+  const day = Number(today.slice(8));
+  if (compared) return `Totais e comparações até hoje, dia ${day === 1 ? "1º" : day}.`;
+  return today < monthRange(today.slice(0, 7)).to ? "Os totais contam só até hoje." : null;
+}
 
 export type Moved = { label: string; before: number | null; after: number | null; value: number; percent: number | null };
 

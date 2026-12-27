@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Block, Empty, Row } from "@/components/block";
 import { Columns } from "@/components/columns";
-import { RowFold } from "@/components/fold";
+import { LineFold, RowFold } from "@/components/fold";
 import { Figure, cameIn } from "@/components/figure";
 import { Icon } from "@/components/icons";
 import { PeriodPicker } from "@/components/period-picker";
@@ -14,7 +14,7 @@ import {
   NO_PAYER,
   type Period,
   type TotalRow,
-  againstDays,
+  comparedWith,
   comparedWords,
   comparisons,
   difference,
@@ -38,7 +38,7 @@ import {
   total,
   totals,
   uncomparedWords,
-  uncut,
+  untilTodayWords,
 } from "@/lib/finance";
 import { readAccount, readSeries, readVerdict } from "@/lib/account";
 import { attentionRows, readAttention } from "@/lib/attention";
@@ -134,14 +134,15 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
     return {
       why: uncomparedWords(each.filter((e) => !e.said)),
       compared: each.some((e) => e.said),
-      lines: each.map(({ words, upTo, before, said }) => said && <Compared key={words} kind={kind} said={said} goesOn={upTo !== null} against={`${upTo ? againstDays(said.text, upTo) : words} · ${uncut(before)}`} />),
+      lines: each.map(({ before, said, ...other }) => said && <Compared key={other.words} kind={kind} said={said} other={comparedWith(other, before)} />),
     };
   };
   const [spentBeside, receivedBeside] = [compared("expense", spent.total), compared("income", received.total)];
+  const anyCompared = spentBeside.compared || receivedBeside.compared;
   /** Said once in the head of the block, when it is the same of both; else by one chip beside each figure. */
   const neither = sharedWhy([spentBeside, receivedBeside]);
-  const dayForDay = days !== null && (spentBeside.compared || receivedBeside.compared);
-  const under = ({ why, lines }: ReturnType<typeof compared>) => ({ beside: why && !neither ? <Uncompared why={why} /> : null, children: lines });
+  const untilToday = state === "current" ? untilTodayWords(today, anyCompared) : null;
+  const under = ({ why, lines }: ReturnType<typeof compared>) => ({ beside: why && !neither ? <Uncompared why={why} /> : null, inline: anyCompared, children: lines });
 
   /** What the month shows of its purchases alone, never of the account: today's day is the end of both. */
   const made = ahead || nothing ? null : difference(received.total, spent.total);
@@ -211,16 +212,16 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
                 </Empty>
               ) : (
                 <Block on="card" title="Compras do mês" action={neither ? <Uncompared why={neither} /> : null}>
-                  <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-x-4 gap-y-3">
+                  {/* A comparison stays in one line: the figures are side by side only where each has the room of the longest. */}
+                  <dl className={`grid gap-x-4 gap-y-3 ${anyCompared ? "grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))]" : "grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))]"}`}>
                     <Figure size="m" like={longest} label={ahead ? "Gasto já lançado para o mês" : "Gasto no mês"} value={formatMoney(spent.total)} {...under(spentBeside)} />
                     <Figure size="m" like={longest} label={ahead ? "Recebido já lançado" : "Recebido"} value={signedMoney(received.total)} tone={cameIn(received.total)} {...under(receivedBeside)} />
                     {ahead ? <Figure size="m" label="Lançamentos" value={String(count)} /> : null}
-                    {made === null || member ? null : <Figure size="m" label="Diferença" value={formatMoney(made)} />}
+                    {made === null || member ? null : <Figure size="m" label="Diferença" value={formatMoney(made)} inline={anyCompared} />}
                   </dl>
-                  {later || dayForDay ? (
+                  {later || untilToday ? (
                     <div className="flex flex-col gap-1 text-meta text-muted">
-                      {later ? <p>Os totais contam só até hoje.</p> : null}
-                      {dayForDay ? <p>A comparação é com os mesmos dias.</p> : null}
+                      {untilToday ? <p>{untilToday}</p> : null}
                       {laterTotals
                         .filter((t) => t.items > 0)
                         .map((t) => (
@@ -272,17 +273,28 @@ function PayersBlock({ byPayer, period, received }: { byPayer: TotalRow[]; perio
   );
 }
 
-/** One line under a figure of a month: how it stands to the same figure `against` another period, which it names. `goesOn`: the two are one sentence. */
-function Compared({ kind, said, goesOn, against }: { kind: "expense" | "income"; said: NonNullable<ReturnType<typeof comparedWords>>; goesOn: boolean; against: string }) {
+/** One line under a figure of a month: how it stands to the same figure of another; pressed, it opens the amount of that one, `other`, and closes the one that was open. */
+function Compared({ kind, said, other }: { kind: "expense" | "income"; said: NonNullable<ReturnType<typeof comparedWords>>; other: string }) {
   // Spending less and receiving more are good; the arrow and the words say it too.
   const tone = said.way === "same" ? "" : (said.way === "less") === (kind === "expense") ? "text-positive" : "text-warning";
   return (
-    <dd className={`mt-1.5 flex flex-wrap items-center text-meta ${goesOn ? "gap-x-1" : "justify-between gap-x-3"}`}>
-      <span className={`flex items-center gap-1 font-semibold ${tone}`}>
-        <Icon name="up" size={16} stroke={2.6} className={{ more: "", less: "rotate-180", same: "rotate-90" }[said.way]} />
-        {said.text}
-      </span>
-      <span className="text-muted">{against}</span>
+    <dd className="w-full">
+      <LineFold
+        one="compras-do-mes"
+        line={
+          <>
+            <Icon name="up" size={16} stroke={2.6} className={`${tone} ${{ more: "", less: "rotate-180", same: "rotate-90" }[said.way]}`} />
+            <span className="min-w-0">
+              <span className={`font-semibold ${tone}`}>{said.text}</span>
+              {/* The space is between the two and in neither: at the edge of one it is sometimes lost in the name that a screen reader is given. */}
+              {said.than ? " " : null}
+              <span className="text-muted">{said.than}</span>
+            </span>
+          </>
+        }
+      >
+        {other}
+      </LineFold>
     </dd>
   );
 }
