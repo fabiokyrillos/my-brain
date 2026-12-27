@@ -78,6 +78,36 @@ export const DaysShape = ({ rows }: { rows: number }) => (
   </div>
 );
 
+/** The table of a computer: its heads, then rows of one line. `top`: what stands over it too, the search with the views and the line of the totals. */
+export const TableShape = ({ rows, top = false }: { rows: number; top?: boolean }) => (
+  <div className="flex flex-col gap-2 phone:hidden">
+    {top ? (
+      <>
+        <div className="flex items-center gap-6">
+          <span className="block h-control flex-1 rounded-full border border-line bg-card" />
+          <Bar className="h-control w-80" />
+        </div>
+        <div className="flex h-control items-center gap-6">
+          <Bar className="h-4 w-44" />
+          <Bar className="h-4 w-44" />
+        </div>
+      </>
+    ) : null}
+    <div className="divide-y divide-line">
+      {each(rows + 1).map((row) => (
+        <div key={row} className="flex h-9 items-center gap-4 px-2">
+          <Bar className="h-3 w-12 shrink-0" />
+          <span className="flex-1">
+            <Bar className={`h-3 ${row % 2 ? "w-1/3" : "w-1/2"}`} />
+          </span>
+          <Bar className="h-3 w-28 shrink-0" />
+          <Bar className="h-3 w-20 shrink-0" />
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
 /** The top of that list: the search with its round button, the period with what it holds, the two figures, and the views. */
 export const ListTopShape = () => (
   <div className="flex flex-col gap-3 desk:hidden">

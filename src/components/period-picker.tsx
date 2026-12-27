@@ -24,6 +24,7 @@ import { IconButton } from "./icon-button";
 import { Icon } from "./icons";
 import { LinkPending } from "./link-pending";
 import { Notice } from "./notice";
+import { leavePane } from "./pane";
 import { useSay } from "./done-line";
 import { useProblems } from "./problems";
 import { Closing, Sheet, sheetBody, useSheet } from "./sheet";
@@ -241,7 +242,7 @@ function OwnDates({ period, isShown, href }: { period: Period; isShown: (p: Peri
         if (wrong) return problems.put(isDay(own.from) ? to : from, wrong);
         problems.clear();
         if (isShown(own)) return close();
-        start(() => router.push(href(own), { scroll: false }));
+        leavePane(() => start(() => router.push(href(own), { scroll: false })));
       }}
     >
       <p className="text-label">Período personalizado</p>

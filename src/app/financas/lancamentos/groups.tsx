@@ -6,7 +6,7 @@ import { launched, thousands } from "@/lib/bulk";
 import { type Category, type Filters, NO_PAYER, type Period, type TotalRow, formatMoney, noneLast, signedMoney, sum, totals } from "@/lib/finance";
 import { type Asked, GROUPS, type Group, groupsOf, listHref, pressed } from "@/lib/money-views";
 import { NONE, NO_SUBCATEGORY } from "@/lib/subcategories";
-import { MONEY_KIND_KEYS, type MoneyKind, type Order } from "@/lib/vocab";
+import { MONEY_KIND_KEYS, type MoneyKind, type ListOrder } from "@/lib/vocab";
 import { AmountRow } from "@/components/amount-row";
 import { cameIn } from "@/components/figure";
 import { NoneOfThese, NoneYet } from "./nothing";
@@ -25,7 +25,7 @@ export async function GroupsView({ db, asked, kind, filters, by, period, order, 
   by: Group;
   period: Period;
   /** Of the list, which a row may lead to. */
-  order: Order;
+  order: ListOrder;
   categories: Category[];
   among: boolean;
 }) {

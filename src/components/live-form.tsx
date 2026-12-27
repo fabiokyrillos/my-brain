@@ -1,18 +1,21 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, useTransition } from "react";
+import { createContext, useCallback, useContext, useEffect, useEffectEvent, useId, useRef, useState, useTransition } from "react";
 import { useDocked } from "./acts";
 import { Tally } from "./badge";
+import { COMPUTER } from "@/lib/computer";
 import { button } from "./button";
 import { inputClass } from "./fields";
 import { iconButton } from "./icon-button";
 import { Icon, Spinner } from "./icons";
+import { leavePane } from "./pane";
 import { Sheet, sheetBody, useSheet } from "./sheet";
 
 const PAUSE = 300;
 
-type Search = { busy: string | null; go: (form: string, address: string) => void };
+type Search = { busy: string | null; go: (form: string, address: string, kept?: () => void) => void };
+/** `go`: `kept` is what is done when the person stays, for something beside the list that was not saved (`pane.ts`). */
 const Live = createContext<Search>({ busy: null, go: () => {} });
 /** The form that a field belongs to. */
 const Form = createContext("");
@@ -26,10 +29,11 @@ export function LiveSearch({ children }: { children: React.ReactNode }) {
   const [pending, start] = useTransition();
   const [from, setFrom] = useState("");
   // The router drops an answer that a newer question has overtaken.
-  const go = (form: string, address: string) => {
-    setFrom(form);
-    start(() => router.replace(address, { scroll: false }));
-  };
+  const go = (form: string, address: string, kept?: () => void) =>
+    leavePane(() => {
+      setFrom(form);
+      start(() => router.replace(address, { scroll: false }));
+    }, kept);
   return <Live.Provider value={{ busy: pending ? from : null, go }}>{children}</Live.Provider>;
 }
 
@@ -78,8 +82,25 @@ export function LiveForm({ path, name, submit = "Buscar", className, children }:
     const next = written(values);
     if (next === (asked.current.at(-1) ?? shown)) return;
     asked.current.push(next);
-    go(id, next ? `${path}?${next}` : path);
+    go(id, next ? `${path}?${next}` : path, () => {
+      asked.current = [];
+      fill(shown);
+    });
   };
+  /** The fields say what the address does. */
+  const fill = (address: string) => {
+    const params = new URLSearchParams(address);
+    for (const field of form.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement>(PARTS) ?? []) {
+      const value = params.get(field.name) ?? "";
+      if (field.type === "radio") (field as HTMLInputElement).checked = field.value === value;
+      if (field.type === "radio" || field.value === value) continue;
+      field.value = value;
+      if (!(field instanceof HTMLSelectElement) || field.selectedIndex >= 0) continue;
+      // No such choice: the empty one, or else what the page itself chose.
+      field.selectedIndex = Math.max([...field.options].findIndex((o) => !o.value || o.defaultSelected), 0);
+    }
+  };
+  const refill = useEffectEvent(fill);
   const wait = (pause: number) => {
     clearTimeout(timer.current);
     timer.current = setTimeout(apply, pause);
@@ -90,16 +111,7 @@ export function LiveForm({ path, name, submit = "Buscar", className, children }:
     asked.current = mine < 0 ? [] : asked.current.slice(mine + 1);
     if (mine >= 0) return;
     clearTimeout(timer.current);
-    const params = new URLSearchParams(shown);
-    for (const field of form.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement>(PARTS) ?? []) {
-      const value = params.get(field.name) ?? "";
-      if (field.type === "radio") (field as HTMLInputElement).checked = field.value === value;
-      if (field.type === "radio" || field.value === value) continue;
-      field.value = value;
-      if (!(field instanceof HTMLSelectElement) || field.selectedIndex >= 0) continue;
-      // No such choice: the empty one, or else what the page itself chose.
-      field.selectedIndex = Math.max([...field.options].findIndex((o) => !o.value || o.defaultSelected), 0);
-    }
+    refill(shown);
   }, [shown]);
   useEffect(() => {
     if (busy === null) asked.current = [];
@@ -147,13 +159,25 @@ export function KeptParams({ names }: { names: string[] }) {
   return names.map((name) => (params.get(name) ? <input key={name} type="hidden" name={name} value={params.get(name) ?? ""} /> : null));
 }
 
-/** The text of a `LiveForm`, with a spinner while the answer is on its way. `from`: how many letters it takes to search. `round`: a full pill with a magnifier (`SearchBar`). `typed`: for a list that the browser has whole, which it filters by itself, without a `LiveForm`, or that asks by itself. `clear`: the name of a "×" of its own, which a keyboard reaches, in the place of the browser's; Escape does the same. `bar`: the top bar of a phone has the way back to it once it has gone up; its words inside it are for a phone only. */
-export function SearchField({ name, value, label, placeholder = label, from = 1, round = false, typed, clear, bar = false, className = "" }: { name: string; value: string; label: string; placeholder?: string; from?: number; round?: boolean; typed?: (text: string) => void; clear?: string; bar?: boolean; className?: string }) {
+/** The text of a `LiveForm`, with a spinner while the answer is on its way. `from`: how many letters it takes to search. `round`: a full pill with a magnifier (`SearchBar`). `typed`: for a list that the browser has whole, which it filters by itself, without a `LiveForm`, or that asks by itself. `clear`: the name of a "×" of its own, which a keyboard reaches, in the place of the browser's; Escape does the same. `bar`: the top bar of a phone has the way back to it once it has gone up, and a computer has "/", with `words` inside it, in the place of the placeholder. */
+export function SearchField({ name, value, label, placeholder = label, from = 1, round = false, typed, clear, bar = false, words, className = "" }: { name: string; value: string; label: string; placeholder?: string; from?: number; round?: boolean; typed?: (text: string) => void; clear?: string; bar?: boolean; words?: string; className?: string }) {
   const { busy } = useContext(Live);
   const mine = useContext(Form) === busy;
   const field = useRef<HTMLInputElement>(null);
   const goTo = useCallback(() => field.current?.focus(), []);
   useDocked(bar ? "bar" : undefined, { label: "Buscar", icon: "search", goes: true }, goTo);
+  useEffect(() => {
+    if (!bar) return;
+    const press = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.isComposing || e.defaultPrevented || !matchMedia(COMPUTER).matches) return;
+      if ((e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.matches("input, select, textarea"))) || document.querySelector("dialog:modal")) return;
+      e.preventDefault();
+      field.current?.focus();
+      field.current?.select();
+    };
+    addEventListener("keydown", press);
+    return () => removeEventListener("keydown", press);
+  }, [bar]);
   const empty = () => {
     if (!field.current) return;
     field.current.value = "";
@@ -181,9 +205,17 @@ export function SearchField({ name, value, label, placeholder = label, from = 1,
         onChange={typed && ((e) => typed(e.target.value))}
         placeholder={placeholder}
         aria-label={label}
+        aria-keyshortcuts={bar ? "/" : undefined}
+        title={bar ? "Buscar (/)" : undefined}
         autoComplete="off"
-        className={`${inputClass} pr-10 ${round ? "rounded-full! pl-[44px]! text-ellipsis desk:pl-9! placeholder-shown:pr-3! placeholder-shown:[&::-webkit-search-cancel-button]:hidden" : ""} ${bar ? "phone:placeholder:text-label phone:placeholder:font-normal desk:placeholder:text-transparent" : ""} ${clear ? "peer pr-[48px]! placeholder:fit-body/5.25 [&::-webkit-search-cancel-button]:hidden" : ""}`}
+        className={`${inputClass} pr-10 ${round ? "rounded-full! pl-[44px]! text-ellipsis desk:pl-9! placeholder-shown:pr-3! placeholder-shown:[&::-webkit-search-cancel-button]:hidden" : ""} ${bar ? "peer phone:placeholder:text-label phone:placeholder:font-normal desk:placeholder:text-transparent" : ""} ${clear ? "peer pr-[48px]! placeholder:fit-body/5.25 [&::-webkit-search-cancel-button]:hidden" : ""}`}
       />
+      {bar ? (
+        <span aria-hidden className="pointer-events-none absolute inset-y-0 right-2 left-9 hidden items-center gap-2 text-muted desk:peer-placeholder-shown:flex">
+          <span className="min-w-0 flex-1 truncate">{words}</span>
+          {mine ? null : <kbd className="shrink-0 rounded-tag border border-control px-1.5 font-sans text-meta in-[body:has([data-pane])]:hidden">/</kbd>}
+        </span>
+      ) : null}
       {clear ? (
         <button type="button" aria-label={clear} onClick={empty} className={`${iconButton.inField} absolute inset-y-0 right-0.5 my-auto peer-placeholder-shown:hidden`}>
           <Icon name="close" size={20} />
@@ -202,18 +234,19 @@ export function SearchField({ name, value, label, placeholder = label, from = 1,
  * The search of a list: its field, and at the right a round button that opens the filters (`children`) in a sheet, over the
  * list that they change. `active`: how many are in use. Closed, they are still part of the form. With no `placeholder`, the
  * label is written above the field: for words that a phone has no room for inside it. `inside`: a phone has none above, and
- * these, shorter, in it; and both controls are in its top bar too, once they have gone up.
+ * these, shorter, in it; and both controls are in its top bar too, once they have gone up. A computer then has `words` in
+ * the field, and "Filtrar" with its word, which opens the filters under it.
  */
-export function SearchBar({ value, label, placeholder, inside, active, children }: { value: string; label: string; placeholder?: string; inside?: string; active: number; children: React.ReactNode }) {
+export function SearchBar({ value, label, placeholder, inside, words, active, children }: { value: string; label: string; placeholder?: string; inside?: string; words?: string; active: number; children: React.ReactNode }) {
   const bar = inside !== undefined;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {placeholder ? null : (
-        <span aria-hidden className={`-mb-1 basis-full text-label ${bar ? "phone:hidden" : ""}`}>
+      {placeholder || bar ? null : (
+        <span aria-hidden className="-mb-1 basis-full text-label">
           {label}
         </span>
       )}
-      <SearchField round bar={bar} name="q" value={value} label={label} placeholder={placeholder ?? inside ?? ""} className="flex-1" />
+      <SearchField round bar={bar} words={words} name="q" value={value} label={label} placeholder={placeholder ?? inside ?? ""} className="flex-1" />
       <Filters round bar={bar} active={active}>
         {children}
       </Filters>
@@ -221,11 +254,20 @@ export function SearchBar({ value, label, placeholder, inside, active, children 
   );
 }
 
-/** "Filtrar": the control and the sheet with the filters of a `LiveForm`, which are fields of it also while that is closed. `round`: only the icon. `bar`: on a phone it has the count over it, and is in the top bar too. */
+/** "Filtrar": the control and the sheet with the filters of a `LiveForm`, which are fields of it also while that is closed. `round`: only the icon. `bar`: on a phone it has the count over it, and is in the top bar too; on a computer it has its word, and they open under it. */
 export function Filters({ active, round = false, bar = false, children }: { active: number; round?: boolean; bar?: boolean; children: React.ReactNode }) {
   const { open, opener, show, closed } = useSheet();
   const label = active > 0 ? `Filtrar (${active})` : "Filtrar";
   const own = useRef<HTMLButtonElement>(null);
+  /** Where they open on a computer: under the control, on the page. */
+  const [under, setUnder] = useState<{ x: number; y: number } | null>(null);
+  const showUnder = (from: HTMLElement) => {
+    if (bar) {
+      const at = from.getBoundingClientRect();
+      setUnder({ x: at.left + scrollX, y: at.bottom + scrollY });
+    }
+    show(from);
+  };
   useDocked(bar ? "bar" : undefined, { label, icon: "filter", count: active }, show);
   /** Fewer transactions make a shorter page, and the one of the top bar, pressed before, may be there no more. */
   const shut = () => {
@@ -240,10 +282,11 @@ export function Filters({ active, round = false, bar = false, children }: { acti
           <Tally n={active} className="absolute -top-1 -right-1 leading-none ring-2 ring-paper" />
         </button>
       ) : null}
-      <button ref={opener} type="button" aria-haspopup="dialog" aria-label={label} onClick={(e) => show(e.currentTarget)} className={`${round ? (active > 0 ? iconButton.fieldOn : iconButton.field) : button.tonal} ${bar ? "phone:hidden" : ""}`}>
-        {round ? <Icon name="filter" /> : label}
+      <button ref={opener} type="button" aria-haspopup="dialog" aria-label={label} onClick={(e) => showUnder(e.currentTarget)} className={bar ? `${button.secondary} min-h-field! phone:hidden ${active > 0 ? "bg-night! text-on-night!" : ""}` : round ? (active > 0 ? iconButton.fieldOn : iconButton.field) : button.tonal}>
+        {bar ? <Icon name="filter" size={18} /> : null}
+        {round && !bar ? <Icon name="filter" /> : label}
       </button>
-      <Sheet stays title="Filtros" size="medium" open={open} closed={shut} opener={opener}>
+      <Sheet stays title="Filtros" size="medium" under={under} open={open} closed={shut} opener={opener}>
         <div className={sheetBody}>{children}</div>
       </Sheet>
     </>

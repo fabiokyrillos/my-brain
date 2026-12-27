@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useContext, useEffect, useRef, useState, useTransition } from "react";
 import { button } from "@/components/button";
 import { Chooser } from "@/components/chooser";
 import { OFFLINE } from "@/components/done-line";
 import { Field, lineClass, sideClass } from "@/components/fields";
 import { Icon } from "@/components/icons";
 import { Notice } from "@/components/notice";
-import { SUBCATEGORY_LENGTH, type Subcategory, findSubcategories } from "@/lib/subcategories";
+import { InPane } from "@/components/pane";
+import { SUBCATEGORY_LENGTH, type Subcategory, findSubcategories, inOrder } from "@/lib/subcategories";
 import { foundWords } from "@/lib/tip-form";
 import { addSubcategory } from "./subcategory-actions";
 
@@ -17,11 +18,11 @@ export type WithSubcategories = { id: string; name: string; subcategories: Subca
  * "Subcategoria (opcional)", under the category it is of: one of its subcategories, or a new one, made when its pill is
  * pressed and then chosen. A category that has none has only the control that shows the field. Give it the id of the
  * category as its `key`: the choices, and what was typed, are of that one. `value`: an id, or "" for none.
- * With `later` nothing is made here: a new one is chosen by its name (`fresh`), and whoever asks makes it when it is saved.
+ * `focus`: it opens on its field. With `later` nothing is made here: a new one is chosen by its name (`fresh`), and whoever asks makes it when it is saved.
  */
-export function SubcategoryField({ category, value, onChange, legend = "Subcategoria (opcional)", name = "subcategory_id", later }: { category: WithSubcategories | undefined; value: string; onChange: (id: string) => void; legend?: string; name?: string; later?: { fresh: string; onFresh: (name: string) => void; note: (name: string) => string } }) {
+export function SubcategoryField({ category, value, onChange, legend = "Subcategoria (opcional)", name = "subcategory_id", focus = false, later }: { category: WithSubcategories | undefined; value: string; onChange: (id: string, name?: string) => void; focus?: boolean; legend?: string; name?: string; later?: { fresh: string; onFresh: (name: string) => void; note: (name: string) => string } }) {
   const [text, setText] = useState("");
-  const [asked, setAsked] = useState(false);
+  const [asked, setAsked] = useState(focus);
   /** One was taken away here: the field stays where it was, also in a category that has none. */
   const [dropped, setDropped] = useState(false);
   // Made here: the page that brings them all may come after the answer.
@@ -60,7 +61,7 @@ export function SubcategoryField({ category, value, onChange, legend = "Subcateg
     setError(null);
     const known = all.find((s) => s.name === picked);
     if (known) {
-      onChange(known.id);
+      onChange(known.id, known.name);
       setText("");
       return;
     }
@@ -76,7 +77,7 @@ export function SubcategoryField({ category, value, onChange, legend = "Subcateg
       setMaking(null);
       if ("error" in answer) return setError(answer.error);
       setMade((before) => [...before, answer]);
-      onChange(answer.id);
+      onChange(answer.id, answer.name);
       setText("");
     });
   };
@@ -113,33 +114,122 @@ export function SubcategoryField({ category, value, onChange, legend = "Subcateg
   );
 }
 
-/** Category and subcategory in the dialog of a transaction; `children` stands beside the category. */
+const OTHER = "outra";
+
+/**
+ * The same field where it stands in two columns, beside a list: a select with what the category has, and "Criar outra…" at
+ * its end, which opens the field above in the place of a row. What is sent is a field of
+ * `CategoryFields`, in the place that it has in a dialog too.
+ */
+function SubcategorySelect({ category, value, onChange }: { category: WithSubcategories | undefined; value: string; onChange: (id: string) => void }) {
+  const [making, setMaking] = useState(false);
+  /** One made here: the page that brings them all may come after it. */
+  const [made, setMade] = useState<Subcategory | null>(null);
+  const select = useRef<HTMLSelectElement>(null);
+  const back = useRef(false);
+  useEffect(() => {
+    if (making || !back.current) return;
+    back.current = false;
+    select.current?.focus({ preventScroll: true });
+  }, [making]);
+  // The browser empties a form after its action, also one that failed; this field has no name to be filled again by.
+  useEffect(() => {
+    const form = select.current?.form;
+    const again = () =>
+      queueMicrotask(() => {
+        if (select.current) select.current.value = making ? OTHER : value;
+      });
+    form?.addEventListener("reset", again);
+    return () => form?.removeEventListener("reset", again);
+  }, [making, value]);
+  const leave = () => {
+    back.current = true;
+    setMaking(false);
+  };
+  const all = [...(category?.subcategories ?? []), ...(made && category?.subcategories.every((s) => s.id !== made.id) ? [made] : [])];
+  return (
+    <>
+      <Field label="Subcategoria">
+        <select ref={select} value={making ? OTHER : value} onChange={(e) => (e.target.value === OTHER ? setMaking(true) : (setMaking(false), onChange(e.target.value)))} className={lineClass}>
+          <option value="">Nenhuma</option>
+          {inOrder(all).map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+          <option value={OTHER}>Criar outra…</option>
+        </select>
+      </Field>
+      {making ? (
+        <div
+          className="col-span-full"
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            e.stopPropagation();
+            leave();
+          }}
+        >
+          <SubcategoryField
+            focus
+            name=""
+            category={category}
+            value={value}
+            onChange={(id, name) => {
+              if (id && name) setMade({ id, name });
+              onChange(id);
+              if (id) leave();
+            }}
+          />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** Category and subcategory in the form of a transaction; `children` stands beside the category, or, in a pane, under it. */
 export function CategoryFields({ options, value, subcategory, children }: { options: WithSubcategories[]; value: string; subcategory: string; children: React.ReactNode }) {
   const [category, setCategory] = useState(value);
   const [sub, setSub] = useState(subcategory);
+  const pane = useContext(InPane);
+  const of = options.find((c) => c.id === category);
+  const field = (
+    <Field label="Categoria">
+      <select
+        name="category_id"
+        value={category}
+        onChange={(e) => {
+          setCategory(e.target.value);
+          setSub("");
+        }}
+        className={lineClass}
+      >
+        {options.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+  if (pane) {
+    return (
+      <>
+        <div className={sideClass}>
+          {field}
+          <SubcategorySelect key={category} category={of} value={sub} onChange={setSub} />
+        </div>
+        {children}
+        <input type="hidden" name="subcategory_id" value={sub} />
+      </>
+    );
+  }
   return (
     <>
       <div className={sideClass}>
-        <Field label="Categoria">
-          <select
-            name="category_id"
-            value={category}
-            onChange={(e) => {
-              setCategory(e.target.value);
-              setSub("");
-            }}
-            className={lineClass}
-          >
-            {options.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </Field>
+        {field}
         {children}
       </div>
-      <SubcategoryField key={category} category={options.find((c) => c.id === category)} value={sub} onChange={setSub} />
+      <SubcategoryField key={category} category={of} value={sub} onChange={setSub} />
     </>
   );
 }

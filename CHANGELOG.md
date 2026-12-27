@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.12.0 · média · 2026-12-27
+Lançamentos no computador virou lugar de trabalho
+- Um lançamento abre ao lado da lista: dá para corrigir vários sem fechar.
+- A lista pode ser ordenada por qualquer coluna, com um clique no título.
+- Cabem mais lançamentos na tela, com o título das colunas sempre à vista e o banco do cartão em cada linha.
+- Atalhos: / para buscar, setas para andar e Enter para abrir.
+
 ## 4.11.0 · média · 2026-12-27
 Conferir a fatura ficou rápido
 - Cada compra da fatura agora ocupa uma linha, e o que falta escolher aparece primeiro.

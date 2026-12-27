@@ -87,7 +87,11 @@ export function NoticeForm({
   const form = useRef<HTMLFormElement>(null);
   const problems = useProblems();
   const [state, run] = useNoticeAction(async (previous, typed) => {
-    const answer = await action(previous, typed);
+    const answer = await action(previous, typed).catch((error: unknown) => {
+      // No answer came: the line about it takes the place of what was found here.
+      problems.answered(null, form.current);
+      throw error;
+    });
     problems.answered(typeof answer === "string" ? answer : answer && "error" in answer ? String(answer.error) : null, form.current);
     return answer;
   }, said);

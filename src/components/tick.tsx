@@ -71,12 +71,13 @@ const KINDS = {
 };
 
 /** The control for "done", everywhere, and for choosing one or more of a list: a ring that fills. `name`: what it is called, when it is not "Concluir: …"; `wide`: the whole row, which is `relative`, answers to the press. */
-export function TickButton({ title, name = `Concluir: ${title}`, checked, onPress, wide = false, id, ref }: { title: string; name?: string; checked: boolean; onPress: () => void; wide?: boolean; id?: string; ref?: React.Ref<HTMLButtonElement> }) {
+export function TickButton({ title, name = `Concluir: ${title}`, checked, onPress, wide = false, id, tabIndex, ref }: { title: string; name?: string; checked: boolean; onPress: () => void; wide?: boolean; id?: string; tabIndex?: number; ref?: React.Ref<HTMLButtonElement> }) {
   return (
     <button
       ref={ref}
       type="button"
       data-tick={id}
+      tabIndex={tabIndex}
       aria-label={name}
       aria-pressed={checked}
       onClick={onPress}

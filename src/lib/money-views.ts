@@ -20,7 +20,7 @@ import {
 } from "./finance.ts";
 import { readYear, yearBefore } from "./year-analysis.ts";
 import { NONE, NO_SUBCATEGORY, type Subcategory } from "./subcategories.ts";
-import { MONEY_KIND_KEYS, type MoneyKind, ORDERS, ORDER_KEYS, type Order, PAYMENT_METHOD_KEYS, type PaymentMethod, oneOf } from "./vocab.ts";
+import { MONEY_KIND_KEYS, type MoneyKind, LIST_ORDERS, LIST_ORDER_KEYS, type ListOrder, PAYMENT_METHOD_KEYS, type PaymentMethod, oneOf } from "./vocab.ts";
 
 // The tabs of Finanças: what their addresses say, and where an address of before leads. Only "Lançamentos" has filters
 // and a list; its three views show the same transactions. No amount is worked out here.
@@ -89,23 +89,44 @@ export function askedParams(a: Partial<Asked>): Record<string, string> {
 // The order of the list (`ordem`) and its pages. It is no filter: "Limpar filtros" leaves it, and only a phone, whose list has no head to say it, shows it among the chips.
 
 /** The order that an address asks for: the first of them when it says none, or one that does not exist. */
-export const readOrder = (param: (name: string) => string): Order => oneOf(ORDER_KEYS, param("ordem").trim()) ?? "newest";
+export const readOrder = (param: (name: string) => string): ListOrder => oneOf(LIST_ORDER_KEYS, param("ordem").trim()) ?? "newest";
 /** The same, as an address writes it. */
-export const orderParams = (order: Order): Record<string, string> => (order === "newest" ? {} : { ordem: order });
+export const orderParams = (order: ListOrder): Record<string, string> => (order === "newest" ? {} : { ordem: order });
 
-const WAYS: Record<Order, string> = { newest: "do mais recente para o mais antigo", oldest: "do mais antigo para o mais recente", largest: "do maior para o menor", smallest: "do menor para o maior" };
-/** The heads of the table that put it in an order: the one that a press gives, and the one of the press after it. */
-const SORTS = { Data: ["newest", "oldest"], Valor: ["largest", "smallest"] } as const;
+const [UP, DOWN] = ["de A a Z", "de Z a A"];
+const WAYS: Record<ListOrder, string> = {
+  newest: "do mais recente para o mais antigo",
+  oldest: "do mais antigo para o mais recente",
+  largest: "do maior para o menor",
+  smallest: "do menor para o maior",
+  name_up: UP,
+  name_down: DOWN,
+  category_up: UP,
+  category_down: DOWN,
+  method_up: UP,
+  method_down: DOWN,
+};
+/** The heads of the table, each of which puts it in an order: the one that a press gives, and the one of the press after it. */
+const SORTS = {
+  Data: ["newest", "oldest"],
+  Descrição: ["name_up", "name_down"],
+  Categoria: ["category_up", "category_down"],
+  Forma: ["method_up", "method_down"],
+  Valor: ["largest", "smallest"],
+} as const;
+export const HEADS = Object.keys(SORTS) as SortedBy[];
+/** The orders that begin with the first letter, or with the least. */
+const ASCENDING: ListOrder[] = ["oldest", "smallest", "name_up", "category_up", "method_up"];
 export type SortedBy = keyof typeof SORTS;
 
 /** One of those heads, with the list in an order: what a press on it gives (`next`), and what it says to a screen reader. */
-export function headOf(head: SortedBy, order: Order) {
+export function headOf(head: SortedBy, order: ListOrder) {
   const [first, second] = SORTS[head];
   const on = order === first || order === second;
-  const next: Order = order === first ? second : first;
+  const next: ListOrder = order === first ? second : first;
   return {
     next,
-    sort: on ? (order === first ? ("descending" as const) : ("ascending" as const)) : undefined,
+    sort: on ? (ASCENDING.includes(order) ? ("ascending" as const) : ("descending" as const)) : undefined,
     name: `${head}${on ? `, ${WAYS[order]}` : ""}; ordenar ${WAYS[next]}`,
   };
 }
@@ -119,13 +140,13 @@ export const readPage = (asked: string, count: number) => (/^\d+$/.test(asked.tr
 export const pageParams = (page: number): Record<string, string> => (page > 1 ? { pagina: `${page}` } : {});
 
 /** What the foot of the list calls the page before and the page after: from the newest, a page is of days. */
-export const footWords = (order: Order) => (order === "newest" ? ["Mais recentes", "Mais antigos"] : ["Anteriores", "Próximos"]);
+export const footWords = (order: ListOrder) => (order === "newest" ? ["Mais recentes", "Mais antigos"] : ["Anteriores", "Próximos"]);
 
 /** "Maior valor, página 2 de 5": what the list shows, said to a screen reader when it changes. */
-export const shownWords = (order: Order, page: number, pages: number) => (pages > 1 ? `${ORDERS[order]}, página ${page} de ${pages}` : ORDERS[order]);
+export const shownWords = (order: ListOrder, page: number, pages: number) => (pages > 1 ? `${LIST_ORDERS[order]}, página ${page} de ${pages}` : LIST_ORDERS[order]);
 
 /** The order of what is there to choose from: when not all of them fit, they are the newest ones, whatever the order. */
-export const choosingOrder = (order: Order, count: number, most: number): Order => (count > most ? "newest" : order);
+export const choosingOrder = (order: ListOrder, count: number, most: number): ListOrder => (count > most ? "newest" : order);
 
 /** The one kind of what is asked for: the one that was chosen, or that of a category or of a payer; null when both are there. */
 export const kindOf = (a: Asked) => a.kind ?? a.category?.kind ?? (a.payer !== null ? "income" : null);
@@ -135,7 +156,7 @@ export const kindOf = (a: Asked) => a.kind ?? a.category?.kind ?? (a.payer !== n
  * the other views keep. The period is written as it was chosen, also for "Mês a mês", which makes twelve months of one
  * (`inView`) when it is read: so the way back to the list finds the period that the list had.
  */
-export function listHref(p: Period, a: Partial<Asked> = {}, view: View = "lista", { by, order = "newest" }: { by?: Group; order?: Order } = {}) {
+export function listHref(p: Period, a: Partial<Asked> = {}, view: View = "lista", { by, order = "newest" }: { by?: Group; order?: ListOrder } = {}) {
   return address(LIST, { ...periodParams(p), ...askedParams(a), visao: view === "lista" ? "" : view, por: by ?? "", ...orderParams(order) });
 }
 
@@ -248,7 +269,7 @@ export function groupsOf(a: Asked): Group[] {
 }
 
 /** Where a press on a row of "Agrupado" leads: only that row, and its kind, grouped by the next thing; or the list, when nothing is left to group by. */
-export function pressed(p: Period, a: Asked, row: { kind: MoneyKind } & Partial<Asked>, order?: Order) {
+export function pressed(p: Period, a: Asked, row: { kind: MoneyKind } & Partial<Asked>, order?: ListOrder) {
   const next: Asked = { ...a, ...row };
   return listHref(p, next, groupsOf(next).length > 0 ? "grupos" : "lista", { order });
 }

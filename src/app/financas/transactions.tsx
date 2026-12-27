@@ -1,33 +1,23 @@
 import { memo } from "react";
 import { Badge } from "@/components/badge";
 import { DayMonth, Row, Rows } from "@/components/block";
-import { type Edit, EditDialog } from "@/components/edit-dialog";
-import { type Sort, SortHead } from "@/components/sort-head";
+import type { Sort } from "@/components/sort-head";
 import { TickButton } from "@/components/tick";
-import { type DayTotals, type Transaction, formatMoney, methodLabel, signedMoney } from "@/lib/finance";
+import { type DayTotals, type Transaction, methodLabel } from "@/lib/finance";
 import { byDay, daySays, dayWords } from "@/lib/list-days";
 import type { SortedBy } from "@/lib/money-views";
 import { shortDay } from "@/lib/time";
+import { type Choice, type Line, amountOf, payerOf, toneOf } from "./line";
+import { Table } from "./table";
+
+export type { Line };
 
 /** The id of the control that enters and leaves the selection. */
 export const SELECT = "selecionar";
 
-/** `edit`: the dialog that the line opens; a line that is there to be chosen has none. */
-export type Line = Transaction & { edit?: Edit & { name: string; look: "line" } };
-/** For a list to choose from: which are chosen, and what a press does. */
-export type Choice = { chosen: ReadonlySet<string>; toggle: (id: string) => void };
-
-/** Who paid an income; an expense has nobody. */
-const payerOf = (t: Transaction) => (t.kind === "income" ? t.counterparty?.trim() || null : null);
-const amountOf = (t: Transaction) => (t.kind === "income" ? signedMoney(t.amount) : formatMoney(t.amount));
-const tone = (t: Transaction) => (t.kind === "income" ? "text-positive" : "");
-
 /** What is said of it under its name; an instalment has a mark of its own on a phone. */
 const about = (t: Transaction) => [t.category, t.subcategory, payerOf(t) && `de ${payerOf(t)}`, t.payment_method && methodLabel(t.payment_method)];
-const Amount = ({ t }: { t: Transaction }) => <span className={`fit-body/6 font-semibold whitespace-nowrap ${tone(t)}`}>{amountOf(t)}</span>;
-
-const cell = "py-1 pr-4 first:pl-2 last:pr-2";
-const HEADS: Record<string, string> = { Data: "w-[12%]", Descrição: "", Categoria: "w-[21%]", Forma: "w-[15%]", Parcela: "w-[11%]", Valor: "w-[16%] text-right" };
+const Amount = ({ t }: { t: Transaction }) => <span className={`fit-body/6 font-semibold whitespace-nowrap ${toneOf(t)}`}>{amountOf(t)}</span>;
 
 type LineProps = { t: Line; year?: string; later: boolean; on?: boolean; toggle?: (id: string) => void };
 
@@ -118,78 +108,31 @@ function PhoneList({ rows, year, later, days }: { rows: Line[]; year?: string; l
   ));
 }
 
-const TableLine = memo(function TableLine({ t, year, later, on = false, toggle }: LineProps) {
-  const payer = payerOf(t);
-  const title = <span className="block truncate font-semibold">{t.description}</span>;
-  return (
-    <tr className="answers relative h-9 focus-within:bg-sunken hover:bg-sunken">
-      {toggle ? (
-        <td className="w-13 pl-1">
-          <Ring t={t} on={on} toggle={toggle} />
-        </td>
-      ) : null}
-      <td className={`${cell} whitespace-nowrap text-muted`}>{shortDay(t.occurred_on, year)}</td>
-      <td className={cell}>
-        <span className="flex items-baseline gap-2 *:first:min-w-0">
-          {t.edit ? <EditDialog {...t.edit}>{title}</EditDialog> : title}
-          {later ? <span className="shrink-0 text-meta text-muted">por vir</span> : null}
-        </span>
-        {payer ? <span className="block truncate text-meta text-muted">de {payer}</span> : null}
-      </td>
-      <td className={cell}>
-        {/* Side by side where both fit. */}
-        <span className="flex flex-wrap items-baseline gap-x-2">
-          <span className="max-w-full truncate">{t.category}</span>
-          {t.subcategory ? <span className="text-meta wrap-anywhere text-muted">{t.subcategory}</span> : null}
-        </span>
-      </td>
-      <td className={`${cell} truncate`}>{methodLabel(t.payment_method)}</td>
-      <td className={`${cell} truncate text-muted`}>{t.installment}</td>
-      <td className={`${cell} text-right font-semibold whitespace-nowrap tabular-nums ${tone(t)}`}>{amountOf(t)}</td>
-    </tr>
-  );
-});
-
 /**
- * Transactions: rows on a phone, a table on a computer. A line opens its dialog, or, with `choice`, is chosen or let go.
- * `later`: they are still to come, and say so. `year`: the one that a date need not name, when the period has more than one.
- * `sorts`: the heads that put the table in another order; without it they are only words. `days`: a phone has them by day.
+ * Transactions: rows on a phone, a table on a computer (`Table`), and rows there too where large text leaves no room for its
+ * columns. A line opens what edits it, or, with `choice`, is chosen or let go. `later`: they are still to come, and say so.
+ * `year`: the one that a date need not name, when the period has more than one. `sorts`: the heads that put the table in
+ * another order. `days`: a phone has them by day. `at`: the address that the list answers to.
  */
-export function Transactions({ rows, year, later = false, choice, sorts, days = null }: { rows: Line[]; year?: string; later?: boolean; choice?: Choice; days?: Days | null; sorts?: Record<SortedBy, Sort> }) {
-  const lines = (Look: typeof PhoneLine) => rows.map((t) => <Look key={t.id} t={t} year={year} later={later} on={choice?.chosen.has(t.id)} toggle={choice?.toggle} />);
+export function Transactions({ rows, year, later = false, choice, sorts, days = null, at }: { rows: Line[]; year?: string; later?: boolean; choice?: Choice; days?: Days | null; sorts?: Record<SortedBy, Sort>; at: string }) {
+  const some = rows.length > 0;
   return (
     <>
-      <div className={`wide:hidden ${choice ? "" : "phone:hidden"}`}>
-        <Rows>{lines(PhoneLine)}</Rows>
-      </div>
-      {choice ? null : (
+      {some ? (
+        <div className={`tabled:hidden ${choice ? "" : "phone:hidden"}`}>
+          <Rows>
+            {rows.map((t) => (
+              <PhoneLine key={t.id} t={t} year={year} later={later} on={choice?.chosen.has(t.id)} toggle={choice?.toggle} />
+            ))}
+          </Rows>
+        </div>
+      ) : null}
+      {some && !choice ? (
         <div className="desk:hidden">
           <PhoneList rows={rows} year={year} later={later} days={days} />
         </div>
-      )}
-      <table className="w-full table-fixed text-left narrow:hidden">
-        <thead>
-          <tr className="border-b border-line">
-            {choice ? (
-              <th scope="col" className="w-13">
-                <span className="sr-only">Escolher</span>
-              </th>
-            ) : null}
-            {Object.entries(HEADS).map(([name, look]) => {
-              const head = `${cell} text-label text-muted ${look}`;
-              const sort = sorts?.[name as SortedBy];
-              return sort ? (
-                <SortHead key={name} label={name} {...sort} end={name === "Valor"} className={head} />
-              ) : (
-                <th key={name} scope="col" className={head}>
-                  {name}
-                </th>
-              );
-            })}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">{lines(TableLine)}</tbody>
-      </table>
+      ) : null}
+      <Table rows={rows} year={year} later={later} choice={choice} sorts={sorts} at={at} />
     </>
   );
 }

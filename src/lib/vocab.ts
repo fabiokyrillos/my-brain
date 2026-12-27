@@ -38,6 +38,20 @@ export const VISIBILITIES = { private: "Só meu", household: "Nosso" } as const;
 export const ORDERS = { newest: "Mais recentes", oldest: "Mais antigos", largest: "Maior valor", smallest: "Menor valor" } as const;
 export type Order = keyof typeof ORDERS;
 export const ORDER_KEYS = Object.keys(ORDERS) as Order[];
+/** The others of `finance_list`, which only the heads of the table of a computer give: the list "Ordem" of a phone and the assistant have the four above. */
+const HEAD_ORDERS = {
+  name_up: "Descrição de A a Z",
+  name_down: "Descrição de Z a A",
+  category_up: "Categoria de A a Z",
+  category_down: "Categoria de Z a A",
+  method_up: "Forma de A a Z",
+  method_down: "Forma de Z a A",
+} as const;
+export const LIST_ORDERS = { ...ORDERS, ...HEAD_ORDERS };
+export type ListOrder = keyof typeof LIST_ORDERS;
+/** Whether an order is one of the four that a phone offers. */
+export const isPhoneOrder = (order: ListOrder): order is Order => order in ORDERS;
+export const LIST_ORDER_KEYS = Object.keys(LIST_ORDERS) as ListOrder[];
 
 export type Kind = keyof typeof KINDS;
 export type Area = keyof typeof AREAS;

@@ -1,7 +1,8 @@
--- The list in four orders, with pages that skip rows (migration 20261224014920_phase23_list_order.sql), on invented rows.
+-- The list in its orders, with pages that skip rows (migrations 20261224014920_phase23_list_order.sql and
+-- 20261227223035_phase56_list_heads.sql), on invented rows.
 -- Run against the local stack: npx supabase test db
 begin;
-select plan(65);
+select plan(94);
 
 insert into auth.users (id) values
   ('00000000-0000-0000-0000-0000000000a1'),
@@ -12,7 +13,8 @@ insert into public.categories (id, kind, name) values
   ('00000000-0000-0000-0000-0000000000c2', 'expense', 'Teste Dois'),
   ('00000000-0000-0000-0000-0000000000d1', 'income', 'Teste Entrada');
 insert into public.subcategories (id, category_id, name) values
-  ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000c1', 'Teste Parte');
+  ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000c1', 'Teste Parte'),
+  ('00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000c1', 'teste antes');
 
 create function pg_temp.sign_in(who text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-' || lpad(who, 12, '0'), 'role', 'authenticated')::text, true)
@@ -98,6 +100,54 @@ select is(pg_temp.pages(w.way, w.size),
   from (values ('newest', 40), ('oldest', 40), ('largest', 40), ('smallest', 40), ('largest', 7)) w (way, size);
 select is((select count(*) from public.finance_list('2024-06-01', '2024-06-30', p_limit => 500, p_order => 'largest')), 100::bigint, 'a hundred at most, whatever is asked');
 
+-- The orders of the other columns, on rows of 2023: capitals, accents and a space before the first letter; three equal
+-- descriptions; categories with and without subcategory; the four ways of paying and none, two banks (one of them written in two ways) and none.
+insert into public.transactions (id, kind, occurred_on, description, amount, category_id, subcategory_id, payment_method, bank) values
+  (pg_temp.id(31), 'expense', '2023-05-01', 'banana', 10, '00000000-0000-0000-0000-0000000000c2', null, 'pix', null),
+  (pg_temp.id(32), 'expense', '2023-05-02', 'Banana', 20, '00000000-0000-0000-0000-0000000000c1', null, 'credit_card', 'Zeta Teste'),
+  (pg_temp.id(33), 'expense', '2023-05-03', 'Água', 30, '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000e1', 'boleto_debit', null),
+  (pg_temp.id(34), 'expense', '2023-05-04', 'abacate', 40, '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000e2', 'credit_card', 'beta teste'),
+  (pg_temp.id(35), 'expense', '2023-05-05', ' Cereja', 50, '00000000-0000-0000-0000-0000000000c1', null, 'credit_card', null),
+  (pg_temp.id(36), 'income', '2023-05-06', 'Dia', 60, '00000000-0000-0000-0000-0000000000d1', null, null, null),
+  (pg_temp.id(37), 'expense', '2023-05-07', 'Eco', 70, '00000000-0000-0000-0000-0000000000c2', null, 'cash', null),
+  (pg_temp.id(38), 'expense', '2023-05-08', 'banana', 80, '00000000-0000-0000-0000-0000000000c2', null, 'credit_card', 'Beta Teste');
+create function pg_temp.heads(way text, skip integer default 0, most integer default 100, kind text default null, category text default null, method text default null, query text default null, sub text default null) returns text
+language sql as $$ select pg_temp.listed(way, skip, most, kind, category, method, query, null, null, sub, '2023-01-01', '2023-12-31') $$;
+select is(pg_temp.heads(w.way), w.ids, w.says) from (values
+  ('name_up', '34 33 38 32 31 35 36 37', 'name_up: from A to Z, capitals and accents in their places, and equal ones from the newest'),
+  ('name_down', '37 36 35 38 32 31 33 34', 'name_down: from Z to A, and equal ones still from the newest'),
+  ('category_up', '38 37 31 36 34 33 35 32', 'category_up: by category, then by subcategory, and what has none after those of its category'),
+  ('category_down', '33 34 35 32 36 38 37 31', 'category_down: the other way, and what has no subcategory is still after the others'),
+  ('method_up', '33 38 34 32 35 37 31 36', 'method_up: boleto, cartão, espécie, pix, by the word and not the code; the banks in their order, no bank after them, no way of paying last'),
+  ('method_down', '31 37 32 38 34 35 33 36', 'method_down: the other way, with no bank and no way of paying still last')) w (way, ids, says);
+select is(pg_temp.heads(w.way), pg_temp.heads('newest'), 'no such order, so the newest: ' || coalesce(w.way, 'null'))
+  from (values ('name'), ('NAME_UP'), ('name_up_down'), (' name_up'), (null)) w (way);
+select is(pg_temp.heads('name_up', kind => 'expense'), '34 33 38 32 31 35 37', 'name_up, of one kind');
+select is(pg_temp.heads('name_down', category => 'teste um'), '35 32 33 34', 'name_down, of a category');
+select is(pg_temp.heads('category_down', query => 'an'), '32 38 31', 'category_down, of a search');
+select is(pg_temp.heads('method_down', method => 'credit_card'), '32 38 34 35', 'method_down, of a way of paying: by the bank');
+select is(pg_temp.heads('method_up', category => 'Teste Um', sub => ''), '32 35', 'method_up, of a category with no subcategory');
+select is(pg_temp.heads('category_up', 2, 3), '31 36 34', 'category_up: a page, after two, three');
+
+-- Their pages, through 130 rows made at one moment. What is expected is ranked here by numbers, not by the words.
+insert into public.transactions (id, kind, occurred_on, description, amount, category_id, subcategory_id, payment_method, bank)
+select pg_temp.id(300 + n), 'expense', date '2022-06-01' + n % 5, (array['Fila um', 'fila dois', 'Fila três', 'fila quatro'])[1 + n % 4], 10,
+       case when n % 2 = 0 then '00000000-0000-0000-0000-0000000000c1' else '00000000-0000-0000-0000-0000000000c2' end::uuid,
+       case when n % 6 = 0 then '00000000-0000-0000-0000-0000000000e1'::uuid end,
+       (array['pix', 'cash', 'boleto_debit', 'credit_card'])[1 + n % 4], case when n % 8 = 3 then 'Beta Teste' end
+  from generate_series(1, 130) n;
+create function pg_temp.head_pages(way text) returns text language sql as $$
+  select string_agg(pg_temp.listed(way, p * 40, 40, first => '2022-06-01', last => '2022-06-30'), ' ' order by p) from generate_series(0, 3) p
+$$;
+select is(pg_temp.head_pages(w.way || d.way),
+    (select string_agg((300 + n)::text, ' ' order by
+        d.sign * case w.way when 'name' then (array[4, 1, 3, 2])[1 + n % 4] when 'category' then 1 - n % 2 else (array[4, 3, 1, 2])[1 + n % 4] end,
+        case w.way when 'category' then (n % 6 <> 0)::integer when 'method' then (n % 8 <> 3)::integer end,
+        n % 5 desc, n)
+      from generate_series(1, 130) n),
+    'pages of 40, ' || w.way || d.way || ': every row once, in the order')
+  from (values ('name'), ('category'), ('method')) w (way), (values ('_up', 1), ('_down', -1)) d (way, sign);
+
 -- The calls of before: the function of phase 20, written again here, gives the same rows in the same order.
 create function pg_temp.before(p_from date, p_to date, p_kind text default null, p_category text default null, p_method text default null, p_query text default null, p_include_future boolean default false, p_limit integer default 20, p_counterparty text default null, p_description text default null, p_subcategory text default null)
 returns table (id uuid, occurred_on date, kind text, description text, amount numeric, category text, payment_method text, counterparty text, installment_plan_id uuid, installment_number integer, subcategory text)
@@ -127,8 +177,11 @@ select is(has_function_privilege(r.name, 'public.finance_list(date, date, text, 
   from (values ('authenticated', true), ('service_role', true), ('anon', false)) r (name, may);
 select pg_temp.sign_in('dead');
 select is(pg_temp.listed('largest'), '', 'non-member: nothing, in any order');
+select is(pg_temp.heads(w.way), '', 'non-member: nothing, by ' || w.way) from (values ('name_up'), ('category_down'), ('method_up')) w (way);
 set local role anon;
 select throws_ok($$select 1 from public.finance_list('2025-01-01', '2025-12-31', p_order => 'largest')$$, '42501', null, 'signed out: no list');
+select throws_ok(format('select 1 from public.finance_list(%L, %L, p_order => %L)', '2023-01-01', '2023-12-31', w.way), '42501', null, 'signed out: no list by ' || w.way)
+  from (values ('name_up'), ('category_up'), ('method_down')) w (way);
 
 select * from finish();
 rollback;
