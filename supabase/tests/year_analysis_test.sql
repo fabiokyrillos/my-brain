@@ -1,7 +1,7 @@
 -- A year beside another (migration 20261227160620_phase54_year_analysis.sql), on invented rows, with a day of the check's own.
 -- Run against the local stack: npx supabase test db
 begin;
-select plan(64);
+select plan(65);
 -- The day is what each check says it is.
 create function pg_temp.day_is(d date) returns void language plpgsql as $$
 begin execute format('create or replace function public.finance_today() returns date language sql stable set search_path = '''' as %L', format('select date %L', d)); end $$;
@@ -160,6 +160,7 @@ select is(pg_temp.marked(2031, 2030), '1,3', 'records complete until a day to co
 reset role; select pg_temp.day_is('2031-05-31'); set local role authenticated;
 select is(pg_temp.marked(2031, 2030), '1,3', 'the last day of May: May is not over');
 select is(pg_temp.month(2031, 2030, 5) ->> 'state', 'current', 'and is the current one');
+select is(pg_temp.marked(2030, 2031), '1,3', 'nor is it when it is of the other year');
 reset role; select pg_temp.day_is('2031-06-01'); set local role authenticated;
 select is(pg_temp.marked(2031, 2030), '1,3,5', 'the day after: it is');
 select is(pg_temp.month(2031, 2030, 5) ->> 'state', 'past', 'and is past');

@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.10.0 · média · 2026-12-27
+O ano num lugar só
+- A Análise agora conta o ano inteiro: quanto sobrou, mês a mês com o ano anterior e o costume, para onde foi, o que vocês mais compraram e as viagens.
+- "Em números" saiu da Retrospectiva e foi para a Análise; lá ficou um atalho, e a Retrospectiva é só dos momentos.
+- As categorias dos dois anos podem ser comparadas mesmo quando os meses não são seguidos.
+
 ## 4.9.0 · média · 2026-12-27
 Lançamentos que cabem na tela
 - No celular, a lista de lançamentos começa logo na primeira tela, agrupada por dia, com o total de cada dia.
