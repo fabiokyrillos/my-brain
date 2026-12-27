@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { amountSize } from "@/components/amount-row";
 import { Block, Empty, Late, Row, Rows } from "@/components/block";
 import { ColumnChart } from "@/components/column-chart";
-import { Columns, Mixed, Thirds } from "@/components/columns";
+import { Columns, Thirds } from "@/components/columns";
 import { Select } from "@/components/fields";
 import { Figure, fitted } from "@/components/figure";
 import { Fold } from "@/components/fold";
@@ -93,107 +93,97 @@ export default async function AnalysisPage({ searchParams }: { searchParams: Sea
   const years = [...new Set([...has, year, other])].sort();
   const mark = until === null ? null : <CompleteMark until={until} today={today} invoice={value(invoice)} />;
 
+  // The last two of a phone stand in the first column of a computer: each is written in both places and seen in one, so that the keyboard and a screen reader go down the page as it is seen.
+  const extremes = of && of.months.length > 0 ? <Lines title="Os extremos" rows={of.months} ways={known()} /> : null;
+  const ahead =
+    until === null ? null : (
+      <Part what="Não consegui fazer a previsão agora." safe={SAFE} read={everyRead}>
+        {(all) => <Forecast every={all} today={today} complete={until} />}
+      </Part>
+    );
+
   return (
     <LiveSearch>
       <MoneyPage period={<Years years={years} year={year} other={other} bar />}>
         <Years years={years} year={year} other={other} />
         <Results className="flex flex-col gap-section">
           {until === null ? <Unread>Não consegui ler até que mês os registros estão completos, então não comparo os anos nem faço previsão.</Unread> : null}
-          <Mixed>
-            <Columns
-              wide="right"
-              among
-              left={
+          <Columns
+            wide="right"
+            left={
+              <>
+                <Part what="Não consegui comparar os anos agora." safe={SAFE} read={analysisRead}>
+                  {() => (a ? <Hero a={a} judged={judged} mark={mark} /> : null)}
+                </Part>
+                {ahead ? <div className="narrow:hidden">{ahead}</div> : null}
+              </>
+            }
+            right={
+              a ? (
+                <Block on="card" title="Mês a mês">
+                  {a.months.some((m) => m.items > 0 || m.other_items > 0) ? <Months a={a} until={until} review={of} /> : <Empty>Nenhum lançamento nestes meses.</Empty>}
+                </Block>
+              ) : (
+                <></>
+              )
+            }
+          />
+          {review.status === "fulfilled" && !of ? null : (
+            <Thirds>
+              <>
+                <Block title="Para onde foi">
+                  <SegmentPanels
+                    label="Para onde foi"
+                    name="foi"
+                    panels={[
+                      {
+                        label: "No ano",
+                        value: "",
+                        content: (
+                          <Part what="Não consegui somar o ano agora." safe={SAFE} waiting={<Waiting />} read={Promise.all([reviewRead, categoriesRead])}>
+                            {([blocks, categories]) => (blocks ? <InYear blocks={blocks} year={year} categories={categories} /> : null)}
+                          </Part>
+                        ),
+                      },
+                      {
+                        label: `Contra ${other}`,
+                        value: SEGMENTS.foi,
+                        content: (
+                          <Part what="Não consegui comparar as categorias agora." safe={SAFE} waiting={<Waiting />} read={Promise.all([analysisRead, categoriesRead])}>
+                            {([, categories]) => (a ? <Against a={a} missing={judged?.missing ?? NOT_COMPARED} categories={categories} /> : null)}
+                          </Part>
+                        ),
+                      },
+                    ]}
+                  />
+                </Block>
+                {extremes ? <div className="narrow:hidden">{extremes}</div> : null}
+              </>
+              {of === null || of.places.length + of.purchases.length > 0 ? (
+                <Block title="O que vocês compraram">
+                  <Part what="Não consegui ler o que vocês compraram agora." safe={SAFE} waiting={<Waiting />} read={Promise.all([reviewRead, planned])}>
+                    {([blocks, bought]) => (blocks ? <Bought blocks={blocks} ways={known({ plans: bought })} /> : null)}
+                  </Part>
+                </Block>
+              ) : null}
+              {of ? (
                 <>
-                  <div className="narrow:order-1">
-                    <Part what="Não consegui comparar os anos agora." safe={SAFE} read={analysisRead}>
-                      {() => (a ? <Hero a={a} judged={judged} mark={mark} /> : null)}
+                  {of.payers.length > 0 ? <Lines title="De quem veio" rows={of.payers} ways={known()} tone="text-positive" /> : null}
+                  {of.began ? (
+                    <Part what="Não consegui ler as viagens agora." safe="Elas estão guardadas." waiting={<PartShapes><RowsShape rows={3} amount /></PartShapes>} read={went}>
+                      {(trips) => <Lines title="As viagens" count={of.began ? beganWords(of.began, of.trips) : undefined} rows={of.trips} ways={known({ trips })} />}
                     </Part>
-                  </div>
-                  {until === null ? null : (
-                    <div className="narrow:order-8">
-                      <Part what="Não consegui fazer a previsão agora." safe={SAFE} read={everyRead}>
-                        {(all) => <Forecast every={all} today={today} complete={until} />}
-                      </Part>
-                    </div>
-                  )}
-                </>
-              }
-              right={
-                a ? (
-                  <div className="narrow:order-2">
-                    <Block on="card" title="Mês a mês">
-                      {a.months.some((m) => m.items > 0 || m.other_items > 0) ? <Months a={a} until={until} review={of} /> : <Empty>Nenhum lançamento nestes meses.</Empty>}
-                    </Block>
-                  </div>
-                ) : (
-                  <></>
-                )
-              }
-            />
-            {review.status === "fulfilled" && !of ? null : (
-              <Thirds>
-                <>
-                  <div className="narrow:order-3">
-                    <Block title="Para onde foi">
-                      <SegmentPanels
-                        label="Para onde foi"
-                        name="foi"
-                        panels={[
-                          {
-                            label: "No ano",
-                            value: "",
-                            content: (
-                              <Part what="Não consegui somar o ano agora." safe={SAFE} waiting={<Waiting />} read={Promise.all([reviewRead, categoriesRead])}>
-                                {([blocks, categories]) => (blocks ? <InYear blocks={blocks} year={year} categories={categories} /> : null)}
-                              </Part>
-                            ),
-                          },
-                          {
-                            label: `Contra ${other}`,
-                            value: SEGMENTS.foi,
-                            content: (
-                              <Part what="Não consegui comparar as categorias agora." safe={SAFE} waiting={<Waiting />} read={Promise.all([analysisRead, categoriesRead])}>
-                                {([, categories]) => (a ? <Against a={a} missing={judged?.missing ?? NOT_COMPARED} categories={categories} /> : null)}
-                              </Part>
-                            ),
-                          },
-                        ]}
-                      />
-                    </Block>
-                  </div>
-                  {of && of.months.length > 0 ? (
-                    <div className="narrow:order-7">
-                      <Lines title="Os extremos" rows={of.months} ways={known()} />
-                    </div>
                   ) : null}
                 </>
-                {of === null || of.places.length + of.purchases.length > 0 ? (
-                  <div className="narrow:order-4">
-                    <Block title="O que vocês compraram">
-                      <Part what="Não consegui ler o que vocês compraram agora." safe={SAFE} waiting={<Waiting />} read={Promise.all([reviewRead, planned])}>
-                        {([blocks, bought]) => (blocks ? <Bought blocks={blocks} ways={known({ plans: bought })} /> : null)}
-                      </Part>
-                    </Block>
-                  </div>
-                ) : null}
-                <>
-                  {of && of.payers.length > 0 ? (
-                    <div className="narrow:order-5">
-                      <Lines title="De quem veio" rows={of.payers} ways={known()} tone="text-positive" />
-                    </div>
-                  ) : null}
-                  {of?.began ? (
-                    <div className="narrow:order-6">
-                      <Part what="Não consegui ler as viagens agora." safe="Elas estão guardadas." waiting={<PartShapes><RowsShape rows={3} amount /></PartShapes>} read={went}>
-                        {(trips) => <Lines title="As viagens" count={of.began ? beganWords(of.began, of.trips) : undefined} rows={of.trips} ways={known({ trips })} />}
-                      </Part>
-                    </div>
-                  ) : null}
-                </>
-              </Thirds>
-            )}
-          </Mixed>
+              ) : (
+                <Part what="Não consegui ler de quem veio, as viagens nem os extremos agora." safe="O que vocês guardaram continua aqui." read={reviewRead}>
+                  {() => null}
+                </Part>
+              )}
+            </Thirds>
+          )}
+          {extremes ? <div className="wide:hidden">{extremes}</div> : null}
+          {ahead ? <div className="wide:hidden">{ahead}</div> : null}
         </Results>
       </MoneyPage>
     </LiveSearch>
@@ -348,8 +338,8 @@ function InYear({ blocks, year, categories }: { blocks: Review; year: number; ca
   );
 }
 
-/** An amount at the end of a row, beside an arrow, and those of the line under its name: with large text they stop growing where they would pass the edge. */
-const trailing = "fit-body/5.2 font-semibold whitespace-nowrap";
+/** An amount at the end of a row, and those of the line under its name: with large text they stop growing where they would pass the edge. */
+const trailing = "fit-body/7.5 font-semibold whitespace-nowrap";
 const under = (text: string) => <span className="fit-meta/5.5">{text}</span>;
 
 /** What changed in each category from the other year, by the compared months alone. Each row opens its category in "Lançamentos", month by month in this year. */
@@ -420,7 +410,7 @@ function Bought({ blocks, ways }: { blocks: Review; ways: Known }) {
 /** A block of rows of the review of the year. It is not there without a row, but for one with a `count`. */
 function Lines({ title, count, ...rows }: { title: string; count?: string; rows: ReviewRow[]; ways: Known; tone?: string }) {
   return (
-    <Block title={title} count={count ? <span className="fit-label/5.6">{count}</span> : undefined}>
+    <Block title={title} count={count}>
       {rows.rows.length > 0 ? <LineRows label={title} {...rows} /> : null}
     </Block>
   );
