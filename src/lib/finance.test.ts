@@ -10,6 +10,7 @@ import {
   change,
   changeWords,
   comparedMonths,
+  againstDays,
   comparedWords,
   comparisons,
   completeMonths,
@@ -40,6 +41,7 @@ import {
   repetition,
   share,
   sharedMonths,
+  sameDays,
   sharedWhy,
   shareText,
   uncomparedWords,
@@ -364,6 +366,31 @@ test("why a figure is compared with nothing", () => {
   assert.equal(uncomparedWords([{ ...b, known: true }]), "Sem registros de maio de 2030 para comparar.");
   assert.equal(uncomparedWords([a, { ...b, known: true }]), "Registros incompletos para comparar com abril. Sem registros de maio de 2030 para comparar.");
   assert.equal(uncomparedWords([]), "");
+});
+
+test("the same days of other months, as the database gave them", () => {
+  const days = (from: string, to: string, known = true) => ({ from, to, spent: 200, received: 90.5, known });
+  const of = (month: string, last: ReturnType<typeof days>, year: ReturnType<typeof days>, until = "2031-12-31") => sameDays({ month: `${month}-01`, spent: 1, received: 2, last_month: last, last_year: year }, until);
+  assert.deepEqual(of("2031-08", days("2031-07-01", "2031-07-20"), days("2030-08-01", "2030-08-20", false), "2031-07-31"), [
+    { name: "julho", words: "1 a 20 de julho", upTo: "até 20 de julho", known: true, before: { expense: 200, income: 90.5 } },
+    // Not whole, though the records go on after it: it is before the first of them.
+    { name: "agosto de 2030", words: "1 a 20 de agosto de 2030", upTo: "até 20 de agosto de 2030", known: true, before: null },
+  ]);
+  // January names the year of the month before it; the first day is one day, and a shorter month ends sooner.
+  assert.deepEqual(of("2031-01", days("2030-12-01", "2030-12-01"), days("2030-01-01", "2030-01-01")).map((o) => [o.words, o.upTo]), [["1º de dezembro de 2030", "até 1º de dezembro de 2030"], ["1º de janeiro de 2030", "até 1º de janeiro de 2030"]]);
+  assert.equal(of("2031-03", days("2031-02-01", "2031-02-28"), days("2030-03-01", "2030-03-31"))[0].upTo, "até 28 de fevereiro");
+  // The records end before that month does: it is not whole, though its days may all be there.
+  const cut = of("2031-08", days("2031-07-01", "2031-07-20", false), days("2030-08-01", "2030-08-20", false), "2031-06-30");
+  assert.deepEqual(cut.map((o) => [o.known, o.before]), [[false, null], [true, null]]);
+  assert.equal(uncomparedWords(cut), "Registros incompletos para comparar com 1 a 20 de julho. Sem registros de 1 a 20 de agosto de 2030 para comparar.");
+});
+
+test("a comparison with days goes on as one sentence", () => {
+  const said = (before: number, after: number) => { const { text } = comparedWords(before, after, "novembro") ?? { text: "" }; return `${text} ${againstDays(text, "até 26 de novembro")}`; };
+  assert.equal(said(100, 88), "12% a menos que até 26 de novembro");
+  assert.equal(said(100, 108), "8% a mais que até 26 de novembro");
+  assert.equal(said(100, 100), "igual a novembro até 26 de novembro");
+  assert.equal(said(1, 5000), "mais de 10 vezes até 26 de novembro");
 });
 
 test("one reason for all: only when none is compared, and all for the same one", () => {

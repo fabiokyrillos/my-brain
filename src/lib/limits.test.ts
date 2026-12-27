@@ -1,7 +1,7 @@
 // The words of the limits, the lines of "Para onde foi" and what its dialog saves, on invented rows. Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Limit, type LimitField, type Usual, changedLimits, inView, limitProblem, limitWords, overUsualWords, tickOf, usualMonthsWords, usualThen, whereItWent, whereScale } from "./limits.ts";
+import { type Limit, type LimitField, type Usual, changedLimits, countingWords, inView, limitProblem, limitWords, overUsualWords, tickOf, usualMonthsWords, usualThen, whereItWent, whereScale } from "./limits.ts";
 
 const one = (more: Partial<Limit> = {}): Limit => ({ category_id: "c1", category: "Feira", monthly_limit: 900, spent: 310.4, items: 3, to_come: 0, left_amount: 589.6, over: false, ...more });
 /** With plain spaces, where the words keep "R$" and its number in one line. */
@@ -64,12 +64,28 @@ test("what is still to come: only of the current month, only with no limit, and 
   const spent = [{ label: "Casa", total: 600, items: 2 }, { label: "Feira", total: 310.4, items: 3 }, { label: "Troco", total: 0.6, items: 1 }];
   const usual = usualOf([["Casa", 700, 150, 250], ["Feira", 100, 500, 289.6], ["Livros", 0, 40, 40]]);
   const all = (state: Parameters<typeof whereItWent>[3], of: Usual | null = usual) => whereItWent(spent, [one({ to_come: 289.6 })], 911, state, of);
-  assert.deepEqual(all("current").map((w) => [w.name, w.coming]), [["Casa", 250], ["Feira", 0], ["Troco", 0]]);
+  assert.deepEqual(all("current").map((w) => [w.name, w.coming]), [["Casa", 250], ["Feira", 0], ["Troco", 0], ["Livros", 40]]);
   assert.equal(whereScale(all("current")), 850);
   // The share is of what was spent.
   assert.equal(all("current")[0].share, "66%");
   for (const other of [all("past"), all("ahead"), all("current", null)]) assert.deepEqual(other.map((w) => w.coming), [0, 0, 0]);
   assert.equal(whereScale(all("past")), 700);
+});
+
+test("a category that has only something still to come: after those that have something spent, and only in the current month", () => {
+  const spent = [{ label: "Casa", total: 600, items: 2 }, { label: "Troco", total: 0, items: 2 }];
+  // In the order of the database: the most first. One with a limit has its own row, and one that has only a usual is no line.
+  const usual = usualOf([["Casa", 700, 150, 250], ["Presentes", 100, 200, 300], ["Feira", 100, -60, 40], ["Livros", null, null, 40], ["Troco", 0, 5, 5], ["Viagens", 900, -900]]);
+  const of = (state: Parameters<typeof whereItWent>[3], its: Usual | null = usual) => whereItWent(spent, [one({ spent: 0, items: 0, to_come: 40 })], 600, state, its);
+  assert.deepEqual(of("current").map((w) => [w.name, w.total, w.coming, w.share]), [["Casa", 600, 250, "100%"], ["Troco", 0, 5, of("current")[1].share], ["Presentes", 0, 300, null], ["Livros", 0, 40, null], ["Feira", 0, 0, null]]);
+  assert.equal(overUsualWords(of("current")[2], "current")?.replaceAll("\u00a0", " "), "Já passou R$ 200,00 do costume");
+  for (const other of [of("past"), of("ahead"), of("current", null)]) assert.deepEqual(other.map((w) => w.name), ["Casa", "Troco", "Feira"]);
+  assert.deepEqual(whereItWent([], [], 0, "current", usualOf([["Livros", null, null, 40]])).map((w) => w.name), ["Livros"], "also when nothing was spent yet");
+});
+
+test("what is still to come, in words", () => {
+  assert.equal(countingWords(232.6)?.replaceAll("\u00a0", " "), "contando R$ 232,60 que ainda vencem este mês");
+  assert.equal(countingWords(0), null);
 });
 
 test("a month before the first of those that a usual is made of is not read against it", () => {

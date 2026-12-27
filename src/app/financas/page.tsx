@@ -14,6 +14,7 @@ import {
   NO_PAYER,
   type Period,
   type TotalRow,
+  againstDays,
   comparedWords,
   comparisons,
   difference,
@@ -28,7 +29,9 @@ import {
   periodState,
   readCategories,
   readCompleteUntil,
+  readMonthToDate,
   readPeriod,
+  sameDays,
   sharedWhy,
   shiftMonth,
   signedMoney,
@@ -88,7 +91,9 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
   const where = early(Promise.all([totals(db, { ...whole, kind: "expense" }, "category"), limits, usual]));
   const paid = early(ahead ? Promise.resolve([]) : payers(db, period));
   const completeUntil = readCompleteUntil(db);
-  const [categories, complete, invoice, months, spent, received, laterTotals, others, [settled]] = await Promise.all([
+  // The month under way is compared day for day; when that cannot be read, as before there was such a read.
+  const toDate = member && state === "current" ? readMonthToDate(db, month).catch((error) => (console.error(error), null)) : null;
+  const [categories, complete, invoice, months, spent, received, laterTotals, days, beside, [settled]] = await Promise.all([
     readCategories(db),
     completeUntil,
     lastInvoice(db),
@@ -96,15 +101,19 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
     total(db, { ...whole, kind: "expense" }),
     total(db, { ...whole, kind: "income" }),
     later ? eachKind(db, { ...whole, from: addDays(today, 1), includeFuture: true }) : [],
+    toDate,
     // On a value that was not read nothing is compared: the notice above says so.
-    completeUntil.then((until) =>
-      Promise.all(
-        (until === null ? [] : comparisons(month, today, until)).map(async (other) => ({
-          other,
-          before: other.known ? await Promise.all((["expense", "income"] as const).map((k) => total(db, { ...whole, ...other.period, kind: k }))) : null,
-        })),
-      ),
-    ),
+    completeUntil.then(async (until) => {
+      if (until === null) return [];
+      const same = await toDate;
+      if (same) return sameDays(same, until);
+      return Promise.all(
+        comparisons(month, today, until).map(async (other) => {
+          const [expense, income] = other.known ? await Promise.all((["expense", "income"] as const).map((k) => total(db, { ...whole, ...other.period, kind: k }))) : [];
+          return { ...other, upTo: null, before: expense && income ? { expense: expense.total, income: income.total } : null };
+        }),
+      );
+    }),
     // What asks for attention is often nothing, so no place can be kept for it: it and the panel over it come with the page, in one wait, and nothing under them moves.
     Promise.allSettled([account, asks]),
   ]);
@@ -117,21 +126,21 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
   const named = namedMonth(month, today);
   const longest = [formatMoney(spent.total), signedMoney(received.total)].reduce((a, b) => (b.length > a.length ? b : a));
 
+  /** Two reads of one month that do not agree (something was saved between them) are compared with nothing. */
+  const others = days && (difference(days.spent, spent.total) !== 0 || difference(days.received, received.total) !== 0) ? [] : beside;
   /** How a figure stands to the same one of other months, and why not to some of them. */
   const compared = (kind: "expense" | "income", after: number) => {
-    const each = others.map(({ other, before: of }) => {
-      const before = of?.[kind === "expense" ? 0 : 1];
-      return { other, before, said: before && before.items > 0 ? comparedWords(before.total, after, other.name) : null };
-    });
+    const each = others.map((other) => ({ ...other, before: other.before?.[kind] ?? 0, said: other.before && comparedWords(other.before[kind], after, other.name) }));
     return {
-      why: uncomparedWords(each.filter((e) => !e.said).map((e) => e.other)),
+      why: uncomparedWords(each.filter((e) => !e.said)),
       compared: each.some((e) => e.said),
-      lines: each.map(({ other, before, said }) => (said && before ? <Compared key={other.words} kind={kind} said={said} against={`${other.words} · ${uncut(before.total)}`} /> : null)),
+      lines: each.map(({ words, upTo, before, said }) => said && <Compared key={words} kind={kind} said={said} goesOn={upTo !== null} against={`${upTo ? againstDays(said.text, upTo) : words} · ${uncut(before)}`} />),
     };
   };
   const [spentBeside, receivedBeside] = [compared("expense", spent.total), compared("income", received.total)];
   /** Said once in the head of the block, when it is the same of both; else by one chip beside each figure. */
   const neither = sharedWhy([spentBeside, receivedBeside]);
+  const dayForDay = days !== null && (spentBeside.compared || receivedBeside.compared);
   const under = ({ why, lines }: ReturnType<typeof compared>) => ({ beside: why && !neither ? <Uncompared why={why} /> : null, children: lines });
 
   /** What the month shows of its purchases alone, never of the account: today's day is the end of both. */
@@ -208,9 +217,10 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
                     {ahead ? <Figure size="m" label="Lançamentos" value={String(count)} /> : null}
                     {made === null || member ? null : <Figure size="m" label="Diferença" value={formatMoney(made)} />}
                   </dl>
-                  {later ? (
+                  {later || dayForDay ? (
                     <div className="flex flex-col gap-1 text-meta text-muted">
-                      <p>Os totais contam só até hoje.</p>
+                      {later ? <p>Os totais contam só até hoje.</p> : null}
+                      {dayForDay ? <p>A comparação é com os mesmos dias.</p> : null}
                       {laterTotals
                         .filter((t) => t.items > 0)
                         .map((t) => (
@@ -262,12 +272,12 @@ function PayersBlock({ byPayer, period, received }: { byPayer: TotalRow[]; perio
   );
 }
 
-/** One line under a figure of a month: how it stands to the same figure `against` another period, which it names. */
-function Compared({ kind, said, against }: { kind: "expense" | "income"; said: NonNullable<ReturnType<typeof comparedWords>>; against: string }) {
+/** One line under a figure of a month: how it stands to the same figure `against` another period, which it names. `goesOn`: the two are one sentence. */
+function Compared({ kind, said, goesOn, against }: { kind: "expense" | "income"; said: NonNullable<ReturnType<typeof comparedWords>>; goesOn: boolean; against: string }) {
   // Spending less and receiving more are good; the arrow and the words say it too.
   const tone = said.way === "same" ? "" : (said.way === "less") === (kind === "expense") ? "text-positive" : "text-warning";
   return (
-    <dd className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 text-meta">
+    <dd className={`mt-1.5 flex flex-wrap items-center text-meta ${goesOn ? "gap-x-1" : "justify-between gap-x-3"}`}>
       <span className={`flex items-center gap-1 font-semibold ${tone}`}>
         <Icon name="up" size={16} stroke={2.6} className={{ more: "", less: "rotate-180", same: "rotate-90" }[said.way]} />
         {said.text}

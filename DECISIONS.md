@@ -788,3 +788,9 @@ One line per decision, newest last.
 - 2026-12-26: "Compras do mês" says "sem comparação" once, in its head, when neither figure is compared and for the same reason.
 - 2026-12-26: The scale of "Para onde foi", which counts what is usual for every category shown, and the column "Costume", with the amount also of a category with a limit, stay as phase 49 left them, by the coordinator.
 - 2026-12-26: A usual of zero has the word and no tick, by the coordinator.
+- 2026-12-26: The current month is compared with the same days of the month before and of a year before, by `month_to_date` alone: what those days had, and whether that month is whole inside the records. More spent is a warning and less is good; for what was received, the other way round.
+- 2026-12-26: The comparison of the current month keeps the form of that of a month that is over, with the amount of the other days after its words: "12% a menos que até 26 de novembro · R$ …".
+- 2026-12-26: When `month_to_date` cannot be read the card is as in 4.7.1; when its two sums are not those that the card shows, nothing is compared.
+- 2026-12-26: In "Para onde foi" of the current month, a category with no limit says under its name what is launched for the days to come, "contando R$ … que ainda vencem este mês", as one with a limit does, by the coordinator.
+- 2026-12-26: A category that has only something still to come this month is in the list, after those that have something spent, with zero spent, its piece and those words, by the coordinator.
+- 2026-12-26: An amount of the column "Do teto" is drawn smaller to stay in one line down to 11 px; under that the cell takes a second line instead, by the coordinator.

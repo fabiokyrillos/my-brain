@@ -386,6 +386,9 @@ export function moreOrLess(before: number, after: number) {
   return value === 0 ? "igual" : `${formatMoney(Math.abs(value))} ${value > 0 ? "a mais" : "a menos"}`;
 }
 
+/** The first days of a month: "1 a 26 de novembro", "1º de novembro". */
+const firstDays = (day: number, name: string) => `${day === 1 ? "1º" : `1 a ${day}`} de ${name}`;
+
 /**
  * What a whole calendar month is compared with: the month before it and the same month a year before. While the month is
  * under way, only its days until today count, and the same days of the other one. `known`: both are inside the complete
@@ -404,7 +407,37 @@ export function comparisons(month: string, today: string, until: string) {
       period: { from: whole.from, to: running ? `${other}-${String(day).padStart(2, "0")}` : whole.to },
       known: (running ? today : to) <= until,
       name,
-      words: running ? `${day === 1 ? "1º" : `1 a ${day}`} de ${name}` : name,
+      words: running ? firstDays(day, name) : name,
+    };
+  });
+}
+
+/** The days of another month that are those of the month under way until today. `known`: that month is whole inside the records. */
+type SameDays = { from: string; to: string; spent: number; received: number; known: boolean };
+/** What the month under way has until today, and the same days of the month before and of a year before. */
+export type MonthToDate = { month: string; spent: number; received: number; last_month: SameDays; last_year: SameDays };
+
+/** `month_to_date`, of the current month (`YYYY-MM`); null when the database calls it another one, as at midnight. */
+export async function readMonthToDate(db: SupabaseClient, month: string): Promise<MonthToDate | null> {
+  const { data, error } = await db.rpc("month_to_date", { p_month: `${month}-01` });
+  if (error) throw new Error(`month_to_date failed: ${error.message}`);
+  return data.state === "current" ? (data as MonthToDate) : null;
+}
+
+/**
+ * The same of `comparisons`, as `month_to_date` gave it: `before` has the sums of a month whose days can be compared, and is null for
+ * any other; `known` is then only why not: the records end before that month does, or else begin after it. `upTo`: its last day, in full.
+ */
+export function sameDays(of: MonthToDate, until: string) {
+  return [of.last_month, of.last_year].map((o) => {
+    const [month, day] = [o.to.slice(0, 7), Number(o.to.slice(8))];
+    const name = namedMonth(month, of.month);
+    return {
+      name,
+      words: firstDays(day, name),
+      upTo: `até ${day === 1 ? "1º" : day} de ${name}`,
+      known: monthRange(month).to <= until,
+      before: o.known ? { expense: o.spent, income: o.received } : null,
     };
   });
 }
@@ -429,6 +462,9 @@ export function comparedWords(before: number, after: number, name: string) {
   if (value < 0) return { way: "less" as const, text: `${percent}% a menos` };
   return { way: "more" as const, text: percent > 999 ? "mais de 10 vezes" : `${percent}% a mais` };
 }
+
+/** What comes after those words when the other is days of a month: "12% a menos", "que até 26 de novembro". */
+export const againstDays = (said: string, upTo: string) => (/ a (mais|menos)$/.test(said) ? `que ${upTo}` : upTo);
 
 export type Moved = { label: string; before: number | null; after: number | null; value: number; percent: number | null };
 
