@@ -206,6 +206,9 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 26. The two cards side by side in "Resumo" begin at the same line, and each ends where what it holds does.
 27. "Compras do mês" says "sem comparação" once, in its head, when neither of its figures is compared and for the same reason.
 28. As phase 49 left them: the scale of "Para onde foi" counts what is usual for every category that is shown; the column "Costume" has the amount also for a category with a limit; a usual of zero has a word and no tick.
+29. A category with no limit that has something launched for the days to come of the current month says it under its name, "contando R$ … que ainda vencem este mês", as one with a limit does.
+30. A category that has only something still to come is in the list of the current month, after those that have something spent: its amount spent as it is, zero, its piece and those words.
+31. An amount of "Do teto" is drawn smaller to stay in one line down to 11 px. Under that the cell takes a second line instead.
 
 ## 12. Finanças opens with what is left (phase 44)
 
@@ -257,5 +260,13 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 2. **The tick**: a category with no limit has one on its bar, at what is usual for it, broken where the mark of a limit is whole. In the current month the bar goes on, hatched, with what is launched for the days to come, which the word counts too. Bars and ticks are on one scale: the largest of what the categories shown have and of what is usual for them. One with a limit is measured by it, and has no tick.
 3. **The word**, only when a category with no limit is over: "R$ … acima do costume" of a month that is over, "Já passou R$ … do costume" of the current one, in `warning`, after the arrow up. Of what is normal, and of a month to come, nothing is said.
 4. **The key** is one chip in the head of the group, there only when a tick is drawn: the tick and "costume". Pressed, it says which months it is made of.
-5. **On a computer** the table has the column "Costume" from 38rem on; with less room it leaves, and the word stays, in one line that goes on under the amount. What a limit counts of the days to come stands there in the same way; the column "Do teto" has never more than two lines.
+5. **On a computer** the table has the column "Costume" from 38rem on; with less room it leaves, and the word stays, in one line that goes on under the amount. What is counted of the days to come, with a limit or with none, stands there in the same way, after the word of the usual when there is one. The column "Do teto" has two lines, and more only where an amount would be under 11 px.
 6. When it cannot be read the group is as it was before, and nothing says so.
+
+## 18. The month under way, compared (phase 51)
+
+1. **"Compras do mês"** compares what was spent and what was received until today with the same days of the month before and of a year before, by `month_to_date`. The form is that of a month that is over: the arrow and the words of the percentage, then the days, "que até 26 de novembro", and their amount. The year is said only when it is another one.
+2. **The looks**: less spent and more received in `positive`, the contrary in `warning`, no difference in plain ink. The arrow and the words say it without the colour.
+3. **A shorter month** is counted to its last day, and its words say which: "que até 28 de fevereiro".
+4. **What is not whole inside the records** is not compared, and the chip "sem comparação" says why: beside each figure, or once in the head when neither is compared.
+5. **Under the figures**, after "Os totais contam só até hoje.": "A comparação é com os mesmos dias.", only when a comparison is made.
