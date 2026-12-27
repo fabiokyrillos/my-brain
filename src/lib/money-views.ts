@@ -9,8 +9,10 @@ import {
   monthOf,
   monthRange,
   monthsOf,
+  namedMonth,
   payerParam,
   periodParams,
+  periodWords,
   readPayer,
   readPeriod,
   shiftMonth,
@@ -132,6 +134,12 @@ export const kindOf = (a: Asked) => a.kind ?? a.category?.kind ?? (a.payer !== n
  */
 export function listHref(p: Period, a: Partial<Asked> = {}, view: View = "lista", { by, order = "newest" }: { by?: Group; order?: Order } = {}) {
   return address(LIST, { ...periodParams(p), ...askedParams(a), visao: view === "lista" ? "" : view, por: by ?? "", ...orderParams(order) });
+}
+
+/** What the top bar of a phone says of "Lançamentos" once its head has gone up: "Lançamentos · dezembro", with the year when it is another one. */
+export function passedWords(p: Period, today: string) {
+  const month = monthOf(p);
+  return `Lançamentos · ${month ? namedMonth(month, today) : periodWords(p)}`;
 }
 
 /** Where what speaks of a month leads: "Resumo", or "Lançamentos" when it speaks of something in it. `asked`: as an address writes it; what was spent or received is said by "Resumo" too. */

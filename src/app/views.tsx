@@ -12,9 +12,9 @@ import { remember, tabOf } from "@/lib/tab-memory";
 
 /**
  * The tabs of the pages that have more than one view, which a computer has in its rail (`pagesOf`). They read the address
- * by themselves, so that a page and what it shows while it loads have the same ones.
+ * by themselves, so that a page and what it shows while it loads have the same ones. `loose`: they go up with the page.
  */
-export function MoneyTabs() {
+export function MoneyTabs({ loose = false }: { loose?: boolean }) {
   const { path, asks, left } = useAreaPages();
   const here = tabOf(path);
   // What is on the page is how the tab is left, whatever the way in was.
@@ -22,7 +22,7 @@ export function MoneyTabs() {
   useEffect(() => {
     if (here) remember(here, query);
   }, [here, query]);
-  return <Tabs rail label="Finanças" tabs={moneyTabs(path, asks, left)} />;
+  return <Tabs rail loose={loose} label="Finanças" tabs={moneyTabs(path, asks, left)} />;
 }
 
 /** The way from "Compromissos" up to "Resumo", on the month of the address. */

@@ -416,7 +416,7 @@
   }
   /* The lowest thing that stays at the top of a phone has an edge once the page goes under it. */
   @media not ((width >= 64rem) and (pointer: fine)) {
-    [data-top][data-ground]:not(:has(~ [data-tabs])),
+    [data-top][data-ground]:not(:has(~ [data-tabs]), :has(~ * [data-stuck])),
     [data-top][data-ground] ~ [data-tabs] {
       border-bottom: 1px solid var(--color-line);
     }

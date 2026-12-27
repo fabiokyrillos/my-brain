@@ -102,7 +102,7 @@ export function useSheet(first = false) {
 }
 
 /** A control that has its place in the frame has none on the page. */
-export const docked = (dock?: Dock | null) => (!dock ? "" : dock === "phone" ? "phone:hidden" : "hidden!");
+export const docked = (dock?: Dock | null) => (!dock || dock === "bar" ? "" : dock === "phone" ? "phone:hidden" : "hidden!");
 
 export const LOOKS = {
   /** The whole row, which is `relative`, answers to the press. */

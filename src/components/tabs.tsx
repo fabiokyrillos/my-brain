@@ -65,11 +65,12 @@ const Thumb = () => <span aria-hidden data-thumb className="pointer-events-none 
 
 /** As wide as each other where they fit; never cut nor out of sight: with large text what does not fit goes to a second row. */
 const track = "relative flex max-w-full shrink-0 flex-wrap self-start rounded-panel bg-well p-1 narrow:w-full";
-const segment = (on: boolean, whole = false) =>
-  `press relative isolate inline-flex min-h-control flex-1 basis-0 items-center justify-center rounded-panel px-[min(0.5rem,2vw)] text-center text-label leading-tight outline-offset-[-2px]! wide:min-w-28 wide:px-4 ${whole ? "wide:whitespace-nowrap" : "min-w-max whitespace-nowrap"} ${on ? "bg-night text-on-night" : "text-muted"}`;
+/** `low`: 36 px on a phone, where the edges of the track answer to the finger too. */
+const segment = (on: boolean, whole = false, low = false) =>
+  `press relative isolate inline-flex min-h-control flex-1 basis-0 items-center justify-center rounded-panel px-[min(0.5rem,2vw)] text-center text-label leading-tight outline-offset-[-2px]! wide:min-w-28 wide:px-4 ${low ? "phone:min-h-9 phone:after:absolute phone:after:inset-x-0 phone:after:-inset-y-1" : ""} ${whole ? "wide:whitespace-nowrap" : "min-w-max whitespace-nowrap"} ${on ? "bg-night text-on-night" : "text-muted"}`;
 
-/** The views of one page, each with an address. On a phone they stay under the top bar, and nothing else does. `rail`: a computer has them there, and not on the page. */
-export function Tabs({ label, tabs, rail = false }: { label: string; tabs: Tab[]; rail?: boolean }) {
+/** The views of one page, each with an address. On a phone they stay under the top bar, and nothing else does. `rail`: a computer has them there, and not on the page. `loose`: they go up with the page, which has something else that stays. */
+export function Tabs({ label, tabs, rail = false, loose = false }: { label: string; tabs: Tab[]; rail?: boolean; loose?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [rows, setRows] = useState(1);
   useEffect(() => {
@@ -81,8 +82,9 @@ export function Tabs({ label, tabs, rail = false }: { label: string; tabs: Tab[]
     return () => size.disconnect();
   }, []);
   // In more than one row, with large text, they would take the page.
+  const up = loose || rows > 1;
   return (
-    <div ref={box} data-tabs={rows > 1 ? undefined : ""} className={`flex phone:-mx-(--gutter) phone:-mt-5 phone:-mb-1.5 phone:border-b phone:border-transparent phone:bg-paper phone:px-(--gutter) phone:py-1.5 ${rail ? "desk:hidden" : "desk:contents"} ${rows > 1 ? "" : "z-strip phone:sticky phone:top-[calc(var(--top)+var(--safe-top))]"}`}>
+    <div ref={box} data-tabs={up ? undefined : ""} className={`flex phone:-mx-(--gutter) phone:-mt-5 phone:-mb-1.5 phone:border-b phone:border-transparent phone:bg-paper phone:px-(--gutter) phone:py-1.5 ${rail ? "desk:hidden" : "desk:contents"} ${up ? "" : "z-strip phone:sticky phone:top-[calc(var(--top)+var(--safe-top))]"}`}>
       <Line label={label} tabs={tabs} current="page" />
     </div>
   );
@@ -91,21 +93,21 @@ export function Tabs({ label, tabs, rail = false }: { label: string; tabs: Tab[]
 /**
  * The second level of choice, under the tabs or inside a block. `stay`: it changes only its own block, down a page, which
  * does not go back to its top. `whole`: the options are too long for one line of a phone: their words take two lines, and
- * with large text each its own row.
+ * with large text each its own row. `low`: lower on a phone, on a screen whose list is what matters.
  */
-export function Segments(of: { label: string; tabs: Tab[]; stay?: boolean; whole?: boolean }) {
+export function Segments(of: { label: string; tabs: Tab[]; stay?: boolean; whole?: boolean; low?: boolean }) {
   return <Line {...of} current="true" />;
 }
 
 /** One track, with the option in use as a night thumb. */
-function Line({ label, tabs, stay = false, whole = false, current }: { label: string; tabs: Tab[]; stay?: boolean; whole?: boolean; current: "page" | "true" }) {
+function Line({ label, tabs, stay = false, whole = false, low = false, current }: { label: string; tabs: Tab[]; stay?: boolean; whole?: boolean; low?: boolean; current: "page" | "true" }) {
   const line = useRef<HTMLElement>(null);
   useKept(line, tabs.find((t) => t.active)?.label);
   useThumb(line, label, tabs);
   return (
     <nav ref={line} aria-label={label} className={track}>
       {tabs.map((t) => (
-        <Link key={t.label} href={t.href} prefetch={ahead(t)} scroll={stay ? false : undefined} aria-current={t.active ? current : undefined} onClick={() => press(t.label)} className={segment(t.active, whole)}>
+        <Link key={t.label} href={t.href} prefetch={ahead(t)} scroll={stay ? false : undefined} aria-current={t.active ? current : undefined} onClick={() => press(t.label)} className={segment(t.active, whole, low)}>
           <Thumb />
           {t.label}
           <LinkPending />

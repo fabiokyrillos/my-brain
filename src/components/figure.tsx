@@ -16,6 +16,8 @@ export const cameIn = (value: number) => (value > 0 ? "text-positive" : "");
 export type FigureOf = {
   /** What it is, over it. None where the heading of its block says it. */
   label?: string;
+  /** What a screen reader is told in the place of that, when the page says less. */
+  said?: string;
   /** A `Badge` after that. */
   state?: React.ReactNode;
   /** The badge stands at the end of the line, and the name takes two lines beside it before it goes under. */
@@ -43,10 +45,10 @@ export type FigureOf = {
  * `term` of a `Figures` or of another `<dl>`; a `heading`, when it names its block; `words`, alone. `on`: a ground of its own.
  * It is as wide as its place, never as its words: in a line that shares its room, it is given a width.
  */
-export function Figure({ label, state, apart = false, value, size = "l", like = value, tone = "", mark, beside, note, inline = false, asOne = false, as = "term", on = "ground", className = "", children }: FigureOf & { as?: "term" | "heading" | "words"; on?: Ground; className?: string; children?: React.ReactNode }) {
+export function Figure({ label, said, state, apart = false, value, size = "l", like = value, tone = "", mark, beside, note, inline = false, asOne = false, as = "term", on = "ground", className = "", children }: FigureOf & { as?: "term" | "heading" | "words"; on?: Ground; className?: string; children?: React.ReactNode }) {
   const [Label, Line] = ({ term: ["dt", "dd"], heading: ["h2", "p"], words: ["p", "p"] } as const)[as];
   const { fontSize } = fitted(like, MOST[size]);
-  const name = label ? <Label aria-label={asOne ? `${label}: ${value}` : undefined} className={`${apart && state ? "min-w-0 flex-1 basis-36" : ""} font-sans text-overline wrap-anywhere hyphens-auto text-muted uppercase`}>{label}</Label> : null;
+  const name = label ? <Label aria-label={asOne ? `${label}: ${value}` : undefined} className={`${apart && state ? "min-w-0 flex-1 basis-36" : ""} font-sans text-overline wrap-anywhere hyphens-auto text-muted uppercase`}>{said ? <><span aria-hidden>{label}</span><span className="sr-only">{said}</span></> : label}</Label> : null;
   return (
     <Surface on={on} data-figure={size} className={`@container flex min-w-0 ${inline ? "flex-wrap items-baseline justify-between gap-x-3" : "flex-col gap-0.5"} ${className}`}>
       {state ? (

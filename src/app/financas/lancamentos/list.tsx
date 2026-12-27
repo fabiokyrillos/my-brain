@@ -9,15 +9,17 @@ import { LinkPending } from "@/components/link-pending";
 import { LiveForm } from "@/components/live-form";
 import { MANY, launched, thousands } from "@/lib/bulk";
 import { warrantiesOf } from "@/lib/expiries";
-import { type Category, type Filters, allRows, details, listRows, withInstallments } from "@/lib/finance";
+import { type Category, type Filters, allRows, dayTotals, details, listRows, withInstallments } from "@/lib/finance";
+import { spanOf } from "@/lib/list-days";
 import { LIST, PAGE, type SortedBy, address, choosingOrder, footWords, headOf, orderParams, pageParams, pagesOf, readPage, shownWords } from "@/lib/money-views";
 import { addDays, isDate, shortDay } from "@/lib/time";
 import { ORDERS, type Order } from "@/lib/vocab";
 import { editTransaction } from "../edit-transaction";
 import { Selection } from "../selection";
-import { type Line, SELECT, Transactions } from "../transactions";
+import { type Days, type Line, SELECT, Transactions } from "../transactions";
 import { Foot } from "./foot";
 import { NoneOfThese, NoneYet } from "./nothing";
+import { Passing } from "./passing";
 
 /** The orders beside the one that a list starts on, which an address does not name. */
 const { newest: NEWEST, ...OTHERS } = ORDERS;
@@ -27,7 +29,7 @@ const { newest: NEWEST, ...OTHERS } = ORDERS;
  * them to choose from. `count`: how many there are; `among`: "com estes filtros", when there are any; `ate`: from the
  * newest, the day that the page starts on; `pagina`: in the other orders, the number of the page.
  */
-export async function ListView({ db, categories, filters, later, count: counting, choosing, order, ate, pagina, among, year, keep }: {
+export async function ListView({ db, categories, filters, later, count: counting, choosing, order, ate, pagina, among, today, year, keep }: {
   db: SupabaseClient;
   categories: Category[];
   filters: Filters & { from: string; to: string };
@@ -38,6 +40,7 @@ export async function ListView({ db, categories, filters, later, count: counting
   ate: string;
   pagina: string;
   among: string;
+  today: string;
   year?: string;
   /** What the address says of the period and the filters. */
   keep: Record<string, string>;
@@ -54,18 +57,26 @@ export async function ListView({ db, categories, filters, later, count: counting
     const [transactions, extra, warranties] = await Promise.all([withInstallments(db, rows), details(db, ids), warrantiesOf(db, rows.filter((r) => r.kind === "expense").map((r) => r.id))]);
     return transactions.map((t) => ({ ...t, edit: editTransaction(t, categories, extra.get(t.id), warranties.get(t.id)) }));
   };
-  const [count, page, laterRows] = await Promise.all([
+  /** What each day adds up to, of all that this page shows, in one read; without it a day has only its name. */
+  const totalsOf = async (rows: { occurred_on: string }[], ahead: boolean): Promise<Days | null> => {
+    if (choosing || order === "largest" || order === "smallest") return null;
+    const span = spanOf({ ...filters, includeFuture: filters.includeFuture || ahead }, rows);
+    const totals = span && (await dayTotals(db, span).catch((error: Error) => (console.error(error.message), null)));
+    return { today, totals };
+  };
+  const [count, read, laterRead] = await Promise.all([
     counting,
     choosing
-      ? allRows(db, filters, choosingOrder(order, known, MANY), (rows) => rows.length >= MANY).then(async (rows) => ({ rows: await full(rows.slice(0, MANY)), next: null }))
+      ? allRows(db, filters, choosingOrder(order, known, MANY), (rows) => rows.length >= MANY).then((rows) => ({ rows: rows.slice(0, MANY), next: null }))
       : byDay
-        ? pageOfDays(db, filters, cursor).then(async ({ rows, next }) => ({ rows: await full(rows), next }))
-        : listRows(db, filters, PAGE, order, (at - 1) * PAGE).then(async (rows) => ({ rows: await full(rows), next: null })),
-    later && !cursor && at === 1 ? allRows(db, { ...filters, ...later }).then(full) : Promise.resolve([]),
+        ? pageOfDays(db, filters, cursor)
+        : listRows(db, filters, PAGE, order, (at - 1) * PAGE).then((rows) => ({ rows, next: null })),
+    later && !cursor && at === 1 ? allRows(db, { ...filters, ...later }) : [],
   ]);
+  const [rows, laterRows, days] = await Promise.all([full(read.rows), full(laterRead), totalsOf([...read.rows, ...laterRead], laterRead.length > 0)]);
 
   // Of the selection: whether every one is there to be chosen, and the line that says how many they are.
-  const gathered = page.rows.length === Math.min(count, MANY);
+  const gathered = rows.length === Math.min(count, MANY);
   const about = !gathered
     ? "Não consegui reunir todos os lançamentos. Diminua o período ou busque algo."
     : count > MANY
@@ -86,7 +97,7 @@ export async function ListView({ db, categories, filters, later, count: counting
   const pages = byDay || choosing ? 1 : pagesOf(count);
   const [before, after] = footWords(order);
   const back = cursor ? to({}) : at > 1 ? to(pageParams(at - 1)) : null;
-  const next = page.next ? to({ ate: page.next }) : at < pages ? to(pageParams(at + 1)) : null;
+  const next = read.next ? to({ ate: read.next }) : at < pages ? to(pageParams(at + 1)) : null;
 
   /** The fold of what is to come is under the count, or, where there is room, on its line. */
   const folded = !choosing && laterRows.length > 0;
@@ -95,7 +106,7 @@ export async function ListView({ db, categories, filters, later, count: counting
     <Block>
       <h2 tabIndex={-1} className="sr-only">Lista</h2>
       {choosing || count > 0 || laterRows.length > 0 ? (
-        <div className={`flex min-h-control flex-wrap items-center justify-between gap-x-4 ${orders && !choosing ? "phone:hidden" : ""} ${folded ? "wide:-mb-[calc(var(--spacing-control)+0.5rem)] wide:self-end" : ""}`}>
+        <div className={`flex min-h-control flex-wrap items-center justify-between gap-x-4 ${choosing ? "" : "phone:hidden"} ${folded ? "wide:-mb-[calc(var(--spacing-control)+0.5rem)] wide:self-end" : ""}`}>
           <p className="min-w-0 flex-1 basis-24 text-label text-muted">{choosing ? "Escolha os que quer mudar." : launched(count)}</p>
           {choosing ? (
             <Link id={SELECT} href={to({})} replace scroll={false} className={`ml-auto ${button.tonal}`}>
@@ -108,14 +119,12 @@ export async function ListView({ db, categories, filters, later, count: counting
       {!choosing && (count > 0 || laterRows.length > 0) ? <DockedLink id={SELECT} label="Selecionar" href={to({ selecao: "1" })} scroll={false} /> : null}
       {orders ? (
         <>
-          {/* Where there is no table, whose heads do the same. */}
-          <LiveForm path={LIST} submit="Ordenar" className={`pb-1 wide:hidden ${choosing ? "" : "phone:flex phone:flex-wrap phone:items-center phone:gap-x-4"}`}>
+          {/* Where there is no table, whose heads do the same, nor the filters of a phone, which begin with it. */}
+          <LiveForm path={LIST} submit="Ordenar" className={`pb-1 wide:hidden ${choosing ? "" : "phone:hidden"}`}>
             {Object.entries({ ...keep, ...same }).map(([name, value]) => (
               <input key={name} type="hidden" name={name} value={value} />
             ))}
-            {/* On a phone, how many there are and their order share a line. */}
-            {choosing ? null : <p className="min-w-0 flex-1 basis-24 text-label text-muted desk:hidden">{launched(count)}</p>}
-            <Field label={<span className={choosing ? "" : "phone:sr-only"}>Ordem</span>}>
+            <Field label="Ordem">
               <Select live name="ordem" options={OTHERS} value={byDay ? null : order} empty={NEWEST} />
             </Field>
           </LiveForm>
@@ -129,22 +138,23 @@ export async function ListView({ db, categories, filters, later, count: counting
           key={JSON.stringify(keep)}
           at={new URLSearchParams({ ...keep, ...orderParams(order) }).toString()}
           sorts={sorts}
-          rows={page.rows}
+          rows={rows}
           later={laterRows}
           year={year}
           about={about}
-          offer={gathered && page.rows.length > 0 ? page.rows.length : null}
+          offer={gathered && rows.length > 0 ? rows.length : null}
           categories={categories}
           empty={nothing}
         />
       ) : (
         <>
           {folded ? (
-            <Fold list label={laterRows.length === 1 ? "Ver o lançamento por vir" : `Ver os ${laterRows.length} lançamentos por vir`}>
-              <Transactions rows={laterRows} year={year} later />
+            <Fold list ahead label={laterRows.length === 1 ? "Ver o lançamento por vir" : `Ver os ${laterRows.length} lançamentos por vir`}>
+              <Transactions rows={laterRows} year={year} later days={days} />
             </Fold>
           ) : null}
-          {page.rows.length === 0 ? nothing : <Transactions rows={page.rows} year={year} sorts={sorts} />}
+          {rows.length === 0 ? nothing : <Transactions rows={rows} year={year} sorts={sorts} days={days} />}
+          {days ? <Passing /> : null}
         </>
       )}
       {back || next ? <Foot back={back ? { label: before, href: back } : null} next={next ? { label: after, href: next } : null} /> : null}

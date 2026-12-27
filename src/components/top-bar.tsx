@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { type Act, useActs } from "./acts";
 import { InBar } from "./back-link";
+import { Tally } from "./badge";
 import { Bell } from "./bell";
 import { button } from "./button";
 import { DeskBar, type DeskHead } from "./desk-bar";
@@ -13,13 +14,13 @@ import { inPlace } from "./over";
 import { useScrolled } from "./scrolled";
 import { Sheet, sheetBody, useSheet } from "./sheet";
 
-type Head = { name: React.ReactNode; back?: React.ReactNode; root?: boolean; more?: Act[] };
+type Head = { name: React.ReactNode; passed?: React.ReactNode; back?: React.ReactNode; root?: boolean; more?: Act[] };
 
-/** The top of a page, which stays: 44 px on a phone, 56 on a computer (`DeskBar`). `more`: the secondary actions that are in it from the start. */
-export function TopBar({ name, back, root, more = [], ...desk }: Head & DeskHead) {
+/** The top of a page, which stays: 44 px on a phone, 56 on a computer (`DeskBar`). `more`: the secondary actions that are in it from the start. `passed`: what that of a phone says once the name has gone up, when it is not the name. */
+export function TopBar({ name, passed = name, back, root, more = [], ...desk }: Head & DeskHead) {
   return (
     <>
-      <PhoneBar name={name} back={back} root={root} more={more} />
+      <PhoneBar name={passed} back={back} root={root} more={more} />
       <DeskBar name={name} back={back} more={more} {...desk} />
     </>
   );
@@ -36,6 +37,7 @@ function PhoneBar({ name, back, root, more = [] }: Head) {
   /** Something other than the name is behind it. */
   const [ground, setGround] = useState(false);
   const acts = [...more, ...useActs("more", "phone")].filter((act) => !act.desk);
+  const later = useActs("bar");
   useScrolled((y) => {
     if (!bar.current?.checkVisibility()) return;
     const title = [...document.querySelectorAll<HTMLElement>("#conteudo h1")].find((h) => h.checkVisibility());
@@ -57,7 +59,17 @@ function PhoneBar({ name, back, root, more = [] }: Head) {
       <p aria-hidden className={`pointer-events-none! min-w-0 flex-1 truncate fit-title-3/6 leading-tight font-bold transition-opacity duration-fast ${named ? "" : "opacity-0"}`}>
         {name}
       </p>
-      {acts.length > 0 ? (
+      {named && later.length > 0 ? (
+        <div className="-mr-1 flex shrink-0">
+          {later.map((act) =>
+            act.icon && act.show ? (
+              <IconButton key={act.icon} look="bar" icon={act.icon} size={20} name={act.label} aria-haspopup={act.goes ? undefined : "dialog"} onClick={(e) => act.show(e.currentTarget)}>
+                <Tally n={act.count ?? 0} className="absolute top-0 right-0 ring-2 ring-paper" />
+              </IconButton>
+            ) : null,
+          )}
+        </div>
+      ) : acts.length > 0 ? (
         <Trailing acts={acts} raised={root && !ground} edge={root} />
       ) : root ? (
         // The one in the head has gone up with it.

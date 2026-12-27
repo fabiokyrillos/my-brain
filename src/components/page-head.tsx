@@ -16,12 +16,13 @@ const clears = (back: boolean, trailing: boolean) => `${back ? "phone:pl-[calc(v
  * phone, its name stands on the page. `name`: what the bar calls it, when that is not its title. `root`: one of the four
  * pages of the bar of a phone, which there has the round buttons of the app at the right. `edit`: the control that edits
  * what the page is named after, which has its place in the frame (`dock`); `trailing`: a phone has a control in its top
- * bar (`edit`, or `more`, what is in its "⋯"). `under`: a line right under the name.
+ * bar (`edit`, or `more`, what is in its "⋯"). `under`: a line right under the name. `passed`: what the bar of a phone says
+ * once the head has gone up, when it is more than the name.
  */
-export function PageHead({ title, name = title, back, root = false, edit, more, trailing = Boolean(edit || more), under, ...desk }: { title: React.ReactNode; name?: React.ReactNode; back?: React.ReactNode; root?: boolean; edit?: React.ReactNode; more?: Act[]; trailing?: boolean; under?: React.ReactNode } & DeskHead) {
+export function PageHead({ title, name = title, passed, back, root = false, edit, more, trailing = Boolean(edit || more), under, ...desk }: { title: React.ReactNode; name?: React.ReactNode; passed?: React.ReactNode; back?: React.ReactNode; root?: boolean; edit?: React.ReactNode; more?: Act[]; trailing?: boolean; under?: React.ReactNode } & DeskHead) {
   return (
     <>
-      <TopBar name={name} back={back} root={root} more={more} {...desk} />
+      <TopBar name={name} passed={passed} back={back} root={root} more={more} {...desk} />
       <header className={`flex flex-col ${under ? "" : "desk:hidden"}`}>
         <div className={`flex min-h-(--top) flex-wrap items-center justify-between gap-x-4 gap-y-2 desk:hidden ${clears(Boolean(back), trailing)}`}>
           <h1 className={`min-w-0 ${edit ? "flex-1 wrap-anywhere" : ""}`}>{title}</h1>
