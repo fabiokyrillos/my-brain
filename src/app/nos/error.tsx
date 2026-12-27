@@ -7,7 +7,7 @@ import { UsHead } from "../heads";
 /** What the address asked for, and what of it is safe. */
 function what(params: URLSearchParams): { what: string; safe: string } {
   const view = params.get("ver");
-  if (view === "retrospectiva") return params.get("parte") === "numeros" ? { what: "Não consegui somar o ano agora.", safe: "O que vocês guardaram continua aqui." } : { what: "Não consegui abrir os momentos agora.", safe: "Eles estão guardados." };
+  if (view === "retrospectiva") return { what: "Não consegui abrir os momentos agora.", safe: "Eles estão guardados." };
   if (view === "lugares") return params.get("lugar") ? { what: "Não consegui abrir este lugar.", safe: "As visitas e as fotos estão guardadas." } : { what: "Não consegui ler os lugares.", safe: "Eles estão guardados, com as visitas." };
   if (params.get("viagem")) return { what: "Não consegui abrir esta viagem.", safe: "O roteiro, as reservas e o checklist estão guardados." };
   if (params.get("dica")) return { what: "Não consegui abrir esta dica.", safe: "Ela está guardada, com as fotos." };

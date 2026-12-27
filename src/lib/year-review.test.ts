@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Category, Plan } from "./finance.ts";
-import { type Known, type ReviewRow, beforeWords, beganWords, blocksOf, nothingWords, readYear, readYearPart, tripsOf, untilWords, wayOf, wordsOf, yearHref, yearOf, yearsOf } from "./year-review.ts";
+import { type Known, type ReviewRow, beforeWords, beganWords, blocksOf, countsWords, nothingWords, readYear, tripsOf, untilWords, wayOf, wordsOf, yearHref, yearOf, yearsOf } from "./year-review.ts";
 
 const row = (part: ReviewRow["part"], rest: Partial<ReviewRow> = {}): ReviewRow => ({ part, place: 1, label: null, amount: 1234.5, items: 3, day: null, ...rest });
 const plain = (s: string) => s.replaceAll("\u00a0", " ");
@@ -11,14 +11,11 @@ const category = (id: string, kind: Category["kind"], name: string): Category =>
 const known: Known = { year: 2030, categories: [category("c1", "income", "Festa"), category("c2", "expense", "Festa")], plans: [], trips: new Map([[1, "t1"]]) };
 const search = (way: string | undefined) => Object.fromEntries(new URL(way ?? "", "http://a").searchParams);
 
-test("the part and the year of an address", () => {
-  assert.equal(readYearPart("numeros"), "numeros");
-  for (const asked of ["", "momentos", "outra", "constructor"]) assert.equal(readYearPart(asked), "momentos");
+test("the year of an address", () => {
   assert.equal(readYear("2029", TODAY), 2029);
   assert.equal(readYear("2031", TODAY), 2031);
   for (const asked of ["", "abcd", "2032", "9999", "0001", "1899", "20290", "-203", "2029.5"]) assert.equal(readYear(asked, TODAY), 2031);
   assert.equal(yearHref(2029), "/nos?ver=retrospectiva&ano=2029");
-  assert.equal(yearHref(2029, "numeros"), "/nos?ver=retrospectiva&ano=2029&parte=numeros");
   assert.deepEqual(yearOf([2029, 2029]), { year: 2029 });
   for (const read of [[], [2029, 2030]]) assert.equal(yearOf(read), null);
 });
@@ -119,4 +116,10 @@ test("the foot and the year with nothing", () => {
   assert.equal(untilWords(2031, TODAY), "Contado até hoje, 9 de maio.");
   assert.equal(untilWords(2030, TODAY), null);
   assert.equal(nothingWords(2029), "Nenhum lançamento em 2029.");
+});
+
+test("how many transactions a year is made of", () => {
+  const [spent, received] = [row("spent", { items: 1204 }), row("received", { items: 1 })];
+  assert.equal(countsWords([spent, received], 2030), "Em 2030: gasto em 1.204 lançamentos e recebido em 1 lançamento.");
+  assert.equal(countsWords([received], 2030), "Em 2030: recebido em 1 lançamento.");
 });

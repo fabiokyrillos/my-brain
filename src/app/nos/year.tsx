@@ -3,9 +3,11 @@ import { everyMonth } from "@/lib/finance";
 import { type HouseMember, houseToday, readMembers } from "@/lib/house";
 import { another, dayInFull, dayInShort, monthName, partsOf, signature } from "@/lib/moments";
 import type { Session } from "@/lib/session";
+import { analysisHref } from "@/lib/money-views";
 import { counted } from "@/lib/text";
 import { type Moment, momentCounts, momentYears, readMoments } from "@/lib/us";
-import { YEAR_PARTS, YEAR_PART_KEYS, type YearPart, yearHref, yearsOf } from "@/lib/year-review";
+import { yearHref, yearsOf } from "@/lib/year-review";
+import { LinkBlock } from "@/components/block";
 import { Columns } from "@/components/columns";
 import { EditDialog } from "@/components/edit-dialog";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
@@ -20,25 +22,29 @@ import { JarButton } from "./jar";
 import { Remember } from "./remember";
 
 /** The years that have a moment or a transaction, and the current one. */
-export async function offeredYears(db: SupabaseClient) {
+async function offeredYears(db: SupabaseClient) {
   const [moments, months] = await Promise.all([momentYears(db), everyMonth(db)]);
   return yearsOf([...moments, ...months.map((m) => Number(m.month.slice(0, 4)))], houseToday());
 }
 
-/** The year, and which of the two parts of it. */
-export function YearChoice({ years, year, part }: { years: number[]; year: number; part: YearPart }) {
+/** The year, and the way to all that it was in money. `money`: something was bought or received in it. */
+function YearChoice({ years, year, money }: { years: number[]; year: number; money: boolean }) {
   return (
     <>
-      {years.length > 1 ? <Segments label="Ano" tabs={years.map((y) => ({ href: yearHref(y, part), label: String(y), active: y === year }))} /> : null}
-      <Segments whole label="Retrospectiva" tabs={YEAR_PART_KEYS.map((p) => ({ href: yearHref(year, p), label: YEAR_PARTS[p], active: p === part }))} />
+      {years.length > 1 ? <Segments label="Ano" tabs={years.map((y) => ({ href: yearHref(y), label: String(y), active: y === year }))} /> : null}
+      {money ? (
+        <LinkBlock title="O ano em números" href={analysisHref(year)}>
+          <p className="-mt-3 text-meta text-muted">Gastos, compras, viagens e o que sobrou</p>
+        </LinkBlock>
+      ) : null}
     </>
   );
 }
 
-/** "Momentos": the year of the two, each moment on a paper like the one that goes into the jar at home. */
+/** "Retrospectiva": the year of the two, each moment on a paper like the one that goes into the jar at home. */
 export async function YearView({ session, year }: { session: Session; year: number }) {
   const db = session.supabase;
-  const [years, counts, moments, members] = await Promise.all([offeredYears(db), momentCounts(db, year), readMoments(db, year), readMembers(db)]);
+  const [years, months, counts, moments, members] = await Promise.all([offeredYears(db), everyMonth(db), momentCounts(db, year), readMoments(db, year), readMembers(db)]);
   const total = counts.reduce((sum, c) => sum + c.total, 0);
   const today = houseToday();
   const parts = partsOf(moments, today);
@@ -54,7 +60,7 @@ export async function YearView({ session, year }: { session: Session; year: numb
       left={
         // Beside the months it stays in view, so what does not fit in the window scrolls by itself.
         <div className={`flex flex-col gap-section ${first ? "wide:-mx-4 wide:-my-2 wide:max-h-[calc(100dvh-var(--top)-2rem)] wide:overflow-x-hidden wide:overflow-y-auto wide:px-4 wide:py-2" : "wide:max-w-xl"}`}>
-          <YearChoice years={years} year={year} part="momentos" />
+          <YearChoice years={years} year={year} money={months.some((m) => m.month.startsWith(`${year}-`) && m.month <= today.slice(0, 7))} />
           <header className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex min-w-0 flex-1 basis-44 flex-col gap-1">
               <p className="text-label text-muted">O nosso ano</p>

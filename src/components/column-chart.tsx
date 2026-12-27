@@ -26,8 +26,12 @@ export type ChartMonth = {
   ahead?: boolean;
   /** The month that the page around the chart is of: a mark under its name. */
   here?: boolean;
+  /** Under way, in a chart of a `line`: its column has stripes, as it is not over. */
+  going?: boolean;
 };
 
+/** Null: there is no transaction, which is not the same as nothing spent. */
+type Values = (number | null)[];
 type TableMonth = { month: string; name: string; values: number[]; items?: number };
 
 export type ChartView = {
@@ -35,12 +39,14 @@ export type ChartView = {
   label: string;
   /** Two columns a month; or only one, drawn in ink. */
   series: string[];
-  /** The first series is what the second is read against: a line over its columns. */
+  /** The first series is what the second is read against: a line over its columns, which breaks where there is none. */
   line?: boolean;
+  /** With a `line`: what is usual for a month, a dashed line across them all. */
+  usual?: number | null;
   /** What it draws may be below zero: a baseline, and the sign in every figure. */
   signed?: boolean;
   /** One per month: its amounts, how many transactions they are (a column of the table, for a view that has them), what they make (what was left, the difference between the years), if anything yet, and what they are of ("em 4 parcelas"). */
-  columns: { values: number[]; items?: number; note?: string; result?: { label: string; text: string; missing?: boolean }; stacked?: Stacked }[];
+  columns: { values: Values; items?: number; note?: string; result?: { label: string; text: string; missing?: boolean; /** Why there is none. */ none?: boolean }; stacked?: Stacked }[];
   /** One column a month, in three pieces from the line of zero, one for each of `series`: what is done, what is due and what is foreseen (`PIECES`). Each of `columns` is `stacked`. */
   stack?: { whole: string };
   /** The last rows of the table. */
@@ -48,6 +54,8 @@ export type ChartView = {
   /** Months that are only in the table, before and after the ones that are drawn. */
   before?: TableMonth[];
   more?: TableMonth[];
+  /** What is said of the year under its table. */
+  foot?: React.ReactNode;
 };
 
 /** What a column in pieces is as high as, what a screen reader is told of it, and the badge of its month when some of it is only foreseen. */
@@ -89,7 +97,7 @@ const Items = ({ of }: { of?: number }) => (of ? <span className="block font-nor
  * by month, as do the arrow keys; the mouse shows the month it is over, and a press keeps it. The same numbers are in the
  * table. All the figures come ready from the server. `nothing`: the months that have nothing, named in a line under the
  * plot, which says what the dashed mark is. `coming`: every month is still to come, as the words over the chart say.
- * `level`: a line across the columns of a `stack`.
+ * `level`: a line across the columns of a `stack`. In a chart of a `line` its table and the way to a month stand side by side.
  */
 export function ColumnChart({ months, views, start = months.length - 1, nothing, coming = false, level }: { months: ChartMonth[]; views: ChartView[]; start?: number; nothing?: string | null; coming?: boolean; level?: Level | null }) {
   const [kept, setKept] = useState(start);
@@ -116,7 +124,9 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
 
   const { stack } = view;
   const wholes = view.columns.flatMap((c) => c.stacked?.whole ?? []);
-  const lines = scaleOf(stack ? [...wholes, level?.value ?? 0] : view.columns.flatMap((c) => c.values));
+  const usual = view.usual ?? null;
+  const values = [...view.columns.flatMap((c) => c.values), usual].filter((v) => v !== null);
+  const lines = scaleOf(stack ? [...wholes, level?.value ?? 0] : values);
   const y = (value: number) => placeOf(value, lines, HEIGHT);
   const zero = y(0);
   /** The series that are columns, by their place; with a line, only the second. */
@@ -124,8 +134,10 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
   const { slot, wide, left } = columnsOf(months.length, drawn.length, width);
 
   const single = view.series.length === 1;
+  /** The series in the order they are said: beside a line, first what is read against it. */
+  const series = view.series.map((_, k) => (view.line ? view.series.length - 1 - k : k));
   const money = view.signed ? signedMoney : formatMoney;
-  const below = (stack ? wholes : view.columns.flatMap((c) => c.values)).some((v) => v < 0);
+  const below = (stack ? wholes : values).some((v) => v < 0);
   const partial = months.some((m) => m.partial);
   const ahead = months.some((m) => m.ahead);
   const empty = months.some((m) => m.empty);
@@ -137,14 +149,23 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
   const january = names.findIndex((m) => m.endsWith("-01"));
   const here = months.findIndex((m) => m.here);
   /** The figures of a row of the table: how many, when the view says it, and the amounts; or that there is nothing. */
-  const cells = ({ values, items }: { values: number[]; items?: number }) =>
+  const cells = ({ values, items }: { values: Values; items?: number }) =>
     items === 0 ? (
       <td colSpan={values.length + 1} className={`${amount} text-muted`}>nada</td>
     ) : (
       <>
         {counts ? <td className={`${amount} ${roomy}`}>{items}</td> : null}
         {values.map((v, k) => (
-          <td key={k} className={amount}>{view.signed && v > 0 ? "+" : ""}{bareMoney(v)}</td>
+          <td key={k} className={amount}>
+            {v === null ? (
+              <>
+                <span aria-hidden>–</span>
+                <span className="sr-only">sem lançamentos</span>
+              </>
+            ) : (
+              <>{view.signed && v > 0 ? "+" : ""}{bareMoney(v)}</>
+            )}
+          </td>
         ))}
       </>
     );
@@ -178,14 +199,24 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
     const { stacked } = view.columns[i];
     if (stacked) return stacked.said;
     const [m, { values, note, result }] = [months[i], view.columns[i]];
-    const words = [...(m.empty ? ["nada"] : view.series.map((s, k) => `${s.toLowerCase()} ${money(values[k])}`)), note ?? "", result ? `${result.label.toLowerCase()} ${result.text}` : "", m.partial ? "registros incompletos" : "", m.ahead ? "já lançado, por vir" : ""];
+    const words = [
+      ...(m.empty ? ["nada"] : series.map((k) => `${view.series[k].toLowerCase()} ${values[k] === null ? NONE : money(values[k])}`)),
+      usual === null ? "" : `costume ${money(usual)}`,
+      note ?? "",
+      result ? `${result.label.toLowerCase()}${result.none ? ":" : ""} ${result.text.replace(/\.$/, "")}` : "",
+      m.partial ? "registros incompletos" : "",
+      m.ahead ? "já lançado, por vir" : "",
+    ];
     return `${m.name[0].toUpperCase()}${m.name.slice(1)}: ${words.filter(Boolean).join(", ")}`;
   };
   const isComing = (m: ChartMonth) => coming || Boolean(m.ahead);
   /** What stands for a series in the month that is chosen, as it is drawn there. */
   const swatch = (k: number) =>
-    view.line && k === 0 ? "h-0.5! w-3.5! rounded-full bg-compare" : isComing(month) ? `rounded-tag hatched ${k === 0 && !single ? "-scale-x-100" : ""}` : month.partial ? `rounded-tag ${DASHED} ${k === 0 ? "border-compare" : "border-night"}` : `rounded-tag ${SWATCHES[single ? 1 : k]}`;
-  const name = `${stack ? view.label : view.series.join(" e ")} por mês`;
+    isComing(month) ? `rounded-tag hatched ${k === 0 && !single ? "-scale-x-100" : ""}` : month.partial ? `rounded-tag ${DASHED} ${k === 0 ? "border-compare" : "border-night"}` : `rounded-tag ${SWATCHES[single ? 1 : k]}`;
+  const name = `${stack ? view.label : view.line ? `${view.label}, ${series.map((k) => view.series[k]).join(" e ")},` : view.series.join(" e ")} por mês`;
+  /** The months where the line has something, and its runs of them. */
+  const there = view.line ? months.flatMap((_, i) => (view.columns[i].values[0] === null ? [] : [i])) : [];
+  const runs = runsOf(there.map((i) => names[i])).map((run) => run.map((n) => there[n]));
   const end = level ? levelEnd(wholes, level.value) : null;
 
   return (
@@ -207,6 +238,12 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
             <StackRead key={m.month} month={m} view={view} at={i} like={formatMoney(wholes.reduce((a, b) => (formatMoney(b).length > formatMoney(a).length ? b : a)))} seen={i === at} />
           ))}
         </div>
+      ) : view.line ? (
+        <div className="grid">
+          {months.map((m, i) => (
+            <LineRead key={m.month} month={m} view={view} series={series} at={i} seen={i === at} />
+          ))}
+        </div>
       ) : (
         <div data-chosen className="flex flex-col gap-1">
           <p className="font-semibold first-letter:uppercase">{month.name}</p>
@@ -217,7 +254,7 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
                   <span aria-hidden className={`size-2.5 shrink-0 ${swatch(i)}`} />
                   {name}
                 </dt>
-                <dd className="font-semibold whitespace-nowrap">{month.empty ? `Nada ${name.toLowerCase()}` : money(column.values[i])}</dd>
+                <dd className="font-semibold whitespace-nowrap">{month.empty ? `Nada ${name.toLowerCase()}` : money(column.values[i] ?? 0)}</dd>
               </div>
             ))}
             {column.result ? (
@@ -295,14 +332,16 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
             ))}
             {months.map((m, i) =>
               stack ? (
-                <Stack key={m.month} at={i} whole={wholes[i]} values={view.columns[i].values} left={left(i, 0)} wide={wide} y={y} hatch={hatch} />
+                <Stack key={m.month} at={i} whole={wholes[i]} values={view.columns[i].values.map((v) => v ?? 0)} left={left(i, 0)} wide={wide} y={y} hatch={hatch} />
               ) : (
                 drawn.map((k, n) => {
                   const value = view.columns[i].values[k];
-                  if (value === 0) return null;
+                  if (!value) return null;
                   const [under, tone] = [value < 0, single ? 1 : k];
                   const look = isComing(m)
                     ? { fill: `url(#${hatch}${single || k === 1 ? 0 : 1})`, className: "stroke-forecast", strokeWidth: 1, strokeDasharray: "3 2" }
+                    : m.going
+                      ? { fill: `url(#${hatch}due)`, className: under ? "stroke-danger" : "stroke-night", strokeWidth: 1 }
                     : m.partial
                       ? { className: `fill-card ${under ? "stroke-danger" : STROKES[tone]}`, strokeWidth: 1.5, strokeDasharray: "3 2" }
                       : { className: under ? "fill-danger" : FILLS[tone] };
@@ -313,11 +352,11 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
             {months.map((m, i) => (m.empty ? <line key={m.month} x1={slot * (i + 0.5) - Math.min(10, slot * 0.35)} x2={slot * (i + 0.5) + Math.min(10, slot * 0.35)} y1={zero} y2={zero} strokeWidth="2" strokeDasharray="3 2" className="stroke-warning-mark" /> : null))}
             {view.line ? (
               <g data-against>
-                {runsOf(names).map((run) => (
-                  <path key={run[0]} d={run.map((i, n) => `${n === 0 ? "M" : "L"}${(slot * (i + 0.5)).toFixed(2)} ${y(view.columns[i].values[0]).toFixed(2)}`).join("")} fill="none" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" className="stroke-compare" />
+                {runs.map((run) => (
+                  <path key={run[0]} d={run.map((i, n) => `${n === 0 ? "M" : "L"}${(slot * (i + 0.5)).toFixed(2)} ${y(view.columns[i].values[0]!).toFixed(2)}`).join("")} fill="none" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" className="stroke-compare" />
                 ))}
-                {months.map((m, i) => (
-                  <circle key={m.month} data-point={i} cx={slot * (i + 0.5)} cy={y(view.columns[i].values[0])} r="4" strokeWidth="1.5" className="fill-compare stroke-card" />
+                {there.map((i) => (
+                  <circle key={i} data-point={i} cx={slot * (i + 0.5)} cy={y(view.columns[i].values[0]!)} r="4" strokeWidth="1.5" className="fill-compare stroke-card" />
                 ))}
               </g>
             ) : null}
@@ -328,6 +367,12 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
                 <line x1={0} x2={width} y1={y(level.value)} y2={y(level.value)} strokeWidth="2" strokeDasharray="6 4" className="stroke-positive" />
               </g>
             ) : null}
+            {usual === null ? null : (
+              <g data-usual>
+                <line x1={0} x2={width} y1={y(usual)} y2={y(usual)} strokeWidth="4" className="stroke-card" />
+                <line x1={0} x2={width} y1={y(usual)} y2={y(usual)} strokeWidth="2" strokeDasharray="6 4" className="stroke-positive" />
+              </g>
+            )}
             {last > 0 ? <rect x={slot * at + slot * 0.1} width={slot * 0.8} y={HEIGHT + 3} height={3} rx={1.5} className="fill-night" /> : null}
           </svg>
           {level ? (
@@ -360,10 +405,11 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
         </p>
       ) : null}
 
+      <div className={view.line ? "flex flex-wrap items-start gap-2" : "contents"}>
       {!stack && months.some((m) => m.open) ? (
         <div className="flex min-h-control items-start">
           {month.open ? (
-            <Link href={month.open.href} className={`${button.tonal} relative`}>
+            <Link href={month.open.href} className={`${button.tonal} relative ${view.line ? "px-3!" : ""}`}>
               {month.open.label ?? `Abrir ${monthLabel(month.open.month)}`}
               <LinkPending />
             </Link>
@@ -371,7 +417,7 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
         </div>
       ) : null}
 
-      <Fold label="Ver os números em tabela">
+      <Fold {...(view.line ? { label: "Ver em tabela", less: "Esconder a tabela" } : { label: "Ver os números em tabela" })}>
         {stack ? <StackTable months={months} view={view} /> : (
           <table className="w-full text-right text-meta tabular-nums">
             <caption className="pb-1 text-left text-muted">Em reais{views.length > 1 ? `, ${view.label.toLowerCase()}` : ""}</caption>
@@ -393,6 +439,7 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
                     <Items of={view.columns[i].items} />
                     {m.partial ? <span className="block text-muted">incompleto</span> : null}
                     {m.ahead ? <span className="block text-muted">por vir</span> : null}
+                    {m.going ? <span className="block text-muted">até hoje</span> : null}
                   </th>
                   {cells(view.columns[i])}
                 </tr>
@@ -412,14 +459,53 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
             </tfoot>
           </table>
         )}
+        {view.foot}
       </Fold>
+      </div>
+    </div>
+  );
+}
+
+const NONE = "sem lançamentos";
+
+/** The chosen month of a chart of a `line`: its name, the figure of each mark beside that mark, and the difference, or why there is none. One that is not `seen` only keeps its room, so that the plot does not move under the finger. */
+function LineRead({ month, view, series, at, seen }: { month: ChartMonth; view: ChartView; series: number[]; at: number; seen: boolean }) {
+  const { values, result } = view.columns[at];
+  const money = view.signed ? signedMoney : formatMoney;
+  const column = `rounded-[3px] ${month.partial ? `${DASHED} border-night` : month.going ? PIECES[1] : "bg-night"}`;
+  const figures = [
+    ...series.map((k) => ({ name: view.series[k], swatch: k === 0 ? "h-0.5! w-3.5! rounded-full bg-compare" : column, value: values[k] })),
+    ...(view.usual == null ? [] : [{ name: "costume", swatch: "h-0! w-4! border-t-2 border-dashed border-positive", value: view.usual }]),
+  ];
+  return (
+    <div {...(seen ? { "data-chosen": true } : { "aria-hidden": true })} className={`flex min-w-0 flex-col gap-0.5 [grid-area:1/1] ${seen ? "" : "invisible"}`}>
+      <p className="font-semibold first-letter:uppercase">{month.name}</p>
+      <dl className="flex flex-wrap gap-x-4 gap-y-0.5 text-meta">
+        {figures.map(({ name, swatch, value }) => (
+          <div key={name} className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+            <dt className="flex items-center gap-1.5 text-muted">
+              <span aria-hidden className={`size-2.5 shrink-0 ${swatch}`} />
+              {name}
+            </dt>
+            <dd style={value === null ? undefined : fitted(money(value), "var(--text-meta)")} className={value === null ? "text-muted" : "font-semibold whitespace-nowrap"}>{value === null ? NONE : money(value)}</dd>
+          </div>
+        ))}
+        {result ? (
+          <div className="flex w-full min-w-0 flex-wrap gap-x-1.5">
+            <dt className="text-muted">{result.label}{result.none ? ":" : ""}</dt>
+            <dd className={result.none ? "text-muted" : "font-semibold"}>{result.text}</dd>
+          </div>
+        ) : null}
+      </dl>
+      {month.partial ? <p className="text-meta text-muted">Registros incompletos neste mês.</p> : null}
     </div>
   );
 }
 
 /** The chosen month of a chart of pieces: its name, the way to it, what it is as high as, and each piece that is above zero. One that is not `seen` only keeps its room. */
 function StackRead({ month, view, at, like, seen }: { month: ChartMonth; view: ChartView; at: number; like: string; seen: boolean }) {
-  const { values, stacked } = view.columns[at];
+  const { stacked } = view.columns[at];
+  const values = view.columns[at].values.map((v) => v ?? 0);
   if (!stacked) return null;
   const go = month.open ? (month.open.label ?? `Abrir ${monthLabel(month.open.month)}`) : null;
   return (
@@ -484,7 +570,8 @@ function StackTable({ months, view }: { months: ChartMonth[]; view: ChartView })
       </thead>
       <tbody className="divide-y divide-line">
         {months.map((m, i) => {
-          const { values, stacked } = view.columns[i];
+          const { stacked } = view.columns[i];
+          const values = view.columns[i].values.map((v) => v ?? 0);
           return (
             <tr key={m.month}>
               <th scope="row" className="py-2 pr-2 text-left font-normal">

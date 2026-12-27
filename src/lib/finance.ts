@@ -331,48 +331,19 @@ export function leftOver(received: number, spent: number) {
   return { label: value < 0 ? "Faltou" : "Sobrou", value, text: formatMoney(Math.abs(value)), missing: value < 0 };
 }
 
-// The comparison of two years and the forecast ("Análise"). They judge, so they rest only on months that are whole, in
-// the past and not after the day until when the records are complete.
+// The forecast ("Análise"), and what is said of a comparison. It judges, so it rests only on months that are whole, in the
+// past and not after the day until when the records are complete.
 
 const settled = (month: string, today: string, until: string) => monthRange(month).to < today && monthRange(month).to <= until;
-const monthsIn = (year: number, n = 12) => monthsOf(yearRange(year)).slice(0, n);
 
-/**
- * How many months, from January, two years are compared by: the ones settled in both. `cut`: there would be more if the
- * records were complete.
- */
-export function comparedMonths(year: number, other: number, today: string, until: string) {
-  const upTo = (limit: string) => Math.min(...[year, other].map((y) => monthsIn(y).filter((m) => settled(m, today, limit)).length));
-  const count = upTo(until);
-  return { count, cut: count < upTo("9999-12-31") };
-}
-
-/**
- * Of the first `count` months of two years, those that have records in both (1 is January): only they are compared, as a
- * month without a row is not one in which nothing was spent. `inARow`: with no month missing between them.
- */
-export function sharedMonths(every: Pick<MonthTotals, "month">[], year: number, other: number, count: number) {
-  const has = new Set(every.map((m) => m.month));
-  const [here, there] = [monthsIn(year, count), monthsIn(other, count)];
-  const months = here.flatMap((m, i) => (has.has(m) && has.has(there[i]) ? [i + 1] : []));
-  return { months, inARow: months.length > 0 && months[months.length - 1] - months[0] === months.length - 1 };
-}
-
-/** Those months in words: "em outubro", "de outubro a dezembro", "em janeiro, março e abril". */
+/** Months of a year in words, by their numbers (1 is January): "em outubro", "de outubro a dezembro", "em janeiro, março e abril". */
 export const monthsSpan = (months: number[]) => {
   const [first, last] = [months[0], months[months.length - 1]];
   return months.length > 1 && last - first === months.length - 1 ? `de ${NAMES[first - 1]} a ${NAMES[last - 1]}` : `em ${listOf(months.map((m) => NAMES[m - 1]))}`;
 };
 
-/** "de janeiro a junho", or "em janeiro". */
-export const monthSpan = (count: number) => (count === 1 ? `em ${NAMES[0]}` : `de ${NAMES[0]} a ${NAMES[count - 1]}`);
-
 /** "a", "a e b", "a, b e c". */
 export const listOf = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}` : names.join(""));
-
-/** The first `count` months of a year; a month without rows is zero. */
-export const firstMonths = (every: MonthTotals[], year: number, count: number): MonthTotals[] =>
-  monthsIn(year, count).map((month) => every.find((m) => m.month === month) ?? { month, spent: 0, received: 0 });
 
 /** From one value to another: the change in money, and as a whole percentage unless the earlier one is zero. */
 export function change(before: number, after: number) {
@@ -484,19 +455,6 @@ export function untilTodayWords(today: string, compared: boolean) {
   const day = Number(today.slice(8));
   if (compared) return `Totais e comparações até hoje, dia ${day === 1 ? "1º" : day}.`;
   return today < monthRange(today.slice(0, 7)).to ? "Os totais contam só até hoje." : null;
-}
-
-export type Moved = { label: string; before: number | null; after: number | null; value: number; percent: number | null };
-
-/** The categories of two periods, from the largest rise to the largest fall; null where one has no row of it. */
-export function whatMoved(before: TotalRow[], after: TotalRow[]): Moved[] {
-  const of = (rows: TotalRow[], label: string) => rows.find((r) => r.label === label)?.total ?? null;
-  return [...new Set([...after, ...before].map((r) => r.label))]
-    .map((label) => {
-      const [b, a] = [of(before, label), of(after, label)];
-      return { label, before: b, after: a, ...change(b ?? 0, a ?? 0) };
-    })
-    .sort((x, y) => y.value - x.value || x.label.localeCompare(y.label, "pt-BR"));
 }
 
 /** The middle value, to the cent; of an even number of them, halfway between the two in the middle. */
