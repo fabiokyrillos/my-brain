@@ -60,7 +60,7 @@ export function AccountHero(of: Of) {
       {...sheetOf(of)}
       about={
         <div className="@container flex flex-col gap-2">
-          <Figure as="heading" size="xl" label={label} state={state} apart={!ahead} value={formatMoney(value)} tone={ahead ? "text-forecast" : ""} />
+          <Figure as="heading" asOne size="xl" label={label} state={state} apart={!ahead} value={formatMoney(value)} tone={ahead ? "text-forecast" : ""} />
           <p style={size} className={ahead ? "text-meta text-muted" : "leading-normal wrap-anywhere"}>
             {verdict && !ahead ? <Amounts>{words}</Amounts> : words}
           </p>

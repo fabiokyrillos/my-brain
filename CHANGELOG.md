@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.7.1 · pequena · 2026-12-26
+Acertos no Resumo
+- Quando falta dinheiro no mês, o número aparece sem o sinal de menos: a palavra "falta" já diz.
+- A barra de cada categoria sem teto mostra também o que está lançado para os próximos dias.
+- O costume não aparece mais em meses antigos, de antes dos meses que ele resume.
+- No computador, a tabela de categorias ficou mais limpa.
+
 ## 4.7.0 · média · 2026-12-26
 O costume de cada categoria
 - Em "Para onde foi", cada barra sem teto ganhou uma marca do que é costume gastar na categoria, e um aviso quando o mês passou disso.

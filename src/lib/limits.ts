@@ -32,7 +32,7 @@ export async function limitsOverview(db: SupabaseClient, month: string): Promise
 }
 
 /** What is usual for the categories of a month; the comment of its migration says what each figure is. `usual`: null with fewer than three months to go by; `over_usual`: how much the month has over it, with what is launched for its days to come. */
-export type Usual = { usual_months: string[]; rows: { category: string; usual: number | null; over_usual: number | null }[] };
+export type Usual = { month: string; usual_months: string[]; rows: { category: string; to_come: number; usual: number | null; over_usual: number | null }[] };
 
 /** `category_usual`, of a `YYYY-MM` month. */
 export async function categoryUsual(db: SupabaseClient, month: string): Promise<Usual> {
@@ -41,8 +41,14 @@ export async function categoryUsual(db: SupabaseClient, month: string): Promise<
   return data as Usual;
 }
 
-/** A line of "Para onde foi": what a category had in the month, how much that is of all that was spent, its limit, and what is usual for it with how much the month is over that. */
-export type Where = { name: string; total: number; share: string | null; limit: Limit | null; usual: number | null; over: number | null };
+/** What is usual, for the month that it was asked of: none for one before the first of the months that it is made of, which all came after it. */
+export const usualThen = (of: Usual | null) => (of && of.month.slice(0, 7) < (of.usual_months[0] ?? "") ? null : of);
+
+/**
+ * A line of "Para onde foi": what a category had in the month, how much that is of all that was spent, its limit, and what is usual for it with how much the month is over that.
+ * `coming`: what is launched for the days to come of the current month, which that counts; zero for one with a limit, which has its own.
+ */
+export type Where = { name: string; total: number; coming: number; share: string | null; limit: Limit | null; usual: number | null; over: number | null };
 
 /**
  * The categories of a month as `finance_totals` gave them, the largest first, each with its limit; then the limits of those that had nothing.
@@ -51,7 +57,10 @@ export type Where = { name: string; total: number; share: string | null; limit: 
 export function whereItWent(spent: TotalRow[], limits: Limit[], whole: number, state: ReturnType<typeof periodState>, usual: Usual | null = null): Where[] {
   const [of, had] = [new Map(limits.map((l) => [l.category, l])), new Set(spent.map((r) => r.label))];
   const known = new Map(usual?.rows.map((r) => [r.category, r]));
-  const line = (name: string, total: number, share: string | null): Where => ({ name, total, share, limit: of.get(name) ?? null, usual: known.get(name)?.usual ?? null, over: known.get(name)?.over_usual ?? null });
+  const line = (name: string, total: number, share: string | null): Where => {
+    const [limit, its] = [of.get(name) ?? null, known.get(name)];
+    return { name, total, coming: state === "current" && !limit ? (its?.to_come ?? 0) : 0, share, limit, usual: its?.usual ?? null, over: its?.over_usual ?? null };
+  };
   return [
     ...spent.map((r) => line(r.label, r.total, shareText(r.total, whole))),
     ...limits.filter((l) => !had.has(l.category)).map((l) => line(l.category, state === "ahead" ? l.to_come : l.spent, null)),
@@ -59,7 +68,7 @@ export function whereItWent(spent: TotalRow[], limits: Limit[], whole: number, s
 }
 
 /** The one scale of the bars and of their ticks: the largest of what the categories have and of what is usual for them. */
-export const whereScale = (all: Where[]) => Math.max(0, ...all.flatMap((w) => [w.total, w.usual ?? 0]));
+export const whereScale = (all: Where[]) => Math.max(0, ...all.flatMap((w) => [w.total, w.total + w.coming, w.usual ?? 0]));
 
 /** Where the tick of a line is, as an amount: at what is usual for a category. One with a limit is measured by it and has none, and neither has a usual of zero. */
 export const tickOf = (w: Where) => (!w.limit && w.usual !== null && w.usual > 0 ? w.usual : null);
@@ -80,13 +89,13 @@ export function inView(all: Where[], first: number): { seen: Where[]; rest: Wher
   return rest.length > 1 ? { seen: all.filter(stays), rest } : { seen: all, rest: [] };
 }
 
-/** What a row says, in a month that is over, under way or still to come: the amount, the limit it is of, and what is left or was passed. */
+/** What a row says, in a month that is over, under way or still to come: the amount, the limit it is of, and `under` it what is left or was passed, `left`, with what that counts, `counting`; a table has the two apart. */
 export function limitWords(l: Limit, state: ReturnType<typeof periodState>) {
   const amount = { past: `Ficou em ${uncut(l.spent)}`, current: uncut(l.spent), ahead: `Já lançado: ${uncut(l.to_come)}` }[state];
   // The function gives it with a sign, which the word says.
   const left = `${l.over ? "Passou" : state === "past" ? "Sobraram" : "Faltam"} ${uncut(Math.abs(l.left_amount))}`;
-  const counting = state === "current" && l.to_come !== 0 ? `, contando ${uncut(l.to_come)} que ainda vencem este mês` : "";
-  return { amount, of: `de ${uncut(l.monthly_limit)}`, under: left + counting };
+  const counting = state === "current" && l.to_come !== 0 ? `contando ${uncut(l.to_come)} que ainda vencem este mês` : null;
+  return { amount, of: `de ${uncut(l.monthly_limit)}`, left, counting, under: [left, counting].filter(Boolean).join(", ") };
 }
 
 /** Why a text is no limit, or null: an empty field is a category with none. */

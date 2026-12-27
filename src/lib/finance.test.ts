@@ -40,6 +40,7 @@ import {
   repetition,
   share,
   sharedMonths,
+  sharedWhy,
   shareText,
   uncomparedWords,
   shiftPeriod,
@@ -363,4 +364,15 @@ test("why a figure is compared with nothing", () => {
   assert.equal(uncomparedWords([{ ...b, known: true }]), "Sem registros de maio de 2030 para comparar.");
   assert.equal(uncomparedWords([a, { ...b, known: true }]), "Registros incompletos para comparar com abril. Sem registros de maio de 2030 para comparar.");
   assert.equal(uncomparedWords([]), "");
+});
+
+test("one reason for all: only when none is compared, and all for the same one", () => {
+  const [none, other] = [{ why: "Sem registros de abril para comparar.", compared: false }, { why: "Sem registros de maio para comparar.", compared: false }];
+  assert.equal(sharedWhy([none, { ...none }]), none.why);
+  assert.equal(sharedWhy([none, other]), null);
+  assert.equal(sharedWhy([none, { ...none, compared: true }]), null, "one of them is compared with another month");
+  assert.equal(sharedWhy([{ ...none, compared: true }, { ...none, compared: true }]), null);
+  assert.equal(sharedWhy([{ why: "", compared: true }, none]), null);
+  assert.equal(sharedWhy([{ why: "", compared: false }, { why: "", compared: false }]), null);
+  assert.equal(sharedWhy([]), null);
 });

@@ -780,3 +780,11 @@ One line per decision, newest last.
 - 2026-12-26: The column "Costume" has the amount of every category that has one, also of those with a limit; when no category has one, there is no column.
 - 2026-12-26: When the limits cannot be read nothing of what is usual is said, as nobody knows which categories are measured by a limit.
 - 2026-12-26: "Pede atenção", the panel and "Faturas do mês" come with the page, in one wait, so that nothing moves; a slow account keeps the waiting shape of the whole page.
+- 2026-12-26: When the hero says that money lacks its figure has no sign, by the coordinator: the label, the tag and the legend say it. A screen reader hears the label and the figure as one.
+- 2026-12-26: The bar of a category with no limit also has what is launched for the days to come of the current month, hatched, as the meter of a limit has: a bar never ends before its tick while its word says that it passed.
+- 2026-12-26: A month before the first of the months that a usual is made of is not read against it: no tick, no word, no key, no column.
+- 2026-12-26: In the table of "Para onde foi" the column "Do teto" has two lines at most; what a limit counts of the days to come stands under the name of the category.
+- 2026-12-26: The two cards beside each other in "Resumo" begin at the same line, and each ends where what it holds does.
+- 2026-12-26: "Compras do mês" says "sem comparação" once, in its head, when neither figure is compared and for the same reason.
+- 2026-12-26: The scale of "Para onde foi", which counts what is usual for every category shown, and the column "Costume", with the amount also of a category with a limit, stay as phase 49 left them, by the coordinator.
+- 2026-12-26: A usual of zero has the word and no tick, by the coordinator.

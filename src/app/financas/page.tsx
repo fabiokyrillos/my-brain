@@ -29,6 +29,7 @@ import {
   readCategories,
   readCompleteUntil,
   readPeriod,
+  sharedWhy,
   shiftMonth,
   signedMoney,
   total,
@@ -116,18 +117,22 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
   const named = namedMonth(month, today);
   const longest = [formatMoney(spent.total), signedMoney(received.total)].reduce((a, b) => (b.length > a.length ? b : a));
 
-  /** Under a figure, how it stands to the same one of other months; beside it, one chip for all that it could not be compared with. */
+  /** How a figure stands to the same one of other months, and why not to some of them. */
   const compared = (kind: "expense" | "income", after: number) => {
     const each = others.map(({ other, before: of }) => {
       const before = of?.[kind === "expense" ? 0 : 1];
       return { other, before, said: before && before.items > 0 ? comparedWords(before.total, after, other.name) : null };
     });
-    const why = uncomparedWords(each.filter((e) => !e.said).map((e) => e.other));
     return {
-      beside: why ? <Uncompared why={why} /> : null,
-      children: each.map(({ other, before, said }) => (said && before ? <Compared key={other.words} kind={kind} said={said} against={`${other.words} · ${uncut(before.total)}`} /> : null)),
+      why: uncomparedWords(each.filter((e) => !e.said).map((e) => e.other)),
+      compared: each.some((e) => e.said),
+      lines: each.map(({ other, before, said }) => (said && before ? <Compared key={other.words} kind={kind} said={said} against={`${other.words} · ${uncut(before.total)}`} /> : null)),
     };
   };
+  const [spentBeside, receivedBeside] = [compared("expense", spent.total), compared("income", received.total)];
+  /** Said once in the head of the block, when it is the same of both; else by one chip beside each figure. */
+  const neither = sharedWhy([spentBeside, receivedBeside]);
+  const under = ({ why, lines }: ReturnType<typeof compared>) => ({ beside: why && !neither ? <Uncompared why={why} /> : null, children: lines });
 
   /** What the month shows of its purchases alone, never of the account: today's day is the end of both. */
   const made = ahead || nothing ? null : difference(received.total, spent.total);
@@ -155,8 +160,8 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
               </div>
             )}
             <div className="@container/pair narrow:order-3">
-              {/* Side by side where the table of the categories has room beside the chart, and as high as each other there. */}
-              <div className="grid gap-x-6 gap-y-section desk:@min-[48rem]/pair:grid-cols-2">
+              {/* Side by side where the table of the categories has room beside the chart: from the same line, each as high as what it holds. */}
+              <div className="grid items-start gap-x-6 gap-y-section desk:@min-[48rem]/pair:grid-cols-2">
                 <Block on="card" title="O que sai da conta" count={member ? `${AROUND} meses` : undefined}>
                   {!member ? null : (
                     <Part what="Não consegui ler os meses em volta agora." safe={SAFE} waiting={<PartShapes><MonthsShape /></PartShapes>} read={around}>
@@ -164,7 +169,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
                     </Part>
                   )}
                   {/* On a phone it is the only way there: it stands whatever became of the chart. */}
-                  <ul className="mt-auto border-t border-line font-semibold">
+                  <ul className="border-t border-line font-semibold">
                     <Row title="Compromissos: parcelas e contas de todo mês" href={commitments} />
                   </ul>
                 </Block>
@@ -196,10 +201,10 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
                   Aqui você vê quanto entrou, quanto saiu e para onde foi.
                 </Empty>
               ) : (
-                <Block on="card" title="Compras do mês">
+                <Block on="card" title="Compras do mês" action={neither ? <Uncompared why={neither} /> : null}>
                   <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-x-4 gap-y-3">
-                    <Figure size="m" like={longest} label={ahead ? "Gasto já lançado para o mês" : "Gasto no mês"} value={formatMoney(spent.total)} {...compared("expense", spent.total)} />
-                    <Figure size="m" like={longest} label={ahead ? "Recebido já lançado" : "Recebido"} value={signedMoney(received.total)} tone={cameIn(received.total)} {...compared("income", received.total)} />
+                    <Figure size="m" like={longest} label={ahead ? "Gasto já lançado para o mês" : "Gasto no mês"} value={formatMoney(spent.total)} {...under(spentBeside)} />
+                    <Figure size="m" like={longest} label={ahead ? "Recebido já lançado" : "Recebido"} value={signedMoney(received.total)} tone={cameIn(received.total)} {...under(receivedBeside)} />
                     {ahead ? <Figure size="m" label="Lançamentos" value={String(count)} /> : null}
                     {made === null || member ? null : <Figure size="m" label="Diferença" value={formatMoney(made)} />}
                   </dl>

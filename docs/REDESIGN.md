@@ -199,13 +199,20 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 19. Timed on the hosted project by the coordinator: `month_series` takes about a quarter of a second for the eight months of "Resumo" and four tenths for the twelve of "Compromissos"; `finance_attention` about three tenths in the current month.
 20. A cost of every month that is launched for a later day of the month is launched: "Pede atenção" does not ask for it.
 21. The sentence of a cost that was not launched fits any name: "Falta lançar Escola em dezembro".
+22. When the hero says that money lacks ("falta", "faltou", "deve faltar"), its figure has no sign: the label, the tag "Mês negativo" and the legend "Falta" carry it. A screen reader hears the label and the figure as one.
+23. The bar of a category with no limit agrees with its word: in the current month it also has what is launched for the days to come, as the meter of a limit has. The share beside the name stays that of what was spent.
+24. A month before the first of those that a usual is made of is not read against it: they all came after it.
+25. In the table of "Para onde foi", the column "Do teto" keeps what is short, in two lines at most; what a limit counts of the days to come goes under the name of the category.
+26. The two cards side by side in "Resumo" begin at the same line, and each ends where what it holds does.
+27. "Compras do mês" says "sem comparação" once, in its head, when neither of its figures is compared and for the same reason.
+28. As phase 49 left them: the scale of "Para onde foi" counts what is usual for every category that is shown; the column "Costume" has the amount also for a category with a limit; a usual of zero has a word and no tick.
 
 ## 12. Finanças opens with what is left (phase 44)
 
 1. The tabs are "Resumo", "Lançamentos" and "Análise". "Compromissos" (what "Futuro" was) is a page of its own, which "Resumo" leads to.
 2. The one panel of "Resumo" says what is left in the account in the month, by `month_verdict` (section 14), and by `account_month` when that cannot be read; of a month to come, what is foreseen to leave it. What was received less what was bought is another figure, "Diferença", and is only in the sheet of the account, which says that it is not that.
 3. A statement that is missing is said right under the panel, as a row of "Pede atenção" (section 16), and never only in the sheet; the figure then has the word "parcial" beside its name.
-4. "Para onde foi" has each category once: against its limit when it has one, and else against the largest, in `compare`, without a track, with a tick at what is usual for it (section 17). It is the one list where a bar is not the part that its percentage says: the brief of the phase asks for it.
+4. "Para onde foi" has each category once: against its limit when it has one, and else against the largest, in `compare` and then hatched for what is still to come, without a track, with a tick at what is usual for it (section 17). It is the one list where a bar is not the part that its percentage says: the brief of the phase asks for it.
 5. What asks for attention (section 16), the account over the months and a usual month in the charts (section 15) came when the database gave them.
 
 ## 13. The computer has a frame and a scale of its own (phase 45)
@@ -219,7 +226,7 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 
 ## 14. The verdict of the month (phase 46)
 
-1. **The label** says how sure the figure is: "Sobrou" or "Faltou" of a month that is over, "Deve sobrar" or "Deve faltar" while something is still expected in or out, "Sobra" or "Falta" once nothing is. The figure is `left` of `month_verdict`, which counts the income still to come.
+1. **The label** says how sure the figure is: "Sobrou" or "Faltou" of a month that is over, "Deve sobrar" or "Deve faltar" while something is still expected in or out, "Sobra" or "Falta" once nothing is. The figure is `left` of `month_verdict`, which counts the income still to come; when it lacks, the figure has no sign.
 2. **The tag**, at the end of the label's line, or under it where there is no room: "Mês folgado" and "Mês justo" on `sun`, "Mês negativo" on white, in `danger`, with the octagon. None without a verdict: a statement is missing ("parcial"), there is no usual month, nothing comes in, or the month is to come.
 3. **The bar** has for track the larger of what comes in and of what leaves. On it, in this order: what left (white), what falls due (hatched), what is foreseen (a dashed outline), what is left (`sun`). When more leaves than comes in, a mark is where the income ends, and what is past it is `danger`, with a line of white or a light ground, as `danger` alone does not reach 3:1 on `night`. It is the one meter, 8 px high, hidden from a screen reader.
 4. **The legend** is what is read: each part above zero with its figure in full, one under the other on a phone, in one row where there is room.
@@ -246,9 +253,9 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 
 ## 17. What is usual for each category (phase 49)
 
-1. **What is usual** is the median of a category in the last six settled months, by `category_usual` alone. It is of today, whatever the month that is shown. The page only reads the sign of `over_usual`.
-2. **The tick**: a category with no limit has one on its bar, at what is usual for it, broken where the mark of a limit is whole. Bars and ticks are on one scale: the largest of what the categories shown have and of what is usual for them. One with a limit is measured by it, and has no tick.
+1. **What is usual** is the median of a category in the last six settled months, by `category_usual` alone. It is of today, whatever the month that is shown; a month before the first of those six has nothing of it. The page only reads the sign of `over_usual`.
+2. **The tick**: a category with no limit has one on its bar, at what is usual for it, broken where the mark of a limit is whole. In the current month the bar goes on, hatched, with what is launched for the days to come, which the word counts too. Bars and ticks are on one scale: the largest of what the categories shown have and of what is usual for them. One with a limit is measured by it, and has no tick.
 3. **The word**, only when a category with no limit is over: "R$ … acima do costume" of a month that is over, "Já passou R$ … do costume" of the current one, in `warning`, after the arrow up. Of what is normal, and of a month to come, nothing is said.
 4. **The key** is one chip in the head of the group, there only when a tick is drawn: the tick and "costume". Pressed, it says which months it is made of.
-5. **On a computer** the table has the column "Costume" from 38rem on; with less room it leaves, and the word stays, in one line that goes on under the amount.
+5. **On a computer** the table has the column "Costume" from 38rem on; with less room it leaves, and the word stays, in one line that goes on under the amount. What a limit counts of the days to come stands there in the same way; the column "Do teto" has never more than two lines.
 6. When it cannot be read the group is as it was before, and nothing says so.

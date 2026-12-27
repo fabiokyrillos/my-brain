@@ -415,6 +415,9 @@ export function uncomparedWords(others: { words: string; known: boolean }[]) {
   return [of(false) && `Registros incompletos para comparar com ${of(false)}.`, of(true) && `Sem registros de ${of(true)} para comparar.`].filter(Boolean).join(" ");
 }
 
+/** The one reason why none of these figures is compared with anything, which is then said once for all of them; null when one is compared, has nothing to say, or has another reason. */
+export const sharedWhy = (figures: { why: string; compared: boolean }[]) => (figures.length > 0 && figures.every((f) => f.why && !f.compared && f.why === figures[0].why) ? figures[0].why : null);
+
 /**
  * How a month's total stands to another's, `before`: "12% a mais", "5% a menos", "igual a …" when it rounds to no
  * difference, "mais de 10 vezes" when a percentage would say nothing. Null when there is nothing to compare with.

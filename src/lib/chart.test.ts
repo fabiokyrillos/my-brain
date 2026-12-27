@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { columnPath, columnsOf, isNamed, levelEnd, limitPieces, monthAt, monthPieces, placeOf, ratio, runsOf, scaleOf, stackOf, twoPieces } from "./chart.ts";
+import { columnPath, columnsOf, isNamed, levelEnd, limitPieces, monthAt, monthPieces, placeOf, ratio, runsOf, scaleOf, sharePieces, stackOf, twoPieces } from "./chart.ts";
 
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
 
@@ -26,6 +26,16 @@ test("what passed a limit is past its mark, and what is still to come is told ap
     const { mark, pieces } = limitPieces({ limit, spent, coming });
     close(pieces.reduce((n, p) => n + p.size, 0) / mark, (spent + coming) / limit);
   }
+});
+
+test("what was spent and what is still to come, on the scale of a list", () => {
+  assert.deepEqual(sharePieces({ spent: 200, coming: 100, largest: 800 }), [{ size: 0.25, look: "share" }, { size: 0.125, look: "coming" }]);
+  assert.deepEqual(sharePieces({ spent: 200, coming: 0, largest: 800 }), [{ size: 0.25, look: "share" }]);
+  assert.deepEqual(sharePieces({ spent: 0, coming: 100, largest: 800 }), [{ size: 0.125, look: "coming" }]);
+  // A refund to come takes nothing from what was spent; one larger than what was spent hides that much of what is to come.
+  assert.deepEqual(sharePieces({ spent: 200, coming: -50, largest: 800 }), [{ size: 0.25, look: "share" }]);
+  assert.deepEqual(sharePieces({ spent: -100, coming: 300, largest: 800 }), [{ size: 0.25, look: "coming" }]);
+  assert.deepEqual(sharePieces({ spent: 0, coming: 0, largest: 0 }), []);
 });
 
 test("the lines of a scale are round, hold every value and have zero among them", () => {

@@ -135,8 +135,8 @@ test("what Resumo opens with: what is left, with what came in and what leaves, b
   const current = { ...sums, state: "current" as const };
   assert.deepEqual(said({ ...current, forecast: nothing }, "2030-08"), ["Sobra na conta em agosto", 287.7, "Entraram R$ 700,00 até hoje e saem R$ 412,30."]);
   assert.deepEqual(said({ ...current, forecast: { ...nothing, total: 205 } }, "2030-08"), ["Sobra do que já é certo em agosto", 287.7, "Entraram R$ 700,00 até hoje e saem R$ 412,30. R$ 412,30 já certos e R$ 205,00 previstos."]);
-  // Under zero the word says it too, and the figure keeps its sign.
-  assert.deepEqual(said({ ...current, left: -12.5, forecast: { ...nothing, total: 205 } }, "2030-08").slice(0, 2), ["Falta na conta em agosto", -12.5]);
+  // Under zero the word says it, and the figure has no sign.
+  assert.deepEqual(said({ ...current, left: -12.5, forecast: { ...nothing, total: 205 } }, "2030-08").slice(0, 2), ["Falta na conta em agosto", 12.5]);
   assert.equal(said({ left: 0 }, "2030-05")[0], "Sobra na conta em maio");
   const ahead = one({ state: "ahead", left: null, forecast: { ...nothing, total: 5 }, total: 5 });
   assert.deepEqual(accountHero(ahead, "2030-09"), { label: "Previsto para sair em setembro", value: 5, words: accountWords(ahead) });
@@ -223,6 +223,14 @@ test("the hero's label: what is expected only while something is, and lacking on
   for (const one of ["income_to_come", "out_due", "out_foreseen"] as const) assert.equal(label({ ...settled, [one]: 0.01 }), "Deve sobrar na conta em agosto");
   assert.equal(verdictHero(one(), past(), "2030-05").label, "Sobrou na conta em maio");
   assert.equal(verdictHero(one(), past({ left: -0.01 }), "2029-05").label, "Faltou na conta em maio de 2029");
+});
+
+test("the hero's figure: the amount of the database, without its sign when the label says that it lacks", () => {
+  const value = (v: Verdict, month = "2030-08") => verdictHero(now, v, month).value;
+  assert.deepEqual([value(judged({ left: -20.5 })), value(judged({ ...settled, left: -0.01 })), value(past({ left: -498.15 }), "2030-05")], [20.5, 0.01, 498.15]);
+  assert.deepEqual([value(judged({ left: 20.5 })), value(judged(settled))], [20.5, 0]);
+  // What a month to come is foreseen to take out is no lack.
+  assert.equal(value(judged({ state: "ahead", month: "2030-09-01", left: -80, out_expected: 80, left_certain: null, verdict: null }), "2030-09"), 80);
 });
 
 test("the hero's tag: the verdict of the answer, bad only when negative, and none without one", () => {
