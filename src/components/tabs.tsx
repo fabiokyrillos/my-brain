@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { pill } from "./button";
 import { LinkPending } from "./link-pending";
 
@@ -99,21 +100,50 @@ export function Segments(of: { label: string; tabs: Tab[]; stay?: boolean; whole
   return <Line {...of} current="true" />;
 }
 
-/** One track, with the option in use as a night thumb. */
-function Line({ label, tabs, stay = false, whole = false, low = false, current }: { label: string; tabs: Tab[]; stay?: boolean; whole?: boolean; low?: boolean; current: "page" | "true" }) {
+/** One track, with the option in use as a night thumb. `here`: the page has what each shows, and a press changes only the address. */
+function Line({ label, tabs, stay = false, whole = false, low = false, here = false, current }: { label: string; tabs: Tab[]; stay?: boolean; whole?: boolean; low?: boolean; here?: boolean; current: "page" | "true" }) {
   const line = useRef<HTMLElement>(null);
   useKept(line, tabs.find((t) => t.active)?.label);
   useThumb(line, label, tabs);
   return (
     <nav ref={line} aria-label={label} className={track}>
       {tabs.map((t) => (
-        <Link key={t.label} href={t.href} prefetch={ahead(t)} scroll={stay ? false : undefined} aria-current={t.active ? current : undefined} onClick={() => press(t.label)} className={segment(t.active, whole, low)}>
+        <Link key={t.label} href={t.href} prefetch={here ? false : ahead(t)} scroll={stay ? false : undefined} aria-current={t.active ? current : undefined} onClick={(e) => (here ? toHere(e, t) : press(t.label))} className={segment(t.active, whole, low)}>
           <Thumb />
           {t.label}
-          <LinkPending />
+          {here ? null : <LinkPending />}
         </Link>
       ))}
     </nav>
+  );
+}
+
+/** A press that changes only the address, which the page reads by itself: nothing is asked of the server, and "Voltar" undoes it. */
+function toHere(e: React.MouseEvent, t: Tab) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  if (!t.active) window.history.pushState(null, "", t.href);
+}
+
+/** `Segments` inside a block whose parts are all on the page: a choice does not wait. `name`: its parameter in the address, which the first one leaves out. */
+export function SegmentPanels({ label, name, panels }: { label: string; name: string; panels: { label: string; value: string; content: React.ReactNode }[] }) {
+  const [path, params] = [usePathname(), useSearchParams()];
+  const on = Math.max(panels.findIndex((p) => p.value === params.get(name)), 0);
+  const href = (value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(name, value);
+    else next.delete(name);
+    return next.size > 0 ? `${path}?${next}` : path;
+  };
+  return (
+    <>
+      <Line here label={label} tabs={panels.map((p, i) => ({ href: href(p.value), label: p.label, active: i === on }))} current="true" />
+      {panels.map((p, i) => (
+        <div key={p.value} data-panel={p.value} className={i === on ? "flex min-w-0 flex-col gap-2" : "hidden"}>
+          {p.content}
+        </div>
+      ))}
+    </>
   );
 }
 
@@ -153,11 +183,7 @@ export function Chips({ label, chips, ask = false }: { label: string; chips: (Ta
           prefetch={false}
           scroll={ask ? false : undefined}
           aria-current={c.active ? "true" : undefined}
-          onClick={(e) => {
-            if (ask || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-            e.preventDefault();
-            if (!c.active) window.history.pushState(null, "", c.href);
-          }}
+          onClick={(e) => (ask ? undefined : toHere(e, c))}
           className={`${pill(c.active)} gap-2 whitespace-nowrap`}
         >
           {c.mark}

@@ -9,12 +9,10 @@ import {
   categoriesOf,
   change,
   changeWords,
-  comparedMonths,
   comparedWith,
   comparedWords,
   comparisons,
   completeMonths,
-  firstMonths,
   forecast,
   inPeriod,
   lastTwelve,
@@ -22,7 +20,6 @@ import {
   listOf,
   median,
   monthRange,
-  monthSpan,
   monthsSpan,
   monthsAfter,
   monthsOf,
@@ -40,7 +37,6 @@ import {
   repeatMonths,
   repetition,
   share,
-  sharedMonths,
   sameDays,
   sharedWhy,
   shareText,
@@ -50,7 +46,6 @@ import {
   shortAmount,
   signedMoney,
   spanWords,
-  whatMoved,
   yearRange,
 } from "./finance.ts";
 
@@ -175,48 +170,9 @@ test("the amount beside a line of a chart", () => {
   assert.deepEqual([800, 1500, 10000, -2500000].map(shortAmount), ["800", "1,5 mil", "10 mil", "-2,5 mi"]);
 });
 
-test("which months two years are compared by", () => {
-  const complete = "2031-08-31";
-  assert.deepEqual(comparedMonths(2030, 2029, "2031-06-10", complete), { count: 12, cut: false });
-  // The current year: the month that is not over does not count, on its last day either.
-  assert.deepEqual(comparedMonths(2031, 2030, "2031-06-10", complete), { count: 5, cut: false });
-  assert.deepEqual(comparedMonths(2031, 2030, "2031-06-30", complete), { count: 5, cut: false });
-  assert.deepEqual(comparedMonths(2031, 2030, "2031-07-01", complete), { count: 6, cut: false });
-  // With the end of the complete records inside it, on the last day of a month or not.
-  assert.deepEqual(comparedMonths(2031, 2030, "2031-11-10", complete), { count: 8, cut: true });
-  assert.deepEqual(comparedMonths(2031, 2030, "2031-11-10", "2031-08-30"), { count: 7, cut: true });
-  // A year after it, a year to come, and January.
-  assert.deepEqual(comparedMonths(2032, 2031, "2032-05-10", complete), { count: 0, cut: true });
-  assert.deepEqual(comparedMonths(2032, 2031, "2031-06-10", complete), { count: 0, cut: false });
-  assert.deepEqual(comparedMonths(2031, 2030, "2031-01-20", complete), { count: 0, cut: false });
-  // The year compared with is held to the same.
-  assert.deepEqual(comparedMonths(2030, 2031, "2031-11-10", complete), { count: 8, cut: true });
-});
-
-test("two years are compared only by the months that have records in both", () => {
-  const of = (year: number, ...months: number[]) => months.map((m) => ({ month: `${year}-${String(m).padStart(2, "0")}` }));
-  const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-  // A year that begins in October against a whole one, whichever is asked for first.
-  const late = [...of(2030, 10, 11, 12), ...of(2031, ...all)];
-  assert.deepEqual(sharedMonths(late, 2031, 2030, 12), { months: [10, 11, 12], inARow: true });
-  assert.deepEqual(sharedMonths(late, 2030, 2031, 12), { months: [10, 11, 12], inARow: true });
-  // Only the first `count` may be compared: before October there is none.
-  assert.deepEqual(sharedMonths(late, 2031, 2030, 9), { months: [], inARow: false });
-  assert.deepEqual(sharedMonths(late, 2031, 2030, 10), { months: [10], inARow: true });
-  assert.deepEqual(sharedMonths([...of(2030, 1, 3, 4), ...of(2031, 1, 2, 3, 4)], 2031, 2030, 6), { months: [1, 3, 4], inARow: false });
-  assert.deepEqual(sharedMonths([...of(2030, ...all), ...of(2031, ...all)], 2031, 2030, 6), { months: [1, 2, 3, 4, 5, 6], inARow: true });
-  assert.deepEqual(sharedMonths([], 2031, 2030, 12), { months: [], inARow: false });
-  assert.deepEqual([[10], [10, 11, 12], [1, 3], [1, 3, 4], [1, 2, 3, 4, 5, 6]].map(monthsSpan), ["em outubro", "de outubro a dezembro", "em janeiro e março", "em janeiro, março e abril", monthSpan(6)]);
-});
-
-test("the compared months in words, and their totals", () => {
-  assert.equal(monthSpan(1), "em janeiro");
-  assert.equal(monthSpan(6), "de janeiro a junho");
+test("months of a year in words", () => {
+  assert.deepEqual([[10], [10, 11, 12], [1, 3], [1, 3, 4], [1, 2, 3, 4, 5, 6]].map(monthsSpan), ["em outubro", "de outubro a dezembro", "em janeiro e março", "em janeiro, março e abril", "de janeiro a junho"]);
   assert.deepEqual([["a"], ["a", "b"], ["a", "b", "c"]].map(listOf), ["a", "a e b", "a, b e c"]);
-  assert.deepEqual(firstMonths([{ month: "2031-02", spent: 5, received: 7 }], 2031, 2), [
-    { month: "2031-01", spent: 0, received: 0 },
-    { month: "2031-02", spent: 5, received: 7 },
-  ]);
 });
 
 test("a change, and no percentage from zero", () => {
@@ -228,13 +184,6 @@ test("a change, and no percentage from zero", () => {
   assert.equal(changeWords(0, 5), null);
   assert.equal(moreOrLess(-20, 10.1), "R$ 30,10 a mais");
   assert.equal(moreOrLess(10, 10), "igual");
-});
-
-test("the categories, from the largest rise to the largest fall", () => {
-  const rows = (o: Record<string, number>) => Object.entries(o).map(([label, total]) => ({ label, total, items: 1 }));
-  const moved = whatMoved(rows({ a: 100, b: 50, gone: 80 }), rows({ a: 110, b: 20, fresh: 30 }));
-  assert.deepEqual(moved.map((m) => [m.label, m.value, m.percent]), [["fresh", 30, null], ["a", 10, 10], ["b", -30, 60], ["gone", -80, 100]]);
-  assert.deepEqual([moved[0].before, moved[3].after], [null, null]);
 });
 
 test("who paid: the ones with no name last, whatever their amount, the others as they came", () => {

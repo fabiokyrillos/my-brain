@@ -12,15 +12,7 @@ function Shape({ params }: { params: URLSearchParams }) {
     return (
       <>
         <LineShape look="segments" />
-        <LineShape look="segments" />
-        {params.get("parte") === "numeros" ? (
-          <>
-            <FiguresShape figures={2} beside />
-            <RowsShape rows={4} amount />
-          </>
-        ) : (
-          <PapersShape papers={4} />
-        )}
+        <PapersShape papers={4} />
       </>
     );
   }

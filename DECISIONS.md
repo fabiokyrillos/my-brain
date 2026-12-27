@@ -804,3 +804,9 @@ One line per decision, newest last.
 - 2026-12-27: On that screen only the bar and the heading of the day stay while the list passes, by the coordinator; the bar has the search and the filters in the place of the "⋯".
 - 2026-12-27: What a day adds up to comes from `finance_days`, asked once for each page of the list, from its oldest to its newest day; a day says each kind only when it has something of it, and when it cannot be read a day has only its name.
 - 2026-12-27: On a phone the order of the list is the first group of its filters and one more chip, but no filter: it is not counted on the button and "Limpar filtros" leaves it. While several are chosen it stays over the list.
+- 2026-12-27: A year in money is told in one place, "Análise": what was "Em números" in "Retrospectiva" is there, and "Retrospectiva" keeps the moments and a card that leads to it, by the coordinator.
+- 2026-12-27: The first figure of a year is of the whole year until today; a comparison with another year is of the months that are complete and have something in both, in a row or not, and says which, by the coordinator.
+- 2026-12-27: The page of "Lançamentos" stays as long as phase 53 left it, 0.1 to 0.3 screens longer than before it, by the coordinator.
+- 2026-12-27: The amounts of "Análise" are those of `year_analysis` and `year_review`, one call of each for a page; only the difference of one month, which neither gives, is made by code, in cents, as in every other comparison. The two segments of a block are read with the page, so that a press waits for nothing.
+- 2026-12-27: A year with no transaction says so in the place of its first figure; the chart, with the other year, and the forecast stay.
+- 2026-12-27: The quiet line of a row that begins with its date is one line, cut at its end; a screen reader has it whole, and with large text it wraps.

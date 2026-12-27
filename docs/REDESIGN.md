@@ -215,6 +215,9 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 35. In a list whose rows all open the same kind of thing, the chevron is not repeated on each row (section 5.3, corrected).
 36. On a phone, "Lançamentos" shows no count of rows of each kind: how many there are in all stands beside the period, and a screen reader hears the rest with each figure.
 37. In "Lançamentos" on a phone only the bar and the heading of the day stay while the list passes: not the tabs of the area, nor the chips (section 19).
+38. A year in money has one place, "Análise". "Retrospectiva" is of the moments and has a way there (section 20). Item 11 is closed: the categories of months that are not in a row are compared, by `year_analysis`.
+39. The first figure of a year is of the whole year until today; a comparison says its months.
+40. The length of the page of "Lançamentos" stays as phase 53 left it.
 
 ## 12. Finanças opens with what is left (phase 44)
 
@@ -287,3 +290,13 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 6. **While it scrolls**, the bar says "Lançamentos · dezembro" and has the search and the filters; the heading of the day stays under it until the next takes its place.
 7. **What is to come** is one row in the look of a forecast at the head of the list, and opens by day too.
 8. A computer has none of this: its table, its heads and its bar are as they were.
+
+## 20. "Análise", the year in one place (phase 54)
+
+1. **The two years** are the first line of a phone and in the bar of a computer.
+2. **The hero** is one panel on night: "Sobrou" or "Faltou em 2026", with "até hoje" while the year is under way, and the figure with no sign; what came in and what went out, each the way to its list; and one sentence, "R$ … a mais que em 2025, de janeiro a novembro.", which says its months. What is left out and why is under the panel, closed.
+3. **"Mês a mês"** has three kinds, "Gasto", "Recebido" and "Sobra". This year is columns; the other a whole line with a point in each month, broken where a month has nothing; what is usual a dashed line. The month under way is striped, and one to come has no column. The three are told apart without colour. The month that is chosen says both years, the usual and the difference, or why there is none; its room is that of the month that says the most. The table is one press away and ends with the months that are compared.
+4. **"Para onde foi"** has two segments: "No ano", the five largest and the others by a press; "Contra 2025", the categories of the months that are compared, from the largest rise to the largest fall. **"O que vocês compraram"** has two: "Mais vezes" and "Maiores compras". A segment is in the address and waits for nothing.
+5. **Then** "De quem veio", "As viagens", "Os extremos" and, last, "Se seguir no costume", in the look of a forecast.
+6. **A computer** has the hero and the forecast at the left of the months, and under them three columns, or two where there is no room.
+7. **Each block fails alone**; the hero and the months, which are one read, say it once.

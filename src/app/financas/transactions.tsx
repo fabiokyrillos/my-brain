@@ -51,16 +51,18 @@ const PhoneLine = memo(function PhoneLine({ t, year, later, on = false, toggle }
 
 /** A row of the list of a phone; `dated`: no heading says its day, which then comes first. */
 function DayRow({ t, year, later, dated }: { t: Line; year?: string; later: boolean; dated: boolean }) {
-  const words = [dated && shortDay(t.occurred_on, year), later && "por vir", ...about(t)].filter(Boolean).join(" · ");
+  const said = [dated && shortDay(t.occurred_on, year), later && "por vir", ...about(t)].filter(Boolean).join(" · ");
+  // With its date the line is longer than a phone: cut in one line, as the description is, and whole for a screen reader and for large text.
+  const words = dated ? <span className="block min-w-0 @min-[18rem]/page:truncate">{said}</span> : said;
   return (
     <Row
       alike
       title={t.description}
       meta={
         t.installment ? (
-          <span className="flex flex-wrap items-center gap-x-2">
+          <span className={`flex items-center gap-x-2 ${dated ? "@max-[18rem]/page:flex-wrap" : "flex-wrap"}`}>
             {words}
-            <span className="-my-0.75 inline-flex">
+            <span className="-my-0.75 inline-flex shrink-0">
               <Badge>{t.installment}</Badge>
             </span>
           </span>

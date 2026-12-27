@@ -12,3 +12,15 @@ export function Columns({ left, right, wide, side, stays, mixed }: { left: React
     </div>
   );
 }
+
+/** Three columns where the page has room to spare; with less, the first beside the other two, one under the other; and all three so on a phone. */
+export function Thirds({ children: [first, second, third] }: { children: [React.ReactNode, React.ReactNode, React.ReactNode] }) {
+  const column = "flex min-w-0 flex-col gap-section";
+  return (
+    <div className="flex flex-col gap-section wide:grid wide:grid-cols-2 wide:grid-rows-[auto_1fr] wide:items-start wide:gap-x-6 broad:grid-cols-3 broad:grid-rows-1">
+      <div className={`${column} wide:row-span-2 broad:row-span-1`}>{first}</div>
+      <div className={column}>{second}</div>
+      <div className={column}>{third}</div>
+    </div>
+  );
+}

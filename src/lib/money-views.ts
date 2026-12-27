@@ -18,6 +18,7 @@ import {
   shiftMonth,
   NO_PAYER,
 } from "./finance.ts";
+import { readYear, yearBefore } from "./year-analysis.ts";
 import { NONE, NO_SUBCATEGORY, type Subcategory } from "./subcategories.ts";
 import { MONEY_KIND_KEYS, type MoneyKind, ORDERS, ORDER_KEYS, type Order, PAYMENT_METHOD_KEYS, type PaymentMethod, oneOf } from "./vocab.ts";
 
@@ -29,6 +30,8 @@ export const TABS = { resumo: "/financas", lancamentos: "/financas/lancamentos",
 export const COMMITMENTS = "/financas/compromissos";
 export type MoneyTab = keyof typeof TABS;
 export const LIST = TABS.lancamentos;
+/** "Análise" of a year, beside the one before it. */
+export const analysisHref = (year: number) => address(TABS.analise, { ano: String(year), com: String(yearBefore(year)) });
 /** The name of its form, which "Limpar filtros" clears from outside. */
 export const FILTERS = "filtros";
 
@@ -269,9 +272,15 @@ export function tabHref(tab: MoneyTab, here: (name: string) => string, left: Par
 /** What only a list has: before version 3 the page of the month had one. */
 const OF_A_LIST = ["q", "tipo", "categoria", "forma", "de", "descricao", "selecao", "ate"];
 
-/** Where an address of Finanças of before leads now, with all that it asks for; null for one that is still right. */
+/** Where an address of before leads now, with all that it asks for; null for one that is still right. */
 export function movedTo(path: string, params: URLSearchParams): string | null {
   const param = (name: string) => params.get(name)?.trim() ?? "";
+  // "Em números" was a part of "Retrospectiva" until version 4.9.
+  if (path === "/nos") {
+    if (param("ver") !== "retrospectiva" || param("parte") !== "numeros") return null;
+    const year = readYear(param("ano"));
+    return year === null ? TABS.analise : analysisHref(year);
+  }
   // "Futuro" was a tab until version 4.2.
   if (path === "/financas/futuro") return address(COMMITMENTS, Object.fromEntries(params));
   const rest = Object.fromEntries([...params].filter(([name]) => name !== "ver"));

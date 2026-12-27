@@ -37,7 +37,7 @@ export function Badge({ look = "strong", children }: { look?: keyof typeof LOOKS
 /** How many there are of something, over the corner of the control that leads to it. Never a zero. `night`: it stands on night. */
 export const Tally = ({ n, night = false, className = "" }: { n: number; night?: boolean; className?: string }) =>
   n > 0 ? (
-    <span aria-hidden className={`grid tally place-items-center rounded-full font-bold ${night ? "bg-on-night text-night" : "bg-night text-on-night"} ${className}`}>
+    <span aria-hidden className={`grid tally place-items-center rounded-full leading-none font-bold ${night ? "bg-on-night text-night" : "bg-night text-on-night"} ${className}`}>
       {n > 9 ? "9+" : n}
     </span>
   ) : null;

@@ -847,7 +847,7 @@ async function addTransaction(turn: Turn, a: Args) {
   };
 }
 
-/** The rows of "Em números" for a year, in the words of the page. */
+/** The rows of `year_review` for a year, in the words of "Análise". */
 async function yearReview(turn: Turn, a: Args) {
   const today = houseToday();
   const year = typeof a.year === "number" ? a.year : Number(today.slice(0, 4));

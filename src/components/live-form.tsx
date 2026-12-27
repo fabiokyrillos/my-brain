@@ -141,6 +141,12 @@ export function LiveForm({ path, name, submit = "Buscar", className, children }:
   );
 }
 
+/** What the address says of other parts of the page, which the answer of a `LiveForm` keeps. */
+export function KeptParams({ names }: { names: string[] }) {
+  const params = useSearchParams();
+  return names.map((name) => (params.get(name) ? <input key={name} type="hidden" name={name} value={params.get(name) ?? ""} /> : null));
+}
+
 /** The text of a `LiveForm`, with a spinner while the answer is on its way. `from`: how many letters it takes to search. `round`: a full pill with a magnifier (`SearchBar`). `typed`: for a list that the browser has whole, which it filters by itself, without a `LiveForm`, or that asks by itself. `clear`: the name of a "×" of its own, which a keyboard reaches, in the place of the browser's; Escape does the same. `bar`: the top bar of a phone has the way back to it once it has gone up; its words inside it are for a phone only. */
 export function SearchField({ name, value, label, placeholder = label, from = 1, round = false, typed, clear, bar = false, className = "" }: { name: string; value: string; label: string; placeholder?: string; from?: number; round?: boolean; typed?: (text: string) => void; clear?: string; bar?: boolean; className?: string }) {
   const { busy } = useContext(Live);

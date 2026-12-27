@@ -20,8 +20,9 @@ export function WorkButton({
   onClick,
   type = "button",
   disabled,
+  expanded,
   ref,
-}: Look & { pending: boolean; onClick?: () => void; type?: "button" | "submit"; disabled?: boolean; ref?: React.Ref<HTMLButtonElement> }) {
+}: Look & { pending: boolean; /** It opens something in place. */ expanded?: boolean; onClick?: () => void; type?: "button" | "submit"; disabled?: boolean; ref?: React.Ref<HTMLButtonElement> }) {
   return (
     <button
       ref={ref}
@@ -29,6 +30,7 @@ export function WorkButton({
       disabled={disabled}
       aria-disabled={pending}
       aria-busy={pending}
+      aria-expanded={expanded}
       onClick={(e) => (pending ? e.preventDefault() : onClick?.())}
       className={`${button[kind]} ${className}`}
     >

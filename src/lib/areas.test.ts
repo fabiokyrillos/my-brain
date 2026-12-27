@@ -42,7 +42,7 @@ test("one page is in use at most", () => {
     ["/nos?ver=viagens&dica=a", ["Cidades"]],
     ["/nos?ver=viagens&dica=a&parada=b", ["Viagens"]],
     ["/nos?ver=lugares&lugar=a", ["Lugares"]],
-    ["/nos?ver=retrospectiva&parte=numeros", ["Retrospectiva"]],
+    ["/nos?ver=retrospectiva&ano=2030", ["Retrospectiva"]],
   ];
   for (const [address, page] of cases) assert.deepEqual(inUse(address), page, address);
 });

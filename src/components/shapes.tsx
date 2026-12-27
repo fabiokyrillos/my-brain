@@ -222,9 +222,15 @@ export const PapersShape = ({ papers }: { papers: number }) => (
   </div>
 );
 
-/** A line that is a control as wide as the page: a search, tabs of a second level, a step from month to month. */
-export const LineShape = ({ look }: { look: "search" | "segments" | "month" }) =>
-  look === "month" ? (
+/** A line that is a control as wide as the page: a search, tabs of a second level, a step from month to month, two years to choose. */
+export const LineShape = ({ look }: { look: "search" | "segments" | "month" | "years" }) =>
+  look === "years" ? (
+    <div className="flex min-h-field items-center gap-3 desk:hidden">
+      <Bar className="h-field w-24" />
+      <Bar className="h-3 w-24" />
+      <Bar className="h-field w-24" />
+    </div>
+  ) : look === "month" ? (
     <div className="flex min-h-control items-center justify-between gap-2 desk:hidden">
       <Bar className="size-11" />
       <Bar className="h-5 w-40" />

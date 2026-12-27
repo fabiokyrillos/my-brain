@@ -1,26 +1,19 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { launched } from "./bulk.ts";
-import { type Category, type Plan, formatMoney, monthName, monthRange, shiftMonth, signedMoney, uncut, yearRange } from "./finance.ts";
+import { type Category, type Plan, formatMoney, listOf, monthName, monthRange, shiftMonth, signedMoney, uncut, yearRange } from "./finance.ts";
 import { address, listHref } from "./money-views.ts";
 import { counted } from "./text.ts";
 import { longDay } from "./time.ts";
 import { type Spend, purchaseCount } from "./trip-costs.ts";
 import type { Trip } from "./trips.ts";
-import { oneOf } from "./vocab.ts";
 
 /**
- * "Em números", the second part of "Retrospectiva": a year in figures, shared by the page and the agent's tool. Every
+ * What a year was made of, shared by "Análise" and the agent's tool, and the years of "Retrospectiva". Every
  * figure is a row of `year_review` (migration 20261224142116); here each is only put in words and given its way to where it
  * comes from. Nothing is added up, subtracted, divided or compared. No secrets; tested in year-review.test.ts.
  */
 
-// The parts of "Retrospectiva", and the year that its address asks for.
-
-export const YEAR_PARTS = { momentos: "Momentos", numeros: "Em números" } as const;
-export type YearPart = keyof typeof YEAR_PARTS;
-export const YEAR_PART_KEYS = Object.keys(YEAR_PARTS) as YearPart[];
-
-export const readYearPart = (asked: string): YearPart => oneOf(YEAR_PART_KEYS, asked) ?? "momentos";
+// The year that the address of "Retrospectiva" asks for.
 
 const yearOfDay = (day: string) => Number(day.slice(0, 4));
 /** The year asked for, when it may have something: one that has begun, not a far one. Any other text is the current one. */
@@ -29,10 +22,10 @@ export function readYear(asked: string, today: string) {
   return /^\d{4}$/.test(asked) && year >= 1900 && year <= now ? year : now;
 }
 
-/** The first part, which it opens on, is not said. */
-export const yearHref = (year: number, part: YearPart = "momentos") => address("/nos", { ver: "retrospectiva", ano: String(year), parte: part === "momentos" ? "" : part });
+/** "Retrospectiva" of a year: its moments. */
+export const yearHref = (year: number) => address("/nos", { ver: "retrospectiva", ano: String(year) });
 
-/** Where an answer leads, by the years that were read for it: "Em números" of the one year, or nowhere when there are two. */
+/** Where an answer leads, by the years that were read for it: "Análise" of the one year, or nowhere when there are two. */
 export const yearOf = (read: number[]): { year: number } | null => (new Set(read).size === 1 ? { year: read[0] } : null);
 
 /** The years to choose from, the newest first: those that have something, and the current one. A year that has only instalments to come has not begun. */
@@ -157,8 +150,10 @@ export function tripsOf(rows: ReviewRow[], trips: Pick<Trip, "trip_id" | "title"
 export const beganWords = (began: ReviewRow, trips: ReviewRow[]) => (trips.length > 0 ? `${wordsOf(began).made} · ${uncut(began.amount)}` : wordsOf(began).made);
 /** Under "As maiores compras". */
 export const WHOLE = "O valor é o da compra inteira, com as parcelas que ainda vão vencer.";
-/** Under the two figures of a year: what the whole year before it cost. */
+/** What the whole year before it cost. */
 export const beforeWords = (before: ReviewRow, year: number) => `Em ${year - 1}, o gasto do ano inteiro foi ${uncut(before.amount)}.`;
+/** How many transactions the two figures of a year are made of. */
+export const countsWords = (figures: ReviewRow[], year: number) => `Em ${year}: ${listOf(figures.map((r) => `${r.part === "spent" ? "gasto" : "recebido"} ${wordsOf(r).made}`))}.`;
 /** At the foot: until when the year under way is counted; nothing for one that is over. */
 export const untilWords = (year: number, today: string) => (year === yearOfDay(today) ? `Contado até hoje, ${longDay(today)}.` : null);
 export const nothingWords = (year: number) => `Nenhum lançamento em ${year}.`;

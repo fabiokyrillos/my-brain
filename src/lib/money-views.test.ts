@@ -22,6 +22,7 @@ import {
   kindOf,
   listHref,
   monthHref,
+  analysisHref,
   movedTo,
   onlyKind,
   orderParams,
@@ -246,6 +247,12 @@ test("where each address of before leads", () => {
     assert.equal(moved(`/financas/futuro${asked}`), `/financas/compromissos${asked}`);
     assert.equal(moved(`/financas/compromissos${asked}`), null);
   }
+  // "Em números" is all of "Análise", of the same year; with no year, or none that is one, of the current one.
+  assert.equal(analysisHref(2030), "/financas/analise?ano=2030&com=2029");
+  assert.equal(moved("/nos?ver=retrospectiva&parte=numeros&ano=2030"), "/financas/analise?ano=2030&com=2029");
+  assert.equal(moved("/nos?ver=retrospectiva&ano=1900&parte=numeros"), "/financas/analise?ano=1900&com=1901");
+  for (const none of ["", "&ano=", "&ano=abc", "&ano=20300", "&ano=0001"]) assert.equal(moved(`/nos?ver=retrospectiva&parte=numeros${none}`), "/financas/analise", none);
+  for (const still of ["/nos", "/nos?ver=retrospectiva", "/nos?ver=retrospectiva&ano=2030", "/nos?ver=retrospectiva&parte=momentos&ano=2030", "/nos?ver=lugares&parte=numeros"]) assert.equal(moved(still), null, still);
   // "Explorar" is "Mês a mês", of the incomes when it named no kind; an expense has no payer.
   assert.equal(moved("/financas/explorar"), "/financas/lancamentos?tipo=income&visao=meses");
   assert.equal(moved("/financas/explorar?tipo=expense&categoria=b&inicio=2031-01-01&fim=2031-12-31"), "/financas/lancamentos?tipo=expense&categoria=b&inicio=2031-01-01&fim=2031-12-31&visao=meses");
