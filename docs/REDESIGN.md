@@ -114,7 +114,7 @@ Bricolage Grotesque for figures and titles, DM Sans for text, as today. Body wei
 One component: label (`overline`), the value as the string the server gave, a size (`xl`, `l`, `m`), a `fit`, an optional comparison chip (better, worse, same, unknown), a forecast variant, an incomplete variant (one muted chip), pressable or not.
 
 ### 5.3 Row
-One family: plain, with a lead (date, tick, icon tile, picture), with an amount, with a progress, with a trailing action; forecast, late, done, selected. **A pressable row looks pressable** (pressed state, chevron) and a static one does not. The row is the target; a second control inside it keeps 8 px clear.
+One family: plain, with a lead (date, tick, icon tile, picture), with an amount, with a progress, with a trailing action; forecast, late, done, selected. **A pressable row looks pressable** (pressed state, chevron) and a static one does not. In a list whose rows all open the same kind of thing the chevron is not repeated on each: the pressed state says it. The row is the target; a second control inside it keeps 8 px clear.
 
 ### 5.4 Chip and badge
 Split by job: choice chip (pressable, pill, 44 px), filter chip (with "×"), **status badge** (read only, 6 px corners, 24 px high, never a pill, so it stops looking like a button), count (night with a white digit).
@@ -212,6 +212,9 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 32. A comparison of "Compras do mês" is one line, in the month under way and in one that is over: the arrow, the way and the other month by its name, "21% a menos que novembro". Pressed, it opens the amount of the other: "Até 26 de novembro: R$ …", or "Novembro: R$ …" (section 18).
 33. The word follows the figure: a category with zero spent and something to come says "R$ … ainda vencem este mês"; "contando" is only for one that has something spent.
 34. On a computer, closing the conversation puts the focus on the button "Conversa" of the page that is there or, if that button is not, on the main content.
+35. In a list whose rows all open the same kind of thing, the chevron is not repeated on each row (section 5.3, corrected).
+36. On a phone, "Lançamentos" shows no count of rows of each kind: how many there are in all stands beside the period, and a screen reader hears the rest with each figure.
+37. In "Lançamentos" on a phone only the bar and the heading of the day stay while the list passes: not the tabs of the area, nor the chips (section 19).
 
 ## 12. Finanças opens with what is left (phase 44)
 
@@ -273,3 +276,14 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 3. **A shorter month** is counted to its last day, and what the line opens says which: "Até 28 de fevereiro: R$ …".
 4. **What is not whole inside the records** is not compared, and the chip "sem comparação" says why: beside each figure, or once in the head when neither is compared.
 5. **Under the figures**, one sentence: "Totais e comparações até hoje, dia 26." when a comparison is made, "Os totais contam só até hoje." when none is.
+
+## 19. "Lançamentos" on a phone (phase 53)
+
+1. **The top** has one row for each thing: the search with the filters, the period with how many there are, the two figures, the three views (36 px, with 44 for a finger). The words of the search are inside its field. The chips of the filters stand under the period.
+2. **The list is by day** while its order is one of dates. The heading of a day stands on the ground of the page, with all that was spent in it and, with "+" and in `positive`, all that was received, by `finance_days`; a day cut between two pages says its whole total on both. When that cannot be read a day has only its name.
+3. **A row** has the name in one line, which wraps with large text, a quiet line with no date, the instalment as a badge and the amount. By amount there are no days, and the date comes first in the quiet line.
+4. **The order** is the first group of the filters, and a chip when it is not "Mais recentes". It is no filter: it is not counted, and "Limpar filtros" leaves it.
+5. **The badge of the records** is in the head of the sheet of the period.
+6. **While it scrolls**, the bar says "Lançamentos · dezembro" and has the search and the filters; the heading of the day stays under it until the next takes its place.
+7. **What is to come** is one row in the look of a forecast at the head of the list, and opens by day too.
+8. A computer has none of this: its table, its heads and its bar are as they were.

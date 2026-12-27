@@ -180,8 +180,9 @@ export function Rows({ label, children }: { label?: string; children: React.Reac
  * row of the lists of Nós, with more air, each line of `meta` cut at the edge (not on a very narrow screen or with large
  * text). `picture`: a square of 48 px, or an `IconTile`, in the place of `lead`; `out`: `href` is a
  * file, or a page of another site, and opens in a new tab. A line that answers to a press as a whole ends in a chevron, and
- * no other does; `control`, after it, is what else may be done to the thing. `done`: what is over, struck through, with
- * its ways back in `foot`. `pick`: the whole line is the label of a mark, and `foot` is what the marked thing asks for.
+ * no other does, but for `alike`; `control`, after it, is what else may be done to the thing. `done`: what is over, struck through, with
+ * its ways back in `foot`. `alike`: in a list whose rows all open the same kind of thing, whose chevron is not repeated on
+ * each; its title is in one line, but for large text. `pick`: the whole line is the label of a mark, and `foot` is what the marked thing asks for.
  */
 export function Row({
   before,
@@ -196,6 +197,7 @@ export function Row({
   edit,
   menu,
   leads = false,
+  alike = false,
   control,
   done = false,
   pick,
@@ -221,6 +223,7 @@ export function Row({
   menu?: { label: string; title: React.ReactNode; form: React.ReactNode; fields?: boolean };
   /** Its title is a control of its own that answers for the whole line. */
   leads?: boolean;
+  alike?: boolean;
   /** What may also be done to it, 8 px away from what the line does. */
   control?: React.ReactNode;
   done?: boolean;
@@ -265,7 +268,7 @@ export function Row({
           </button>
         ) : edit?.look === "line" ? (
           <EditDialog {...edit} look="line">
-            <span data-words>{title}</span>
+            <span data-words className={alike ? "block font-semibold @min-[18rem]/page:truncate" : undefined}>{title}</span>
           </EditDialog>
         ) : (
           <span data-words className={done ? "line-through decoration-1" : ""}>{title}</span>
@@ -284,7 +287,7 @@ export function Row({
       {trail || pressed || control ? (
         <div className={`ml-auto flex max-w-full shrink-0 items-center justify-end gap-1 text-right ${roomy ? "flex-wrap" : "pl-2"}`}>
           {roomy ? trail : trail ? <div className="min-w-0">{trail}</div> : null}
-          {pressed ? <Icon name="right" size={18} className="text-muted" /> : null}
+          {pressed && !alike ? <Icon name="right" size={18} className="text-muted" /> : null}
           {control ? <div className="relative z-over ml-1">{control}</div> : null}
         </div>
       ) : null}
@@ -304,7 +307,7 @@ export function Row({
     </Line>
   );
   return (
-    <li id={id} className={`answers relative under-top ${roomy ? "min-h-16 py-3 desk:min-h-11 desk:py-1.5" : "min-h-row py-1"}`}>
+    <li id={id} className={`answers relative under-top ${roomy ? "min-h-16 py-3 desk:min-h-11 desk:py-1.5" : alike ? "min-h-14 py-1.5" : "min-h-row py-1"}`}>
       {line}
       {pick ? under : null}
     </li>

@@ -24,8 +24,9 @@ import { IconButton } from "./icon-button";
 import { Icon } from "./icons";
 import { LinkPending } from "./link-pending";
 import { Notice } from "./notice";
+import { useSay } from "./done-line";
 import { useProblems } from "./problems";
-import { Sheet, sheetBody, useSheet } from "./sheet";
+import { Closing, Sheet, sheetBody, useSheet } from "./sheet";
 
 /** Four to a row, fewer when the person's text is large. */
 const grid = "grid grid-cols-[repeat(auto-fill,minmax(max(3.25rem,(100%-1.5rem)/4),1fr))] gap-2";
@@ -35,11 +36,11 @@ const cell = "justify-center px-1!";
  * The period a page is about, between two arrows, and the sheet that its name opens: any month in two presses,
  * a whole year, the last twelve months, or two dates. The address says the period; `keep` is what else it says. `only`:
  * the page is about a month, and no other period is offered. `beside`: the period is the first chip of a line, without
- * arrows, and the chips of the filters come after it. `twelve`: what is chosen is seen month by month, so a single month
+ * arrows, and the chips of the filters come after it, under `note`, what it holds, at its right. `twelve`: what is chosen is seen month by month, so a single month
  * is the twelve that end with it, and the address keeps the month, which the other views go back to. `bar`: the one at the
  * top of a computer, which there is in the place of the one on the page.
  */
-export function PeriodPicker({ path, period, today, months, keep = {}, only, twelve = false, beside, mark, bar = false }: {
+export function PeriodPicker({ path, period, today, months, keep = {}, only, twelve = false, beside, note, mark, bar = false }: {
   path: string;
   period: Period;
   today: string;
@@ -49,11 +50,13 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
   only?: "month";
   twelve?: boolean;
   beside?: React.ReactNode;
-  /** What stands with the period while it holds, under it: a badge. */
+  note?: React.ReactNode;
+  /** What stands with the period while it holds, a badge: under it, or, with `beside`, in the head of the sheet. */
   mark?: React.ReactNode;
   bar?: boolean;
 }) {
   const { open, opener, show, closed } = useSheet();
+  const say = useSay();
   const [year, setYear] = useState(Number(period.to.slice(0, 4)));
   const id = useId();
 
@@ -91,14 +94,14 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
   ];
 
   const name = (look: string) => (
-    <button ref={opener} type="button" aria-haspopup="dialog" aria-label={`${choose}, ${words}`} onClick={choosePeriod} className={`inline-flex min-h-control max-w-full items-center gap-2 ${look}`}>
+    <button ref={opener} data-period type="button" aria-haspopup="dialog" aria-label={`${choose}, ${words}`} onClick={choosePeriod} className={`inline-flex min-h-control max-w-full items-center gap-2 ${look}`}>
       <span className={month ? "first-letter:uppercase" : ""}>{words}</span>
       <Icon name="down" size={16} />
     </button>
   );
 
   const sheet = open ? (
-    <Sheet title={choose} size="medium" closed={closed} opener={opener}>
+    <Sheet title={choose} aside={beside !== undefined && mark ? <Closing said={say}><div className="@container/mark -mr-[40px] grow basis-full"><div className="@max-[16rem]/mark:-mt-3 @max-[16rem]/mark:-mb-2">{mark}</div></div></Closing> : undefined} size="medium" closed={closed} opener={opener}>
       <div className={`${sheetBody} gap-5!`}>
         <Arrived at={shown} />
         <div role="group" aria-labelledby={`${id}-year`} className="flex flex-col gap-2">
@@ -165,7 +168,7 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
   }
 
   return (
-    <div className={`flex flex-col gap-3 ${beside === undefined ? "desk:hidden" : "desk:not-has-[li]:hidden"}`}>
+    <div className={`flex flex-col gap-3 ${beside === undefined ? "desk:hidden" : "phone:-mt-3 desk:not-has-[li:not([data-phone])]:hidden"}`}>
       {beside === undefined ? (
         <div className="flex items-center justify-between gap-2">
           {back ? <Step href={href(back)} label={size[0]} icon="left" /> : null}
@@ -174,13 +177,14 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
           {next ? <Step href={href(next)} label={size[1]} icon="right" /> : null}
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {name(`${pill(false)} border-ink! desk:hidden`)}
+          {note ? <p className="min-w-0 flex-1 basis-20 text-right text-meta text-muted desk:hidden">{note}</p> : null}
           {beside}
         </div>
       )}
 
-      {mark ? <div className={`-my-2 flex desk:hidden ${beside === undefined ? "justify-center" : ""}`}>{mark}</div> : null}
+      {mark && beside === undefined ? <div className="-my-2 flex justify-center desk:hidden">{mark}</div> : null}
 
       {sheet}
     </div>

@@ -1,7 +1,9 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { createContext, useContext, useEffect, useId, useRef, useState, useTransition } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, useTransition } from "react";
+import { useDocked } from "./acts";
+import { Tally } from "./badge";
 import { button } from "./button";
 import { inputClass } from "./fields";
 import { iconButton } from "./icon-button";
@@ -91,7 +93,8 @@ export function LiveForm({ path, name, submit = "Buscar", className, children }:
     const params = new URLSearchParams(shown);
     for (const field of form.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement>(PARTS) ?? []) {
       const value = params.get(field.name) ?? "";
-      if (field.value === value) continue;
+      if (field.type === "radio") (field as HTMLInputElement).checked = field.value === value;
+      if (field.type === "radio" || field.value === value) continue;
       field.value = value;
       if (!(field instanceof HTMLSelectElement) || field.selectedIndex >= 0) continue;
       // No such choice: the empty one, or else what the page itself chose.
@@ -138,11 +141,13 @@ export function LiveForm({ path, name, submit = "Buscar", className, children }:
   );
 }
 
-/** The text of a `LiveForm`, with a spinner while the answer is on its way. `from`: how many letters it takes to search. `round`: a full pill with a magnifier (`SearchBar`). `typed`: for a list that the browser has whole, which it filters by itself, without a `LiveForm`, or that asks by itself. `clear`: the name of a "×" of its own, which a keyboard reaches, in the place of the browser's; Escape does the same. */
-export function SearchField({ name, value, label, placeholder = label, from = 1, round = false, typed, clear, className = "" }: { name: string; value: string; label: string; placeholder?: string; from?: number; round?: boolean; typed?: (text: string) => void; clear?: string; className?: string }) {
+/** The text of a `LiveForm`, with a spinner while the answer is on its way. `from`: how many letters it takes to search. `round`: a full pill with a magnifier (`SearchBar`). `typed`: for a list that the browser has whole, which it filters by itself, without a `LiveForm`, or that asks by itself. `clear`: the name of a "×" of its own, which a keyboard reaches, in the place of the browser's; Escape does the same. `bar`: the top bar of a phone has the way back to it once it has gone up; its words inside it are for a phone only. */
+export function SearchField({ name, value, label, placeholder = label, from = 1, round = false, typed, clear, bar = false, className = "" }: { name: string; value: string; label: string; placeholder?: string; from?: number; round?: boolean; typed?: (text: string) => void; clear?: string; bar?: boolean; className?: string }) {
   const { busy } = useContext(Live);
   const mine = useContext(Form) === busy;
   const field = useRef<HTMLInputElement>(null);
+  const goTo = useCallback(() => field.current?.focus(), []);
+  useDocked(bar ? "bar" : undefined, { label: "Buscar", icon: "search", goes: true }, goTo);
   const empty = () => {
     if (!field.current) return;
     field.current.value = "";
@@ -171,7 +176,7 @@ export function SearchField({ name, value, label, placeholder = label, from = 1,
         placeholder={placeholder}
         aria-label={label}
         autoComplete="off"
-        className={`${inputClass} pr-10 ${round ? "rounded-full! pl-[44px]! text-ellipsis desk:pl-9! placeholder-shown:pr-3! placeholder-shown:[&::-webkit-search-cancel-button]:hidden" : ""} ${clear ? "peer pr-[48px]! placeholder:fit-body/5.2 [&::-webkit-search-cancel-button]:hidden" : ""}`}
+        className={`${inputClass} pr-10 ${round ? "rounded-full! pl-[44px]! text-ellipsis desk:pl-9! placeholder-shown:pr-3! placeholder-shown:[&::-webkit-search-cancel-button]:hidden" : ""} ${bar ? "phone:placeholder:text-label phone:placeholder:font-normal desk:placeholder:text-transparent" : ""} ${clear ? "peer pr-[48px]! placeholder:fit-body/5.2 [&::-webkit-search-cancel-button]:hidden" : ""}`}
       />
       {clear ? (
         <button type="button" aria-label={clear} onClick={empty} className={`${iconButton.inField} absolute inset-y-0 right-0.5 my-auto peer-placeholder-shown:hidden`}>
@@ -190,34 +195,49 @@ export function SearchField({ name, value, label, placeholder = label, from = 1,
 /**
  * The search of a list: its field, and at the right a round button that opens the filters (`children`) in a sheet, over the
  * list that they change. `active`: how many are in use. Closed, they are still part of the form. With no `placeholder`, the
- * label is written above the field: for words that a phone has no room for inside it.
+ * label is written above the field: for words that a phone has no room for inside it. `inside`: a phone has none above, and
+ * these, shorter, in it; and both controls are in its top bar too, once they have gone up.
  */
-export function SearchBar({ value, label, placeholder, active, children }: { value: string; label: string; placeholder?: string; active: number; children: React.ReactNode }) {
+export function SearchBar({ value, label, placeholder, inside, active, children }: { value: string; label: string; placeholder?: string; inside?: string; active: number; children: React.ReactNode }) {
+  const bar = inside !== undefined;
   return (
     <div className="flex flex-wrap items-center gap-2">
       {placeholder ? null : (
-        <span aria-hidden className="-mb-1 basis-full text-label">
+        <span aria-hidden className={`-mb-1 basis-full text-label ${bar ? "phone:hidden" : ""}`}>
           {label}
         </span>
       )}
-      <SearchField round name="q" value={value} label={label} placeholder={placeholder ?? ""} className="flex-1" />
-      <Filters round active={active}>
+      <SearchField round bar={bar} name="q" value={value} label={label} placeholder={placeholder ?? inside ?? ""} className="flex-1" />
+      <Filters round bar={bar} active={active}>
         {children}
       </Filters>
     </div>
   );
 }
 
-/** "Filtrar": the control and the sheet with the filters of a `LiveForm`, which are fields of it also while that is closed. `round`: only the icon. */
-export function Filters({ active, round = false, children }: { active: number; round?: boolean; children: React.ReactNode }) {
+/** "Filtrar": the control and the sheet with the filters of a `LiveForm`, which are fields of it also while that is closed. `round`: only the icon. `bar`: on a phone it has the count over it, and is in the top bar too. */
+export function Filters({ active, round = false, bar = false, children }: { active: number; round?: boolean; bar?: boolean; children: React.ReactNode }) {
   const { open, opener, show, closed } = useSheet();
   const label = active > 0 ? `Filtrar (${active})` : "Filtrar";
+  const own = useRef<HTMLButtonElement>(null);
+  useDocked(bar ? "bar" : undefined, { label, icon: "filter", count: active }, show);
+  /** Fewer transactions make a shorter page, and the one of the top bar, pressed before, may be there no more. */
+  const shut = () => {
+    closed();
+    if (document.activeElement === document.body) own.current?.focus({ preventScroll: true });
+  };
   return (
     <>
-      <button ref={opener} type="button" aria-haspopup="dialog" aria-label={label} onClick={(e) => show(e.currentTarget)} className={round ? (active > 0 ? iconButton.fieldOn : iconButton.field) : button.tonal}>
+      {bar ? (
+        <button ref={own} type="button" aria-haspopup="dialog" aria-label={label} onClick={(e) => show(e.currentTarget)} className={`relative ${iconButton.field} desk:hidden`}>
+          <Icon name="filter" />
+          <Tally n={active} className="absolute -top-1 -right-1 leading-none ring-2 ring-paper" />
+        </button>
+      ) : null}
+      <button ref={opener} type="button" aria-haspopup="dialog" aria-label={label} onClick={(e) => show(e.currentTarget)} className={`${round ? (active > 0 ? iconButton.fieldOn : iconButton.field) : button.tonal} ${bar ? "phone:hidden" : ""}`}>
         {round ? <Icon name="filter" /> : label}
       </button>
-      <Sheet stays title="Filtros" size="medium" open={open} closed={closed} opener={opener}>
+      <Sheet stays title="Filtros" size="medium" open={open} closed={shut} opener={opener}>
         <div className={sheetBody}>{children}</div>
       </Sheet>
     </>

@@ -9,8 +9,10 @@ import {
   monthOf,
   monthRange,
   monthsOf,
+  namedMonth,
   payerParam,
   periodParams,
+  periodWords,
   readPayer,
   readPeriod,
   shiftMonth,
@@ -81,7 +83,7 @@ export function askedParams(a: Partial<Asked>): Record<string, string> {
   return Object.fromEntries(Object.entries(all).filter((p): p is [string, string] => Boolean(p[1])));
 }
 
-// The order of the list (`ordem`) and its pages. It is no filter: no chip says it, and "Limpar filtros" leaves it.
+// The order of the list (`ordem`) and its pages. It is no filter: "Limpar filtros" leaves it, and only a phone, whose list has no head to say it, shows it among the chips.
 
 /** The order that an address asks for: the first of them when it says none, or one that does not exist. */
 export const readOrder = (param: (name: string) => string): Order => oneOf(ORDER_KEYS, param("ordem").trim()) ?? "newest";
@@ -132,6 +134,12 @@ export const kindOf = (a: Asked) => a.kind ?? a.category?.kind ?? (a.payer !== n
  */
 export function listHref(p: Period, a: Partial<Asked> = {}, view: View = "lista", { by, order = "newest" }: { by?: Group; order?: Order } = {}) {
   return address(LIST, { ...periodParams(p), ...askedParams(a), visao: view === "lista" ? "" : view, por: by ?? "", ...orderParams(order) });
+}
+
+/** What the top bar of a phone says of "Lançamentos" once its head has gone up: "Lançamentos · dezembro", with the year when it is another one. */
+export function passedWords(p: Period, today: string) {
+  const month = monthOf(p);
+  return `Lançamentos · ${month ? namedMonth(month, today) : periodWords(p)}`;
 }
 
 /** Where what speaks of a month leads: "Resumo", or "Lançamentos" when it speaks of something in it. `asked`: as an address writes it; what was spent or received is said by "Resumo" too. */

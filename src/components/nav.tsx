@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { signOut } from "@/app/actions";
 import { useAreaPages } from "./area-pages";
-import { Waiting, pendingName } from "./bell";
+import { Tally } from "./badge";
+import { pendingName } from "./bell";
 import { Icon, type IconName } from "./icons";
 import { LinkPending } from "./link-pending";
 import { useTalk } from "./shell";
@@ -86,7 +87,7 @@ export function Nav({ member }: { member: React.ReactNode }) {
             <Link href="/pendencias" aria-label={pendingName(pending)} aria-current={here("/pendencias")} className={railLook(isUnder("/pendencias", path))}>
               <Icon name="bell" size={20} />
               <span className="flex-1">Pendências</span>
-              <Waiting n={pending} night={!isUnder("/pendencias", path)} />
+              <Tally n={pending} night={!isUnder("/pendencias", path)} />
               <LinkPending />
             </Link>
             <RailLink area={AREAS[AREAS.length - 1]} active={isUnder("/mais", path)} current={path === "/mais"} />

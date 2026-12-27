@@ -16,7 +16,9 @@ export const iconButton = {
   raised: `${round} ${own} raised`,
   main: `${round} size-field bg-night text-sun`,
   field: `${round} size-field border border-control bg-card`,
-  /** The same with something in use behind it. */
+  /** In the top bar of a phone, over the page: a disc to the eye, and all of the bar to the finger. */
+  bar: `${round} ${own} isolate before:absolute before:inset-1 before:-z-1 before:rounded-full before:raised`,
+  /** The same as `field` with something in use behind it. */
   fieldOn: `${round} size-field bg-night text-on-night`,
   /** On the corner of a picture: a small disc to the eye, 44 px to the finger. Its icon is in a `CornerDisc`. */
   corner: "press absolute -top-2 -right-2 grid size-line place-items-start justify-items-end rounded-full disabled:opacity-60",

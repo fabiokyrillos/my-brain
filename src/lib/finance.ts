@@ -277,6 +277,15 @@ export async function totals(db: SupabaseClient, f: Filters, group: "category" |
   return ((data ?? []) as TotalRow[]).map((r) => ({ ...r, total: Number(r.total), items: Number(r.items) }));
 }
 
+export type DayTotals = { day: string; spent: number; received: number; items: number };
+
+/** `finance_days`: the days of what `finance_list` lists with the same filters, each with all that was spent and received in it. */
+export async function dayTotals(db: SupabaseClient, f: Filters): Promise<DayTotals[]> {
+  const { data, error } = await db.rpc("finance_days", args(f));
+  if (error) throw new Error(`finance_days failed: ${error.message}`);
+  return ((data ?? []) as DayTotals[]).map((d) => ({ day: d.day, spent: Number(d.spent), received: Number(d.received), items: Number(d.items) }));
+}
+
 /** Who paid in a period, from the one that paid most, whatever the capitals of the name; the incomes with no payer (an empty label) come last. */
 export async function payers(db: SupabaseClient, p: Period) {
   return noneLast(await totals(db, { ...ALL, ...p, kind: "income" }, "counterparty"));

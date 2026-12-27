@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Select, pairClass } from "@/components/fields";
-import { Totals, cameIn } from "@/components/figure";
+import { Figures, Totals, cameIn } from "@/components/figure";
 import { LiveForm, LiveSearch, Results, SearchBar } from "@/components/live-form";
 import { Part, early } from "@/components/part";
 import { PeriodPicker } from "@/components/period-picker";
-import { ChartShape, PartShapes, RowsShape } from "@/components/shapes";
+import { ChartShape, DaysShape, PartShapes, RowsShape } from "@/components/shapes";
 import { Segments } from "@/components/tabs";
 import { launched } from "@/lib/bulk";
 import {
@@ -23,11 +23,11 @@ import {
   signedMoney,
   totals as totalsBy,
 } from "@/lib/finance";
-import { FILTERS, LIST, VIEWS, type View, address, askedParams, chipsOf, countedMonths, groupsOf, listHref, orderParams } from "@/lib/money-views";
+import { FILTERS, LIST, VIEWS, type View, address, askedParams, chipsOf, countedMonths, groupsOf, listHref, orderParams, passedWords } from "@/lib/money-views";
 import { requireSession } from "@/lib/session";
 import { counted } from "@/lib/text";
 import { todayLocal } from "@/lib/time";
-import { type MoneyKind, PAYMENT_METHODS } from "@/lib/vocab";
+import { type MoneyKind, ORDERS, PAYMENT_METHODS } from "@/lib/vocab";
 import { eachKind, readFilters } from "../filters";
 import { KindAndCategory } from "../kind-category";
 import { MoneyPage } from "../money-page";
@@ -37,11 +37,19 @@ import { Chosen } from "./chosen";
 import { GroupsView } from "./groups";
 import { ListView } from "./list";
 import { MonthsView } from "./months";
+import { OrderField } from "./order-field";
 
 export const metadata: Metadata = { title: "Lançamentos · My Brain" };
 
 const WAITING: Record<View, React.ReactNode> = {
-  lista: <RowsShape rows={8} amount />,
+  lista: (
+    <>
+      <div className="phone:hidden">
+        <RowsShape rows={8} amount />
+      </div>
+      <DaysShape rows={6} />
+    </>
+  ),
   meses: <ChartShape />,
   grupos: <RowsShape rows={6} bars amount />,
 };
@@ -82,6 +90,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       order,
       ate: param("ate"),
       pagina: param("pagina"),
+      today,
       among: among || (kind ? "com estes filtros" : ""),
       year: period.from.slice(0, 4) === period.to.slice(0, 4) ? undefined : today.slice(0, 4),
       keep: { ...periodParams(chosen), ...askedParams(asked) },
@@ -108,6 +117,21 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const inHowMany = long && state !== "ahead" && whole.length > 0 ? ` · ${whole.length - empty.length} de ${counted(whole.length, "mês", "meses")}` : "";
   const offered = (Object.keys(VIEWS) as View[]).filter((v) => v !== "grupos" || groupsOf(asked).length > 0);
 
+  const said = totals
+    // With no kind chosen, one that has nothing until today says nothing.
+    .filter((t) => kind || t.items > 0)
+    .map((t) => ({
+      name: [t.kind === "expense" ? "Gasto" : "Recebido", state === "ahead" && "já lançado"].filter(Boolean).join(" "),
+      among: among ? ` ${among},` : "",
+      value: t.kind === "expense" ? formatMoney(t.total) : signedMoney(t.total),
+      tone: t.kind === "expense" ? "" : cameIn(t.total),
+      note: t.items === 0 ? "nenhum lançamento" : `em ${launched(t.items)}${inHowMany}`,
+    }))
+    .map(({ name, among, ...t }) => ({ ...t, name, label: `${name}${among} ${inPeriod(period)}${until}` }));
+  const all = totals.reduce((n, t) => n + t.items, 0);
+  /** On a phone the order of the list is chosen among the filters, and is one more chip; to choose from, the list has it over it. */
+  const sorted = view === "lista" && !choosing;
+
   const picker = {
     path: LIST,
     period,
@@ -119,14 +143,18 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   };
 
   return (
-    <MoneyPage choosing={choosing} period={<PeriodPicker bar {...picker} />}>
+    <MoneyPage choosing={choosing} passed={passedWords(period, today)} period={<PeriodPicker bar {...picker} />}>
       <PayerNames names={names} />
       <LiveSearch>
-        <LiveForm path={LIST} name={FILTERS} submit="Filtrar">
-          {Object.entries({ ...periodParams(chosen), ...(asked.description ? { descricao: asked.description } : {}), ...stays }).map(([name, value]) => (
-            <input key={name} type="hidden" name={name} value={value} />
-          ))}
-          <SearchBar value={asked.query ?? ""} label="Buscar na descrição ou em quem pagou" active={chips.length}>
+        <LiveForm path={LIST} name={FILTERS} submit="Filtrar" className="phone:-mt-3">
+          {Object.entries({ ...periodParams(chosen), ...(asked.description ? { descricao: asked.description } : {}), ...stays })
+            // The order is said by its own field, which is among the filters.
+            .filter(([name]) => !sorted || name !== "ordem")
+            .map(([name, value]) => (
+              <input key={name} type="hidden" name={name} value={value} />
+            ))}
+          <SearchBar value={asked.query ?? ""} label="Buscar na descrição ou em quem pagou" inside="Buscar descrição ou quem pagou" active={chips.length}>
+            {sorted ? <OrderField order={order} /> : null}
             <div className={pairClass}>
               <KindAndCategory kind={asked.kind} category={asked.category?.id ?? null} subcategory={asked.subcategory?.id ?? null} payer={payerParam(asked.payer)} options={{ expense: options("expense"), income: options("income") }} payers={payerChoices(names, asked.payer)} />
               <Select live name="forma" label="Forma de pagamento" options={PAYMENT_METHODS} value={asked.method} empty="Todas as formas" />
@@ -135,25 +163,37 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         </LiveForm>
         <PeriodPicker
           {...picker}
+          note={
+            all > 0 || until ? (
+              <>
+                {until ? "até hoje · " : ""}
+                <span className="whitespace-nowrap">{launched(all)}</span>
+              </>
+            ) : null
+          }
           beside={
             <Chosen
+              order={sorted && order !== "newest" ? { label: ORDERS[order], href: address(LIST, { ...periodParams(chosen), ...askedParams(asked), ...stays, ordem: "" }) } : null}
               chips={chips.map((c) => ({ of: c.of, label: c.label, href: address(LIST, { ...periodParams(chosen), ...askedParams(c.without), ...stays }) }))}
               clear={chips.length > 0 || asked.query ? address(LIST, { ...periodParams(chosen), ...stays }) : null}
             />
           }
         />
-        <Results className="flex flex-col gap-section">
-          <PeriodNotice period={period} until={complete} today={today} invoice={invoice} />
-          <Totals
-            // With no kind chosen, one that has nothing until today says nothing.
-            figures={totals.filter((t) => kind || t.items > 0).map((t) => ({
-              label: `${[t.kind === "expense" ? "Gasto" : "Recebido", state === "ahead" && "já lançado", among].filter(Boolean).join(" ")}${among ? "," : ""} ${inPeriod(period)}${until}`,
-              value: t.kind === "expense" ? formatMoney(t.total) : signedMoney(t.total),
-              tone: t.kind === "expense" ? "" : cameIn(t.total),
-              note: t.items === 0 ? "nenhum lançamento" : `em ${launched(t.items)}${inHowMany}`,
-            }))}
-          />
-          <Segments stay label="Como ver" tabs={offered.map((v) => ({ href: listHref(chosen, asked, v, { order }), label: VIEWS[v], active: v === view }))} />
+        <Results className={`flex flex-col gap-section ${view === "lista" ? "phone:gap-3" : ""}`}>
+          <div className="flex flex-col gap-section phone:-mt-3 phone:gap-3">
+            <PeriodNotice period={period} until={complete} today={today} invoice={invoice} />
+            {said.length > 0 ? (
+              <>
+                <div className="phone:hidden">
+                  <Totals figures={said.map(({ label, value, tone, note }) => ({ label, value, tone, note }))} />
+                </div>
+                <section aria-label="Total" className="desk:hidden">
+                  <Figures size="m" figures={said.map(({ name, label, value, tone, note }) => ({ label: name, said: `${label}, ${note}`, value, tone }))} />
+                </section>
+              </>
+            ) : null}
+            <Segments stay low label="Como ver" tabs={offered.map((v) => ({ href: listHref(chosen, asked, v, { order }), label: VIEWS[v], active: v === view }))} />
+          </div>
           <Part what="Não consegui ler os lançamentos agora." safe="Eles estão guardados." waiting={<PartShapes>{WAITING[view]}</PartShapes>} read={shown}>
             {(seen) => seen}
           </Part>

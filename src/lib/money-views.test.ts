@@ -25,6 +25,7 @@ import {
   movedTo,
   onlyKind,
   orderParams,
+  passedWords,
   pageParams,
   pagesOf,
   partOf,
@@ -143,10 +144,18 @@ test("the order goes along with every view, and with what a press on Agrupado le
   assert.equal(new URL(pressed(month, NOTHING, { kind: "expense", description: "Curso" }, "largest"), "http://x").searchParams.get("ordem"), "largest");
 });
 
-test("Limpar filtros takes every filter, and leaves the order: it is no chip, and nothing that is asked for", () => {
+test("Limpar filtros takes every filter, and leaves the order: it is none of the chips of what is asked for", () => {
   assert.deepEqual(chipsOf(read("ordem=largest")), []);
   assert.deepEqual(read("ordem=largest&pagina=3"), NOTHING);
   assert.ok(!("ordem" in askedParams(every)) && !("pagina" in askedParams(every)));
+});
+
+test("what the top bar of a phone says: the month, and any other period as it is written", () => {
+  const says = (from: string, to: string) => passedWords({ from, to }, "2031-08-20");
+  assert.equal(says("2031-08-01", "2031-08-31"), "Lançamentos · agosto");
+  assert.equal(says("2030-12-01", "2030-12-31"), "Lançamentos · dezembro de 2030");
+  assert.equal(says("2031-01-01", "2031-12-31"), "Lançamentos · 2031");
+  assert.equal(says("2031-02-01", "2031-05-31"), "Lançamentos · fev a mai de 2031");
 });
 
 test("a press on a head: the first way, then the other; and what it says", () => {

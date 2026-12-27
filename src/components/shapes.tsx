@@ -57,6 +57,50 @@ export function RowsShape({ rows, lead = "none", amount = false, bars = false, c
   );
 }
 
+/** The list of a phone by day: the name of a day and what it adds up to, then its rows. */
+export const DaysShape = ({ rows }: { rows: number }) => (
+  <div className="flex flex-col desk:hidden">
+    <div className="flex min-h-9 items-center justify-between gap-3">
+      <Bar className="h-3 w-40" />
+      <Bar className="h-3 w-20" />
+    </div>
+    <div className="divide-y divide-line">
+      {each(rows).map((row) => (
+        <div key={row} className="flex min-h-14 items-center gap-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Bar className={`h-3.5 ${row % 2 ? "w-1/2" : "w-2/3"}`} />
+            <Bar className="h-2.5 w-2/5" />
+          </div>
+          <Bar className="h-3.5 w-20 shrink-0" />
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+/** The top of that list: the search with its round button, the period with what it holds, the two figures, and the views. */
+export const ListTopShape = () => (
+  <div className="flex flex-col gap-3 desk:hidden">
+    <div className="flex gap-2">
+      <span className="block h-field flex-1 rounded-full border border-line bg-card" />
+      <span className="block size-field shrink-0 rounded-full border border-line bg-card" />
+    </div>
+    <div className="flex items-center justify-between gap-3">
+      <Bar className="h-control w-44" />
+      <Bar className="h-3 w-32" />
+    </div>
+    <div className="grid grid-cols-2 gap-4">
+      {each(2).map((i) => (
+        <div key={i} className="flex flex-col gap-1.5 py-0.5">
+          <Bar className="h-2.5 w-16" />
+          <Bar className="h-5 w-32" />
+        </div>
+      ))}
+    </div>
+    <Bar className="h-11 w-full" />
+  </div>
+);
+
 /** Figures on a card: one under the other, or `beside` each other; `under`: with a quiet one at the foot. */
 export function FiguresShape({ figures = 1, beside = false, under = false }: { figures?: number; beside?: boolean; under?: boolean }) {
   return (
