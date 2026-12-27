@@ -45,6 +45,23 @@ export function RowFold({ title, of, amount, tone = "", children }: { title: str
   );
 }
 
+/** A part of a page that is closed to begin with: its heading, how many things it holds, and an arrow, in one line. `open`: it asks for something, and is open from the start. */
+export function GroupFold({ title, count, open = false, children }: { title: string; count: React.ReactNode; open?: boolean; children: React.ReactNode }) {
+  const [first] = useState(open);
+  return (
+    <details open={first} className="group/part under-top border-t border-line" onKeyDown={shutByEscape}>
+      <summary onClick={keepPlace} className="press flex min-h-row list-none items-center gap-3 rounded-field py-1 [&::-webkit-details-marker]:hidden">
+        <h2 className="min-w-0 flex-1 text-title-3">{title}</h2>
+        <span className="flex shrink-0 items-center gap-1 text-label text-muted">
+          {count}
+          <Icon name="down" size={18} className="transition-transform duration-fast group-open/part:rotate-180" />
+        </span>
+      </summary>
+      {children}
+    </details>
+  );
+}
+
 /** One line of small type that opens the line that goes with it. `one`: of all those of this name on a page, one is open at a time. */
 export function LineFold({ one, line, children }: { one: string; line: React.ReactNode; children: React.ReactNode }) {
   return (

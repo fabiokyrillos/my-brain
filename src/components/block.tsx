@@ -194,6 +194,7 @@ export function Row({
   href,
   out = false,
   onPress,
+  dialog = false,
   edit,
   menu,
   leads = false,
@@ -217,6 +218,8 @@ export function Row({
   out?: boolean;
   /** What the whole line does, when it does not lead to a page. */
   onPress?: () => void;
+  /** That opens a dialog. */
+  dialog?: boolean;
   /** `name`: what the control is called, "Editar: …". */
   edit?: Edit & { name: string; look?: "line" | "edit" };
   /** What else can be done to it, behind "⋯": `label` names the control, and `title` the sheet; `fields`: it has something to fill in, and not only buttons. */
@@ -263,7 +266,7 @@ export function Row({
             <LinkPending />
           </Link>
         ) : onPress ? (
-          <button type="button" onClick={onPress} className="text-left stretch">
+          <button type="button" aria-haspopup={dialog ? "dialog" : undefined} onClick={onPress} className="text-left stretch">
             {title}
           </button>
         ) : edit?.look === "line" ? (

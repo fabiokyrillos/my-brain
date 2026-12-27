@@ -46,7 +46,7 @@ export function Nav({ member }: { member: React.ReactNode }) {
                     <Icon name={ICONS[area.href]} stroke={active ? 2.4 : 1.8} />
                   </span>
                   {/* The names follow the person's text size as far as five fit side by side. */}
-                  <span className="fit-nav/3.9">{area.label}</span>
+                  <span className="fit-nav/3.75">{area.label}</span>
                   <LinkPending />
                 </Link>
               </li>

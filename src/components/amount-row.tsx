@@ -7,7 +7,7 @@ import { chosenEdge, holdsFocus } from "./surface";
 /** An amount at the end of a line of a list: with large text it stops growing where seven figures would pass the edge. */
 export const lineAmount = "fit-body/6";
 /** The same for one of any length, up to nine figures with a sign, with an arrow after it. */
-export const amountSize = (amount: string) => (amount.length > 15 ? "fit-body/4.6" : amount.length > 13 ? "fit-body/5.5" : lineAmount);
+export const amountSize = (amount: string) => (amount.length > 15 ? "fit-body/5" : amount.length > 13 ? "fit-body/5.5" : lineAmount);
 
 /** The look of the chosen line: over the padding of its block, so that its words and its amount stay where they were. */
 const here = `-mx-3 rounded-card border bg-card px-[calc(0.75rem-1px)] py-[calc(0.375rem-1px)] desk:py-[calc(0.25rem-1px)] ${chosenEdge} ${holdsFocus}`;
