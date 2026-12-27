@@ -101,7 +101,7 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
   );
 
   const sheet = open ? (
-    <Sheet title={choose} aside={beside !== undefined && mark ? <Closing said={say}><div className="-mr-10">{mark}</div></Closing> : undefined} size="medium" closed={closed} opener={opener}>
+    <Sheet title={choose} aside={beside !== undefined && mark ? <Closing said={say}><div className="@container/mark -mr-[40px] grow basis-full"><div className="@max-[16rem]/mark:-mt-3 @max-[16rem]/mark:-mb-2">{mark}</div></div></Closing> : undefined} size="medium" closed={closed} opener={opener}>
       <div className={`${sheetBody} gap-5!`}>
         <Arrived at={shown} />
         <div role="group" aria-labelledby={`${id}-year`} className="flex flex-col gap-2">

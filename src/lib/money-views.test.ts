@@ -144,7 +144,7 @@ test("the order goes along with every view, and with what a press on Agrupado le
   assert.equal(new URL(pressed(month, NOTHING, { kind: "expense", description: "Curso" }, "largest"), "http://x").searchParams.get("ordem"), "largest");
 });
 
-test("Limpar filtros takes every filter, and leaves the order: it is no chip, and nothing that is asked for", () => {
+test("Limpar filtros takes every filter, and leaves the order: it is none of the chips of what is asked for", () => {
   assert.deepEqual(chipsOf(read("ordem=largest")), []);
   assert.deepEqual(read("ordem=largest&pagina=3"), NOTHING);
   assert.ok(!("ordem" in askedParams(every)) && !("pagina" in askedParams(every)));

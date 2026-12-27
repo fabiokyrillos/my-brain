@@ -83,7 +83,7 @@ export function askedParams(a: Partial<Asked>): Record<string, string> {
   return Object.fromEntries(Object.entries(all).filter((p): p is [string, string] => Boolean(p[1])));
 }
 
-// The order of the list (`ordem`) and its pages. It is no filter: no chip says it, and "Limpar filtros" leaves it.
+// The order of the list (`ordem`) and its pages. It is no filter: "Limpar filtros" leaves it, and only a phone, whose list has no head to say it, shows it among the chips.
 
 /** The order that an address asks for: the first of them when it says none, or one that does not exist. */
 export const readOrder = (param: (name: string) => string): Order => oneOf(ORDER_KEYS, param("ordem").trim()) ?? "newest";

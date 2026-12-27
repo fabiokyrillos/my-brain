@@ -64,7 +64,7 @@ function PhoneBar({ name, back, root, more = [] }: Head) {
           {later.map((act) =>
             act.icon && act.show ? (
               <IconButton key={act.icon} look="bar" icon={act.icon} size={20} name={act.label} aria-haspopup={act.goes ? undefined : "dialog"} onClick={(e) => act.show(e.currentTarget)}>
-                <Tally n={act.count ?? 0} className="absolute top-0 right-0 ring-2 ring-paper" />
+                <Tally n={act.count ?? 0} className="absolute top-0 right-0 leading-none ring-2 ring-paper" />
               </IconButton>
             ) : null,
           )}

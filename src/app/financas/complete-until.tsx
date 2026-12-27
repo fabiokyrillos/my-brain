@@ -54,9 +54,9 @@ export function CompleteUntil({ until, today, invoice, look, children }: Complet
 export const CompleteMark = (complete: Completeness) => (
   <CompleteUntil look="mark" {...complete}>
     <Badge look="line">
-      {/* In the bar of a computer it says less as its room ends (desk-bar.tsx). */}
-      <span className="group-data-tight/bar:hidden group-data-least/bar:hidden">Registros completos até {monthLabel(complete.until.slice(0, 7))}</span>
-      <span className="hidden group-data-tight/bar:inline group-data-least/bar:hidden!">Até {monthShort(complete.until.slice(0, 7))}. {complete.until.slice(0, 4)}</span>
+      {/* In the bar of a computer it says less as its room ends (desk-bar.tsx), and in the head of a sheet with large text. */}
+      <span className="group-data-tight/bar:hidden group-data-least/bar:hidden @max-[16rem]/mark:hidden">Registros completos até {monthLabel(complete.until.slice(0, 7))}</span>
+      <span className="hidden group-data-tight/bar:inline group-data-least/bar:hidden! @max-[16rem]/mark:inline">Até {monthShort(complete.until.slice(0, 7))}. {complete.until.slice(0, 4)}</span>
       <Icon name="flag" size={14} className="hidden group-data-least/bar:block" />
       <Icon name="pencil" size={14} className="group-data-least/bar:hidden" />
     </Badge>

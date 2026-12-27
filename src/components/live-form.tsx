@@ -231,7 +231,7 @@ export function Filters({ active, round = false, bar = false, children }: { acti
       {bar ? (
         <button ref={own} type="button" aria-haspopup="dialog" aria-label={label} onClick={(e) => show(e.currentTarget)} className={`relative ${iconButton.field} desk:hidden`}>
           <Icon name="filter" />
-          <Tally n={active} className="absolute -top-1 -right-1 ring-2 ring-paper" />
+          <Tally n={active} className="absolute -top-1 -right-1 leading-none ring-2 ring-paper" />
         </button>
       ) : null}
       <button ref={opener} type="button" aria-haspopup="dialog" aria-label={label} onClick={(e) => show(e.currentTarget)} className={`${round ? (active > 0 ? iconButton.fieldOn : iconButton.field) : button.tonal} ${bar ? "phone:hidden" : ""}`}>
