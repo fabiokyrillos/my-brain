@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.9.0 · média · 2026-12-27
+Lançamentos que cabem na tela
+- No celular, a lista de lançamentos começa logo na primeira tela, agrupada por dia, com o total de cada dia.
+- A data saiu de cada linha e foi para o título do dia; um nome comprido fica em uma linha só.
+- "Ordenar" agora fica dentro dos filtros.
+
 ## 4.8.1 · pequena · 2026-12-27
 Comparações mais curtas
 - Em "Compras do mês", cada comparação cabe em uma linha; toque nela para ver o valor do outro período.

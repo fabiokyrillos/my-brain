@@ -799,3 +799,8 @@ One line per decision, newest last.
 - 2026-12-27: The month under way says one sentence under its figures: "Totais e comparações até hoje, dia 26.", or "Os totais contam só até hoje." when nothing is compared, by the coordinator.
 - 2026-12-27: The word follows the figure: a category with zero spent and something to come says "R$ … ainda vencem este mês"; "contando" is for one that has something spent, by the coordinator.
 - 2026-12-27: On a computer, closing the conversation puts the focus on the button "Conversa" of the page that is there or, if it is not, on the main content; a button that goes away with the focus on it hands it to the one that takes its place, by the coordinator.
+- 2026-12-27: In a list whose rows all open the same kind of thing, the chevron is not repeated on each row, by the coordinator.
+- 2026-12-27: "Lançamentos" on a phone shows no count of rows of each kind; how many there are in all stands beside the period, by the coordinator.
+- 2026-12-27: On that screen only the bar and the heading of the day stay while the list passes, by the coordinator; the bar has the search and the filters in the place of the "⋯".
+- 2026-12-27: What a day adds up to comes from `finance_days`, asked once for each page of the list, from its oldest to its newest day; a day says each kind only when it has something of it, and when it cannot be read a day has only its name.
+- 2026-12-27: On a phone the order of the list is the first group of its filters and one more chip, but no filter: it is not counted on the button and "Limpar filtros" leaves it. While several are chosen it stays over the list.

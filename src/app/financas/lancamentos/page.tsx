@@ -147,9 +147,12 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       <PayerNames names={names} />
       <LiveSearch>
         <LiveForm path={LIST} name={FILTERS} submit="Filtrar" className="phone:-mt-3">
-          {Object.entries({ ...periodParams(chosen), ...(asked.description ? { descricao: asked.description } : {}), ...stays, ...(sorted ? { ordem: "" } : {}) }).map(([name, value]) => (
-            <input key={name} type="hidden" name={name} value={value} />
-          ))}
+          {Object.entries({ ...periodParams(chosen), ...(asked.description ? { descricao: asked.description } : {}), ...stays })
+            // The order is said by its own field, which is among the filters.
+            .filter(([name]) => !sorted || name !== "ordem")
+            .map(([name, value]) => (
+              <input key={name} type="hidden" name={name} value={value} />
+            ))}
           <SearchBar value={asked.query ?? ""} label="Buscar na descrição ou em quem pagou" inside="Buscar descrição ou quem pagou" active={chips.length}>
             {sorted ? <OrderField order={order} /> : null}
             <div className={pairClass}>
@@ -179,13 +182,15 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         <Results className={`flex flex-col gap-section ${view === "lista" ? "phone:gap-3" : ""}`}>
           <div className="flex flex-col gap-section phone:-mt-3 phone:gap-3">
             <PeriodNotice period={period} until={complete} today={today} invoice={invoice} />
-            <div className="phone:hidden">
-              <Totals figures={said.map(({ label, value, tone, note }) => ({ label, value, tone, note }))} />
-            </div>
             {said.length > 0 ? (
-              <section aria-label="Total" className="desk:hidden">
-                <Figures size="m" figures={said.map(({ name, label, value, tone, note }) => ({ label: name, said: `${label}, ${note}`, value, tone }))} />
-              </section>
+              <>
+                <div className="phone:hidden">
+                  <Totals figures={said.map(({ label, value, tone, note }) => ({ label, value, tone, note }))} />
+                </div>
+                <section aria-label="Total" className="desk:hidden">
+                  <Figures size="m" figures={said.map(({ name, label, value, tone, note }) => ({ label: name, said: `${label}, ${note}`, value, tone }))} />
+                </section>
+              </>
             ) : null}
             <Segments stay low label="Como ver" tabs={offered.map((v) => ({ href: listHref(chosen, asked, v, { order }), label: VIEWS[v], active: v === view }))} />
           </div>
