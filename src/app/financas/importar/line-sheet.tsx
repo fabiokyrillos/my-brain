@@ -5,8 +5,8 @@ import { button } from "@/components/button";
 import { useCloseSheet } from "@/components/dialog";
 import { Field, lineClass } from "@/components/fields";
 import { Sheet, sheetBody, sheetFoot, sheetForm } from "@/components/sheet";
-import { formatMoney } from "@/lib/finance";
-import { type Choice, type Choices, alsoWords, givenTo, isSame, takers, withCategory } from "@/lib/statement-review";
+import { uncut } from "@/lib/finance";
+import { type Choice, type Choices, alsoWords, fileSays, givenTo, isSame, takers, withCategory } from "@/lib/statement-review";
 import { longDay } from "@/lib/time";
 import { SubcategoryField, type WithSubcategories } from "../subcategory-field";
 import type { PreviewRow } from "./actions";
@@ -48,11 +48,11 @@ function LineForm({ row, choice, rows, choices, categories, today, done }: Of) {
     >
       <div className={sheetBody}>
         <p className="-mt-1 text-label font-normal text-muted">
-          {[longDay(row.occurredOn, today.slice(0, 4)), formatMoney(row.cents / 100), row.cardLast4 && `final ${row.cardLast4}`].filter(Boolean).join(" · ")}
+          {[longDay(row.occurredOn, today.slice(0, 4)), uncut(row.cents / 100), row.cardLast4 && `final ${row.cardLast4}`, !row.categoryId && fileSays(row)].filter(Boolean).join(" · ")}
         </p>
         <Field label="Categoria">
           <select value={draft.category} onChange={(e) => setDraft(withCategory(draft, e.target.value, categories))} className={lineClass}>
-            <option value="">{row.category && !row.categoryId ? `Sem categoria (“${row.category}” não existe)` : "Escolha a categoria"}</option>
+            <option value="">Escolha a categoria</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}

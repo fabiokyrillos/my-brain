@@ -218,6 +218,10 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 38. A year in money has one place, "Análise". "Retrospectiva" is of the moments and has a way there (section 20). Item 11 is closed: the categories of months that are not in a row are compared, by `year_analysis`.
 39. The first figure of a year is of the whole year until today; a comparison says its months.
 40. The length of the page of "Lançamentos" stays as phase 53 left it.
+41. A review shows first what needs a decision, and opens the rest at a touch (section 21).
+42. A choice is repeated in other lines only when the person says so, and it can be undone.
+43. A line does not move under the person's hand: its place in a table is chosen when the table is made.
+44. The preview of a statement is read when the file is chosen. "Importar" is still the only thing that saves.
 
 ## 12. Finanças opens with what is left (phase 44)
 
@@ -300,3 +304,12 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 5. **Then** "De quem veio", "As viagens", "Os extremos" and, last, "Se seguir no costume", in the look of a forecast.
 6. **A computer** has the hero and the forecast at the left of the months, and under them three columns, or two where there is no room.
 7. **Each block fails alone**; the hero and the months, which are one read, say it once.
+
+## 21. "Importar fatura", the review of a statement (phase 55)
+
+1. **The start** is one dashed area with one button, "Escolher arquivo", which reads the file at once; on a computer a file may be let go on it (`Surface`, `drop`). Under it, "Faturas importadas", by the month in which they are due; what is said of one only now and then (when, by whom, which file, "Desfazer importação") is behind its "⋯", in place.
+2. **The invoice** is one card: what it is, its days, the total as the large figure, and "Vão entrar" beside "Ficam de fora", which follow each tick. "ver por quê" opens the reasons. "Trocar arquivo" and "ver por quê" are underlined words, by the drawing.
+3. **A phone** has, in this order: "Falta a categoria de N linhas", the only part on the ground of a warning, whose lines have a button; "Prontas para entrar", a row for each purchase, with the tick and the row as two controls; "Parece já lançado"; and two closed parts (`GroupFold`), of which that of the earlier instalments is open when one of its purchases is not in the records.
+4. **The sheet of a line** changes nothing before "Pronto". It has "Usar também nas outras N linhas desta loja" only when others of the shop would change, ticked from the start only when none of them has a category.
+5. **A computer** has a table, whose categories and subcategories are native lists in the row, and beside it, always in view, the invoice and "Importar N linhas". The lines without a category are first, marked by colour and by the word "Escolha", and stay there when they have one.
+6. **What is missing is said beside "Importar"**, and pressing it goes to the first such line, wherever it is.

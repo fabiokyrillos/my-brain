@@ -75,6 +75,7 @@ function named(r: PreviewRow, choice: Choice, categories: WithSubcategories[]) {
 export const PhoneLine = memo(function PhoneLine({ r, on, choice, whole, categories, year, many, toggle, open }: LineProps) {
   const lacks = on && !choice.category;
   const its = [shortDay(r.occurredOn, year), ...named(r, choice, categories), many && r.cardLast4 && `final ${r.cardLast4}`].filter(Boolean).join(" · ");
+  const about = <About r={r} on={on} whole={whole} toggle={toggle} />;
   return (
     <Row
       alike
@@ -98,10 +99,9 @@ export const PhoneLine = memo(function PhoneLine({ r, on, choice, whole, categor
         )
       }
       trail={<Amount cents={r.cents} on={on} />}
+      foot={whole ? <span className="flex flex-col text-meta text-muted">{about}</span> : undefined}
     >
-      <span className="flex flex-col text-meta text-muted">
-        <About r={r} on={on} whole={whole} toggle={toggle} />
-      </span>
+      {whole ? null : <span className="flex flex-col text-meta text-muted">{about}</span>}
     </Row>
   );
 });
@@ -122,7 +122,7 @@ export const LackingLine = memo(function LackingLine({ r, on, year, many, toggle
             </span>
             <About r={r} on={on} toggle={toggle} />
           </span>
-          <button type="button" aria-haspopup="dialog" aria-label={`Escolher a categoria: ${r.description}`} data-choose={r.line} data-lacks={on ? "" : undefined} onClick={(e) => open(r.line, e.currentTarget)} className={`${button.primary} px-4! text-label`}>
+          <button type="button" aria-haspopup="dialog" aria-label={`Escolher a categoria: ${r.description}`} data-choose={r.line} data-lacks={on ? "" : undefined} onClick={(e) => open(r.line, e.currentTarget)} className={`${button.primary} shrink-0 px-4! fit-label/5.5 whitespace-nowrap`}>
             Escolher
           </button>
         </div>
