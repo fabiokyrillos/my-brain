@@ -794,3 +794,8 @@ One line per decision, newest last.
 - 2026-12-26: In "Para onde foi" of the current month, a category with no limit says under its name what is launched for the days to come, "contando R$ … que ainda vencem este mês", as one with a limit does, by the coordinator.
 - 2026-12-26: A category that has only something still to come this month is in the list, after those that have something spent, with zero spent, its piece and those words, by the coordinator.
 - 2026-12-26: An amount of the column "Do teto" is drawn smaller to stay in one line down to 11 px; under that the cell takes a second line instead, by the coordinator.
+- 2026-12-27: A comparison of "Compras do mês" is one line, "21% a menos que novembro"; pressed, it opens the amount of the other month or of its days, one at a time, by the coordinator.
+- 2026-12-27: The figures of "Compras do mês" stand one under the other where half the card has no room for a comparison in one line, with the name and the value of each in one line.
+- 2026-12-27: The month under way says one sentence under its figures: "Totais e comparações até hoje, dia 26.", or "Os totais contam só até hoje." when nothing is compared, by the coordinator.
+- 2026-12-27: The word follows the figure: a category with zero spent and something to come says "R$ … ainda vencem este mês"; "contando" is for one that has something spent, by the coordinator.
+- 2026-12-27: On a computer, closing the conversation puts the focus on the button "Conversa" of the page that is there or, if it is not, on the main content; a button that goes away with the focus on it hands it to the one that takes its place, by the coordinator.

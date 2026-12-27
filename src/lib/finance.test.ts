@@ -10,7 +10,7 @@ import {
   change,
   changeWords,
   comparedMonths,
-  againstDays,
+  comparedWith,
   comparedWords,
   comparisons,
   completeMonths,
@@ -45,6 +45,7 @@ import {
   sharedWhy,
   shareText,
   uncomparedWords,
+  untilTodayWords,
   shiftPeriod,
   shortAmount,
   signedMoney,
@@ -313,12 +314,12 @@ test("the categories to choose from: of one kind, active or kept, by name", () =
 
 test("a month against another: more, less, the same, and what has no percentage", () => {
   const words = (before: number, after: number) => comparedWords(before, after, "março");
-  assert.deepEqual(words(200, 250), { way: "more", text: "25% a mais" });
-  assert.deepEqual(words(200, 150), { way: "less", text: "25% a menos" });
-  assert.deepEqual(words(200, 0), { way: "less", text: "100% a menos" });
-  assert.deepEqual(words(0.1, 0.3), { way: "more", text: "200% a mais" });
+  assert.deepEqual(words(200, 250), { way: "more", text: "25% a mais", than: "que março" });
+  assert.deepEqual(words(200, 150), { way: "less", text: "25% a menos", than: "que março" });
+  assert.deepEqual(words(200, 0), { way: "less", text: "100% a menos", than: "que março" });
+  assert.deepEqual(words(0.1, 0.3), { way: "more", text: "200% a mais", than: "que março" });
   // The same value, and less than half a point away from it, either way.
-  for (const after of [200, 200.99, 199.01]) assert.deepEqual(words(200, after), { way: "same", text: "igual a março" });
+  for (const after of [200, 200.99, 199.01]) assert.deepEqual(words(200, after), { way: "same", text: "igual a março", than: "" });
   // Half a point rounds up.
   assert.equal(words(200, 201)?.text, "1% a mais");
   assert.equal(words(300, 400)?.text, "33% a mais");
@@ -328,7 +329,7 @@ test("a month against another: more, less, the same, and what has no percentage"
   assert.equal(words(0, 0), null);
   // So small a base that the percentage passes 999%.
   assert.equal(words(10, 109.9)?.text, "999% a mais");
-  assert.deepEqual(words(10, 110), { way: "more", text: "mais de 10 vezes" });
+  assert.deepEqual(words(10, 110), { way: "more", text: "mais de 10 vezes", than: "março" });
   assert.equal(words(0.01, 5000)?.text, "mais de 10 vezes");
 });
 
@@ -385,12 +386,28 @@ test("the same days of other months, as the database gave them", () => {
   assert.equal(uncomparedWords(cut), "Registros incompletos para comparar com 1 a 20 de julho. Sem registros de 1 a 20 de agosto de 2030 para comparar.");
 });
 
-test("a comparison with days goes on as one sentence", () => {
-  const said = (before: number, after: number) => { const { text } = comparedWords(before, after, "novembro") ?? { text: "" }; return `${text} ${againstDays(text, "até 26 de novembro")}`; };
-  assert.equal(said(100, 88), "12% a menos que até 26 de novembro");
-  assert.equal(said(100, 108), "8% a mais que até 26 de novembro");
-  assert.equal(said(100, 100), "igual a novembro até 26 de novembro");
-  assert.equal(said(1, 5000), "mais de 10 vezes até 26 de novembro");
+test("a comparison is one line, and opens the amount of the other month", () => {
+  const said = (before: number, after: number, name = "novembro") => { const { text, than } = comparedWords(before, after, name) ?? { text: "", than: "" }; return `${text} ${than}`.trim(); };
+  assert.equal(said(100, 88), "12% a menos que novembro");
+  assert.equal(said(100, 108, "dezembro de 2030"), "8% a mais que dezembro de 2030");
+  assert.equal(said(100, 100), "igual a novembro");
+  assert.equal(said(1, 5000), "mais de 10 vezes novembro");
+  const other = (words: string, upTo: string | null, before: number) => comparedWith({ words, upTo }, before).replaceAll("\u00a0", " ");
+  assert.equal(other("1 a 26 de novembro", "até 26 de novembro", 20132.89), "Até 26 de novembro: R$ 20.132,89");
+  assert.equal(other("novembro", null, 0.5), "Novembro: R$ 0,50");
+  assert.equal(other("março de 2030", null, 1200), "Março de 2030: R$ 1.200,00");
+  // The month under way when the days of the other could not be read by themselves.
+  assert.equal(other("1º de novembro", null, 3), "1º de novembro: R$ 3,00");
+});
+
+test("until when the figures of the month under way count", () => {
+  assert.equal(untilTodayWords("2031-08-20", true), "Totais e comparações até hoje, dia 20.");
+  assert.equal(untilTodayWords("2031-08-01", true), "Totais e comparações até hoje, dia 1º.");
+  assert.equal(untilTodayWords("2031-08-31", true), "Totais e comparações até hoje, dia 31.");
+  assert.equal(untilTodayWords("2031-08-20", false), "Os totais contam só até hoje.");
+  // On the last day all of the month is there.
+  for (const last of ["2031-08-31", "2031-02-28", "2032-02-29"]) assert.equal(untilTodayWords(last, false), null);
+  assert.equal(untilTodayWords("2032-02-28", false), "Os totais contam só até hoje.");
 });
 
 test("one reason for all: only when none is compared, and all for the same one", () => {

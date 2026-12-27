@@ -45,7 +45,8 @@ export function WhereBlock({ byCategory, limits, usual, month, categories, spent
   const line = (w: Where) => {
     const beside = w.share ? <span className="text-meta text-muted"> {w.share}</span> : null;
     if (!w.limit) {
-      const [tick, over, counting] = [tickOf(w), overUsualWords(w, state), countingWords(w.coming)];
+      const [tick, over] = [tickOf(w), overUsualWords(w, state)];
+      const counting = countingWords(w.coming, w.total);
       return (
         <AmountRow
           key={w.name}
@@ -59,7 +60,7 @@ export function WhereBlock({ byCategory, limits, usual, month, categories, spent
               {tick === null ? null : <span className="sr-only">costume: {formatMoney(tick)}</span>}
             </>
           }
-          under={over || counting ? <BesideUsual over={over} counting={counting} /> : null}
+          under={over || counting ? <BesideUsual over={over} counting={counting} spent={w.total} /> : null}
         />
       );
     }
@@ -139,7 +140,8 @@ export function WhereBlock({ byCategory, limits, usual, month, categories, spent
             <tbody className="divide-y divide-line">
               {all.map((w) => {
                 const words = w.limit ? limitWords(w.limit, state) : null;
-                const [tick, over, counting] = [tickOf(w), overUsualWords(w, state), words ? words.counting : countingWords(w.coming)];
+                const [tick, over] = [tickOf(w), overUsualWords(w, state)];
+                const counting = words ? words.counting : countingWords(w.coming, w.total);
                 return (
                   <tr key={w.name} className={`answers relative h-9 *:py-1 ${over || counting ? "*:align-baseline" : ""}`}>
                     <td className="wrap-anywhere">
@@ -151,7 +153,7 @@ export function WhereBlock({ byCategory, limits, usual, month, categories, spent
                       {over || counting ? (
                         // What is said of the row at length: in one line, which goes on under the amount and the share.
                         <span className="block w-max max-w-[calc(100%+8.5rem)] text-meta">
-                          <BesideUsual over={over} counting={counting} />
+                          <BesideUsual over={over} counting={counting} spent={w.total} />
                         </span>
                       ) : null}
                     </td>
@@ -195,7 +197,7 @@ export function WhereBlock({ byCategory, limits, usual, month, categories, spent
 }
 
 /** What is said under the name of a category: how much it has `over` what is usual for it, then what is still to come, which that counts. */
-const BesideUsual = ({ over, counting }: { over: string | null; counting: string | null }) => (
+const BesideUsual = ({ over, counting, spent }: { over: string | null; counting: string | null; spent: number }) => (
   <>
     {over ? (
       <span data-over-usual className="fit-meta/5.5 text-warning">
@@ -205,7 +207,8 @@ const BesideUsual = ({ over, counting }: { over: string | null; counting: string
     ) : null}
     {counting ? (
       <span data-counting className="fit-meta/5.5 text-muted">
-        {over ? ", " : ""}
+        {/* With nothing spent, what is to come is all that passed. */}
+        {over ? (spent === 0 ? ": " : ", ") : ""}
         {counting}
       </span>
     ) : null}

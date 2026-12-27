@@ -11,7 +11,7 @@ import { Shapes } from "./shapes";
 export function PageLoading({ title = "", head, back, root, page, tabs, act, more, children }: { title?: string; head?: React.ReactNode; back?: React.ReactNode; root?: boolean; page: string; tabs?: React.ReactNode; act?: Act; more?: Act[]; children: React.ReactNode }) {
   return (
     <ActsProvider main={act}>
-      <main id="conteudo" className={layout}>
+      <main id="conteudo" tabIndex={-1} className={layout}>
         {head ?? <PageHead title={title} back={back} root={root} more={more} />}
         {tabs}
         <Shapes page={page}>{children}</Shapes>

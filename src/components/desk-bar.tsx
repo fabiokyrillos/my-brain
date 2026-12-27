@@ -157,9 +157,18 @@ function Do({ act, look, icon = false }: { act: Act; look: string; icon?: boolea
 
 /** Opens the conversation at the side of the page, and closes it. */
 function TalkButton() {
-  const { open, close, shown, working, news, unseen } = useTalk();
+  const { open, close, gone, shown, working, news, unseen } = useTalk();
+  const own = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const button = own.current;
+    // Still on the page at this moment, and gone with it right after.
+    return () => {
+      if (button && button === document.activeElement) gone();
+    };
+  }, [gone]);
   return (
     <button
+      ref={own}
       type="button"
       data-talks
       aria-pressed={shown}

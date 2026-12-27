@@ -40,6 +40,8 @@ export type Sending = { key: number; conversation: string | null; text: string; 
 type Shell = {
   open: (how: How) => void;
   close: () => void;
+  /** Said by a button "Conversa" that goes away with the focus on it: that of the page that takes the place of its own has it then. */
+  gone: () => void;
   /** In view: the sheet of a phone or the panel of a computer. */
   shown: boolean;
   /** An answer is under way, in any conversation. */
@@ -53,7 +55,7 @@ type Shell = {
   pending: number;
 };
 
-const Shared = createContext<Shell>({ open: () => {}, close: () => {}, shown: false, working: false, news: null, unseen: 0, last: null, pending: 0 });
+const Shared = createContext<Shell>({ open: () => {}, close: () => {}, gone: () => {}, shown: false, working: false, news: null, unseen: 0, last: null, pending: 0 });
 export const useTalk = () => useContext(Shared);
 
 const Receive = createContext<(reading: Reading | null, failed: boolean) => void>(() => {});
@@ -137,6 +139,11 @@ function stillAsked(talk: Talk, had: Held["asked"]): Held["asked"] {
   if (!said) return null;
   return had?.id === said.id ? had : { id: said.id, at: Date.now() - Math.max(0, talk.at - Date.parse(said.at)) };
 }
+
+const inSight = (e: HTMLElement | null) => Boolean(e?.isConnected && e !== document.body && e.checkVisibility());
+/** The button "Conversa" of the page that is there: on a computer each page has its own, also while it is on its way. */
+const talkButton = () => [...document.querySelectorAll<HTMLElement>("[data-talks]")].find(inSight);
+const page = () => document.getElementById("conteudo");
 
 type Held = {
   /** Null until the server's first reading. */
@@ -447,17 +454,28 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
   // In view or not --------------------------------------------------------------------------------------------------
 
   const panel = useRef<{ aim: (to: How["to"], at?: string | null) => void }>(null);
-  const opener = useRef<HTMLElement | null>(null);
+  /** What was pressed to open it, and on which page. */
+  const opener = useRef<{ from: HTMLElement | null; path: string }>({ from: null, path: "" });
   /** Over a page of a phone, "back" puts the sheet away and not the page. */
   const layer = useRef<Layer | null>(null);
 
   const giveFocusBack = () => {
-    const to = opener.current;
-    opener.current = null;
-    // The bar at the top of a computer is another one on another page.
-    const at = to?.isConnected ? to : [...document.querySelectorAll<HTMLElement>("[data-talks]")].find((e) => e.checkVisibility());
+    const { from, path } = opener.current;
+    opener.current = { from: null, path: "" };
+    const had = inSight(from) ? from : null;
+    // On another page than the one it was opened on, what was pressed there means nothing.
+    const at = (path === location.pathname ? had : null) ?? talkButton() ?? had ?? page();
     at?.focus({ preventScroll: true });
   };
+  /** Once what takes its place is there: a page that arrives replaces all that stood for it while it was on its way, the button too. */
+  const gone = useCallback(
+    () =>
+      queueMicrotask(() => {
+        const at = document.activeElement;
+        if (!at || at === document.body) (talkButton() ?? page())?.focus({ preventScroll: true });
+      }),
+    [],
+  );
   const dropEntry = () => {
     lift(layer.current);
     layer.current = null;
@@ -468,7 +486,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
   };
 
   const open = useCallback(({ to, text, from, conversation, fresh }: How) => {
-    opener.current = from ?? (document.activeElement as HTMLElement | null);
+    opener.current = { from: from ?? (document.activeElement as HTMLElement | null), path: location.pathname };
     const had = now.current.shown;
     // An answer that was not seen opens its own conversation; so does one on its way. The panel that is open stays as it is.
     const asked = conversation ?? (!fresh && (to === "read" || !had) ? held.current.marks.unseen.at(-1)?.conversation : undefined);
@@ -605,7 +623,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
 
   const [name, setName] = useState<string | null>(null);
   const named = useMemo(() => ({ name, take: setName }), [name]);
-  const shell = useMemo(() => ({ open, close, shown, working, news, unseen, last, pending: pending.count }), [open, close, shown, working, news, unseen, last, pending.count]);
+  const shell = useMemo(() => ({ open, close, gone, shown, working, news, unseen, last, pending: pending.count }), [open, close, gone, shown, working, news, unseen, last, pending.count]);
 
   return (
     <Receive.Provider value={receive}>

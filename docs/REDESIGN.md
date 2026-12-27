@@ -209,6 +209,9 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 29. A category with no limit that has something launched for the days to come of the current month says it under its name, "contando R$ … que ainda vencem este mês", as one with a limit does.
 30. A category that has only something still to come is in the list of the current month, after those that have something spent: its amount spent as it is, zero, its piece and those words.
 31. An amount of "Do teto" is drawn smaller to stay in one line down to 11 px. Under that the cell takes a second line instead.
+32. A comparison of "Compras do mês" is one line, in the month under way and in one that is over: the arrow, the way and the other month by its name, "21% a menos que novembro". Pressed, it opens the amount of the other: "Até 26 de novembro: R$ …", or "Novembro: R$ …" (section 18).
+33. The word follows the figure: a category with zero spent and something to come says "R$ … ainda vencem este mês"; "contando" is only for one that has something spent.
+34. On a computer, closing the conversation puts the focus on the button "Conversa" of the page that is there or, if that button is not, on the main content.
 
 ## 12. Finanças opens with what is left (phase 44)
 
@@ -265,8 +268,8 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 
 ## 18. The month under way, compared (phase 51)
 
-1. **"Compras do mês"** compares what was spent and what was received until today with the same days of the month before and of a year before, by `month_to_date`. The form is that of a month that is over: the arrow and the words of the percentage, then the days, "que até 26 de novembro", and their amount. The year is said only when it is another one.
+1. **"Compras do mês"** compares what was spent and what was received until today with the same days of the month before and of a year before, by `month_to_date`. The form is that of a month that is over, one line since phase 52: the arrow, the words of the percentage and the other month, "que novembro"; the year is said only when it is another one. Pressed, a line opens what it is compared with, "Até 26 de novembro: R$ …", and one is open at a time. The figures are side by side only where each has the room of the longest line.
 2. **The looks**: less spent and more received in `positive`, the contrary in `warning`, no difference in plain ink. The arrow and the words say it without the colour.
-3. **A shorter month** is counted to its last day, and its words say which: "que até 28 de fevereiro".
+3. **A shorter month** is counted to its last day, and what the line opens says which: "Até 28 de fevereiro: R$ …".
 4. **What is not whole inside the records** is not compared, and the chip "sem comparação" says why: beside each figure, or once in the head when neither is compared.
-5. **Under the figures**, after "Os totais contam só até hoje.": "A comparação é com os mesmos dias.", only when a comparison is made.
+5. **Under the figures**, one sentence: "Totais e comparações até hoje, dia 26." when a comparison is made, "Os totais contam só até hoje." when none is.
