@@ -22,9 +22,10 @@ export type NoticeAction = (previous: string | null, formData: FormData) => Prom
 
 /**
  * Runs such an action. A line means that nothing was saved: it is kept in `notice`, with what was sent in `typed`. After a
- * save, what the control was opened in closes and the page says `said`. `removed`: it deletes the thing.
+ * save, what the control was opened in closes and the page says `said`, with what `more` there is of it: that it deleted the
+ * thing (`removed`), or what does the opposite (`undo`).
  */
-export function useNoticeAction(action: NoticeAction, said: string, removed = false) {
+export function useNoticeAction(action: NoticeAction, said: string, more: Pick<Done, "removed" | "undo"> = {}) {
   const saved = useSaved();
   return useActionState(
     async (previous: { notice: string | null; typed: FormData | null; saves: number }, typed: FormData) => {
@@ -40,7 +41,7 @@ export function useNoticeAction(action: NoticeAction, said: string, removed = fa
       });
       if (answer && typeof answer === "object" && "stays" in answer) return { notice: null, typed, saves: previous.saves };
       const notice = typeof answer === "string" ? answer : answer && "error" in answer ? String(answer.error) : null;
-      if (!notice) saved?.(answer && typeof answer === "object" && "done" in answer ? (answer.done as Done) : { text: said, removed });
+      if (!notice) saved?.(answer && typeof answer === "object" && "done" in answer ? (answer.done as Done) : { text: said, ...more });
       return { notice, typed: notice ? typed : null, saves: notice ? previous.saves : previous.saves + 1 };
     },
     { notice: null, typed: null, saves: 0 },

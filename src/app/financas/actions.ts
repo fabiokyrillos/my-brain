@@ -160,8 +160,8 @@ export async function saveLimits(_: string | null, formData: FormData): Promise<
 
 const LOST_COST = "Essa recorrência não existe mais.";
 
-/** "Todo mês": saves a recurring cost, a new one when it has no id. Its name is what ties it to its transactions, so no two have the same. */
-export async function saveRecurring(_: string | null, formData: FormData): Promise<string | null | { done: { text: string } }> {
+/** "Todo mês": saves a recurring cost, a new one when it has no id, whose id is then in the answer. Its name is what ties it to its transactions, so no two have the same. */
+export async function saveRecurring(_: string | null, formData: FormData): Promise<string | null | { done: { text: string }; id?: string }> {
   const { supabase } = await requireSession();
   const get = (k: string) => String(formData.get(k) ?? "").trim();
   const id = get("id");
@@ -189,7 +189,9 @@ export async function saveRecurring(_: string | null, formData: FormData): Promi
   refresh();
   if (error) return failed;
   if (data.length === 0) return LOST_COST;
-  return !launched.error && launched.data.length === 0 ? { done: { text: "Salvo. Nenhum lançamento tem essa descrição ainda." } } : null;
+  const text = !launched.error && launched.data.length === 0 ? "Salvo. Nenhum lançamento tem essa descrição ainda." : null;
+  if (!id) return { done: { text: text ?? "Salvo." }, id: data[0].id as string };
+  return text ? { done: { text } } : null;
 }
 
 /** "Pausar" and "Reativar". */

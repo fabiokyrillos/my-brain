@@ -1,21 +1,18 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { amountSize } from "@/components/amount-row";
-import { Block, Empty, Row, Rows } from "@/components/block";
+import { Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { Fold } from "@/components/fold";
 import { Field, Select, inputClass, sideClass } from "@/components/fields";
 import { Figure, Figures } from "@/components/figure";
 import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
-import { NoticeForm } from "@/components/notice-form";
-import { Reach } from "@/components/reach";
-import { SubmitButton } from "@/components/submit-button";
+import type { Edit } from "@/components/edit-dialog";
 import { type Category, categoriesOf, formatMoney, readCategories } from "@/lib/finance";
 import { houseToday } from "@/lib/house";
 import {
   AMOUNT_KINDS,
-  MONTHLY,
   type PriceChange,
   type Recurring,
   amountOf,
@@ -36,6 +33,7 @@ import {
 import { longDay } from "@/lib/time";
 import { PAYMENT_METHODS } from "@/lib/vocab";
 import { deleteRecurring, saveRecurring, setRecurringActive } from "../actions";
+import { Costs } from "./costs";
 import { Some } from "./some";
 
 /** The costs that stand before the fold. */
@@ -55,26 +53,11 @@ export function RecurringBlock({ rows, changes, totals, categories }: Awaited<Re
   const paused = rows.filter((r) => !r.is_active);
   const average = formatMoney(totals.monthly_average);
   const paid = paidNow(totals, today);
-  const line = (r: Recurring) => <CostRow key={r.id} r={r} change={changes.find((c) => c.id === r.id)} today={today} categories={categories} />;
-  const opens = {
-    label: "Nova",
-    title: "Nova recorrência",
-    named: "Nova recorrência",
-    dock: "more" as const,
-    form: (
-      <NoticeForm action={saveRecurring} submit={<SubmitButton className="self-end">Salvar</SubmitButton>}>
-        <CostFields categories={categories} />
-      </NoticeForm>
-    ),
-  };
+  const changeOf = (r: Recurring) => changes.find((c) => c.id === r.id);
+  const line = (r: Recurring) => <CostRow key={r.id} r={r} change={changeOf(r)} today={today} edit={edits.get(r.id)!} />;
+  const edits = new Map(rows.map((r) => [r.id, editOf(r, changeOf(r), today, categories)]));
   return (
-    <Block id={MONTHLY} title="Todo mês" opens={rows.length > 0 ? opens : undefined}>
-      <Reach id={MONTHLY} />
-      {rows.length === 0 ? (
-        <Empty title="Nenhuma recorrência ainda." opens={{ ...opens, label: "Nova recorrência", look: "button", dock: null }}>
-          Aluguel, escola, assinaturas: o que se repete todo mês fica aqui, com o que já foi pago e o que falta.
-        </Empty>
-      ) : null}
+    <Costs lines={rows.map((r) => ({ ...r, edit: edits.get(r.id)! }))} changes={changes} totals={totals} today={today} fields={<CostFields categories={categories} />}>
       {active.length > 0 ? (
         <div className="flex flex-col gap-1 pb-1">
           {totals.monthly_average > 0 ? <Figure as="words" value={average} beside="em um mês médio" /> : null}
@@ -89,8 +72,6 @@ export function RecurringBlock({ rows, changes, totals, categories }: Awaited<Re
           </p>
           {changes.length > 0 ? <p className="text-label text-warning">{changedCount(changes.length)}</p> : null}
         </div>
-      ) : rows.length > 0 ? (
-        <Empty>Todas estão pausadas.</Empty>
       ) : null}
       {active.length > 0 ? (
         <Some all={active} first={FIRST} label={`Ver as ${active.length} recorrências`}>
@@ -102,11 +83,29 @@ export function RecurringBlock({ rows, changes, totals, categories }: Awaited<Re
           <Rows>{paused.map(line)}</Rows>
         </Fold>
       ) : null}
-    </Block>
+    </Costs>
   );
 }
 
-function CostRow({ r, change, today, categories }: { r: Recurring; change?: PriceChange; today: string; categories: Category[] }) {
+/** What its dialog has, and what is open beside the table of a computer. A save is undone by sending `before`. */
+const editOf = (r: Recurring, change: PriceChange | undefined, today: string, categories: Category[]): Edit & { name: string } => ({
+  name: `Abrir: ${r.name}`,
+  title: r.name,
+  action: saveRecurring,
+  about: <About r={r} change={change} today={today} />,
+  fields: <CostFields r={r} categories={categories} />,
+  before: { id: r.id, name: r.name, category_id: r.category_id, payment_method: r.payment_method, amount_kind: r.amount_kind, due_day: r.due_day === null ? "" : String(r.due_day) },
+  turn: {
+    action: setRecurringActive,
+    label: r.is_active ? "Pausar" : "Reativar",
+    said: r.is_active ? "Recorrência pausada." : "Recorrência reativada.",
+    values: { id: r.id, active: r.is_active ? "0" : "1" },
+    back: { id: r.id, active: r.is_active ? "1" : "0" },
+  },
+  remove: { action: deleteRecurring, id: r.id, label: "Apagar", confirmLabel: "Confirmar: apagar", also: "Os lançamentos ficam.", said: "Recorrência apagada." },
+});
+
+function CostRow({ r, change, today, edit }: { r: Recurring; change?: PriceChange; today: string; edit: Edit & { name: string } }) {
   const month = monthOfRow(r, today);
   const amount = amountOf(r);
   return (
@@ -130,16 +129,7 @@ function CostRow({ r, change, today, categories }: { r: Recurring; change?: Pric
           )}
         </span>
       }
-      edit={{
-        look: "line",
-        name: `Abrir: ${r.name}`,
-        title: r.name,
-        action: saveRecurring,
-        about: <About r={r} change={change} today={today} />,
-        fields: <CostFields r={r} categories={categories} />,
-        turn: { action: setRecurringActive, label: r.is_active ? "Pausar" : "Reativar", said: r.is_active ? "Recorrência pausada." : "Recorrência reativada.", values: { id: r.id, active: r.is_active ? "0" : "1" } },
-        remove: { action: deleteRecurring, id: r.id, label: "Apagar", confirmLabel: "Confirmar: apagar", also: "Os lançamentos ficam.", said: "Recorrência apagada." },
-      }}
+      edit={{ ...edit, look: "line" }}
     >
       <span className="text-meta text-muted">
         {month.state === "paid" ? (

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { launched } from "@/lib/bulk";
 import { columnPath, columnsOf, isNamed, levelEnd, monthAt, placeOf, runsOf, scaleOf, stackOf } from "@/lib/chart";
 import { bareMoney, formatMoney, monthLabel, monthShort, shortAmount, signedMoney } from "@/lib/finance";
@@ -63,7 +63,14 @@ type Stacked = { whole: number; said: string; badge?: string };
 /** A line across the columns, with its name at its end: what they are read against. `said`: the same, with its amount. */
 export type Level = { value: number; name: string; said: string };
 
-const HEIGHT = 160;
+/** The month that is chosen, when more than one chart has it: each of them that has that month shows it. */
+const Shared = createContext<{ month: string | null; choose: (month: string) => void } | null>(null);
+/** Around charts of which one is seen at a time: from one to the other the month stays. */
+export function SameMonth({ children }: { children: React.ReactNode }) {
+  const [month, choose] = useState<string | null>(null);
+  return <Shared.Provider value={useMemo(() => ({ month, choose }), [month])}>{children}</Shared.Provider>;
+}
+
 /** The width that is drawn until the browser has said the real one: until then the drawing is stretched to fit. */
 const GUESS = 300;
 /** How far a finger goes before it is reading the months, and not pressing one or moving the page. */
@@ -98,9 +105,15 @@ const Items = ({ of }: { of?: number }) => (of ? <span className="block font-nor
  * table. All the figures come ready from the server. `nothing`: the months that have nothing, named in a line under the
  * plot, which says what the dashed mark is. `coming`: every month is still to come, as the words over the chart say.
  * `level`: a line across the columns of a `stack`. In a chart of a `line` its table and the way to a month stand side by side.
+ * `beside`: on a computer, one lower, with the month that is chosen, the way to it and the way to the table in a column at its
+ * right, where there is room for both; the table opens under them. For a chart of one view, of pieces or of a single series.
  */
-export function ColumnChart({ months, views, start = months.length - 1, nothing, coming = false, level }: { months: ChartMonth[]; views: ChartView[]; start?: number; nothing?: string | null; coming?: boolean; level?: Level | null }) {
-  const [kept, setKept] = useState(start);
+export function ColumnChart({ months, views, start = months.length - 1, nothing, coming = false, level, beside = false }: { months: ChartMonth[]; views: ChartView[]; start?: number; nothing?: string | null; coming?: boolean; level?: Level | null; beside?: boolean }) {
+  const HEIGHT = beside ? 150 : 160;
+  const shared = useContext(Shared);
+  const [own, setOwn] = useState(start);
+  const other = shared?.month ? months.findIndex((m) => m.month === shared.month) : -1;
+  const kept = other < 0 ? own : other;
   /** The month under the mouse, until it leaves. */
   const [over, setOver] = useState<number | null>(null);
   const [which, setWhich] = useState(0);
@@ -185,7 +198,9 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
   };
   const keep = (i: number) => {
     setOver(null);
-    setKept(Math.min(Math.max(i, 0), last));
+    const to = Math.min(Math.max(i, 0), last);
+    setOwn(to);
+    shared?.choose(months[to].month);
   };
   const onKeyDown = (e: React.KeyboardEvent) => {
     const page = long ? 12 : 3;
@@ -218,6 +233,206 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
   const there = view.line ? months.flatMap((_, i) => (view.columns[i].values[0] === null ? [] : [i])) : [];
   const runs = runsOf(there.map((i) => names[i])).map((run) => run.map((n) => there[n]));
   const end = level ? levelEnd(wholes, level.value) : null;
+  /** The longest whole, by which all of them have one size. */
+  const longest = (all: number[]) => formatMoney(all.reduce((a, b) => (formatMoney(b).length > formatMoney(a).length ? b : a), 0));
+  const go = month.open ? (
+    <Link href={month.open.href} className={`${button.tonal} relative ${view.line ? "px-3!" : ""}`}>
+      {month.open.label ?? `Abrir ${monthLabel(month.open.month)}`}
+      <LinkPending />
+    </Link>
+  ) : null;
+
+  const plotted = (
+    <div className={`flex gap-2 ${level || beside ? "pt-5" : "pt-2"}`}>
+      <div aria-hidden className="relative shrink-0 fit-in-nav/5 leading-none font-normal text-muted tabular-nums">
+        {lines.map((v) => (
+          <span key={v} className="block h-0 overflow-hidden whitespace-nowrap">{shortAmount(v)}</span>
+        ))}
+        {lines.map((v) => (
+          <span key={v} data-scale={v} className="absolute right-0 -translate-y-1/2 whitespace-nowrap" style={{ top: y(v) }}>{shortAmount(v)}</span>
+        ))}
+      </div>
+      <div
+        ref={plot}
+        {...(last > 0
+          ? { role: "slider", tabIndex: 0, "aria-valuemin": 1, "aria-valuemax": months.length, "aria-valuenow": at + 1, "aria-valuetext": said(at), "aria-label": level ? `${name}. ${level.said}` : name, onKeyDown }
+          : { role: "img", "aria-label": `${name}. ${said(at)}` })}
+        onPointerDown={(e) => {
+          down.current = e.clientX;
+        }}
+        onPointerMove={(e) => {
+          if (e.pointerType !== "touch") setOver(monthUnder(e));
+          else if (down.current !== null && Math.abs(e.clientX - down.current) > SLOP) {
+            down.current = Infinity;
+            keep(monthUnder(e));
+          }
+        }}
+        onPointerUp={() => {
+          down.current = null;
+        }}
+        onPointerCancel={() => {
+          down.current = null;
+        }}
+        onPointerLeave={() => setOver(null)}
+        onClick={(e) => keep(monthUnder(e))}
+        className={`relative min-w-0 flex-1 touch-pan-y rounded-field select-none ${last > 0 ? "cursor-pointer" : ""}`}
+      >
+        <svg aria-hidden viewBox={`0 0 ${width} ${HEIGHT}`} preserveAspectRatio="none" className="block w-full overflow-visible" style={{ height: HEIGHT }}>
+          <defs>
+            {[45, -45].map((turn, k) => (
+              <pattern key={turn} id={`${hatch}${k}`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform={`rotate(${turn})`}>
+                <rect width="5" height="5" className="fill-forecast-tint" />
+                <rect width="1.5" height="5" className="fill-forecast" />
+              </pattern>
+            ))}
+            <pattern id={`${hatch}due`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+              <rect width="5" height="5" className="fill-card" />
+              <rect width="2" height="5" className="fill-night" />
+            </pattern>
+          </defs>
+          {last > 0 ? <rect data-at x={slot * at} width={slot} y={0} height={HEIGHT} rx={Math.min(4, slot / 4)} className="fill-sunken" /> : null}
+          {lines.map((v) => (
+            <line key={v} x1={0} x2={width} y1={y(v)} y2={y(v)} className={v !== 0 ? "stroke-line" : below ? "stroke-night" : "stroke-control"} strokeWidth={v === 0 && below ? 1.5 : 1} />
+          ))}
+          {months.map((m, i) =>
+            stack ? (
+              <Stack key={m.month} at={i} whole={wholes[i]} values={view.columns[i].values.map((v) => v ?? 0)} left={left(i, 0)} wide={wide} y={y} hatch={hatch} />
+            ) : (
+              drawn.map((k, n) => {
+                const value = view.columns[i].values[k];
+                if (!value) return null;
+                const [under, tone] = [value < 0, single ? 1 : k];
+                const look = isComing(m)
+                  ? { fill: `url(#${hatch}${single || k === 1 ? 0 : 1})`, className: "stroke-forecast", strokeWidth: 1, strokeDasharray: "3 2" }
+                  : m.going
+                    ? { fill: `url(#${hatch}due)`, className: under ? "stroke-danger" : "stroke-night", strokeWidth: 1 }
+                  : m.partial
+                    ? { className: `fill-card ${under ? "stroke-danger" : STROKES[tone]}`, strokeWidth: 1.5, strokeDasharray: "3 2" }
+                    : { className: under ? "fill-danger" : FILLS[tone] };
+                return <path key={`${m.month} ${k}`} data-column={`${i} ${k}`} d={columnPath(left(i, n), wide, zero, y(value))} {...look} />;
+              })
+            ),
+          )}
+          {months.map((m, i) => (m.empty ? <line key={m.month} x1={slot * (i + 0.5) - Math.min(10, slot * 0.35)} x2={slot * (i + 0.5) + Math.min(10, slot * 0.35)} y1={zero} y2={zero} strokeWidth="2" strokeDasharray="3 2" className="stroke-warning-mark" /> : null))}
+          {view.line ? (
+            <g data-against>
+              {runs.map((run) => (
+                <path key={run[0]} d={run.map((i, n) => `${n === 0 ? "M" : "L"}${(slot * (i + 0.5)).toFixed(2)} ${y(view.columns[i].values[0]!).toFixed(2)}`).join("")} fill="none" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" className="stroke-compare" />
+              ))}
+              {there.map((i) => (
+                <circle key={i} data-point={i} cx={slot * (i + 0.5)} cy={y(view.columns[i].values[0]!)} r="4" strokeWidth="1.5" className="fill-compare stroke-card" />
+              ))}
+            </g>
+          ) : null}
+          {level ? (
+            // On a ground of its own, so that it is seen over a column too.
+            <g data-level>
+              <line x1={0} x2={width} y1={y(level.value)} y2={y(level.value)} strokeWidth="4" className="stroke-card" />
+              <line x1={0} x2={width} y1={y(level.value)} y2={y(level.value)} strokeWidth="2" strokeDasharray="6 4" className="stroke-positive" />
+            </g>
+          ) : null}
+          {usual === null ? null : (
+            <g data-usual>
+              <line x1={0} x2={width} y1={y(usual)} y2={y(usual)} strokeWidth="4" className="stroke-card" />
+              <line x1={0} x2={width} y1={y(usual)} y2={y(usual)} strokeWidth="2" strokeDasharray="6 4" className="stroke-positive" />
+            </g>
+          )}
+          {last > 0 ? <rect x={slot * at + slot * 0.1} width={slot * 0.8} y={HEIGHT + 3} height={3} rx={1.5} className="fill-night" /> : null}
+        </svg>
+        {level ? (
+          <span
+            aria-hidden
+            data-level-name={end}
+            className={`pointer-events-none absolute flex items-center gap-1.5 rounded-tag bg-card px-1 fit-in-nav/5 leading-[1.2] font-semibold whitespace-nowrap text-positive ${end === "left" ? "left-0" : "right-0"}`}
+            style={{ top: end === "over" ? 0 : y(level.value), translate: "0 calc(-100% - 3px)" }}
+          >
+            {end === "over" ? <span className="w-4 border-t-2 border-dashed border-positive" /> : null}
+            {level.name}
+          </span>
+        ) : null}
+        <div aria-hidden className="grid pt-2.5" style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}>
+          {months.map((m, i) => (
+            <span key={m.month} className={`flex flex-col items-center fit-in-nav/5 leading-[1.17] tracking-tight whitespace-nowrap ${i === at ? "font-extrabold" : "font-semibold"} ${m.empty ? "text-warning" : i === at ? "" : "text-muted"} ${NAMED[room].map((every, k) => (isNamed(names, i, every, here < 0 ? undefined : here) ? "" : HIDDEN[room][k])).join(" ")}`}>
+              {monthShort(m.month)}
+              {here >= 0 ? <span data-here={m.here} className={`my-0.5 h-[3px] w-4 max-w-full rounded-full ${m.here ? "bg-ink" : ""}`} /> : null}
+              {years ? <span className={`h-[1lh] font-normal text-muted ${here < 0 ? "" : "visible"}`}>{i === january || m.month.endsWith("-01") || (i === 0 && (january < 0 || january > 2)) ? m.month.slice(0, 4) : ""}</span> : null}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  const table = (
+    <>
+      {stack ? <StackTable months={months} view={view} /> : (
+        <table className="w-full text-right text-meta tabular-nums">
+          <caption className="pb-1 text-left text-muted">Em reais{views.length > 1 ? `, ${view.label.toLowerCase()}` : ""}</caption>
+          <thead>
+            <tr className="border-b border-line">
+              <th scope="col" className="py-2 pr-2 text-left font-semibold">Mês</th>
+              {counts ? <th scope="col" className={`py-2 pl-2 font-semibold ${roomy}`}>Quantos</th> : null}
+              {view.series.map((name) => (
+                <th key={name} scope="col" className="py-2 pl-2 font-semibold wrap-anywhere">{name}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {view.before?.map(row)}
+            {months.map((m, i) => (
+              <tr key={m.month}>
+                <th scope="row" className="py-2 pr-2 text-left font-normal">
+                  <span className="block first-letter:uppercase">{m.name}</span>
+                  <Items of={view.columns[i].items} />
+                  {m.partial ? <span className="block text-muted">incompleto</span> : null}
+                  {m.ahead ? <span className="block text-muted">por vir</span> : null}
+                  {m.going ? <span className="block text-muted">até hoje</span> : null}
+                </th>
+                {cells(view.columns[i])}
+              </tr>
+            ))}
+            {view.more?.map(row)}
+          </tbody>
+          <tfoot>
+            {view.totals.map((row, i) => (
+              <tr key={row.label} className={`${i === 0 ? "border-t-2 border-ink" : "border-t border-line"} font-semibold`}>
+                <th scope="row" className="py-2 pr-2 text-left">
+                  {row.label}
+                  <Items of={row.items} />
+                </th>
+                {cells(row)}
+              </tr>
+            ))}
+          </tfoot>
+        </table>
+      )}
+      {view.foot}
+    </>
+  );
+
+  if (beside) {
+    return (
+      <Beside
+        go={go}
+        table={table}
+        plot={plotted}
+        read={
+          stack ? (
+            months.map((m, i) => <StackRead key={m.month} beside month={m} view={view} at={i} like={longest(wholes)} seen={i === at} />)
+          ) : (
+            <div data-chosen className="flex min-w-0 flex-col gap-1">
+              <p className="min-h-6 font-semibold first-letter:uppercase">{month.name}</p>
+              <dl>
+                <dt className="sr-only">{view.series[0]}</dt>
+                <dd style={fitted(longest(values), "var(--figure-m)")} className="font-display leading-[1.125] font-bold whitespace-nowrap">{money(column.values[0] ?? 0)}</dd>
+              </dl>
+              <p className="min-h-[1lh] text-meta text-muted">{column.note}</p>
+            </div>
+          )
+        }
+      />
+    );
+  }
 
   return (
     <div className="@container flex flex-col gap-3">
@@ -235,7 +450,7 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
         // Each month keeps the room of the one that says the most, so that the plot does not move under the finger.
         <div className="grid">
           {months.map((m, i) => (
-            <StackRead key={m.month} month={m} view={view} at={i} like={formatMoney(wholes.reduce((a, b) => (formatMoney(b).length > formatMoney(a).length ? b : a)))} seen={i === at} />
+            <StackRead key={m.month} month={m} view={view} at={i} like={longest(wholes)} seen={i === at} />
           ))}
         </div>
       ) : view.line ? (
@@ -279,124 +494,7 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
         {empty && !nothing ? <Key look="h-0! rounded-none! border-t-2 border-dashed border-warning-mark">Mês sem nada</Key> : null}
       </ul>
 
-      <div className={`flex gap-2 ${level ? "pt-5" : "pt-2"}`}>
-        <div aria-hidden className="relative shrink-0 fit-in-nav/5 leading-none font-normal text-muted tabular-nums">
-          {lines.map((v) => (
-            <span key={v} className="block h-0 overflow-hidden whitespace-nowrap">{shortAmount(v)}</span>
-          ))}
-          {lines.map((v) => (
-            <span key={v} data-line={v} className="absolute right-0 -translate-y-1/2 whitespace-nowrap" style={{ top: y(v) }}>{shortAmount(v)}</span>
-          ))}
-        </div>
-        <div
-          ref={plot}
-          {...(last > 0
-            ? { role: "slider", tabIndex: 0, "aria-valuemin": 1, "aria-valuemax": months.length, "aria-valuenow": at + 1, "aria-valuetext": said(at), "aria-label": level ? `${name}. ${level.said}` : name, onKeyDown }
-            : { role: "img", "aria-label": `${name}. ${said(at)}` })}
-          onPointerDown={(e) => {
-            down.current = e.clientX;
-          }}
-          onPointerMove={(e) => {
-            if (e.pointerType !== "touch") setOver(monthUnder(e));
-            else if (down.current !== null && Math.abs(e.clientX - down.current) > SLOP) {
-              down.current = Infinity;
-              keep(monthUnder(e));
-            }
-          }}
-          onPointerUp={() => {
-            down.current = null;
-          }}
-          onPointerCancel={() => {
-            down.current = null;
-          }}
-          onPointerLeave={() => setOver(null)}
-          onClick={(e) => keep(monthUnder(e))}
-          className={`relative min-w-0 flex-1 touch-pan-y rounded-field select-none ${last > 0 ? "cursor-pointer" : ""}`}
-        >
-          <svg aria-hidden viewBox={`0 0 ${width} ${HEIGHT}`} preserveAspectRatio="none" className="block w-full overflow-visible" style={{ height: HEIGHT }}>
-            <defs>
-              {[45, -45].map((turn, k) => (
-                <pattern key={turn} id={`${hatch}${k}`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform={`rotate(${turn})`}>
-                  <rect width="5" height="5" className="fill-forecast-tint" />
-                  <rect width="1.5" height="5" className="fill-forecast" />
-                </pattern>
-              ))}
-              <pattern id={`${hatch}due`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
-                <rect width="5" height="5" className="fill-card" />
-                <rect width="2" height="5" className="fill-night" />
-              </pattern>
-            </defs>
-            {last > 0 ? <rect data-at x={slot * at} width={slot} y={0} height={HEIGHT} rx={Math.min(4, slot / 4)} className="fill-sunken" /> : null}
-            {lines.map((v) => (
-              <line key={v} x1={0} x2={width} y1={y(v)} y2={y(v)} className={v !== 0 ? "stroke-line" : below ? "stroke-night" : "stroke-control"} strokeWidth={v === 0 && below ? 1.5 : 1} />
-            ))}
-            {months.map((m, i) =>
-              stack ? (
-                <Stack key={m.month} at={i} whole={wholes[i]} values={view.columns[i].values.map((v) => v ?? 0)} left={left(i, 0)} wide={wide} y={y} hatch={hatch} />
-              ) : (
-                drawn.map((k, n) => {
-                  const value = view.columns[i].values[k];
-                  if (!value) return null;
-                  const [under, tone] = [value < 0, single ? 1 : k];
-                  const look = isComing(m)
-                    ? { fill: `url(#${hatch}${single || k === 1 ? 0 : 1})`, className: "stroke-forecast", strokeWidth: 1, strokeDasharray: "3 2" }
-                    : m.going
-                      ? { fill: `url(#${hatch}due)`, className: under ? "stroke-danger" : "stroke-night", strokeWidth: 1 }
-                    : m.partial
-                      ? { className: `fill-card ${under ? "stroke-danger" : STROKES[tone]}`, strokeWidth: 1.5, strokeDasharray: "3 2" }
-                      : { className: under ? "fill-danger" : FILLS[tone] };
-                  return <path key={`${m.month} ${k}`} data-column={`${i} ${k}`} d={columnPath(left(i, n), wide, zero, y(value))} {...look} />;
-                })
-              ),
-            )}
-            {months.map((m, i) => (m.empty ? <line key={m.month} x1={slot * (i + 0.5) - Math.min(10, slot * 0.35)} x2={slot * (i + 0.5) + Math.min(10, slot * 0.35)} y1={zero} y2={zero} strokeWidth="2" strokeDasharray="3 2" className="stroke-warning-mark" /> : null))}
-            {view.line ? (
-              <g data-against>
-                {runs.map((run) => (
-                  <path key={run[0]} d={run.map((i, n) => `${n === 0 ? "M" : "L"}${(slot * (i + 0.5)).toFixed(2)} ${y(view.columns[i].values[0]!).toFixed(2)}`).join("")} fill="none" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" className="stroke-compare" />
-                ))}
-                {there.map((i) => (
-                  <circle key={i} data-point={i} cx={slot * (i + 0.5)} cy={y(view.columns[i].values[0]!)} r="4" strokeWidth="1.5" className="fill-compare stroke-card" />
-                ))}
-              </g>
-            ) : null}
-            {level ? (
-              // On a ground of its own, so that it is seen over a column too.
-              <g data-level>
-                <line x1={0} x2={width} y1={y(level.value)} y2={y(level.value)} strokeWidth="4" className="stroke-card" />
-                <line x1={0} x2={width} y1={y(level.value)} y2={y(level.value)} strokeWidth="2" strokeDasharray="6 4" className="stroke-positive" />
-              </g>
-            ) : null}
-            {usual === null ? null : (
-              <g data-usual>
-                <line x1={0} x2={width} y1={y(usual)} y2={y(usual)} strokeWidth="4" className="stroke-card" />
-                <line x1={0} x2={width} y1={y(usual)} y2={y(usual)} strokeWidth="2" strokeDasharray="6 4" className="stroke-positive" />
-              </g>
-            )}
-            {last > 0 ? <rect x={slot * at + slot * 0.1} width={slot * 0.8} y={HEIGHT + 3} height={3} rx={1.5} className="fill-night" /> : null}
-          </svg>
-          {level ? (
-            <span
-              aria-hidden
-              data-level-name={end}
-              className={`pointer-events-none absolute flex items-center gap-1.5 rounded-tag bg-card px-1 fit-in-nav/5 leading-[1.2] font-semibold whitespace-nowrap text-positive ${end === "left" ? "left-0" : "right-0"}`}
-              style={{ top: end === "over" ? 0 : y(level.value), translate: "0 calc(-100% - 3px)" }}
-            >
-              {end === "over" ? <span className="w-4 border-t-2 border-dashed border-positive" /> : null}
-              {level.name}
-            </span>
-          ) : null}
-          <div aria-hidden className="grid pt-2.5" style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}>
-            {months.map((m, i) => (
-              <span key={m.month} className={`flex flex-col items-center fit-in-nav/5 leading-[1.17] tracking-tight whitespace-nowrap ${i === at ? "font-extrabold" : "font-semibold"} ${m.empty ? "text-warning" : i === at ? "" : "text-muted"} ${NAMED[room].map((every, k) => (isNamed(names, i, every, here < 0 ? undefined : here) ? "" : HIDDEN[room][k])).join(" ")}`}>
-                {monthShort(m.month)}
-                {here >= 0 ? <span data-here={m.here} className={`my-0.5 h-[3px] w-4 max-w-full rounded-full ${m.here ? "bg-ink" : ""}`} /> : null}
-                {years ? <span className={`h-[1lh] font-normal text-muted ${here < 0 ? "" : "visible"}`}>{i === january || m.month.endsWith("-01") || (i === 0 && (january < 0 || january > 2)) ? m.month.slice(0, 4) : ""}</span> : null}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
+      {plotted}
 
       {nothing ? (
         <p className="flex items-baseline gap-2 text-label text-warning">
@@ -408,58 +506,12 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
       <div className={view.line ? "flex flex-wrap items-start gap-2" : "contents"}>
       {!stack && months.some((m) => m.open) ? (
         <div className="flex min-h-control items-start">
-          {month.open ? (
-            <Link href={month.open.href} className={`${button.tonal} relative ${view.line ? "px-3!" : ""}`}>
-              {month.open.label ?? `Abrir ${monthLabel(month.open.month)}`}
-              <LinkPending />
-            </Link>
-          ) : null}
+          {go}
         </div>
       ) : null}
 
       <Fold {...(view.line ? { label: "Ver em tabela", less: "Esconder a tabela" } : { label: "Ver os números em tabela" })}>
-        {stack ? <StackTable months={months} view={view} /> : (
-          <table className="w-full text-right text-meta tabular-nums">
-            <caption className="pb-1 text-left text-muted">Em reais{views.length > 1 ? `, ${view.label.toLowerCase()}` : ""}</caption>
-            <thead>
-              <tr className="border-b border-line">
-                <th scope="col" className="py-2 pr-2 text-left font-semibold">Mês</th>
-                {counts ? <th scope="col" className={`py-2 pl-2 font-semibold ${roomy}`}>Quantos</th> : null}
-                {view.series.map((name) => (
-                  <th key={name} scope="col" className="py-2 pl-2 font-semibold wrap-anywhere">{name}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {view.before?.map(row)}
-              {months.map((m, i) => (
-                <tr key={m.month}>
-                  <th scope="row" className="py-2 pr-2 text-left font-normal">
-                    <span className="block first-letter:uppercase">{m.name}</span>
-                    <Items of={view.columns[i].items} />
-                    {m.partial ? <span className="block text-muted">incompleto</span> : null}
-                    {m.ahead ? <span className="block text-muted">por vir</span> : null}
-                    {m.going ? <span className="block text-muted">até hoje</span> : null}
-                  </th>
-                  {cells(view.columns[i])}
-                </tr>
-              ))}
-              {view.more?.map(row)}
-            </tbody>
-            <tfoot>
-              {view.totals.map((row, i) => (
-                <tr key={row.label} className={`${i === 0 ? "border-t-2 border-ink" : "border-t border-line"} font-semibold`}>
-                  <th scope="row" className="py-2 pr-2 text-left">
-                    {row.label}
-                    <Items of={row.items} />
-                  </th>
-                  {cells(row)}
-                </tr>
-              ))}
-            </tfoot>
-          </table>
-        )}
-        {view.foot}
+        {table}
       </Fold>
       </div>
     </div>
@@ -502,19 +554,19 @@ function LineRead({ month, view, series, at, seen }: { month: ChartMonth; view: 
   );
 }
 
-/** The chosen month of a chart of pieces: its name, the way to it, what it is as high as, and each piece that is above zero. One that is not `seen` only keeps its room. */
-function StackRead({ month, view, at, like, seen }: { month: ChartMonth; view: ChartView; at: number; like: string; seen: boolean }) {
+/** The chosen month of a chart of pieces: its name, the way to it, what it is as high as, and each piece that is above zero. One that is not `seen` only keeps its room. `beside`: in the column at the right, where each piece has a line and the way to the month is under them. */
+function StackRead({ month, view, at, like, seen, beside = false }: { month: ChartMonth; view: ChartView; at: number; like: string; seen: boolean; beside?: boolean }) {
   const { stacked } = view.columns[at];
   const values = view.columns[at].values.map((v) => v ?? 0);
   if (!stacked) return null;
-  const go = month.open ? (month.open.label ?? `Abrir ${monthLabel(month.open.month)}`) : null;
+  const go = month.open && !beside ? (month.open.label ?? `Abrir ${monthLabel(month.open.month)}`) : null;
   return (
     <div {...(seen ? { "data-chosen": true } : { "aria-hidden": true })} className={`flex min-w-0 flex-col gap-1 [grid-area:1/1] ${seen ? "" : "invisible"}`}>
       <div className="flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1">
         <p className="font-semibold first-letter:uppercase">{month.name}</p>
         {stacked.badge ? <Badge look="forecast">{stacked.badge}</Badge> : null}
       </div>
-      <div className="flex min-h-control flex-wrap items-center gap-x-3 gap-y-1">
+      <div className={beside ? "" : "flex min-h-control flex-wrap items-center gap-x-3 gap-y-1"}>
         <p data-whole style={fitted(like, "var(--figure-m)")} className={`font-display leading-[1.125] font-bold whitespace-nowrap ${month.ahead ? "text-forecast" : ""}`}>
           {formatMoney(stacked.whole)}
         </p>
@@ -527,10 +579,10 @@ function StackRead({ month, view, at, like, seen }: { month: ChartMonth; view: C
           <span className={`${button.tonal} ml-auto`}>{go}</span>
         )}
       </div>
-      <dl className="flex min-h-[1lh] flex-wrap gap-x-4 gap-y-0.5 text-meta">
+      <dl className={`flex min-h-[1lh] gap-y-0.5 text-meta ${beside ? "flex-col pt-1" : "flex-wrap gap-x-4"}`}>
         {view.series.map((name, k) =>
           values[k] > 0 ? (
-            <div key={name} className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+            <div key={name} className={`flex min-w-0 flex-wrap items-center gap-x-1.5 ${beside ? "justify-between" : ""}`}>
               <dt className="flex items-center gap-1.5 text-muted">
                 <span aria-hidden data-swatch={k} className={`size-2.5 shrink-0 rounded-[3px] ${PIECES[k]}`} />
                 {name}
@@ -540,6 +592,40 @@ function StackRead({ month, view, at, like, seen }: { month: ChartMonth; view: C
           ) : null,
         )}
       </dl>
+    </div>
+  );
+}
+
+/** A chart with what it says of the chosen month at its right, and its table, which a press opens under the two. */
+function Beside({ plot, read, go, table }: { plot: React.ReactNode; read: React.ReactNode; go: React.ReactNode; table: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const way = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  return (
+    <div
+      className="@container flex flex-col gap-3"
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !open || !(e.target instanceof Element && (e.target === way.current || e.target.closest(`[id="${id}"]`)))) return;
+        e.stopPropagation();
+        setOpen(false);
+        way.current?.focus();
+      }}
+    >
+      <div className="grid gap-x-6 gap-y-3 @min-[33rem]:grid-cols-[minmax(0,1fr)_clamp(12.5rem,30%,18rem)]">
+        <div className="@container min-w-0">{plot}</div>
+        <div className="@container flex min-w-0 flex-col gap-3 border-line @min-[33rem]:border-l @min-[33rem]:pl-6">
+          <div className="grid">{read}</div>
+          <div className="flex flex-wrap gap-2">
+            {go}
+            <button ref={way} type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className={button.tonal}>
+              {open ? "Esconder a tabela" : "Ver em tabela"}
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id={id} hidden={!open}>
+        {table}
+      </div>
     </div>
   );
 }

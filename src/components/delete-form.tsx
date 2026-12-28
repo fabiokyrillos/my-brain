@@ -23,7 +23,7 @@ export function DeleteForm({ action, id, label, confirmLabel, also, said = "Excl
   const box = useRef<HTMLDivElement>(null);
   const remember = useLeave(box);
   const [armed, setArmed] = useState(false);
-  const [state, run, pending] = useNoticeAction(action, said, true);
+  const [state, run, pending] = useNoticeAction(action, said, { removed: true });
   return (
     <div ref={box} className={`flex flex-col gap-1 ${bin ? "items-end text-right" : "items-start"}`}>
       <ConfirmButton
@@ -58,3 +58,9 @@ export function formOf(values: Record<string, string>) {
   return form;
 }
 export const idForm = (id: string) => formOf({ id });
+
+/** The way back of what an action did: it, or the one that does the opposite, told these `values`. It answers with a line when it failed. */
+export const sending = (action: NoticeAction, values: Record<string, string>) => async () => {
+  const answer = await action(null, formOf(values));
+  return typeof answer === "string" ? answer : null;
+};

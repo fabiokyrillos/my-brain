@@ -291,7 +291,8 @@ export function usualLevel(series: Verdict[]) {
 }
 
 /** Under the title of that chart, when any of its months is to come. */
-export const comingWords = (series: Verdict[]) => (series.some((v) => v.state === "ahead") ? "Dos meses que vêm, só o que já se sabe." : null);
+export const COMING = "Dos meses que vêm, só o que já se sabe.";
+export const comingWords = (series: Verdict[]) => (series.some((v) => v.state === "ahead") ? COMING : null);
 
 /** What counts as a usual income, and of which months; null when there is none. */
 export const usualWords = (v: Verdict) => (v.income_usual === null ? null : `Renda de costume: a mediana de ${spanWords(v.usual_months)}, ${uncut(v.income_usual)}`);

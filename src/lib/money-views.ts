@@ -93,7 +93,7 @@ export const readOrder = (param: (name: string) => string): ListOrder => oneOf(L
 /** The same, as an address writes it. */
 export const orderParams = (order: ListOrder): Record<string, string> => (order === "newest" ? {} : { ordem: order });
 
-const [UP, DOWN] = ["de A a Z", "de Z a A"];
+export const [UP, DOWN] = ["de A a Z", "de Z a A"];
 const WAYS: Record<ListOrder, string> = {
   newest: "do mais recente para o mais antigo",
   oldest: "do mais antigo para o mais recente",
@@ -119,17 +119,23 @@ export const HEADS = Object.keys(SORTS) as SortedBy[];
 const ASCENDING: ListOrder[] = ["oldest", "smallest", "name_up", "category_up", "method_up"];
 export type SortedBy = keyof typeof SORTS;
 
-/** One of those heads, with the list in an order: what a press on it gives (`next`), and what it says to a screen reader. */
-export function headOf(head: SortedBy, order: ListOrder) {
-  const [first, second] = SORTS[head];
+/**
+ * What a head that sorts says, in any table that has them: with the rows in an `order`, what a press on it gives (`next`),
+ * which way its values stand now, and the whole of its name for a screen reader. `pair`: the order that a press gives, and
+ * that of the press after it; `ways`: each order in words; `ascending`: those that begin with the first letter, or with the least.
+ */
+export function saysSort<O extends string>(head: string, [first, second]: readonly [O, O], order: O, ways: Record<O, string>, ascending: readonly O[]) {
   const on = order === first || order === second;
-  const next: ListOrder = order === first ? second : first;
+  const next = order === first ? second : first;
   return {
     next,
-    sort: on ? (ASCENDING.includes(order) ? ("ascending" as const) : ("descending" as const)) : undefined,
-    name: `${head}${on ? `, ${WAYS[order]}` : ""}; ordenar ${WAYS[next]}`,
+    sort: on ? (ascending.includes(order) ? ("ascending" as const) : ("descending" as const)) : undefined,
+    name: `${head}${on ? `, ${ways[order]}` : ""}; ordenar ${ways[next]}`,
   };
 }
+
+/** One of those heads, with the list in an order. */
+export const headOf = (head: SortedBy, order: ListOrder) => saysSort<ListOrder>(head, SORTS[head], order, WAYS, ASCENDING);
 
 /** How many a page has: from the newest a page is of whole days, in the other orders of this many rows. */
 export const PAGE = 40;

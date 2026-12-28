@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.13.0 · média · 2026-12-28
+Compromissos inteiro numa olhada
+- No computador, as compras parceladas e o que se repete todo mês ficam lado a lado, em tabelas que ordenam por qualquer coluna.
+- Uma recorrência abre ao lado da lista, como um lançamento.
+- Um gráfico só para os próximos meses: tudo o que sai, ou só as parcelas.
+- Depois de salvar um lançamento ou uma recorrência, dá para desfazer, também no celular.
+
 ## 4.12.0 · média · 2026-12-27
 Lançamentos no computador virou lugar de trabalho
 - Um lançamento abre ao lado da lista: dá para corrigir vários sem fechar.

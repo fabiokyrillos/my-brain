@@ -4,15 +4,15 @@ import { useId } from "react";
 import { Icon, Spinner } from "./icons";
 import { useLive } from "./live-form";
 
-/** What a head that sorts says: the way the rows stand now, when they stand by it, and the whole of its name for a screen reader. */
-export type Sort = { sort?: "ascending" | "descending"; name: string; href: string };
+/** What a head that sorts says: the way the rows stand now, when they stand by it, and the whole of its name for a screen reader; then the address of the other order, or, in a table that the page has whole, what puts it so (`press`). */
+export type Sort = { sort?: "ascending" | "descending"; name: string } & ({ href: string; press?: undefined } | { press: () => void; href?: undefined });
 
 /**
  * The head of a column that puts the rows of its table in an order: a button, which changes the address (`href`) as a live
- * select does. The one in use is in ink, with an arrow that points the way of the values, up for what grows; the others
+ * select does, or does it in place (`press`). The one in use is in ink, with an arrow that points the way of the values, up for what grows; the others
  * have both arrows. `label`: the word it shows; `end`: over amounts, at the right of the column.
  */
-export function SortHead({ label, sort, name, href, end = false, className }: Sort & { label: string; end?: boolean; className: string }) {
+export function SortHead({ label, sort, name, href, press, end = false, className }: Sort & { label: string; end?: boolean; className: string }) {
   const { busy, go } = useLive();
   const id = useId();
   // In the line of the words, so that the heads of a table stand on one line.
@@ -23,7 +23,7 @@ export function SortHead({ label, sort, name, href, end = false, className }: So
       <button
         type="button"
         aria-label={name}
-        onClick={() => go(id, href)}
+        onClick={() => (href === undefined ? press() : go(id, href))}
         className={`relative whitespace-nowrap after:absolute after:-inset-x-1 after:-inset-y-3 hover:underline ${sort ? "font-semibold" : ""}`}
       >
         {end ? arrow : null}
