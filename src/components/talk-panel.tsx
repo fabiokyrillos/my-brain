@@ -358,9 +358,9 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
           {list ? (
             <h2 className="min-w-0 flex-1 shrink!">Conversas</h2>
           ) : (
-            // One line: how many messages there are goes to a second one, out of sight, when the title leaves no room for it.
-            <div className="flex h-[1lh] min-w-0 flex-1 shrink! flex-wrap items-baseline gap-x-2 overflow-hidden text-title-3">
-              <h2 title={title} className="relative z-2 max-w-full truncate text-title-3 [&>button]:max-w-full [&>button]:truncate [&>button]:align-top">
+            // One line: how many messages there are goes to a second one, out of sight, when the title leaves no room for it. On a phone the title is pressed down to the foot of the head, and leaves its top to the bar.
+            <div className="flex h-[1lh] min-w-0 flex-1 shrink! flex-wrap items-baseline gap-x-2 overflow-hidden text-title-3 phone:h-10 phone:content-start phone:self-end">
+              <h2 title={title} className="relative z-2 max-w-full truncate text-title-3 phone:leading-7 [&>button]:max-w-full [&>button]:truncate [&>button]:align-top phone:[&>button]:pb-3">
                 {talk ? (
                   <Saved.Provider value={setDone}>
                     <OpenTitle key={talk.id} talk={talk} rename={rename} remove={drop} />
@@ -369,7 +369,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
                   title
                 )}
               </h2>
-              {many > 0 ? <p className="text-meta leading-[1lh] whitespace-nowrap text-muted">{counted(many, "mensagem", "mensagens")}</p> : null}
+              {many > 0 ? <p className="text-meta leading-[1lh] whitespace-nowrap text-muted phone:leading-7">{counted(many, "mensagem", "mensagens")}</p> : null}
             </div>
           )}
           {list ? null : (
