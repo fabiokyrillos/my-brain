@@ -129,6 +129,8 @@ export type Opens = {
   look?: "button" | "main" | "tonal" | "more";
   /** An address may open it. */
   open?: boolean;
+  /** Tried first, with the control that was pressed: when it answers true, there is no sheet. */
+  instead?: (from: HTMLElement | null) => boolean;
   /** Its place in the frame (acts.tsx), and then the page does not show it. Null: where the page has it. */
   dock?: Dock | null;
   /** What it is called there, when that is not its word. */
@@ -142,15 +144,16 @@ export type Opens = {
  * else can be done to a thing (`fields`: with something to fill in too). A save closes it and says so; with `stays`, the form is there for the next one. `phone`: it has no
  * control on the page at all, only in the frame.
  */
-export function Opener({ label, title = label, look = "button", open: first = false, dock, named = label, short, menu = false, fields = false, stays = false, phone = false, children }: Opens & { menu?: boolean; fields?: boolean; stays?: boolean; phone?: boolean; children: React.ReactNode }) {
+export function Opener({ label, title = label, look = "button", open: first = false, instead, dock, named = label, short, menu = false, fields = false, stays = false, phone = false, children }: Opens & { menu?: boolean; fields?: boolean; stays?: boolean; phone?: boolean; children: React.ReactNode }) {
   const { open, opener, show, closed } = useSheet(first);
   const remember = useLeave(opener);
   const say = useSay();
-  useDocked(dock ?? undefined, { label: named, short, icon: look === "more" ? "more" : undefined }, show);
+  const press = useCallback((from: HTMLElement) => void (instead?.(from) || show(from)), [instead, show]);
+  useDocked(dock ?? undefined, { label: named, short, icon: look === "more" ? "more" : undefined }, press);
   return (
     <>
       {phone ? null : (
-        <button ref={opener} type="button" aria-haspopup="dialog" aria-label={look === "more" ? label : undefined} onClick={(e) => show(e.currentTarget)} className={`${LOOKS[look]} ${docked(dock)}`}>
+        <button ref={opener} type="button" aria-haspopup="dialog" aria-label={look === "more" ? label : undefined} onClick={(e) => press(e.currentTarget)} className={`${LOOKS[look]} ${docked(dock)}`}>
           {look === "more" ? <Icon name="more" /> : label}
         </button>
       )}

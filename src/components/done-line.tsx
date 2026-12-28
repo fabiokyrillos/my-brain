@@ -14,9 +14,9 @@ export const OFFLINE = "Não consegui falar com o servidor. Confira a conexão e
 /** The same for a change of transactions: with no answer nobody knows whether it was done, and it does not say that nothing changed. */
 export const OFFLINE_NOW = `${OFFLINE} Antes, veja na lista se eles já mudaram.`;
 
-/** What the page has to say about the last action: done (with a way back, when there is one), or why it failed. `more`: what may be added to it, or the page that shows it. `gone`: the page to go to once it is undone, when this one goes with it. `removed`: the thing is not there any more. `retry`: tries again what failed. */
+/** What the page has to say about the last action: done (with a way back, when there is one), or why it failed. `more`: what may be added to it, or the page that shows it. `gone`: the page to go to once it is undone, when this one goes with it. `removed`: the thing is not there any more. `made`: the id of what a list has now. `retry`: tries again what failed. */
 type More = { label: string; run: () => void; href?: undefined } | { label: string; href: string; run?: undefined };
-export type Done = { text: string; more?: More; undo?: () => Promise<string | null>; tick?: string; gone?: string; removed?: boolean };
+export type Done = { text: string; more?: More; undo?: () => Promise<string | null>; tick?: string; gone?: string; removed?: boolean; made?: string };
 export type Said = Done | { error: string; retry?: () => void } | null;
 
 const Say = createContext<(said: Said) => void>(() => {});

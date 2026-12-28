@@ -15,6 +15,8 @@ export function Block({
   title,
   icon,
   count,
+  figure,
+  under,
   none,
   action,
   opens,
@@ -28,6 +30,10 @@ export function Block({
   icon?: IconName;
   /** How many things it holds, "5 lugares", at the right of the heading, or right after it when a control stands there. */
   count?: React.ReactNode;
+  /** Over a table: what it adds up to, right after its name, as the server gave it. */
+  figure?: React.ReactNode;
+  /** One line under the two: what that figure is, and what else is to be known of all of it. */
+  under?: React.ReactNode;
   /** While it holds nothing: one quiet line in the place of its heading, which only a screen reader is told. */
   none?: string;
   action?: React.ReactNode;
@@ -53,6 +59,11 @@ export function Block({
         {name}
         <Empty>{none}</Empty>
       </div>
+    ) : name && figure ? (
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+        {name}
+        <p className="font-display text-title-2 whitespace-nowrap untabled:hidden">{figure}</p>
+      </div>
     ) : name && count ? (
       <div className={`flex flex-wrap items-baseline gap-x-3 ${controls.length > 0 ? "" : "justify-between"}`}>
         {name}
@@ -68,6 +79,7 @@ export function Block({
         <div className="flex min-h-control flex-wrap-reverse items-end justify-between gap-2">
           <div className="min-w-0 grow basis-24 self-center">{heading}</div>
           <div className="ml-auto flex max-w-full flex-wrap gap-2">
+            {action}
             {controls.map(({ form, ...control }) => (
               <Opener key={control.label} dock="main" {...control}>
                 {form}
@@ -81,6 +93,7 @@ export function Block({
           {action}
         </div>
       ) : null}
+      {under ? <p className="-mt-2 text-label font-normal text-muted untabled:hidden">{under}</p> : null}
       {children}
     </Surface>
   );

@@ -226,6 +226,11 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 46. The panel and the conversation have one place, one at a time.
 47. The list is one stop of Tab.
 48. Every head of a table that can be put in order sorts, and there is no other control for it.
+49. A computer has one chart of the months ahead, with two views (section 23).
+50. A table that is all in memory sorts by its heads as the one of "Lançamentos" does.
+51. "Todo mês" opens by day on a computer.
+52. The panel is of any list that edits.
+53. Every save of a transaction or of a recurring cost can be undone.
 
 ## 12. Finanças opens with what is left (phase 44)
 
@@ -328,3 +333,13 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 6. **The keys**: "/" for the search, ↑ and ↓, Home and End in the list, Enter to open, Space to choose in the selection, Esc to close. None acts while a field has the focus. The `title` of a control says its key.
 7. **With text at 200%** a computer has no room for five columns: it has the rows of a phone, which open the panel's dialog.
 8. **The conversation over the page**, from 1024 to 1279 px, begins under the bar.
+
+## 23. "Compromissos" on a computer (phase 57)
+
+Only where there is a mouse, a window of 1024 px and room for a table (38rem of page); a phone, a touch screen and very large text keep the page as it was.
+
+1. **One card for the months ahead.** "Próximos 12 meses", with "Tudo o que sai" and "Só parcelas" as `SegmentPanels`: both are on the page, so a press asks nothing, and the month that was chosen is the same in the two (`SameMonth`). The chart is 150 px high at the left; at the right, after a rule, the month, its amount, its parts one under the other, the way to it and the way to the table, which opens under the two (`beside` of `ColumnChart`).
+2. **Two tables.** Side by side from 70rem of page (`paired:`), else the purchases first, and only then with heads that stay in view. A line is 36 px. What a table adds up to is beside its name, and one line under it says of what (`figure` and `under` of `Block`).
+3. **Every head sorts, in place.** The address says it (`ordem`, `ordem-mes`), and the server is not asked. "1 mudou de preço" is a press that puts those first, and a second one puts the days back.
+4. **A recurring cost opens beside its table**, by the same `usePaneList` and `EditPane` as a transaction. The columns change when it comes and when it goes, and the pressed line stays where it was. A new one opens in the same place, empty.
+5. **Nothing reminds of paying**: the column of the month says what was found, "pago" or "ainda não", and a missing month in its own words.

@@ -359,6 +359,24 @@
     }
   }
 }
+/* Two tables side by side, or one under the other. */
+@custom-variant paired {
+  @media (width >= 64rem) and (pointer: fine) {
+    @container page (width >= 70rem) {
+      @slot;
+    }
+  }
+}
+@custom-variant unpaired {
+  @media not ((width >= 64rem) and (pointer: fine)) {
+    @slot;
+  }
+  @media (width >= 64rem) and (pointer: fine) {
+    @container page (width < 70rem) {
+      @slot;
+    }
+  }
+}
 @custom-variant broad {
   @media (width >= 64rem) and (pointer: fine) {
     @container page (width >= 64rem) {
@@ -444,6 +462,13 @@
   :root:has(dialog:modal) {
     overflow: hidden;
     scrollbar-gutter: stable;
+  }
+  /* One that stands under its control on a computer, and dims nothing, takes nothing from the page: not its scrollbar either. */
+  @media (width >= 64rem) and (pointer: fine) {
+    :root:has([data-under]:modal):not(:has(dialog:modal:not([data-under]))) {
+      overflow: visible;
+      scrollbar-gutter: auto;
+    }
   }
   /* One that covers the whole app covers the place of the scrollbar too. */
   :root:has([data-whole]:modal) {

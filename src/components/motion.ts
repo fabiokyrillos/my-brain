@@ -51,8 +51,10 @@ export function light(row: HTMLElement) {
 
 /** What the words of a row are compared by, to tell one that is new from one that was only drawn again. */
 const wordsOf = (row: Element) => row.textContent ?? "";
+/** An item of a list, or a line of a table that asks for the same. */
+const ITEM = "li, tr[data-follow]";
 /** The items in sight of the lists of the page, but for those that only hold others. */
-const rowsOf = (page: Element) => [...page.querySelectorAll<HTMLElement>("li")].filter((li) => li.getClientRects().length > 0 && !li.querySelector("li") && !li.closest("dialog, nav"));
+const rowsOf = (page: Element) => [...page.querySelectorAll<HTMLElement>(ITEM)].filter((li) => li.getClientRects().length > 0 && !li.querySelector("li") && !li.closest("dialog, nav"));
 
 /**
  * After a save: its row is lit, where the page has it now. `control` is what the form was opened with: in a row, the row is
@@ -62,7 +64,7 @@ const rowsOf = (page: Element) => [...page.querySelectorAll<HTMLElement>("li")].
 export function followSaved(control: Element | null, { stay = false }: { stay?: boolean } = {}) {
   const page = document.getElementById("conteudo");
   if (!page) return;
-  const [own, address] = [rowOf(control), location.href];
+  const [own, address] = [control?.closest<HTMLElement>(ITEM) ?? null, location.href];
   const before = new Set<Element>(rowsOf(page));
   const words = new Set(rowsOf(page).filter((row) => row !== own).map(wordsOf));
   const look = () => {

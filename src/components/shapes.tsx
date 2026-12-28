@@ -195,6 +195,37 @@ export const MonthsShape = () => (
   </div>
 );
 
+/** The same with the chosen month at the right, as the card of a computer has it. */
+export const BesideShape = () => (
+  <div className="grid grid-cols-[minmax(0,1fr)_30%] gap-6">
+    <Plot className="mt-5 h-44" />
+    <div className="flex flex-col gap-3">
+      <Bar className="h-4 w-36" />
+      <Bar className="h-6 w-40" />
+      <Bar className="h-3 w-full" />
+      <Bar className="h-3 w-full" />
+    </div>
+  </div>
+);
+
+/** The card of the months ahead, with its two views, and the two tables under it: "Compromissos" on a computer. */
+export const CommitmentsShape = () => (
+  <>
+    <Surface className="flex min-w-0 flex-col gap-3 untabled:hidden">
+      <Heading control />
+      <BesideShape />
+    </Surface>
+    <div className="flex min-w-0 flex-col gap-section paired:grid paired:grid-cols-2 paired:items-start paired:gap-x-8 untabled:hidden">
+      {each(2).map((i) => (
+        <div key={i} className="flex min-w-0 flex-col gap-2">
+          <Heading control />
+          <TableShape rows={8} />
+        </div>
+      ))}
+    </div>
+  </>
+);
+
 /** The same on its card, while the page is on its way. */
 export const MonthsCardShape = () => (
   <Surface className="flex min-w-0 flex-col gap-2">

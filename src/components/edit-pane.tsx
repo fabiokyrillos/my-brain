@@ -26,12 +26,13 @@ function Saving({ tell }: { tell: (saving: boolean) => void }) {
 /**
  * What a row of a list opens beside it on a wide computer, in the place of the conversation (`[data-pane]` in
  * `globals.css`): the same `Edit` as its dialog, but nothing is dimmed, the list goes on answering, and a save leaves it
- * open. `of`: which row it is, so that another one starts a form of its own. `previous` and `next`: to the rows beside it;
- * null at an end. What was changed and not saved is asked about before anything takes its place (`pane.ts`).
+ * open. `of`: which row it is, so that another one starts a form of its own. `previous` and `next`: to the rows beside it,
+ * by the `names` that the list gives them; null at an end. What was changed and not saved is asked about before anything takes its place (`pane.ts`).
  */
-export function EditPane({ of, edit, previous, next, closed, saved }: {
+export function EditPane({ of, edit, names, previous, next, closed, saved }: {
   of: string;
   edit: Edit;
+  names: { previous: string; next: string };
   previous: (() => void) | null;
   next: (() => void) | null;
   /** `back`: the person closed it, and the focus goes back to the row. */
@@ -134,8 +135,8 @@ export function EditPane({ of, edit, previous, next, closed, saved }: {
         <h2 id={id} className={`mr-auto min-w-0 ${dialogTitle}`}>
           {edit.title}
         </h2>
-        {step(previous, "Lançamento anterior")}
-        {step(next, "Próximo lançamento", "rotate-180")}
+        {step(previous, names.previous)}
+        {step(next, names.next, "rotate-180")}
         <button type="button" aria-label="Fechar" aria-keyshortcuts="Escape" title="Fechar (Esc)" onClick={() => leave()} className={iconButton.bare}>
           <Icon name="close" />
         </button>
@@ -169,6 +170,8 @@ export function EditPane({ of, edit, previous, next, closed, saved }: {
             setAsked(null);
             if (!discard) return asked.kept?.();
             given.current = of;
+            // What is done to the row at once leaves it here, with what is saved.
+            box.current?.querySelector("form")?.reset();
             asked.then();
             // What was pressed, when it is not of what has just gone.
             if (document.activeElement === document.body && asked.from instanceof HTMLElement && asked.from.isConnected) asked.from.focus({ preventScroll: true });

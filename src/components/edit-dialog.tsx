@@ -6,7 +6,7 @@ import { type Dock, useDocked } from "./acts";
 import { button } from "./button";
 import { ConfirmButton } from "./confirm-button";
 import { LeaveButton, useLeaveSheet } from "./dialog";
-import { type Removal, formOf, idForm } from "./delete-form";
+import { type Removal, formOf, idForm, sending } from "./delete-form";
 import { type Done, useSay } from "./done-line";
 import { Icon } from "./icons";
 import { useLeave } from "./leave";
@@ -18,7 +18,8 @@ import { useSaved } from "./saved";
 import { Closing, LOOKS, Sheet, docked, sheetBody, useSheet } from "./sheet";
 import { SubmitButton, WorkButton } from "./submit-button";
 
-type Turn = { action: NoticeAction; label: string; said: string; values: Record<string, string> };
+/** `values`: what its action is told; `back`: what it is told to do the opposite. */
+type Turn = { action: NoticeAction; label: string; said: string; values: Record<string, string>; back: Record<string, string> };
 
 /** What a dialog edits: the fields of one form, what is only read above them, and how the thing is deleted. */
 export type Edit = {
@@ -34,15 +35,18 @@ export type Edit = {
   /** What the button that saves says, when it is not "Salvar". */
   save?: string;
   remove?: Removal;
-  /** What else is done to the thing at once, a small button at the foot: "Pausar". `values`: what its action is told. */
+  /** What else is done to the thing at once, a small button at the foot: "Pausar". */
   turn?: Turn;
   /** The address where a copy of the thing is made, "Duplicar". */
   copy?: string;
   /** An address may open it. */
   open?: boolean;
-  /** What the form sends when nothing in it was changed: beside a list (`EditPane`), a save is undone by sending it again. */
+  /** What the form sends when nothing in it was changed: a save is undone by sending it again. */
   before?: Record<string, string>;
 };
+
+/** What is said of a save of it, with its way back: what was there before is sent by the same action. */
+export const withUndo = ({ action, before }: Pick<Edit, "action" | "before">, done: Done): Done => (done.removed || done.undo || !before ? done : { ...done, undo: sending(action, before) });
 
 /**
  * The one way to edit something with more than one field: a control, and the dialog it opens. `look`: a row's own title
@@ -57,7 +61,8 @@ export function EditDialog({ look, name, dock, children, open: first = false, ti
   useDocked(dock, { label: name ?? (typeof children === "string" ? children : ""), icon: "pencil" }, show);
   // In something open, a save closes that too, and it says so.
   const outer = useSaved();
-  const saved = (done: Done) => {
+  const saved = (what: Done) => {
+    const done = withUndo(edit, what);
     remember();
     if (outer) return outer(done);
     if (!done.removed) followSaved(opener.current);
@@ -101,8 +106,8 @@ const small = "fit-label/6";
 export function EditFoot({ save = "Salvar", remove, turn, copy, links, pane = false }: Pick<Edit, "save" | "remove" | "turn" | "copy" | "links"> & { pane?: boolean }) {
   const leave = useLeaveSheet();
   const [armed, setArmed] = useState(false);
-  const [gone, run, pending] = useNoticeAction(remove?.action ?? nothing, remove?.said ?? "Excluído.", true);
-  const [turned, runTurn, turning] = useNoticeAction(turn?.action ?? nothing, turn?.said ?? "Salvo.");
+  const [gone, run, pending] = useNoticeAction(remove?.action ?? nothing, remove?.said ?? "Excluído.", { removed: true });
+  const [turned, runTurn, turning] = useNoticeAction(turn?.action ?? nothing, turn?.said ?? "Salvo.", { undo: turn && sending(turn.action, turn.back) });
   const notice = gone.notice ?? turned.notice;
   const also = remove ? (
     <p role="status" className={`basis-full text-meta text-muted empty:hidden ${pane ? "" : "pb-1"}`}>
@@ -152,10 +157,12 @@ export function EditFoot({ save = "Salvar", remove, turn, copy, links, pane = fa
     return (
       <>
         {problem}
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line py-3">
-          {also}
-          {done}
-        </div>
+        {copy || links || turn || remove ? (
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line py-3">
+            {also}
+            {done}
+          </div>
+        ) : null}
         <div className="-mx-4 mt-auto flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3">{out}</div>
       </>
     );

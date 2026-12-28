@@ -823,3 +823,10 @@ One line per decision, newest last.
 - 2026-12-27: Every head of a table that can be put in order sorts, and there is no other control for it, by the coordinator. A phone keeps its four orders, and names one of the other six when an address has it.
 - 2026-12-27: A save in the panel is undone by sending again, by the same action, what the form had before it.
 - 2026-12-27: A form that got no answer from the server says so: the line was lost since phase 38, in every form.
+- 2026-12-28: A computer has one chart of the months ahead, with two views ("Tudo o que sai" and "Só parcelas"), which keep the month that was chosen, by the coordinator.
+- 2026-12-28: A table that the page has whole is put in order by its heads as the one of "Lançamentos" is, in the address and without the server; two tables of a page have a name each for their order.
+- 2026-12-28: "Todo mês" opens by the day of the month on a computer, by the coordinator; the ones whose price changed come first when the line that counts them is pressed, and first of all on a phone, as before.
+- 2026-12-28: The panel beside a list is of any list that edits (`usePaneList`): what is of one list, its rows, the names of its arrows and what it says of a line that left it, is given to it.
+- 2026-12-28: Every save of a transaction or of a recurring cost can be undone, from its dialog too, on a phone and on a computer; pausing one too, and making one, whose way back deletes it.
+- 2026-12-28: What stands under its control and dims nothing does not take the scrollbar of the page.
+- 2026-12-28: The line that opens beside its table stays where it was in the window, by the scroll; where the page is too short for that, it is made longer until the person scrolls.

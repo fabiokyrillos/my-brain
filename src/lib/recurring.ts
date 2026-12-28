@@ -108,11 +108,13 @@ export function monthOfRow(r: Recurring, today: string): { state: "paid" | "wait
   };
 }
 
+/** The amount that stands for a cost: the last one when it is fixed, and else the average. */
+export const costOf = (r: Pick<Recurring, "amount_kind" | "average" | "last_amount">) => (r.amount_kind === "fixed" ? r.last_amount : r.average);
+
 /** What a row says that it costs: the last amount of a fixed one, the average of a variable one; null while there is none. */
 export function amountOf(r: Pick<Recurring, "amount_kind" | "average" | "last_amount">): { value: string; note: string } | null {
-  const fixed = r.amount_kind === "fixed";
-  const value = fixed ? r.last_amount : r.average;
-  return value === null ? null : { value: formatMoney(value), note: fixed ? "valor fixo" : "em média" };
+  const value = costOf(r);
+  return value === null ? null : { value: formatMoney(value), note: r.amount_kind === "fixed" ? "valor fixo" : "em média" };
 }
 
 /** The sentence of its dialog, and the one that says what is missing. */
