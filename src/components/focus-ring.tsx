@@ -10,11 +10,15 @@ import { useEffect } from "react";
  */
 export function FocusRing() {
   useEffect(() => {
-    let pressed = true;
+    /** Null before anything was pressed: the first key then gives the ring to what has the focus. */
+    let pressed: boolean | null = null;
     const press = () => void (pressed = true);
-    const key = () => void (pressed = false);
+    const key = () => {
+      if (pressed === null && document.activeElement instanceof HTMLElement) delete document.activeElement.dataset.pressed;
+      pressed = false;
+    };
     const enter = (e: FocusEvent) => {
-      if (pressed && e.target instanceof HTMLElement && !e.target.matches("input, select, textarea")) e.target.dataset.pressed = "";
+      if (pressed !== false && e.target instanceof HTMLElement && !e.target.matches("input, select, textarea")) e.target.dataset.pressed = "";
     };
     const leave = (e: FocusEvent) => {
       if (e.target instanceof HTMLElement) delete e.target.dataset.pressed;
