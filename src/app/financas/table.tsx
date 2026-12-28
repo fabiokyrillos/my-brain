@@ -40,7 +40,7 @@ const TableLine = memo(function TableLine({ t, year, later, on, toggle, stop, op
   const tabIndex = stop ? 0 : -1;
   return (
     <tr
-      data-line={t.id}
+      data-row={t.id}
       className={`answers relative h-9 scroll-mt-[calc(var(--top)+2.25rem)] scroll-mb-16 ${open ? "bg-card" : "focus-within:bg-sunken hover:bg-sunken"} [&_button]:scroll-mt-[calc(var(--top)+3rem)] [&_button]:scroll-mb-16`}
     >
       {toggle ? (
@@ -95,7 +95,7 @@ export function Table({ rows, year, later = false, choice, sorts, at }: { rows: 
   if (place >= 0 && (last?.line !== rows[place] || last.place !== place)) setLast({ line: rows[place], place });
   const open = id === null ? null : place >= 0 ? rows[place] : last?.line.id === id ? last.line : null;
 
-  const buttonOf = (line: string | undefined) => (line ? box.current?.querySelector<HTMLElement>(`[data-line="${line}"] button`) : null);
+  const buttonOf = (line: string | undefined) => (line ? box.current?.querySelector<HTMLElement>(`[data-row="${line}"] button`) : null);
   /** The answer to a save, until the list that comes with it is here. */
   const saved = useRef<Done | null>(null);
 
@@ -116,7 +116,7 @@ export function Table({ rows, year, later = false, choice, sorts, at }: { rows: 
   };
 
   useEffect(() => {
-    if (id && place >= 0) box.current?.querySelector(`[data-line="${id}"]`)?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    if (id && place >= 0) box.current?.querySelector(`[data-row="${id}"]`)?.scrollIntoView({ block: "nearest", behavior: "instant" });
     // Where it is now, when it is opened or the page has another width.
   }, [id, place, roomy]);
 
@@ -137,7 +137,7 @@ export function Table({ rows, year, later = false, choice, sorts, at }: { rows: 
     if (place < 0) return void queueMicrotask(() => missed());
     if (!saved.current) return;
     saved.current = null;
-    const row = box.current?.querySelector<HTMLElement>(`[data-line="${id}"]`);
+    const row = box.current?.querySelector<HTMLElement>(`[data-row="${id}"]`);
     if (row) light(row);
   });
   useEffect(() => arrived(), [rows, id]);
@@ -171,13 +171,13 @@ export function Table({ rows, year, later = false, choice, sorts, at }: { rows: 
           <tbody
             className="[&>tr>td]:border-b [&>tr>td]:border-line"
             onFocus={(e) => {
-              const line = e.target.closest<HTMLElement>("[data-line]")?.dataset.line;
+              const line = e.target.closest<HTMLElement>("[data-row]")?.dataset.row;
               if (line) setHeld(line);
             }}
             onKeyDown={(e) => {
-              const from = e.target instanceof HTMLElement && e.target.matches("button") ? e.target.closest<HTMLElement>("[data-line]") : null;
+              const from = e.target instanceof HTMLElement && e.target.matches("button") ? e.target.closest<HTMLElement>("[data-row]") : null;
               if (!from || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-              const now = rows.findIndex((t) => t.id === from.dataset.line);
+              const now = rows.findIndex((t) => t.id === from.dataset.row);
               const to = { ArrowDown: now + 1, ArrowUp: now - 1, Home: 0, End: rows.length - 1 }[e.key];
               if (to === undefined) return;
               e.preventDefault();
