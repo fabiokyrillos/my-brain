@@ -8,6 +8,7 @@ import { COMPUTER } from "@/lib/computer";
 import { forget } from "@/lib/tab-memory";
 import { DEFAULT_TIMEZONE } from "@/lib/time";
 import { OFFLINE } from "./done-line";
+import { leavePane, usePane } from "./pane";
 import { type Layer, hand, lay, lift, moved as changed, watchBack } from "./over";
 import { trod, watchTrail } from "./trail";
 import { TalkPanel, UNREAD } from "./talk-panel";
@@ -202,7 +203,9 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
   const [list, setList] = useState(false);
   const [pending, setPending] = useState({ count: 0, at: 0 });
 
-  const shown = !signedOut && (sheet || (docked && wide));
+  // Something else has its place beside a list: it waits underneath, and what is answered meanwhile was not seen.
+  const covered = usePane();
+  const shown = !signedOut && (sheet || (docked && wide && !covered));
   /** The conversation in view: an answer that arrives in it is seen. */
   const inView = shown && !list ? place.id : null;
   useEffect(() => {
@@ -485,7 +488,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     document.cookie = `conversa=${open ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
   };
 
-  const open = useCallback(({ to, text, from, conversation, fresh }: How) => {
+  const openNow = useCallback(({ to, text, from, conversation, fresh }: How) => {
     opener.current = { from: from ?? (document.activeElement as HTMLElement | null), path: location.pathname };
     const had = now.current.shown;
     // An answer that was not seen opens its own conversation; so does one on its way. The panel that is open stays as it is.
@@ -515,6 +518,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     }
     panel.current?.aim(to);
   }, [go, choose, begin, example]);
+  const open = useCallback((how: How) => leavePane(() => openNow(how)), [openNow]);
 
   /** Inside the panel: another conversation (`at`: at the message of that moment, when it is shown), a new one, or an example in the field. */
   const turnTo = useCallback(
@@ -638,7 +642,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
           <TalkPanel
             ref={panel}
             first={first}
-            mode={sheet ? "sheet" : docked && wide ? "docked" : "away"}
+            mode={sheet ? "sheet" : docked && wide && !covered ? "docked" : "away"}
             ready={member !== null}
             place={place}
             talk={talk}

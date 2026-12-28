@@ -817,3 +817,9 @@ One line per decision, newest last.
 - 2026-12-27: An import whose answer was lost is not sent again at once: trying again reads the file first, and when the invoice is there from then on, it was imported.
 - 2026-12-27: The table of a review needs a page of 64rem (`broad`); with less, the invoice goes above the lines and the strip of a phone is used, also on a computer.
 - 2026-12-27: A class `fit-…/N` takes N in quarters only: another gives no rule, in silence, and `fit.test.ts` finds it.
+- 2026-12-27: A computer edits a transaction beside its list, from a window of 1280 px on, in the same form as the dialog; with less room, and from another page, the dialog stays, by the coordinator.
+- 2026-12-27: The panel and the conversation have one place, one at a time, by the coordinator: the conversation waits under the panel, with what was typed.
+- 2026-12-27: The list of "Lançamentos" is one stop of Tab, walked with the arrows, Home and End, by the coordinator.
+- 2026-12-27: Every head of a table that can be put in order sorts, and there is no other control for it, by the coordinator. A phone keeps its four orders, and names one of the other six when an address has it.
+- 2026-12-27: A save in the panel is undone by sending again, by the same action, what the form had before it.
+- 2026-12-27: A form that got no answer from the server says so: the line was lost since phase 38, in every form.

@@ -11,9 +11,9 @@ import { MANY, launched, thousands } from "@/lib/bulk";
 import { warrantiesOf } from "@/lib/expiries";
 import { type Category, type Filters, allRows, dayTotals, details, listRows, withInstallments } from "@/lib/finance";
 import { spanOf } from "@/lib/list-days";
-import { LIST, PAGE, type SortedBy, address, choosingOrder, footWords, headOf, orderParams, pageParams, pagesOf, readPage, shownWords } from "@/lib/money-views";
+import { LIST, PAGE, type SortedBy, HEADS, address, choosingOrder, footWords, headOf, orderParams, pageParams, pagesOf, readPage, shownWords } from "@/lib/money-views";
 import { addDays, isDate, shortDay } from "@/lib/time";
-import { ORDERS, type Order } from "@/lib/vocab";
+import { LIST_ORDERS, type ListOrder, ORDERS, isPhoneOrder } from "@/lib/vocab";
 import { editTransaction } from "../edit-transaction";
 import { Selection } from "../selection";
 import { type Days, type Line, SELECT, Transactions } from "../transactions";
@@ -36,7 +36,7 @@ export async function ListView({ db, categories, filters, later, count: counting
   later: Partial<Filters> | null;
   count: Promise<number>;
   choosing: boolean;
-  order: Order;
+  order: ListOrder;
   ate: string;
   pagina: string;
   among: string;
@@ -55,11 +55,11 @@ export async function ListView({ db, categories, filters, later, count: counting
     if (choosing) return withInstallments(db, rows);
     const ids = rows.map((r) => r.id);
     const [transactions, extra, warranties] = await Promise.all([withInstallments(db, rows), details(db, ids), warrantiesOf(db, rows.filter((r) => r.kind === "expense").map((r) => r.id))]);
-    return transactions.map((t) => ({ ...t, edit: editTransaction(t, categories, extra.get(t.id), warranties.get(t.id)) }));
+    return transactions.map((t) => ({ ...t, bank: extra.get(t.id)?.bank, edit: editTransaction(t, categories, extra.get(t.id), warranties.get(t.id)) }));
   };
   /** What each day adds up to, of all that this page shows, in one read; without it a day has only its name. */
   const totalsOf = async (rows: { occurred_on: string }[], ahead: boolean): Promise<Days | null> => {
-    if (choosing || order === "largest" || order === "smallest") return null;
+    if (choosing || (order !== "newest" && order !== "oldest")) return null;
     const span = spanOf({ ...filters, includeFuture: filters.includeFuture || ahead }, rows);
     const totals = span && (await dayTotals(db, span).catch((error: Error) => (console.error(error.message), null)));
     return { today, totals };
@@ -93,39 +93,39 @@ export async function ListView({ db, categories, filters, later, count: counting
     const { next, ...says } = headOf(name, order);
     return { ...says, href: to(same, next) };
   };
-  const sorts = orders ? { Data: head("Data"), Valor: head("Valor") } : undefined;
+  const sorts = orders ? (Object.fromEntries(HEADS.map((name) => [name, head(name)])) as Record<SortedBy, ReturnType<typeof head>>) : undefined;
   const pages = byDay || choosing ? 1 : pagesOf(count);
   const [before, after] = footWords(order);
   const back = cursor ? to({}) : at > 1 ? to(pageParams(at - 1)) : null;
   const next = read.next ? to({ ate: read.next }) : at < pages ? to(pageParams(at + 1)) : null;
 
-  /** The fold of what is to come is under the count, or, where there is room, on its line. */
+  /** What the list answers to: any other address is another list. */
+  const own = to({ ...same, ...(cursor ? { ate: cursor } : {}), ...pageParams(at) });
+  /** The fold of what is to come is under the line of the totals, or, where there is room, at its end. */
   const folded = !choosing && laterRows.length > 0;
 
   return (
     <Block>
       <h2 tabIndex={-1} className="sr-only">Lista</h2>
-      {choosing || count > 0 || laterRows.length > 0 ? (
-        <div className={`flex min-h-control flex-wrap items-center justify-between gap-x-4 ${choosing ? "" : "phone:hidden"} ${folded ? "wide:-mb-[calc(var(--spacing-control)+0.5rem)] wide:self-end" : ""}`}>
-          <p className="min-w-0 flex-1 basis-24 text-label text-muted">{choosing ? "Escolha os que quer mudar." : launched(count)}</p>
-          {choosing ? (
-            <Link id={SELECT} href={to({})} replace scroll={false} className={`ml-auto ${button.tonal}`}>
-              Sair da seleção
-              <LinkPending />
-            </Link>
-          ) : null}
+      {choosing ? (
+        <div className="flex min-h-control flex-wrap items-center justify-between gap-x-4">
+          <p className="min-w-0 flex-1 basis-24 text-label text-muted">Escolha os que quer mudar.</p>
+          <Link id={SELECT} href={to({})} replace scroll={false} className={`ml-auto ${button.tonal}`}>
+            Sair da seleção
+            <LinkPending />
+          </Link>
         </div>
       ) : null}
       {!choosing && (count > 0 || laterRows.length > 0) ? <DockedLink id={SELECT} label="Selecionar" href={to({ selecao: "1" })} scroll={false} /> : null}
       {orders ? (
         <>
           {/* Where there is no table, whose heads do the same, nor the filters of a phone, which begin with it. */}
-          <LiveForm path={LIST} submit="Ordenar" className={`pb-1 wide:hidden ${choosing ? "" : "phone:hidden"}`}>
+          <LiveForm path={LIST} submit="Ordenar" className={`pb-1 tabled:hidden ${choosing ? "" : "phone:hidden"}`}>
             {Object.entries({ ...keep, ...same }).map(([name, value]) => (
               <input key={name} type="hidden" name={name} value={value} />
             ))}
             <Field label="Ordem">
-              <Select live name="ordem" options={OTHERS} value={byDay ? null : order} empty={NEWEST} />
+              <Select live name="ordem" options={isPhoneOrder(order) ? OTHERS : { ...OTHERS, [order]: LIST_ORDERS[order] }} value={byDay ? null : order} empty={NEWEST} />
             </Field>
           </LiveForm>
           <p role="status" className="sr-only">
@@ -136,6 +136,7 @@ export async function ListView({ db, categories, filters, later, count: counting
       {choosing ? (
         <Selection
           key={JSON.stringify(keep)}
+          own={own}
           at={new URLSearchParams({ ...keep, ...orderParams(order) }).toString()}
           sorts={sorts}
           rows={rows}
@@ -149,11 +150,14 @@ export async function ListView({ db, categories, filters, later, count: counting
       ) : (
         <>
           {folded ? (
-            <Fold list ahead label={laterRows.length === 1 ? "Ver o lançamento por vir" : `Ver os ${laterRows.length} lançamentos por vir`}>
-              <Transactions rows={laterRows} year={year} later days={days} />
-            </Fold>
+            <div className="wide:-mt-[calc(var(--spacing-control)+var(--spacing-section))] wide:[&>details>summary]:ml-auto wide:[&>details>summary]:flex wide:[&>details>summary]:w-fit">
+              <Fold list ahead label={laterRows.length === 1 ? "Ver o lançamento por vir" : `Ver os ${laterRows.length} lançamentos por vir`} brief={laterRows.length === 1 ? "Ver 1 por vir" : `Ver os ${laterRows.length} por vir`}>
+                <Transactions rows={laterRows} year={year} later days={days} at={own} />
+              </Fold>
+            </div>
           ) : null}
-          {rows.length === 0 ? nothing : <Transactions rows={rows} year={year} sorts={sorts} days={days} />}
+          <Transactions rows={rows} year={year} sorts={sorts} days={days} at={own} />
+          {rows.length === 0 ? nothing : null}
           {days ? <Passing /> : null}
         </>
       )}

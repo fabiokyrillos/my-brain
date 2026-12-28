@@ -341,6 +341,24 @@
     }
   }
 }
+/* A table that has a whole page keeps its columns beside what is opened at the right, which leaves the page 640 px; with large text it has no room for them. */
+@custom-variant tabled {
+  @media (width >= 64rem) and (pointer: fine) {
+    @container page (width >= 38rem) {
+      @slot;
+    }
+  }
+}
+@custom-variant untabled {
+  @media not ((width >= 64rem) and (pointer: fine)) {
+    @slot;
+  }
+  @media (width >= 64rem) and (pointer: fine) {
+    @container page (width < 38rem) {
+      @slot;
+    }
+  }
+}
 @custom-variant broad {
   @media (width >= 64rem) and (pointer: fine) {
     @container page (width >= 64rem) {
@@ -388,9 +406,9 @@
     padding-left: var(--rail);
   }
 }
-/* From 1280 px the conversation takes its room from the page; under that it lies over it. */
+/* From 1280 px the conversation, or what is opened beside a list in its place, takes its room from the page; under that it lies over it. */
 @media (width >= 80rem) and (pointer: fine) {
-  body:has([data-talk][open]) {
+  body:has([data-talk][open], [data-pane]) {
     padding-right: var(--talk);
   }
 }
@@ -632,6 +650,19 @@
   [data-ghost] {
     z-index: 60;
   }
+  /* The filters of a list on a computer: under their control, on the page, and nothing is dimmed. */
+  @media (width >= 64rem) and (pointer: fine) {
+    [data-over][data-under] {
+      position: absolute;
+      inset: calc(var(--y) + 0.375rem) auto auto min(var(--x), 100vw - 29rem);
+      width: 27rem;
+      max-height: calc(100dvh - 8rem);
+      margin: 0;
+    }
+    [data-over][data-under]::backdrop {
+      background-color: transparent;
+    }
+  }
 
   /* The sheet of a place, beside its map (`PlaceSheet`): on a phone it moves as the others do. */
   @container page (width < 48rem) {
@@ -703,8 +734,21 @@
       border-left-width: 1px;
     }
   }
+  /* What is opened beside a list (`EditPane`), in the same place and over it. */
+  [data-pane] {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 21;
+    width: var(--talk, min(100vw, 25rem));
+    height: 100dvh;
+    border-left-width: 1px;
+  }
+  /* Over the page, they begin under its bar, whose "Conversa" stays in reach. */
   @media (64rem <= width < 80rem) and (pointer: fine) {
-    [data-talk] {
+    [data-talk],
+    [data-pane] {
+      top: var(--top);
+      height: calc(100dvh - var(--top));
       box-shadow: var(--shadow-e3);
     }
   }
@@ -730,6 +774,14 @@
       animation: show 120ms !important;
     }
     [data-over][data-leaving] {
+      animation: hide 120ms forwards !important;
+    }
+    /* `*` does not reach what is behind it. */
+    [data-over]::backdrop {
+      transition-duration: 120ms !important;
+      animation: show 120ms !important;
+    }
+    [data-over][data-leaving]::backdrop {
       animation: hide 120ms forwards !important;
     }
     [data-peek] {

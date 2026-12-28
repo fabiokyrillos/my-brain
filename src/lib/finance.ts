@@ -4,7 +4,7 @@ import { cardsOf } from "./statement.ts";
 import { type Subcategory, inOrder } from "./subcategories.ts";
 import { counted, fold, isId } from "./text.ts";
 import { addDays, isDate } from "./time.ts";
-import { PAYMENT_METHODS, type MoneyKind, type Order, type PaymentMethod } from "./vocab.ts";
+import { PAYMENT_METHODS, type ListOrder, type MoneyKind, type PaymentMethod } from "./vocab.ts";
 
 /**
  * Reads of the household's money, shared by the Finanças page and the agent's tools. What several parts of one page ask
@@ -554,7 +554,7 @@ export type Transaction = {
 type ListRow = Omit<Transaction, "installment">;
 
 /** `finance_list`: at most `limit` rows, in an order, after skipping some. */
-export async function listRows(db: SupabaseClient, f: Filters, limit: number, order: Order = "newest", skip = 0): Promise<ListRow[]> {
+export async function listRows(db: SupabaseClient, f: Filters, limit: number, order: ListOrder = "newest", skip = 0): Promise<ListRow[]> {
   const { data, error } = await db.rpc("finance_list", { ...args(f), p_limit: limit, p_order: order, p_offset: skip });
   if (error) throw new Error(`finance_list failed: ${error.message}`);
   return (data ?? []) as ListRow[];
@@ -562,7 +562,7 @@ export async function listRows(db: SupabaseClient, f: Filters, limit: number, or
 
 const MOST = 100;
 /** Every row of the filters, in an order: `finance_list` gives a hundred at most, so what comes after them is asked for again. `enough`: stops before, once it has what it looks for. */
-export async function allRows(db: SupabaseClient, f: Filters, order?: Order, enough: (rows: ListRow[]) => boolean = () => false): Promise<ListRow[]> {
+export async function allRows(db: SupabaseClient, f: Filters, order?: ListOrder, enough: (rows: ListRow[]) => boolean = () => false): Promise<ListRow[]> {
   const rows: ListRow[] = [];
   for (;;) {
     const more = await listRows(db, f, MOST, order, rows.length);
@@ -598,7 +598,7 @@ export async function withInstallments(db: SupabaseClient, rows: ListRow[]): Pro
   });
 }
 
-export const list = async (db: SupabaseClient, f: Filters, limit: number, order?: Order) => withInstallments(db, await listRows(db, f, limit, order));
+export const list = async (db: SupabaseClient, f: Filters, limit: number, order?: ListOrder) => withInstallments(db, await listRows(db, f, limit, order));
 
 export type Plan = {
   plan_id: string;

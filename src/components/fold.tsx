@@ -76,14 +76,24 @@ export function LineFold({ one, line, children }: { one: string; line: React.Rea
   );
 }
 
+const Brief = ({ brief, children }: { brief: string; children: React.ReactNode }) => (
+  <>
+    <span aria-hidden className="broad:hidden phone:hidden">
+      {brief}
+    </span>
+    <span className="desk:sr-only broad:not-sr-only">{children}</span>
+  </>
+);
+
 /**
  * A closed section inside a block or a sheet: its name as a small button, and under it more of what is already there. `open` opens it;
  * when it stops being true, what the person has in front of them stays. `list`: it holds rows, and a save in one of them
  * leaves it open.
- * `ahead`: what is still to come, which a phone has as one row in the look of a forecast.
+ * `ahead`: what is still to come, which a phone has as one row in the look of a forecast. `brief`: its label where a computer
+ * has little room, heard whole.
  * Open, its control says something else (`openLabel`): `rest` for the rest of a list, `less` for words of its own.
  */
-export function Fold({ label, less, rest, open, list = false, ahead = false, id, children }: FoldLabel & { open?: boolean; list?: boolean; ahead?: boolean; id?: string; children: React.ReactNode }) {
+export function Fold({ label, less, rest, open, list = false, ahead = false, brief, id, children }: FoldLabel & { open?: boolean; list?: boolean; ahead?: boolean; brief?: string; id?: string; children: React.ReactNode }) {
   const box = useRef<HTMLDetailsElement>(null);
   const say = useSay();
   // Inside something open, a save closes that; alone, it closes this.
@@ -109,8 +119,8 @@ export function Fold({ label, less, rest, open, list = false, ahead = false, id,
     >
       {/* The browser opens it by itself: which of the two is seen, and read, is of the style. */}
       <summary className={`list-none [&::-webkit-details-marker]:hidden ${button.tonal} ${ahead ? "group/ahead phone:foreseen phone:flex phone:justify-between phone:rounded-field phone:text-left phone:text-forecast" : ""}`}>
-        <span className="[details[open]>summary>&]:hidden">{label}</span>
-        <span className="hidden [details[open]>summary>&]:inline">{openLabel(label, { rest, less })}</span>
+        <span className="[details[open]>summary>&]:hidden">{brief ? <Brief brief={brief}>{label}</Brief> : label}</span>
+        <span className="hidden [details[open]>summary>&]:inline">{brief ? <Brief brief={openLabel(brief)}>{openLabel(label, { rest, less })}</Brief> : openLabel(label, { rest, less })}</span>
         {ahead ? <Icon name="down" size={18} className="transition-transform duration-fast desk:hidden [details[open]>summary>&]:rotate-180" /> : null}
       </summary>
       <div className="pt-1 pb-3 [&_form]:max-w-2xl">

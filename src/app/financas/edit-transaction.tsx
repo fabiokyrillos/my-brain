@@ -25,6 +25,8 @@ export function editTransaction(t: Transaction, categories: Category[], extra: D
     imported &&
       `Importado da fatura ${imported.bank} com vencimento em ${shortDate(imported.invoice_due_on)} de ${imported.invoice_due_on.slice(0, 4)}${imported.file_name ? ` (${imported.file_name})` : ""}`,
   ].filter(Boolean);
+  const amount = t.amount.toFixed(2).replace(".", ",");
+  const card = t.kind === "expense" && t.payment_method === "credit_card";
   return {
     look: "line",
     name: `Editar: ${t.description}, ${formatMoney(t.amount)}`,
@@ -41,13 +43,19 @@ export function editTransaction(t: Transaction, categories: Category[], extra: D
           ))}
         </div>
       ) : null,
-    note:
-      t.installment || t.kind === "expense" ? (
-        <>
-          {t.installment ? <p className="text-meta text-muted">Muda só esta parcela.</p> : null}
-          {t.kind === "expense" ? <Warranties of={t.id} warranties={warranties} /> : null}
-        </>
-      ) : null,
+    note: t.installment ? <p className="text-meta text-muted">Muda só esta parcela.</p> : null,
+    links: t.kind === "expense" ? <Warranties of={t.id} warranties={warranties} /> : null,
+    before: {
+      id: t.id,
+      description: t.description,
+      amount,
+      occurred_on: t.occurred_on,
+      category_id: current?.id ?? "",
+      payment_method: t.payment_method ?? "",
+      subcategory_id: subcategory,
+      ...(card ? { bank: bank ?? "" } : {}),
+      ...(t.kind === "income" ? { counterparty: t.counterparty ?? "" } : {}),
+    },
     fields: (
       <>
         <input type="hidden" name="id" value={t.id} />
@@ -56,7 +64,7 @@ export function editTransaction(t: Transaction, categories: Category[], extra: D
         </Field>
         <div className={sideClass}>
           <Field label="Valor (R$)">
-            <input name="amount" inputMode="decimal" defaultValue={t.amount.toFixed(2).replace(".", ",")} required className={inputClass} />
+            <input name="amount" inputMode="decimal" defaultValue={amount} required className={inputClass} />
           </Field>
           <Field label="Data">
             <input type="date" name="occurred_on" defaultValue={t.occurred_on} required className={lineClass} />
@@ -68,7 +76,7 @@ export function editTransaction(t: Transaction, categories: Category[], extra: D
             <Select name="payment_method" options={PAYMENT_METHODS} value={t.payment_method} empty={t.kind === "income" ? "—" : undefined} />
           </Field>
         </CategoryFields>
-        {t.kind === "expense" && t.payment_method === "credit_card" ? (
+        {card ? (
           <Field label="Banco do cartão">
             <Select name="bank" options={banks} value={bank} empty="—" />
           </Field>
@@ -82,7 +90,7 @@ export function editTransaction(t: Transaction, categories: Category[], extra: D
 /** The records kept of a purchase, each opened by its line, and the way to keep one. The dialog asks before it is left. */
 function Warranties({ of, warranties }: { of: string; warranties: Warranty[] }) {
   return (
-    <div className="flex flex-col items-start">
+    <div className="flex flex-col items-start in-data-pane:contents">
       {warranties.map((w) => (
         <Link key={w.id} href={`/registros?id=${w.id}`} className={`relative max-w-full wrap-anywhere ${button.tonal}`}>
           {w.words}

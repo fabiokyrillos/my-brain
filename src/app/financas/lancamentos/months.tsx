@@ -4,7 +4,7 @@ import { ColumnChart } from "@/components/column-chart";
 import { launched } from "@/lib/bulk";
 import { type Filters, type Period, type TotalRow, byMonth, isPartial, leftOver, monthLabel, monthName, monthRange, sum } from "@/lib/finance";
 import { type Asked, countedMonths, emptyWords, everyOne, isolates, listHref, onlyKind, partOf } from "@/lib/money-views";
-import type { MoneyKind, Order } from "@/lib/vocab";
+import type { MoneyKind, ListOrder } from "@/lib/vocab";
 import { NoneOfThese, NoneYet } from "./nothing";
 
 /** The months that the chart draws, the last ones; those before them are in its table. */
@@ -22,7 +22,7 @@ export async function MonthsView({ db, asked, kind: chosen, filters, rows, perio
   rows: TotalRow[];
   period: Period;
   /** Of the list, which a month leads to. */
-  order: Order;
+  order: ListOrder;
   today: string;
   /** Null when it could not be read: then no month is told apart, and the page says why. */
   complete: string | null;

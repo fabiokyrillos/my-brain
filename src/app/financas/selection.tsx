@@ -28,6 +28,7 @@ export function Selection({
   sorts,
   year,
   at,
+  own,
   about,
   offer,
   categories,
@@ -38,6 +39,8 @@ export function Selection({
   sorts?: React.ComponentProps<typeof Transactions>["sorts"];
   year?: string;
   at: string;
+  /** The address of the list. */
+  own: string;
   about: string;
   offer: number | null;
   categories: Category[];
@@ -149,10 +152,10 @@ export function Selection({
 
       {later.length > 0 ? (
         <Fold list label={later.length === 1 ? "Ver o lançamento por vir" : `Ver os ${later.length} lançamentos por vir`}>
-          <Transactions rows={later} year={year} later choice={choice} />
+          <Transactions rows={later} year={year} later choice={choice} at={own} />
         </Fold>
       ) : null}
-      {rows.length > 0 ? <Transactions rows={rows} year={year} choice={choice} sorts={sorts} /> : empty}
+      {rows.length > 0 ? <Transactions rows={rows} year={year} choice={choice} sorts={sorts} at={own} /> : empty}
 
       {sheet ? (
         <EditMany

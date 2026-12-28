@@ -16,6 +16,7 @@ import {
   everyOne,
   footWords,
   groupsOf,
+  HEADS,
   headOf,
   inView,
   isolates,
@@ -38,7 +39,7 @@ import {
   tabHref,
 } from "./money-views.ts";
 import { NONE } from "./subcategories.ts";
-import { ORDER_KEYS } from "./vocab.ts";
+import { LIST_ORDERS, LIST_ORDER_KEYS, ORDER_KEYS } from "./vocab.ts";
 
 const categories = [
   { id: "a", kind: "income" as const, name: "Aulas", is_active: true, subcategories: [] },
@@ -131,7 +132,7 @@ test("the way to Lançamentos: the period, what is asked for, and the view", () 
 });
 
 test("the order in the address: none for the one a list starts on, which is also what a wrong one means", () => {
-  for (const order of ORDER_KEYS) assert.equal(readOrder(params(new URLSearchParams(orderParams(order)).toString())), order);
+  for (const order of LIST_ORDER_KEYS) assert.equal(readOrder(params(new URLSearchParams(orderParams(order)).toString())), order);
   assert.deepEqual([orderParams("newest"), orderParams("largest")], [{}, { ordem: "largest" }]);
   for (const wrong of ["", "ordem=", "ordem=abc", "ordem=LARGEST", "ordem=toString", "ordem=-1"]) assert.equal(readOrder(params(wrong)), "newest", wrong);
   assert.equal(readOrder(params("ordem=+smallest+")), "smallest");
@@ -170,6 +171,26 @@ test("a press on a head: the first way, then the other; and what it says", () =>
   assert.equal(headOf("Data", "smallest").name, "Data; ordenar do mais recente para o mais antigo");
 });
 
+test("the heads of words: from A to Z at the first press, from Z to A at the second", () => {
+  assert.deepEqual(HEADS, ["Data", "Descrição", "Categoria", "Forma", "Valor"]);
+  for (const [head, up, down] of [["Descrição", "name_up", "name_down"], ["Categoria", "category_up", "category_down"], ["Forma", "method_up", "method_down"]] as const) {
+    assert.deepEqual(headOf(head, "newest"), { next: up, sort: undefined, name: `${head}; ordenar de A a Z` });
+    assert.deepEqual(headOf(head, up), { next: down, sort: "ascending", name: `${head}, de A a Z; ordenar de Z a A` });
+    assert.deepEqual(headOf(head, down), { next: up, sort: "descending", name: `${head}, de Z a A; ordenar de A a Z` });
+  }
+  // One head at a time says that it is the one, and each order is of one of them.
+  for (const order of LIST_ORDER_KEYS) assert.equal(HEADS.filter((h) => headOf(h, order).sort).length, 1, order);
+});
+
+test("the four orders of a phone and of the assistant are the same; the others have pages by number and a name", () => {
+  assert.deepEqual(ORDER_KEYS, ["newest", "oldest", "largest", "smallest"]);
+  const others = LIST_ORDER_KEYS.slice(4);
+  assert.equal(others.length, 6);
+  for (const order of others) assert.deepEqual(footWords(order), ["Anteriores", "Próximos"]);
+  assert.equal(new Set(Object.values(LIST_ORDERS)).size, 10);
+  assert.equal(shownWords("category_down", 2, 4), "Categoria de Z a A, página 2 de 4");
+});
+
 test("the page asked for: the last one when it is beyond, the first when it is none", () => {
   assert.deepEqual([0, 1, PAGE, PAGE + 1, 3 * PAGE].map(pagesOf), [1, 1, 1, 2, 3]);
   const of = (asked: string) => readPage(asked, 2 * PAGE + 5);
@@ -186,7 +207,7 @@ test("the words of the foot, and what is said of the list, in each order", () =>
 });
 
 test("the order of the selection: the one chosen, or the newest when not all of them fit", () => {
-  for (const order of ORDER_KEYS) assert.deepEqual([choosingOrder(order, 9, 10), choosingOrder(order, 10, 10), choosingOrder(order, 11, 10)], [order, order, "newest"]);
+  for (const order of LIST_ORDER_KEYS) assert.deepEqual([choosingOrder(order, 9, 10), choosingOrder(order, 10, 10), choosingOrder(order, 11, 10)], [order, order, "newest"]);
 });
 
 test("month by month, what is inside one month becomes the twelve that end with it", () => {

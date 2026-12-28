@@ -222,6 +222,10 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 42. A choice is repeated in other lines only when the person says so, and it can be undone.
 43. A line does not move under the person's hand: its place in a table is chosen when the table is made.
 44. The preview of a statement is read when the file is chosen. "Importar" is still the only thing that saves.
+45. A computer edits a transaction beside its list (section 22).
+46. The panel and the conversation have one place, one at a time.
+47. The list is one stop of Tab.
+48. Every head of a table that can be put in order sorts, and there is no other control for it.
 
 ## 12. Finanças opens with what is left (phase 44)
 
@@ -238,7 +242,7 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 3. **The bar**, 56 px, always in view, on `paper`, with a line under it once the page has scrolled: the way back and the area, the name, the period with the badge of the records, the actions, the bell and "Conversa". It is never in two rows: the badge says less, and then what does not fit goes to its "⋯".
 4. **The compact scale** is only other values of the tokens of section 4: a row of a table 36 px, of a list in two lines 44, a control 32, the main action and a field 36, an icon in a row 28; body 14 / 20, label 13 / 18, meta 12 / 16, `title-2` 16 / 20; radii 12, 8 and 6. The figure of a hero stays large. No target is under 24 px.
 5. **The page** is fluid up to 1600 px, with 24 px at its sides, and never under 640 px: where the conversation would make it so, it lies over the page.
-6. Not there yet: the search and command palette, the pane of details at the right, a rail that folds, shortcuts, widths that are dragged, a menu of the member, a third column.
+6. The pane of details at the right and the first shortcuts came with phase 56, in "Lançamentos" (section 22). Not there yet: the search and command palette, a rail that folds, widths that are dragged, a menu of the member, a third column.
 
 ## 14. The verdict of the month (phase 46)
 
@@ -293,7 +297,7 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 5. **The badge of the records** is in the head of the sheet of the period.
 6. **While it scrolls**, the bar says "Lançamentos · dezembro" and has the search and the filters; the heading of the day stays under it until the next takes its place.
 7. **What is to come** is one row in the look of a forecast at the head of the list, and opens by day too.
-8. A computer has none of this: its table, its heads and its bar are as they were.
+8. A computer has none of this: section 22 says what it has.
 
 ## 20. "Análise", the year in one place (phase 54)
 
@@ -313,3 +317,14 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 4. **The sheet of a line** changes nothing before "Pronto". It has "Usar também nas outras N linhas desta loja" only when others of the shop would change, ticked from the start only when none of them has a category.
 5. **A computer** has a table, whose categories and subcategories are native lists in the row, and beside it, always in view, the invoice and "Importar N linhas". The lines without a category are first, marked by colour and by the word "Escolha", and stay there when they have one.
 6. **What is missing is said beside "Importar"**, and pressing it goes to the first such line, wherever it is.
+
+## 22. "Lançamentos" on a computer (phase 56)
+
+1. **The top** is a row with the search, "Filtrar" and the three views; the chips, only when there are any; and one line with the totals, at whose end stands what opens those to come. "Filtrar" opens the filters under itself, over the page and with nothing dimmed. A screen reader has the whole name of each figure.
+2. **The table** has five columns, "Data", "Descrição", "Categoria", "Forma" and "Valor", and every row is one line of 36 px. The instalment and who paid stand after the description, in quiet type; "Forma" says the bank. What does not fit is cut, the description first, and is whole for a screen reader.
+3. **The heads** stay in view under the bar, and each one sorts: A to Z first, then Z to A.
+4. **The panel** opens from a window of 1280 px on, in the place and with the width of the conversation. Nothing is dimmed and the list goes on answering. "Salvar" leaves it open; the open row stands on `card` with an edge of `sun`. Under 1280 px, and from another page, the dialog stays.
+5. **What was changed and not saved is asked about** before another row, another order, filter, view or month, "Conversa" or a way out. A row that a save takes off the list closes the panel, which says so, and the focus goes to the row in its place.
+6. **The keys**: "/" for the search, ↑ and ↓, Home and End in the list, Enter to open, Space to choose in the selection, Esc to close. None acts while a field has the focus. The `title` of a control says its key.
+7. **With text at 200%** a computer has no room for five columns: it has the rows of a phone, which open the panel's dialog.
+8. **The conversation over the page**, from 1024 to 1279 px, begins under the bar.
