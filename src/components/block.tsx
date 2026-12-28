@@ -364,8 +364,8 @@ export function MonthYear({ date }: { date: string }) {
 }
 
 const TONES: Record<Tone, string> = { quiet: "", warning: "font-semibold text-warning", danger: "font-semibold text-danger" };
-/** The words that say how late a reminder or a chore is, in the tone of src/lib/late.ts, which they never leave to the colour alone. */
-export const Lateness = ({ tone, children }: { tone: Tone; children: React.ReactNode }) => (tone === "quiet" ? children : <span className={`whitespace-nowrap ${TONES[tone]}`}>{children}</span>);
+/** The words that say how late a reminder or a chore is, in the tone of src/lib/late.ts, which they never leave to the colour alone. They stay together on one line, unless they are longer than it. */
+export const Lateness = ({ tone, children }: { tone: Tone; children: React.ReactNode }) => (tone === "quiet" ? children : <span className={`inline-block max-w-full ${TONES[tone]}`}>{children}</span>);
 
 /** What failed or is wrong, in words, with an icon: never by colour alone. */
 export function Late({ children }: { children: React.ReactNode }) {
