@@ -4,7 +4,7 @@ import { making } from "@/components/delete-form";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { createReminder, deleteReminder } from "./actions";
-import { ReminderFields } from "./fields";
+import { ReminderFields } from "./reminder-fields";
 
 const make = making(createReminder, deleteReminder);
 

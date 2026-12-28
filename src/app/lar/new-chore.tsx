@@ -6,7 +6,7 @@ import { CheckField, Field, inputClass, pairClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { SubmitButton } from "@/components/submit-button";
 import { createChore, deleteChore } from "./actions";
-import { WhoDoes } from "./chore-fields";
+import { WhoDoes } from "./chore-form";
 
 const make = making(createChore, deleteChore);
 

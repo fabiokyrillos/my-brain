@@ -53,11 +53,7 @@ export default async function TodayPage() {
   const board = early(Promise.all([readBoard(db), readTicked(db, DONE_SHOWN)]));
   const latest = early(readLatest(db));
   const expiries = early(readExpiries(db, { all: false }));
-  const [member, hidden] = await Promise.all([isMember(), amountHidden()]);
-  // Read apart: the page waits only for whether there is any.
-  const some = member ? anyMoney(db) : false;
-  const money = member ? early(readMoney(db, today.slice(0, 7))) : null;
-  const [reminders, chores, turns, dates, members, owners, trips, launched] = await Promise.all([
+  const [reminders, chores, turns, dates, members, owners, trips, hidden, launched] = await Promise.all([
     openReminders(db),
     activeChores(db),
     readTurns(db),
@@ -65,9 +61,12 @@ export default async function TodayPage() {
     readMembers(db),
     readOwners(db),
     readTrips(db).catch((error: unknown) => (console.error(error), null)),
-    some,
+    amountHidden(),
+    isMember().then((member) => member && anyMoney(db)),
     Promise.allSettled([expiries]),
   ]);
+  // Read apart, and only now: it is the heaviest read of the page, which would wait longer for its own if they went together.
+  const money = launched ? early(readMoney(db, today.slice(0, 7))) : null;
   const trip = trips && nearestTrip(trips);
 
   const timed = reminders.filter((r) => !isOld(r, tz)).map((r) => ({ ...r, ...localParts(r.due_at, tz) }));
@@ -131,14 +130,13 @@ export default async function TodayPage() {
   const next = (c: (typeof coming)[number]) => <Row key={c.key} lead={<DayMonth date={c.on} />} title={c.title} meta={c.meta} href={c.href} />;
   const shown = (n: Note) => ({ id: n.id, content: n.content, foot: signed(n, tz) });
 
-  const hasMoney = money !== null && launched;
   // One that could not be read has its place, to say so.
   const hasTrip = trips === null || trip !== null;
   return (
     <Page>
       <TodayBar />
       <TodayGrid>
-        <Place at={place.head(hasMoney, hasTrip)}>
+        <Place at={place.head(money !== null, hasTrip)}>
           <TodayHead day={todayWords(tz)} name={session.displayName}>
             {things > 0 ? `${counted(things, "coisa", "coisas")} para hoje` : "Nada para hoje"}
             {comingDates.length > 0 ? ` e ${counted(comingDates.length, "data", "datas")} nesta semana` : ""}.
@@ -146,7 +144,7 @@ export default async function TodayPage() {
           <NewsLine />
         </Place>
 
-        {hasMoney ? (
+        {money ? (
           <Place at={place.money(hasTrip)}>
             <Part what="Não consegui ler quanto sobra no mês." failed={<MoneyUnread />} waiting={<PartShapes><MoneyShape /></PartShapes>} read={money}>
               {({ amount, ...line }) => <MoneyCard {...line} amount={hidden ? null : amount} resumo={TABS.resumo} attention={`${TABS.resumo}#${ATTENTION_ID}`} />}
