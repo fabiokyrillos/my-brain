@@ -208,6 +208,24 @@ export const BesideShape = () => (
   </div>
 );
 
+/** The card of the months ahead, with its two views, and the two tables under it: "Compromissos" on a computer. */
+export const CommitmentsShape = () => (
+  <>
+    <Surface className="flex min-w-0 flex-col gap-3 untabled:hidden">
+      <Heading control />
+      <BesideShape />
+    </Surface>
+    <div className="flex min-w-0 flex-col gap-section paired:grid paired:grid-cols-2 paired:items-start paired:gap-x-8 untabled:hidden">
+      {each(2).map((i) => (
+        <div key={i} className="flex min-w-0 flex-col gap-2">
+          <Heading control />
+          <TableShape rows={8} />
+        </div>
+      ))}
+    </div>
+  </>
+);
+
 /** The same on its card, while the page is on its way. */
 export const MonthsCardShape = () => (
   <Surface className="flex min-w-0 flex-col gap-2">
