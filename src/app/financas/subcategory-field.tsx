@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useEffect, useRef, useState, useTransition } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { button } from "@/components/button";
 import { Chooser } from "@/components/chooser";
 import { OFFLINE } from "@/components/done-line";
@@ -132,13 +132,17 @@ function SubcategorySelect({ category, value, onChange }: { category: WithSubcat
     back.current = false;
     select.current?.focus({ preventScroll: true });
   }, [making]);
-  // The browser empties a form after its action, also one that failed; this field has no name to be filled again by.
-  useEffect(() => {
-    const form = select.current?.form;
-    const again = () =>
-      queueMicrotask(() => {
-        if (select.current) select.current.value = making ? OTHER : value;
-      });
+  // Not a controlled select: a form is reset after its action, and that takes such a one to its first option, also when it
+  // was just mounted again with what is saved. After an action that failed it is put back here, as it has no name to be
+  // filled again by.
+  useLayoutEffect(() => {
+    const field = select.current;
+    const put = () => {
+      if (field) field.value = making ? OTHER : value;
+    };
+    put();
+    const form = field?.form;
+    const again = () => queueMicrotask(put);
     form?.addEventListener("reset", again);
     return () => form?.removeEventListener("reset", again);
   }, [making, value]);
@@ -150,7 +154,7 @@ function SubcategorySelect({ category, value, onChange }: { category: WithSubcat
   return (
     <>
       <Field label="Subcategoria">
-        <select ref={select} value={making ? OTHER : value} onChange={(e) => (e.target.value === OTHER ? setMaking(true) : (setMaking(false), onChange(e.target.value)))} className={lineClass}>
+        <select ref={select} defaultValue={value} onChange={(e) => (e.target.value === OTHER ? setMaking(true) : (setMaking(false), onChange(e.target.value)))} className={lineClass}>
           <option value="">Nenhuma</option>
           {inOrder(all).map((s) => (
             <option key={s.id} value={s.id}>
@@ -196,7 +200,8 @@ export function CategoryFields({ options, value, subcategory, children }: { opti
     <Field label="Categoria">
       <select
         name="category_id"
-        value={category}
+        // Not `value`: the reset after a save would take it to the first category, and the next save would send that one.
+        defaultValue={value}
         onChange={(e) => {
           setCategory(e.target.value);
           setSub("");
