@@ -3,7 +3,8 @@
 import { refresh } from "next/cache";
 import { memberName, requireSession } from "@/lib/session";
 import { isDate, todayLocal } from "@/lib/time";
-import { ABOVE_ZERO, addMonthly, addTransaction, isDay, monthRange, parseAmount, repetition, setSubcategory } from "@/lib/finance";
+import { warrantiesOf } from "@/lib/expiries";
+import { ABOVE_ZERO, type Category, type Details, type Transaction, addMonthly, addTransaction, byIds, details, isDay, monthRange, parseAmount, readCategories, repetition, setSubcategory, withInstallments } from "@/lib/finance";
 import { changedLimits } from "@/lib/limits";
 import { listHref } from "@/lib/money-views";
 import { AMOUNT_KINDS, type AmountKind, describedBy, sameName } from "@/lib/recurring";
@@ -22,6 +23,37 @@ export async function blankTransaction(search: string): Promise<Blank | null> {
   const { supabase, timezone } = await requireSession();
   const asked = new URLSearchParams(String(search).slice(0, 2000));
   return readBlank(supabase, timezone, (name) => (asked.get(name) ?? "").trim()).catch(() => null);
+}
+
+/** One transaction, with all that its dialog shows (`editTransaction`). */
+export type Opened = { t: Transaction; categories: Category[]; extra: Details | undefined; warranties: { id: string; words: string }[] };
+
+/** Reads a transaction to edit it from outside a list, when that is asked for. "gone": there is none, or not any more. Null when it could not be read. */
+export async function openTransaction(id: string): Promise<Opened | "gone" | null> {
+  const { supabase: db } = await requireSession();
+  if (!isId(id)) return "gone";
+  type Row = Omit<Transaction, "category" | "subcategory" | "installment"> & { categories: { name: string } | null; subcategories: { name: string } | null };
+  try {
+    const [row] = (await byIds([id], (some) =>
+      db.from("transactions").select("id, occurred_on, kind, description, amount, payment_method, counterparty, installment_plan_id, installment_number, categories(name), subcategories(name)").in("id", some),
+    )) as unknown as Row[];
+    if (!row) {
+      // Where it was shown, it is no longer.
+      refresh();
+      return "gone";
+    }
+    const { categories: category, subcategories: subcategory, ...rest } = row;
+    const [[t], categories, extra, warranties] = await Promise.all([
+      withInstallments(db, [{ ...rest, category: category?.name ?? "", subcategory: subcategory?.name ?? null }]),
+      readCategories(db),
+      details(db, [id]),
+      row.kind === "expense" ? warrantiesOf(db, [id]) : new Map<string, Opened["warranties"]>(),
+    ]);
+    return { t, categories, extra: extra.get(id), warranties: warranties.get(id) ?? [] };
+  } catch (error) {
+    console.error("a transaction could not be opened", error instanceof Error ? error.message : error);
+    return null;
+  }
 }
 
 /** A read that failed, and not one that found nothing: with no category chosen, the id is refused as no id at all. */

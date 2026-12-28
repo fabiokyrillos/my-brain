@@ -838,3 +838,11 @@ One line per decision, newest last.
 - 2026-12-28: The money on "Hoje" is one line with the very words and figure that "Resumo" opens with, never a bill nor a day to pay, and it can be hidden on a device, by the coordinator.
 - 2026-12-28: The amount that is hidden is not sent: the choice is a cookie that the server reads.
 - 2026-12-28: "Retomar a conversa" stays at the foot of "Hoje": the button of the conversation opens a new one after 30 minutes, and this line goes back to the last one whenever it was.
+- 2026-12-28: The conversation says what it is about, in a line that can be taken away, and sends nothing about the page that it does not say, by the coordinator.
+- 2026-12-28: The words of that subject are made by the server, from the page and the ids that the browser sends, with what the person may read: nothing written by a browser reaches the assistant as a subject, by the coordinator.
+- 2026-12-28: What is on the page completes a question, and never what the person states or asks to be done, by the coordinator.
+- 2026-12-28: A suggestion is something that the assistant can answer with a tool it has, by the coordinator.
+- 2026-12-28: "Por que subiu?" is answered against what is usual, made by the database (`month_usual`, over `category_usual`), and never against another month, by the coordinator.
+- 2026-12-28: The conversation of a phone opens at half, with the page in sight, and calls no keyboard by itself, by the coordinator.
+- 2026-12-28: What was saved from "Editar" in the conversation is said at the foot of the panel, with its "Desfazer"; the card keeps its own, which takes the whole purchase away.
+- 2026-12-28: The mark of a card of the conversation is in ink: green is of money that comes in and of a good result.

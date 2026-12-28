@@ -1,7 +1,7 @@
 // When a conversation is still open, its title, its times, and the bold of an answer. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { boldForWhatsapp, boldParts, deletedWords, firstLine, foundWords, openCookie, readOpenCookie, saysWhen, searches, stillOpen, titleOf, titleProblem, waitingWords, withoutBold, wordParts, writtenTitle } from "./talk.ts";
+import { boldForWhatsapp, boldParts, buttonName, deletedWords, firstLine, foundWords, headsOf, openCookie, piecesOf, readOpenCookie, saidAbout, saysWhen, searches, stillOpen, titleOf, titleProblem, waitingWords, wholeAmounts, withoutBold, wordParts, writtenTitle } from "./talk.ts";
 
 const MINUTE = 60_000;
 
@@ -145,4 +145,48 @@ test("what was found is said with its number, and what deleting takes with its o
   assert.equal(searches("ab"), true);
   assert.equal(deletedWords(1), "A mensagem some. O que ela guardou no app continua.");
   assert.equal(deletedWords(3), "As 3 mensagens somem. O que ela guardou no app continua.");
+});
+
+test("an amount is one word, in bold or not, and nothing else changes", () => {
+  assert.equal(wholeAmounts("Foram **R$ 1.234,56**, R$ 10,00 a mais e -R$ 5,00."), "Foram **R$\u00a01.234,56**, R$\u00a010,00 a mais e -\u2060R$\u00a05,00.");
+  assert.equal(wholeAmounts("6x de R$ **100,00** e R$ -3,00"), "6x de R$\u00a0**100,00** e R$\u00a0-3,00");
+  assert.equal(wholeAmounts("R$\u00a07,00 e R$8"), "R$\u00a07,00 e R$\u00a08");
+  assert.equal(wholeAmounts("em R$ ou em dólar"), "em R$ ou em dólar");
+});
+
+test("an answer comes in paragraphs and lists, in its order", () => {
+  assert.deepEqual(piecesOf("Foram três:\n- Feira, R$ 10,00\n- Pão\n\nQuer ver mais?"), [
+    { items: null, text: "Foram três:" },
+    { items: [{ mark: null, text: "Feira, R$ 10,00" }, { mark: null, text: "Pão" }] },
+    { items: null, text: "Quer ver mais?" },
+  ]);
+  // The number that it was given stays: the person may answer with it.
+  assert.deepEqual(piecesOf("Qual delas?\n\n1. Lavar\n   a garagem\n3) Varrer"), [{ items: null, text: "Qual delas?" }, { items: [{ mark: "1.", text: "Lavar\na garagem" }, { mark: "3)", text: "Varrer" }] }]);
+  assert.deepEqual(piecesOf("uma linha\noutra"), [{ items: null, text: "uma linha\noutra" }]);
+  assert.deepEqual(piecesOf("- a\nfim"), [{ items: [{ mark: null, text: "a" }] }, { items: null, text: "fim" }]);
+  // Neither a figure in bold, a sum below zero nor a year is an item.
+  for (const text of ["**R$ 10,00** no mês", "-R$ 5,00 na conta", "2031. Foi um bom ano"]) assert.deepEqual(piecesOf(text), [{ items: null, text }]);
+});
+
+test("what it is about is said again only when it changes", () => {
+  const at = Date.parse("2031-08-20T15:00:00Z");
+  const said = (minute: number, role: "user" | "assistant", about: string | null = null) => ({ at: at + minute * MINUTE, day: "2031-08-20", role, about });
+  const heads = headsOf([said(0, "user", "Casa, Tarefas"), said(1, "assistant"), said(2, "user", "Casa, Tarefas"), said(3, "assistant"), said(4, "user", "Lembretes"), said(5, "assistant"), said(6, "user"), said(7, "assistant"), said(8, "user", "Lembretes")]);
+  assert.deepEqual(heads.map((h) => h.about), ["Casa, Tarefas", null, null, null, "Lembretes", null, null, null, "Lembretes"]);
+  assert.deepEqual(heads.map((h) => h.time), [true, false, false, false, true, false, true, false, true]);
+  // One of before has none, and is as it was.
+  assert.deepEqual(headsOf([said(0, "user"), said(1, "assistant")]), [{ time: true, about: null }, { time: false, about: null }]);
+});
+
+test("Resumo goes without saying, and only there", () => {
+  assert.equal(saidAbout("Finanças, Resumo, agosto de 2031"), "Finanças, agosto de 2031");
+  assert.equal(saidAbout("Finanças, Lançamentos, agosto de 2031"), "Finanças, Lançamentos, agosto de 2031");
+  assert.equal(saidAbout("Nós, Viagens, Resumo, enfim"), "Nós, Viagens, Resumo, enfim");
+});
+
+test("the button that opens it says what goes on in it", () => {
+  assert.equal(buttonName(0, false, "Abrir a conversa"), "Abrir a conversa");
+  assert.equal(buttonName(0, true, "Abrir a conversa"), "Conversa, respondendo");
+  assert.equal(buttonName(1, false, "Conversa"), "Conversa, 1 resposta nova");
+  assert.equal(buttonName(2, true, "Conversa"), "Conversa, 2 respostas novas, respondendo");
 });

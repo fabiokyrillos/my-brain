@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { Suspense, useLayoutEffect, useRef, useState } from "react";
 import { areaOf, isInside } from "@/lib/areas";
-import { counted } from "@/lib/text";
+import { buttonName } from "@/lib/talk";
 import { type Act, useActs } from "./acts";
 import { useAreaPages } from "./area-pages";
 import { InBar, Step } from "./back-link";
 import { Bell } from "./bell";
 import { ButtonIcon, button } from "./button";
-import { Icon, Spinner } from "./icons";
+import { Dots } from "./dots";
+import { Icon } from "./icons";
 import { LinkPending } from "./link-pending";
 import { useScrolled } from "./scrolled";
 import { useTalk } from "./shell";
@@ -172,15 +173,15 @@ function TalkButton() {
       type="button"
       data-talks
       aria-pressed={shown}
-      aria-label={news ? `Conversa, ${counted(unseen, "resposta nova", "respostas novas")}` : "Conversa"}
+      aria-label={buttonName(unseen, working, "Conversa")}
       aria-keyshortcuts="Control+J Meta+J"
       title="Conversa (Ctrl + J)"
       onClick={(e) => (shown && !news ? close() : open({ to: news ? "read" : "write", from: e.currentTarget }))}
       className={`relative ${button.secondary} min-h-field! px-3! aria-pressed:bg-well`}
     >
-      {working ? <Spinner /> : <Icon name="talk" size={18} />}
+      {working ? <Dots dot="size-1" className="w-4.5 justify-center gap-0.5!" /> : <Icon name="talk" size={18} />}
       <span className="group-data-least/bar:hidden">Conversa</span>
-      {news ? <span aria-hidden className="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-sun ring-2 ring-night" /> : null}
+      {news ? <span aria-hidden data-news className="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-sun ring-2 ring-night" /> : null}
     </button>
   );
 }

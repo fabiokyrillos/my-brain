@@ -1,28 +1,32 @@
 "use client";
 
-import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
-import { EXAMPLES, FOUND_SHOWN, type FoundTalks, type LastTalk, type Talk, type TalkLine, type TalkPage, askTalk, deletedWords, foundWords, searches, titleOf, titleProblem, withoutBold, wordParts } from "@/lib/talk";
+import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, useTransition } from "react";
+import type { Height } from "@/lib/sheet-heights";
+import type { About } from "@/lib/talk-about";
+import { EXAMPLES, FOUND_SHOWN, type FoundTalks, type LastTalk, type Talk, type TalkLine, type TalkPage, askTalk, deletedWords, foundWords, searches, titleOf, titleProblem, saidAbout, withoutBold, wordParts } from "@/lib/talk";
 import { counted } from "@/lib/text";
 import { Badge } from "./badge";
 import { Row, Rows } from "./block";
 import { ButtonIcon, button, pill } from "./button";
 import { Saved } from "./saved";
-import { type Done, DoneLine, OFFLINE } from "./done-line";
+import { type Done, DoneLine, OFFLINE, type Said } from "./done-line";
 import { type Edit, EditDialog } from "./edit-dialog";
 import { putBack, useDrag, useInView } from "./drag";
 import { Field, inputClass } from "./fields";
 import { iconButton } from "./icon-button";
 import { Icon, Spinner } from "./icons";
 import { SearchField } from "./live-form";
-import { Messages, whenSaid } from "./messages";
-import { Notice } from "./notice";
+import { Messages } from "./messages";
+import { Again, Notice } from "./notice";
 import type { Place, Sending } from "./shell";
-import { Grabber } from "./sheet";
+import { TurnBar } from "./sheet";
 import { WorkButton } from "./submit-button";
 
+/** `at`: the moment of the message to read, in the place of the newest answer; `typed`: there is something in the field for the person to go on with; `whole`: a phone shows all of it. */
+export type Aim = { aim: (to: "write" | "read", how?: { at?: string | null; typed?: boolean; whole?: boolean }) => void };
+
 type Props = {
-  /** `at`: the moment of the message to read, in the place of the newest answer. */
-  ref: React.Ref<{ aim: (to: "write" | "read", at?: string | null) => void }>;
+  ref: React.Ref<Aim>;
   /** Docked when the page was made by the server. */
   first: boolean;
   /** `sheet`: a phone's, over the page, which waits behind it. `docked`: beside the page, on a computer. */
@@ -38,6 +42,10 @@ type Props = {
   timezone: string;
   /** The message on its way in this conversation. */
   sending: Sending | null;
+  /** What the next message is about, and what may be asked from there; null when nothing is said, undefined while it is read. */
+  about: About | null | undefined;
+  /** The person took it away. */
+  unsaid: () => void;
   last: LastTalk | null;
   /** The conversations with an answer that was not seen. */
   unseen: { conversation: string }[];
@@ -67,17 +75,50 @@ export const UNREAD = "Não consegui carregar a conversa. Tente de novo.";
  * The open conversation: a head, what was said, and the field at the foot; or the list of all of them. One `<dialog>` for both screens: a modal sheet on a
  * phone, a panel at the right on a computer. Its place, size and motion are in `globals.css`, under `[data-talk]`.
  */
-export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked, timezone, sending, last, unseen, list, setList, turnTo, rename, remove, retry, error, draft, example, type, fill, send, close, leave }: Props) {
+export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked, timezone, sending, about, unsaid, last, unseen, list, setList, turnTo, rename, remove, retry, error, draft, example, type, fill, send, close, leave }: Props) {
   const box = useRef<HTMLDialogElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const pressedOut = useRef(false);
   const shown = mode !== "away";
+  const subject = useId();
   // Only for the server's HTML: were it to follow the cookie as the page is renewed, a panel just closed would open again.
   const [opened] = useState(first);
 
-  /** What was done to a conversation, by its pencil: said at the foot of the panel until something else is done in it. */
-  const [done, setDone] = useState<Done | null>(null);
+  /** What was done in it, by the pencil of a conversation or the card of an answer: said at the foot of the panel until something else is done. */
+  const [done, setDone] = useState<Said>(null);
+  const [undoing, undo] = useTransition();
+  const undone = (was: Done) =>
+    undo(async () => {
+      const error = await (was.undo?.() ?? Promise.resolve(null)).catch(() => OFFLINE);
+      setDone(error ? { error, retry: () => undone(was) } : { text: "Desfeito." });
+    });
+
+  // A phone has it at one of the two heights of a sheet: at half when it opens, with the page still in sight.
+  const [height, setHeight] = useState<Height>("medium");
+  const [was, setWas] = useState(mode);
+  if (was !== mode) {
+    setWas(mode);
+    if (mode === "sheet") setHeight("medium");
+  }
+  /** The person put it at half: an answer that does not fit leaves it there. */
+  const heldLow = useRef(false);
+  const turn = (to: Height, smooth = true) => {
+    const dialog = box.current;
+    if (to === height || !dialog) return;
+    if (smooth) {
+      dialog.dataset.settling = "";
+      setTimeout(() => delete dialog.dataset.settling, 260);
+    }
+    if (to === "large") heldLow.current = false;
+    // At half there is no room for a keyboard.
+    else if (document.activeElement === field.current) scroller.current?.focus({ preventScroll: true });
+    setHeight(to);
+  };
+  const turned = (to: Height) => {
+    heldLow.current = to === "medium";
+    turn(to);
+  };
 
   // The browser's own state of the dialog follows `mode`. The attribute is written by hand on a computer: `show()` would
   // take the focus.
@@ -94,16 +135,19 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
     }
   }, [mode]);
 
-  // Of the same make as any other sheet: above the keyboard, and dragged down to be put away.
+  // Of the same make as any other sheet: above the keyboard, and dragged from one height to the other, or away.
   useInView(box, mode === "sheet");
   useDrag(box, {
     on: mode === "sheet",
+    heights: true,
+    turn: turned,
     away: () => {
       close();
       return true;
     },
   });
   useLayoutEffect(() => {
+    heldLow.current = false;
     if (mode === "sheet" && box.current) putBack(box.current);
   }, [mode]);
 
@@ -168,6 +212,27 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- when it comes into view, and not with every message
   }, [shown]);
 
+  // What does not fit in the half has all of the height; and so has a new conversation, where the half has no room to begin it.
+  const fresh = ready && place.id === null && !sending;
+  /** What was said is in it, and not only that it is being read. */
+  const said = Boolean(talk || sending);
+  const opening = useRef(true);
+  useLayoutEffect(() => {
+    if (!shown) opening.current = true;
+    const list_ = scroller.current;
+    if (mode !== "sheet" || height !== "medium" || heldLow.current || list || !list_) return;
+    const end = list_.querySelector<HTMLElement>("[data-end]");
+    const full = said && end !== null && end.offsetTop > list_.clientHeight;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    if (full || list_.clientHeight < 7.5 * rem) turn("large", !opening.current);
+    if (said || fresh) opening.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when what is in it changes, or the room of it
+  }, [mode, step, list, fresh, said, about]);
+  useLayoutEffect(() => {
+    if (shown && height === "large" && placed.current > 0) settle();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once it has the other height
+  }, [height]);
+
   // While the keyboard comes and goes, the newest stays in view.
   useEffect(() => {
     const list = scroller.current;
@@ -215,13 +280,16 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
   }, [fit, list]);
 
   useImperativeHandle(ref, () => ({
-    aim(to, at = null) {
+    aim(to, { at = null, typed = false, whole = false } = {}) {
       setDone(null);
       spot.current = at;
+      if (mode === "sheet" && (whole || typed)) turn("large", !opening.current);
       const answers = scroller.current?.querySelectorAll<HTMLElement>("[data-answer]");
       if (at && !talk) scroller.current?.focus({ preventScroll: true });
       else if (at && land()) return;
       else if (to === "read") (answers?.[answers.length - 1] ?? scroller.current)?.focus({ preventScroll: true });
+      // A phone brings its keyboard when the person presses the field, and not by itself.
+      else if (mode === "sheet" && !typed) scroller.current?.focus({ preventScroll: true });
       else {
         const box = field.current;
         box?.focus();
@@ -237,11 +305,13 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
   // Once the open one was deleted, the keyboard goes to the field of the new one.
   const dropped = useRef(false);
   useEffect(() => {
-    if (dropped.current && place.id === null) field.current?.focus({ preventScroll: true });
+    if (dropped.current && place.id === null) (mode === "sheet" ? scroller : field).current?.focus({ preventScroll: true });
     dropped.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when another one takes its place
   }, [place]);
   const turnList = () => {
     setDone(null);
+    if (!list) turn("large");
     setList(!list);
   };
   const drop = async (id: string) => {
@@ -252,9 +322,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
   };
 
   const way = { leave, replace: mode === "sheet" };
-  const fresh = ready && place.id === null && !sending;
-  /** When the last message was, and how many there are. */
-  const [lately, many] = [sent ? sent.at : latest?.at, (talk?.count ?? 0) + (sent ? 1 : 0)];
+  const many = (talk?.count ?? 0) + (sent ? 1 : 0);
   const title = talk?.title ?? (sending ? titleOf(sending.text) : place.id ? "Conversa" : "Nova conversa");
   const elsewhere = unseen.some((u) => u.conversation !== place.id);
   const round = `relative ${iconButton.bare}`;
@@ -264,6 +332,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
       ref={box}
       open={opened}
       data-talk
+      data-size={height}
       aria-label={list ? "Conversas" : title}
       // A dialog inside it has a "cancel" and a "close" of its own.
       onCancel={(e) => {
@@ -274,22 +343,24 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
       // The browser may close it by itself (a second Escape).
       onClose={(e) => mode === "sheet" && e.target === e.currentTarget && close()}
       onKeyDown={(e) => mode === "docked" && e.key === "Escape" && close()}
+      onFocus={(e) => mode === "sheet" && e.target.matches("input, textarea") && e.target.closest("dialog") === e.currentTarget && turn("large")}
       onPointerDown={(e) => (pressedOut.current = e.target === e.currentTarget)}
       onClick={(e) => mode === "sheet" && pressedOut.current && e.target === e.currentTarget && close()}
       className="flex-col overflow-hidden border-line bg-card text-body text-ink open:flex"
     >
       <div data-grab className="flex shrink-0 touch-none flex-col border-b border-line desk:touch-auto">
-        <Grabber />
-        <div className="flex items-center gap-1 px-2 py-1.5 desk:py-3">
+        <TurnBar height={height} turn={turned} className="relative z-1 -mb-8 h-11" />
+        <div className="flex min-h-13 items-center gap-1 px-2 *:shrink-0 desk:min-h-14">
           <button type="button" aria-label={list ? "Voltar à conversa" : `Todas as conversas${elsewhere ? ", resposta nova" : ""}`} onClick={turnList} className={round}>
             <Icon name={list ? "left" : "list"} />
             {elsewhere && !list ? <Dot className="absolute top-1 right-1" /> : null}
           </button>
           {list ? (
-            <h2 className="min-w-0 flex-1">Conversas</h2>
+            <h2 className="min-w-0 flex-1 shrink!">Conversas</h2>
           ) : (
-            <div className="relative flex min-h-control min-w-0 flex-1 flex-col justify-center">
-              <h2 className={`text-body leading-tight ${talk ? "" : "line-clamp-3"}`}>
+            // One line: how many messages there are goes to a second one, out of sight, when the title leaves no room for it. On a phone the title is pressed down to the foot of the head, and leaves its top to the bar.
+            <div className="flex h-[1lh] min-w-0 flex-1 shrink! flex-wrap items-baseline gap-x-2 overflow-hidden text-title-3 phone:h-10 phone:content-start phone:self-end">
+              <h2 title={title} className="relative z-2 max-w-full truncate text-title-3 phone:leading-7 [&>button]:max-w-full [&>button]:truncate [&>button]:align-top phone:[&>button]:pb-3">
                 {talk ? (
                   <Saved.Provider value={setDone}>
                     <OpenTitle key={talk.id} talk={talk} rename={rename} remove={drop} />
@@ -298,11 +369,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
                   title
                 )}
               </h2>
-              {lately ? (
-                <p className="text-meta text-muted">
-                  {whenSaid(lately, timezone)} · {counted(many, "mensagem", "mensagens")}
-                </p>
-              ) : null}
+              {many > 0 ? <p className="text-meta leading-[1lh] whitespace-nowrap text-muted phone:leading-7">{counted(many, "mensagem", "mensagens")}</p> : null}
             </div>
           )}
           {list ? null : (
@@ -322,7 +389,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
         aria-live="off"
         aria-label={list ? undefined : "Mensagens"}
         tabIndex={-1}
-        className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-3 -outline-offset-2"
+        className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-[min(1rem,5vw)] py-3 -outline-offset-2"
       >
         <div aria-hidden className="pointer-events-none absolute top-(--answer-from,0px) left-0 h-full w-px" />
         {list ? (
@@ -343,14 +410,21 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
                 </WorkButton>
               </div>
             ) : null}
-            {fresh ? <Fresh typed={draft !== "" && draft !== example} fill={fill} /> : null}
-            <Messages messages={talk?.messages ?? []} sent={sent} asked={underWay} timezone={timezone} way={way} />
+            {fresh ? <Fresh ideas={draft !== "" && draft !== example ? [] : about === undefined ? [] : (about?.ideas ?? EXAMPLES)} fill={fill} /> : null}
+            <Messages messages={talk?.messages ?? []} sent={sent} asked={underWay} timezone={timezone} way={way} say={setDone} />
             {unanswered ? <p className="pt-3 text-meta text-muted">A resposta não chegou. Se precisar, envie de novo.</p> : null}
+            <span data-end aria-hidden />
           </>
         )}
       </div>
       <div role="status" className={done ? `shrink-0 px-3 ${list ? "pb-[max(0.5rem,var(--safe-bottom))]" : "pb-2"}` : ""}>
-        {done ? <DoneLine text={done.text} undoing={false} /> : null}
+        {!done ? null : "error" in done ? (
+          <Notice kind="danger" action={done.retry && <Again onPress={done.retry} pending={undoing} />}>
+            {done.error}
+          </Notice>
+        ) : (
+          <DoneLine text={done.text} undoing={undoing} undo={done.undo && (() => undone(done))} />
+        )}
       </div>
       <p role="status" className="sr-only">
         {pending ? "Pensando" : null}
@@ -373,6 +447,14 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
               {error}
             </Notice>
           ) : null}
+          <Subject
+            id={subject}
+            about={about}
+            remove={() => {
+              unsaid();
+              (mode === "sheet" ? scroller : field).current?.focus({ preventScroll: true });
+            }}
+          />
           <div className="flex items-end gap-2">
             <textarea
               ref={field}
@@ -382,6 +464,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
               onChange={(e) => type(e.target.value)}
               placeholder="Registre, pergunte ou peça…"
               aria-label="Mensagem para o assistente"
+              aria-describedby={about ? subject : undefined}
               onKeyDown={(e) => {
                 if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
                 // On a computer Enter sends, as the line under the field says; on a phone it breaks the line.
@@ -415,15 +498,32 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
 /** An answer that was not seen. */
 const Dot = ({ className = "" }: { className?: string }) => <span aria-hidden className={`size-3 rounded-full bg-night ring-2 ring-card ${className}`} />;
 
-/** A conversation that has not begun: how to begin, near the field. */
-function Fresh({ typed, fill }: { typed: boolean; fill: (text: string) => void }) {
+/** What the next message is about, over the field: all that goes of the page. While it is read, its room is kept. */
+const Subject = ({ id, about, remove }: { id: string; about: About | null | undefined; remove: () => void }) =>
+  about === null ? null : (
+    <div data-about className="-my-1 flex min-h-control items-center gap-2 text-meta">
+      {about ? (
+        <>
+          <Icon name="about" size={18} className="text-muted" />
+          <p id={id} className="min-w-0 flex-1 wrap-anywhere text-muted">
+            Sobre: <strong className="font-semibold text-ink">{saidAbout(about.words)}</strong>
+          </p>
+          <button type="button" aria-label="Tirar o assunto" title="Tirar o assunto" onClick={remove} className={`-mr-1 ${iconButton.bare}`}>
+            <Icon name="close" size={18} />
+          </button>
+        </>
+      ) : null}
+    </div>
+  );
+
+/** A conversation that has not begun: how to begin. `ideas`: what may be asked from the page that it is over. */
+function Fresh({ ideas, fill }: { ideas: string[]; fill: (text: string) => void }) {
   return (
-    <div className="mt-auto flex flex-col gap-3">
-      <p className="font-display text-title-1">O que você quer guardar ou saber?</p>
-      <p className="text-meta text-muted">Cada assunto fica na sua conversa. As anteriores estão na lista, no canto de cima.</p>
-      {typed ? null : (
-        <ul aria-label="Exemplos" className="flex flex-wrap gap-2">
-          {EXAMPLES.map((text) => (
+    <div className="flex flex-col gap-3">
+      <p className="font-display text-title-3">O que você quer guardar ou saber?</p>
+      {ideas.length === 0 ? null : (
+        <ul aria-label="Exemplos" className="flex flex-col items-start gap-2">
+          {ideas.map((text) => (
             <li key={text}>
               <button type="button" onClick={() => fill(text)} className={`${pill(false)} shrink! py-2 text-left`}>
                 {text}
@@ -478,7 +578,7 @@ const editOf = (c: { id: string; title: string; count: number }, rename: Props["
 /** The title of the open conversation, which opens its dialog. */
 const OpenTitle = ({ talk, rename, remove }: { talk: Talk } & Pick<Props, "rename" | "remove">) => (
   <EditDialog look="line" {...editOf(talk, rename, remove)}>
-    <span className="line-clamp-3">{talk.title}</span>
+    {talk.title}
   </EditDialog>
 );
 

@@ -19,6 +19,7 @@ import { KEPT_MEANWHILE, PDF_LINE, PHOTO_LINE, WHICH_PLACE, askedOnce, runOf, up
 import { readTipCategories } from "@/lib/tips";
 import { readCities, readTrips } from "@/lib/trips";
 import { type UsDone, readPlaces } from "@/lib/us";
+import { onScreen } from "@/lib/talk-about";
 import { yearOf } from "@/lib/year-review";
 
 const HISTORY = 10;
@@ -46,6 +47,8 @@ export type MessageData = {
   announced_chores?: string[];
   /** On a person's message: the text of the message it answers (a WhatsApp reply). */
   quoted?: string;
+  /** On a person's message of the app: the page it was sent from, in the words of `aboutOf`. */
+  about?: string;
   /** Items taken off the shopping list. */
   removed?: Removed[];
   /** Moments, visits, places, trips, tips and notes of the board it changed. */
@@ -97,13 +100,14 @@ function looksLikeQuestion(text: string) {
 
 /**
  * One message from the person, for the conversation it is given: store it, run the model with tools until it answers, store the answer.
+ * `about`: the page of the app that it was sent from, in words that the server made.
  * Returns the reply, or null when the door's message id was already handled.
  */
-export async function handleMessage(session: Session, text: string, conversationId: string, door?: Door): Promise<string | null> {
+export async function handleMessage(session: Session, text: string, conversationId: string, door?: Door, about: string | null = null): Promise<string | null> {
   const db = session.supabase;
   const channel: Channel = door?.channel ?? "app";
 
-  if (!(await storeMessage(db, conversationId, text, door))) return null;
+  if (!(await storeMessage(db, conversationId, text, door ?? { data: about ? { about } : {} }))) return null;
   // The photo waits first, so that it is not lost whatever happens to the answer.
   if (door?.photo && !(await keepWaiting(db, session.userId, door.photo.name, door.photo.file))) {
     await storeAnswer(db, conversationId, PHOTO_LOST, { failed: true });
@@ -262,6 +266,7 @@ async function runModel(session: Session, turn: Turn, conversationId: string, ow
       if (m.role === "user" && m.data?.photo && content !== PHOTO_LINE) content = `${PHOTO_LINE}\n${content}`;
       if (m.role === "user" && m.data?.pdf && content !== PDF_LINE) content = `${PDF_LINE}\n${content}`;
       // The morning message lists chores that may be done by now: the model reads only the ones still to be done.
+      if (m.role === "user" && m.data?.about && turn.channel === "app") content = `${onScreen(m.data.about)}\n${content}`;
       if (quoted) content = `${isMorningMessage(quoted) ? MORNING_QUOTE : `[Em resposta a: "${quoted}"]`}\n${content}`;
       else if (m.role === "assistant" && isMorningMessage(content) && turn.chores.length > 0)
         content = morningMessageNow(content, pending.map((c) => c.title));

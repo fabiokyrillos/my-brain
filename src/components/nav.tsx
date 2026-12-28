@@ -7,13 +7,14 @@ import { signOut } from "@/app/actions";
 import { useAreaPages } from "./area-pages";
 import { Tally } from "./badge";
 import { pendingName } from "./bell";
+import { Dots } from "./dots";
 import { Icon, type IconName } from "./icons";
 import { LinkPending } from "./link-pending";
 import { useTalk } from "./shell";
 import { SubmitButton } from "./submit-button";
 import { VersionLink } from "./version";
 import { AREAS, type AreaHref, isInside, isUnder } from "@/lib/areas";
-import { counted } from "@/lib/text";
+import { buttonName } from "@/lib/talk";
 
 const ICONS: Record<AreaHref, IconName> = { "/": "today", "/financas": "money", "/lar": "house", "/nos": "us", "/registros": "entries", "/lembretes": "clock", "/mais": "person" };
 /** The four of the bar of a phone, which has the conversation in their middle; the rail of a computer has all but the last, which stands at its foot. */
@@ -27,7 +28,6 @@ export function Nav({ member }: { member: React.ReactNode }) {
   const { open, working, news, unseen, pending } = useTalk();
   if (path === "/login") return null;
 
-  const name = news ? `Conversa, ${counted(unseen, "resposta nova", "respostas novas")}` : "Abrir a conversa";
   const here = (href: string) => (isUnder(href, path) ? "page" : undefined);
 
   return (
@@ -57,15 +57,14 @@ export function Nav({ member }: { member: React.ReactNode }) {
                 <button
                   type="button"
                   aria-haspopup="dialog"
-                  aria-label={name}
+                  aria-label={buttonName(unseen, working, "Abrir a conversa")}
                   onClick={(e) => open({ to: news ? "read" : "write", from: e.currentTarget })}
                   // With large text it stops at the room of its fifth of the bar, as the names beside it do.
                   className="relative grid size-[min(3rem,15vw)] place-items-center rounded-full bg-night text-sun"
                 >
-                  <Icon name="talk" stroke={2.2} />
-                  {working ? <span aria-hidden className="absolute -inset-0.5 animate-spin rounded-full border-2 border-transparent border-t-sun" /> : null}
+                  {working ? <Dots dot="size-1.5" /> : <Icon name="talk" stroke={2.2} />}
                   {/* An answer that was not seen. */}
-                  {news ? <span aria-hidden className="absolute top-0 right-0 size-3 rounded-full bg-on-night ring-2 ring-night" /> : null}
+                  {news ? <span aria-hidden data-news className="absolute -top-0.5 -right-0.5 size-3.5 rounded-full bg-sun ring-2 ring-card" /> : null}
                 </button>
               </li>,
               item,

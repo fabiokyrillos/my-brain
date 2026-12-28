@@ -1,7 +1,7 @@
 // The words of the limits, the lines of "Para onde foi" and what its dialog saves, on invented rows. Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Limit, type LimitField, type Usual, changedLimits, countingWords, inView, limitProblem, limitWords, overUsualWords, tickOf, usualMonthsWords, usualThen, whereItWent, whereScale } from "./limits.ts";
+import { type Limit, type LimitField, type Usual, changedLimits, countingWords, inView, limitProblem, limitWords, overUsualWords, tickOf, usualMonthsWords, usualGiven, usualThen, whereItWent, whereScale } from "./limits.ts";
 
 const one = (more: Partial<Limit> = {}): Limit => ({ category_id: "c1", category: "Feira", monthly_limit: 900, spent: 310.4, items: 3, to_come: 0, left_amount: 589.6, over: false, ...more });
 /** With plain spaces, where the words keep "R$" and its number in one line. */
@@ -52,7 +52,7 @@ test("Para onde foi: each category once, as it came, with its limit; then the li
   assert.deepEqual(whereItWent(spent, [], 911, "past").map((r) => r.limit), [null, null, null]);
 });
 
-const usualOf = (rows: [string, number | null, number | null, number?][]): Usual => ({ month: "2031-04-01", usual_months: ["2031-01", "2031-02", "2031-03"], rows: rows.map(([category, usual, over_usual, to_come = 0]) => ({ category, to_come, usual, over_usual })) });
+const usualOf = (rows: [string, number | null, number | null, number?][]): Usual => ({ month: "2031-04-01", usual_months: ["2031-01", "2031-02", "2031-03"], rows: rows.map(([category, usual, over_usual, to_come = 0]) => ({ category, spent: (usual ?? 0) + (over_usual ?? 0) - to_come, to_come, usual, over_usual })) });
 
 test("what is usual: a tick and a word only for a category with no limit", () => {
   const spent = [{ label: "Casa", total: 600, items: 2 }, { label: "Feira", total: 310.4, items: 3 }, { label: "Presentes", total: 80, items: 1 }, { label: "Troco", total: 0.6, items: 1 }];
@@ -167,4 +167,26 @@ test("on a phone: the first ones, then every other that passed its limit, and th
   assert.deepEqual(ids([...many, w("f"), w("g", true)]), ["abcdefg", ""]);
   assert.deepEqual(ids([...many, w("f", true), w("g", true)]), ["abcdefg", ""]);
   assert.deepEqual(ids(many.slice(0, 3)), ["abc", ""]);
+});
+
+test("what the assistant gets: the most over what is usual first, with each amount in words, and those with no usual last", () => {
+  const of = usualOf([["Casa", 1200, -600], ["Feira", 100, 210.4, 40], ["Presentes", 0, 80], ["Pão", 30, 0], ["Viagens", null, null, 90]]);
+  const given = usualGiven(of, "current");
+  const said = given.rows.map((r) => [r.category, ...["spent", "still_to_come", "usual", "over_usual", "under_usual"].map((k) => { const v = (r as Record<string, unknown>)[k]; return v && typeof v === "object" ? (v as { amount_text: string }).amount_text : v; })]);
+  assert.deepEqual(said, [
+    ["Feira", "R$ 270,40", "R$ 40,00", "R$ 100,00", "R$ 210,40", undefined],
+    ["Presentes", "R$ 80,00", undefined, "R$ 0,00", "R$ 80,00", undefined],
+    ["Pão", "R$ 30,00", undefined, "R$ 30,00", undefined, undefined],
+    ["Casa", "R$ 600,00", undefined, "R$ 1.200,00", undefined, "R$ 600,00"],
+    ["Viagens", "-R$ 90,00", "R$ 90,00", "none: there is nothing usual to compare it with", undefined, undefined],
+  ]);
+  assert.deepEqual([given.usual_is_made_of_months, given.over], [3, 2]);
+  // Of a month to come, what is under says nothing.
+  assert.ok(usualGiven(of, "ahead").rows.every((r) => !("under_usual" in r) && !("spent" in r)));
+  // A month before those that make it has none.
+  const before = usualGiven({ ...of, month: "2030-12-01" }, "past");
+  assert.deepEqual([before.usual_is_made_of_months, before.over, before.rows.some((r) => "usual" in r || "over_usual" in r)], [0, 0, false]);
+  // Nor has one with too few months to go by, with something in it or not.
+  const few = { ...of, usual_months: of.usual_months.slice(0, 2), rows: of.rows.map((r) => ({ ...r, usual: null, over_usual: null })) };
+  assert.deepEqual([few, { ...few, rows: [] }].map((u) => usualGiven(u, "past").usual_is_made_of_months), [0, 0]);
 });

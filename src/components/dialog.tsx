@@ -24,6 +24,9 @@ export function LeaveButton({ then, ...rest }: Omit<React.ComponentProps<"button
   return <button type="button" onClick={() => leave(then)} {...rest} />;
 }
 
+/** What else goes when a link of a dialog leads to another page: the conversation that it is over. */
+export const Beyond = createContext<() => void>(() => {});
+
 /** The name of a dialog: with large text it stops growing where a long one would leave no room for what is under it. */
 export const dialogTitle = "fit-title-2/7 leading-[1.2]";
 
@@ -80,6 +83,7 @@ type Opened = {
 export function Dialog({ closed, opener, open = true, stays = false, field = false, turn, children, ...rest }: Omit<React.ComponentProps<"dialog">, "ref" | "open"> & Opened & { field?: boolean; turn?: (height: Height) => void }) {
   const box = useRef<HTMLDialogElement>(null);
   const router = useRouter();
+  const beyond = useContext(Beyond);
   /** What is done once the person gives up what was changed. */
   const [asked, setAsked] = useState<{ then: () => void } | null>(null);
   /** It is closing because the app said so, not the browser. */
@@ -170,13 +174,15 @@ export function Dialog({ closed, opener, open = true, stays = false, field = fal
       }}
       onClickCapture={(e) => {
         const link = e.target instanceof Element ? e.target.closest("a") : null;
-        if (!link || link.target === "_blank" || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !hasUnsaved(box.current)) return;
+        if (!link || link.target === "_blank" || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        if (!hasUnsaved(box.current)) return beyond();
         e.preventDefault();
         e.stopPropagation();
         const to = link.pathname + link.search + link.hash;
         leave(() => {
           onItsWay();
           close();
+          beyond();
           router.push(to);
         });
       }}

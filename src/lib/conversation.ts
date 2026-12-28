@@ -6,16 +6,18 @@ import type { Channel, MessageData } from "@/lib/ai/agent";
 import { CALENDAR } from "@/lib/calendar";
 import { DATES } from "@/lib/expiries";
 import { EXPORT } from "@/lib/export";
-import { fold, formatMoney, methodLabel, monthLabel, monthName, shortDate } from "@/lib/finance";
+import { fold, formatMoney, methodLabel, monthLabel, monthName, readCategories, signedMoney } from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, houseLabels, readList, rows } from "@/lib/house";
 import { idFrom } from "@/lib/ids";
 import { COMMITMENTS, analysisHref, monthHref } from "@/lib/money-views";
 import { type Session, readSession } from "@/lib/session";
 import { TIDY } from "@/lib/tidy";
-import { formatDate, formatDateTime, localParts, relativeDay, todayLocal } from "@/lib/time";
+import { formatDate, formatDateTime, localParts, longDay, relativeDay, todayLocal } from "@/lib/time";
 import { usChips } from "@/lib/us";
 import { type Card, FOUND_MAX, FOUND_SHOWN, type FoundTalks, type LastTalk, OPEN_COOKIE, type Reading, type Shown, type Talk, type TalkPage, readOpenCookie, stillOpen, titleOf } from "@/lib/talk";
+import { type About, type Where, aboutOf } from "@/lib/talk-about";
 import { isId } from "@/lib/text";
+import type { MoneyKind } from "@/lib/vocab";
 
 /** The member's conversations of the app, read for the screen: plain data, which the page and the route handler both send. */
 
@@ -52,7 +54,7 @@ async function create(db: SupabaseClient, row: { id?: string; owner_id: string; 
 }
 
 /** Stores what a person said. False when the door's message id was already handled. */
-export async function storeMessage(db: SupabaseClient, conversationId: string, content: string, door?: { externalId: string; data?: Record<string, unknown> }) {
+export async function storeMessage(db: SupabaseClient, conversationId: string, content: string, door?: { externalId?: string; data?: Record<string, unknown> }) {
   const { error } = await db.from("messages").insert({ conversation_id: conversationId, role: "user", content, external_id: door?.externalId ?? null, data: door?.data ?? {} });
   if (error?.code === "23505") return false; // messages_external_id_idx: delivered twice
   if (error) throw new Error("could not store the message");
@@ -65,6 +67,27 @@ export async function storeAnswer(db: SupabaseClient, conversationId: string, co
   if (once && error?.code === "23505") return false;
   await db.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId);
   return true;
+}
+
+const NAMED = { trip: ["trips", "title"], city: ["cities", "name"], tip: ["city_tips", "title"], place: ["places", "name"] } as const;
+/** What the page that the browser names is, in words made here, with only the names that the member may read. Null when there is nothing to say of it, or it could not be read. */
+export async function readAbout({ supabase: db, timezone }: Session, where: Where | null): Promise<About | null> {
+  if (!where) return null;
+  const one = async ([table, column]: readonly [string, string], id: string) => {
+    const { data, error } = await db.from(table).select(column).eq("id", id).maybeSingle();
+    if (error) throw new Error(`${table} failed (${error.code})`);
+    return (data as unknown as Record<string, string> | null)?.[column] ?? null;
+  };
+  try {
+    return await aboutOf(where, todayLocal(timezone), {
+      categories: () => readCategories(db),
+      name: (thing, id) => one(NAMED[thing], id),
+      shared: async (id) => (await one(["entries", "visibility"], id)) === "household",
+    });
+  } catch (error) {
+    console.error("what a conversation is about could not be read", error instanceof Error ? error.message : error);
+    return null;
+  }
 }
 
 /** Starts one of the app, with the message that is about to be stored in it. */
@@ -271,8 +294,10 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
   const readReminders = (ids: string[]) => (ids.length ? rows<{ id: string; title: string; due_at: string }>(db.from("reminders").select("id, title, due_at").in("id", ids), "reminders") : Promise.resolve([]));
   const one = <T>(ids: string[], query: () => Parameters<typeof rows>[0], what: string) => (ids.length ? rows<T>(query(), what) : Promise.resolve([]));
 
-  type Tx = { id: string; description: string; amount: number; occurred_on: string; payment_method: string | null; categories: { name: string } | null };
-  type Plan = { id: string; description: string; transactions: { amount: number; occurred_on: string; installment_number: number }[] };
+  type Paid = { amount: number; occurred_on: string; payment_method: string | null; bank: string | null; categories: { name: string } | null; subcategories: { name: string } | null };
+  type Tx = Paid & { id: string; kind: MoneyKind; description: string };
+  type Plan = { id: string; description: string; transactions: (Paid & { installment_number: number })[] };
+  const PAID = "amount, occurred_on, payment_method, bank, categories(name), subcategories(name)";
   type SavedEntry = { id: string; summary: string | null; occurred_at: string; attachments: { count: number }[] };
   type Proposed = { id: string; payload: { title: string; due_at: string }; status: string; result: { reminder_id?: string } | null };
 
@@ -283,8 +308,8 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
     tried(["removed"], [], messages.some((m) => m.data?.removed?.length) ? readList(db) : Promise.resolve([])),
     tried(["entries", "sources"], [], one<SavedEntry>(entryIds, () => db.from("entries").select("id, summary, occurred_at, attachments(count)").in("id", entryIds), "entries")),
     tried(["proposals"], [], one<Proposed>(proposalIds, () => db.from("pending_actions").select("id, payload, status, result").in("id", proposalIds), "proposals")),
-    tried(["transactions"], [], one<Tx>(transactionIds, () => db.from("transactions").select("id, description, amount, occurred_on, payment_method, categories(name)").in("id", transactionIds), "transactions")),
-    tried(["plans"], [], one<Plan>(planIds, () => db.from("installment_plans").select("id, description, installments, transactions(amount, occurred_on, installment_number)").in("id", planIds), "plans")),
+    tried(["transactions"], [], one<Tx>(transactionIds, () => db.from("transactions").select(`id, kind, description, ${PAID}`).in("id", transactionIds), "transactions")),
+    tried(["plans"], [], one<Plan>(planIds, () => db.from("installment_plans").select(`id, description, transactions(installment_number, ${PAID})`).in("id", planIds), "plans")),
   ]);
   // The reminders that came from a proposal: only the proposal says which.
   const proposed = await tried(["proposals"], [], readReminders(proposals.flatMap((p) => p.result?.reminder_id ?? [])));
@@ -300,6 +325,15 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
   const reminderCard = (id: string): Card => {
     const r = reminderById.get(id);
     return r ? { is: "done", text: `Lembrete: ${r.title} · ${formatDateTime(r.due_at, tz)}`, undo: "reminder", fields: { id } } : { is: "gone", text: "Lembrete desfeito." };
+  };
+
+  /** "Restaurantes, Almoço · Cartão · Aurora". */
+  const paidWith = (t: Paid) => [[t.categories?.name ?? "—", t.subcategories?.name].filter(Boolean).join(", "), t.payment_method && methodLabel(t.payment_method), t.bank].filter(Boolean).join(" · ");
+  const today = todayLocal(tz);
+  /** "hoje, 28 de dezembro". */
+  const saidDay = (date: string) => {
+    const near = relativeDay(date, today);
+    return `${["ontem", "hoje", "amanhã"].includes(near) ? `${near}, ` : ""}${longDay(date, today.slice(0, 4))}`;
   };
 
   /** The keys of a message with something in them that could be read. */
@@ -321,15 +355,15 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
     ...(m.data?.transactions ?? []).map((id): Card => {
       const t = transactionById.get(id);
       if (!t) return { is: "gone", text: "Lançamento desfeito." };
-      const parts = [t.description, formatMoney(Number(t.amount)), t.categories?.name ?? "—", t.payment_method && methodLabel(t.payment_method), shortDate(t.occurred_on)];
-      return { is: "done", text: `Lançado: ${parts.filter(Boolean).join(" · ")}`, undo: "transaction", fields: { id } };
+      const amount = Number(t.amount);
+      return { is: "done", text: t.description, lines: [paidWith(t), saidDay(t.occurred_on)], amount: t.kind === "income" ? signedMoney(amount) : formatMoney(amount), edit: id, undo: "transaction", fields: { id } };
     }),
     ...(m.data?.plans ?? []).map((id): Card => {
       const p = planById.get(id);
       const rows = [...(p?.transactions ?? [])].sort((a, b) => a.installment_number - b.installment_number);
       const last = rows.at(-1);
       return p && last
-        ? { is: "done", text: `Parcelado: ${p.description} · ${rows.length}× ${formatMoney(Number(last.amount))} · até ${monthLabel(last.occurred_on.slice(0, 7))}`, undo: "plan", fields: { id } }
+        ? { is: "done", text: p.description, lines: [paidWith(last), `${rows.length}x de ${formatMoney(Number(last.amount))}, até ${monthLabel(last.occurred_on.slice(0, 7))}`], undo: "plan", fields: { id } }
         : { is: "gone", text: "Parcelamento desfeito." };
     }),
     ...HOUSE_KEYS.flatMap((key) =>
@@ -358,7 +392,7 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
     }),
   ];
 
-  const thisYear = todayLocal(tz).slice(0, 4);
+  const thisYear = today.slice(0, 4);
   /** The month whose totals an answer was made from, in Finanças, with what they were of. */
   const page = (month: string, asked?: Record<string, string>) => ({ text: `Ver ${month.startsWith(thisYear) ? monthName(month) : monthLabel(month)} em Finanças`, href: monthHref(month, asked) });
 
@@ -367,6 +401,7 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
     role: m.role,
     content: m.content,
     at: m.created_at,
+    about: m.role === "user" ? (m.data?.about ?? null) : null,
     page: m.role !== "assistant" ? null : m.data?.copy ? { text: "Abrir Exportar meus dados", href: EXPORT } : m.data?.calendar ? { text: "Abrir Calendário", href: CALENDAR } : m.data?.tidy ? { text: "Abrir Para arrumar", href: TIDY } : m.data?.year ? { text: `Ver ${m.data.year} na Análise`, href: analysisHref(m.data.year) } : m.data?.month ? page(m.data.month, m.data.asked) : m.data?.prices ? { text: "Ver Compromissos em Finanças", href: COMMITMENTS } : m.data?.expiries ? { text: "Ver Datas em Casa", href: DATES } : null,
     cards: m.role === "assistant" ? cards(m) : [],
     sources: (m.role === "assistant" ? (m.data?.sources ?? []) : []).flatMap((id) => {

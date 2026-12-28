@@ -19,6 +19,13 @@ export type Under = { x: number; y: number; small?: boolean; up?: boolean };
 /** What a sheet shows of being one: a bar at its top, which is dragged. */
 export const Grabber = ({ className = "desk:hidden" }: { className?: string }) => <span aria-hidden className={`mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-control ${className}`} />;
 
+/** The same bar of a sheet of two heights: pressed, it goes from one to the other. */
+export const TurnBar = ({ height, turn, className }: { height: Height; turn: (height: Height) => void; className: string }) => (
+  <button type="button" aria-label={height === "large" ? "Diminuir a janela" : "Aumentar a janela"} onClick={() => turn(height === "large" ? "medium" : "large")} className={`mx-auto flex w-20 shrink-0 cursor-grab items-start justify-center rounded-field desk:hidden ${className}`}>
+    <Grabber />
+  </button>
+);
+
 /** The form in it is the whole sheet: a `NoticeForm` puts its fields in what scrolls, and its button in the foot. */
 const Whole = createContext(false);
 export const useWholeSheet = () => useContext(Whole);
@@ -49,14 +56,7 @@ export function Sheet({ title, aside, size = "large", field = size === "large", 
         {height === FIT ? (
           <Grabber />
         ) : (
-          <button
-            type="button"
-            aria-label={height === "large" ? "Diminuir a janela" : "Aumentar a janela"}
-            onClick={() => setHeight(height === "large" ? "medium" : "large")}
-            className="mx-auto -mb-6 flex h-11 w-20 cursor-grab items-start justify-center rounded-field desk:hidden"
-          >
-            <Grabber />
-          </button>
+          <TurnBar height={height} turn={setHeight} className="-mb-6 h-11" />
         )}
         <div className={`pointer-events-none flex justify-between pr-2 pb-2 pl-4 *:pointer-events-auto ${height === FIT ? "pt-0.5 desk:pt-2" : "pt-2"} ${aside ? "items-start gap-1" : "items-center gap-3"}`}>
           <div className="pointer-events-none! flex min-w-0 flex-1 flex-wrap items-center gap-x-2 *:not-first:pointer-events-auto">
