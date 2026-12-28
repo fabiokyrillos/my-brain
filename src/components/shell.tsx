@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { type Answer, type LastTalk, MESSAGE_MAX, NOT_YET, OPEN_COOKIE, OPEN_FOR, type Reading, type Talk, askTalk, openCookie, readOpenCookie, stillOpen } from "@/lib/talk";
+import { type About, type Where, whereOf } from "@/lib/talk-about";
 import { COMPUTER } from "@/lib/computer";
 import { forget } from "@/lib/tab-memory";
 import { DEFAULT_TIMEZONE } from "@/lib/time";
@@ -11,7 +12,7 @@ import { OFFLINE } from "./done-line";
 import { leavePane, usePane } from "./pane";
 import { type Layer, hand, lay, lift, moved as changed, watchBack } from "./over";
 import { trod, watchTrail } from "./trail";
-import { TalkPanel, UNREAD } from "./talk-panel";
+import { type Aim, TalkPanel, UNREAD } from "./talk-panel";
 
 /**
  * The conversations, mounted once above every page: the one that is open, what is being typed, the answers under way,
@@ -35,8 +36,11 @@ type How = {
 type Unseen = Answer & { conversation: string };
 /** What the panel shows. `key`: one for each time a conversation is opened, as a new one has no id until it is stored. */
 export type Place = { key: number; id: string | null };
-/** A message on its way. `after`: the person's message before it; `at`: when it was sent. */
-export type Sending = { key: number; conversation: string | null; text: string; after: string | null; at: number };
+/** A message on its way. `after`: the person's message before it; `at`: when it was sent; `about`: what it was said to be about. */
+export type Sending = { key: number; conversation: string | null; text: string; after: string | null; at: number; about: string | null };
+/** A conversation whose subject was taken away. */
+type Bare = Place;
+const isBare = (bare: Bare[], { key, id }: Place) => bare.some((b) => b.key === key || (id !== null && b.id === id));
 
 type Shell = {
   open: (how: How) => void;
@@ -202,6 +206,10 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
   const [sheet, setSheet] = useState(false);
   const [list, setList] = useState(false);
   const [pending, setPending] = useState({ count: 0, at: 0 });
+  /** The page, when it may be what a conversation is about; what the server said of each, by what was asked; and the conversations that go without. */
+  const [where, setWhere] = useState<Where | null>(null);
+  const [abouts, setAbouts] = useState<Record<string, About | null>>({});
+  const [bare, setBare] = useState<Bare[]>([]);
 
   // Something else has its place beside a list: it waits underneath, and what is answered meanwhile was not seen.
   const covered = usePane();
@@ -217,6 +225,27 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
   const unseen = waitingToBeSeen.length;
   const sending = sendingIn(state);
   const working = sends.length > 0 || Boolean(talk?.waiting || last?.waiting);
+
+  // What the next message is about: the page under the conversation, or beside it, in the words of the server.
+  const asks = where && member !== null ? JSON.stringify({ where }) : null;
+  useEffect(() => {
+    if (!shown || !asks) return;
+    let gone = false;
+    askTalk<{ about: About | null }>("/api/conversa/sobre", { method: "POST", headers: { "content-type": "application/json" }, body: asks })
+      .catch(() => null)
+      .then((got) => {
+        if (!gone) setAbouts((had) => ({ ...had, [asks]: got?.ok ? got.body.about : null }));
+      });
+    return () => {
+      gone = true;
+    };
+  }, [shown, asks]);
+  const without = isBare(bare, place);
+  /** Undefined while the server has not said. */
+  const about = !asks || without ? null : abouts[asks];
+  /** What is sent is what is said: with no words over the field, nothing of the page goes. */
+  const sentWhere = about ? where : null;
+  const sentAbout = about?.words ?? null;
 
   /** What the handlers read without being made again. */
   const now = useRef({ sheet, shown });
@@ -249,6 +278,8 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
           place: { key: ++keys.current, id: next.open?.id ?? null },
           marks: keptMarks(next.member) ?? { seen: next.last?.answer ? [next.last.answer.id] : [], unseen: [] },
         });
+        setAbouts({});
+        setBare([]);
         setDraft((typed) => typed || keptDraft(next.member));
       }
       const { place, talk, last, lastAt, marks } = held.current;
@@ -403,7 +434,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     if (text && !member && held.current.failed) return setError(UNREAD);
     if (!text || !member || (place.id && !talk) || sendingIn(held.current)) return;
     if (text.length > MESSAGE_MAX) return setError(`Mensagem longa demais (até ${MESSAGE_MAX.toLocaleString("pt-BR")} caracteres).`);
-    const mine: Sending = { key: place.key, conversation: place.id, text, after: lastSaid(talk)?.id ?? null, at: Date.now() };
+    const mine: Sending = { key: place.key, conversation: place.id, text, after: lastSaid(talk)?.id ?? null, at: Date.now(), about: sentAbout };
     hold({ sends: [...sends, mine] });
     stay(place.id);
     setError(null);
@@ -414,6 +445,8 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     const stored = (read: Reading) => {
       const { place, marks } = held.current;
       if (read.open) {
+        const { id } = read.open;
+        setBare((had) => had.map((b) => (b.key === mine.key ? { ...b, id } : b)));
         if (place.key === mine.key && place.id === null) hold({ place: { ...place, id: read.open.id } });
         if (held.current.place.id === read.open.id) stay(read.open.id);
         const latest = read.open.messages.at(-1);
@@ -428,7 +461,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
       setDraft((typed) => (typed ? `${text}\n${typed}` : text));
     };
     try {
-      const got = await askTalk<Reading>("/api/conversa", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, conversation: place.id }) });
+      const got = await askTalk<Reading>("/api/conversa", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, conversation: place.id, where: sentWhere }) });
       if (!got) return;
       if (got.ok) stored(got.body);
       // Stored, and only its answer could not be read: looked for as when the connection is lost.
@@ -444,7 +477,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     } finally {
       hold({ sends: held.current.sends.filter((s) => s !== mine) });
     }
-  }, [draft, hold, stay, take, renew]);
+  }, [draft, sentWhere, sentAbout, hold, stay, take, renew]);
 
   // What is being typed, and which answers were seen, are kept for a reload.
   useEffect(() => {
@@ -456,7 +489,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
 
   // In view or not --------------------------------------------------------------------------------------------------
 
-  const panel = useRef<{ aim: (to: How["to"], at?: string | null) => void }>(null);
+  const panel = useRef<Aim>(null);
   /** What was pressed to open it, and on which page. */
   const opener = useRef<{ from: HTMLElement | null; path: string }>({ from: null, path: "" });
   /** Over a page of a phone, "back" puts the sheet away and not the page. */
@@ -510,13 +543,16 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     if (!matchMedia(COMPUTER).matches && !layer.current) {
       const shut = () => {
         dropEntry();
-        flushSync(() => setSheet(false));
+        flushSync(() => {
+          setSheet(false);
+          setBare([]);
+        });
         giveFocusBack();
       };
       layer.current = { leave: (then) => (then ?? shut)(), shut, follows: true };
       lay(layer.current);
     }
-    panel.current?.aim(to);
+    panel.current?.aim(to, { typed: Boolean(text), whole: to === "read" || Boolean(asked) });
   }, [go, choose, begin, example]);
   const open = useCallback((how: How) => leavePane(() => openNow(how)), [openNow]);
 
@@ -528,7 +564,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
         if (id) go(id);
         else begin();
       });
-      panel.current?.aim(id ? "read" : "write", at);
+      panel.current?.aim(id ? "read" : "write", { at });
     },
     [go, begin],
   );
@@ -537,7 +573,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
       setDraft(text);
       setExample(text);
     });
-    panel.current?.aim("write");
+    panel.current?.aim("write", { typed: true });
   };
 
   const close = useCallback(() => {
@@ -547,6 +583,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
       // An example nobody touched is not a draft.
       setDraft((typed) => (typed === example ? "" : typed));
       setExample("");
+      setBare([]);
     });
     dropEntry();
     giveFocusBack();
@@ -558,6 +595,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     hand(layer.current);
     layer.current = null;
     setSheet(false);
+    setBare([]);
   }, []);
 
   useEffect(watchBack, []);
@@ -602,6 +640,8 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
         setError(null);
         setList(false);
         setSheet(false);
+        setAbouts({});
+        setBare([]);
         keep(DRAFT, null);
         keep(SEEN, null);
         forget();
@@ -635,7 +675,7 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
       <Count.Provider value={counted}>
       <Shared.Provider value={shell}>
         <Suspense>
-          <Address moved={moved} />
+          <Address moved={moved} at={setWhere} />
         </Suspense>
         {children}
         {signedOut ? null : (
@@ -650,6 +690,8 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
             asked={state.asked?.at ?? null}
             timezone={state.timezone}
             sending={sending}
+            about={about}
+            unsaid={() => setBare((had) => [...had, place])}
             last={last}
             unseen={waitingToBeSeen}
             list={list}
@@ -675,10 +717,11 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
   );
 }
 
-/** Tells when the address changed. `/?escrever=1` opens the conversation to write. */
-function Address({ moved }: { moved: (path: string, asked: boolean) => (() => void) | void }) {
+/** Tells when the address changed, and which page it is. `/?escrever=1` opens the conversation to write. */
+function Address({ moved, at }: { moved: (path: string, asked: boolean) => (() => void) | void; at: (where: Where | null) => void }) {
   const path = usePathname();
   const search = useSearchParams();
+  useEffect(() => at(whereOf(path, (name) => search.get(name) ?? "")), [path, search, at]);
   useEffect(() => moved(path, search.has("escrever")), [path, search, moved]);
   return null;
 }

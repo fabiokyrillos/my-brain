@@ -4,15 +4,15 @@
 export type Undo = "entry" | "reminder" | "transaction" | "plan" | "house" | "us" | "removed";
 
 export type Card =
-  /** What the assistant did, in one line, with "Desfazer", unless `undo` is null. `fields`: what the action needs to find it. */
-  | { is: "done"; text: string; href?: string; undo: Undo | null; fields: Record<string, string | number>; files?: number }
+  /** What the assistant did, with "Desfazer", unless `undo` is null. `fields`: what the action needs to find it; `lines`: what else is said of it, under `text`; `amount`: of a purchase or an income; `edit`: the transaction that "Editar" opens. */
+  | { is: "done"; text: string; lines?: string[]; amount?: string; href?: string; edit?: string; undo: Undo | null; fields: Record<string, string | number>; files?: number }
   /** What is left of it once it was undone. */
   | { is: "gone"; text: string }
   /** A reminder it proposes, waiting for the person's word. */
   | { is: "ask"; id: string; title: string; when: string };
 
-/** `at`: when it was said. `page`: where the figures of an answer are, when they are those of one page of the app. */
-export type Shown = { id: string; role: "user" | "assistant"; content: string; at: string; cards: Card[]; sources: { id: string; text: string; files: number }[]; page: { text: string; href: string } | null };
+/** `at`: when it was said. `about`: what the page was that a person's message was sent from. `page`: where the figures of an answer are, when they are those of one page of the app. */
+export type Shown = { id: string; role: "user" | "assistant"; content: string; at: string; about: string | null; cards: Card[]; sources: { id: string; text: string; files: number }[]; page: { text: string; href: string } | null };
 
 /** One conversation, whole. */
 export type Talk = {
@@ -137,9 +137,54 @@ export const boldForWhatsapp = (text: string) => text.replace(BOLD, "*$1*");
 /** The words alone, for a line that has no bold and for a voice. */
 export const withoutBold = (text: string) => text.replace(BOLD, "$1");
 
+/** An amount is one word: no line ends after its "R$", nor after its sign. The number may be in bold, or all of it. */
+export const wholeAmounts = (text: string) => text.replace(/(?:([-−+]) ?)?R\$\s?(?=(?:\*\*)?-?\d)/g, (_, sign?: string) => `${sign ? `${sign}\u2060` : ""}R$\u00a0`);
+
+/** An answer in paragraphs and lists, in its order. An item keeps the number that it was given, by which the person may choose it; `mark`: null when it has none. */
+export type Piece = { items: null; text: string } | { items: { mark: string | null; text: string }[] };
+const ITEM = /^\s*(?:[-–•·*]|(\d{1,2}[.)]))\s+(?=\S)/;
+export function piecesOf(answer: string): Piece[] {
+  const pieces: Piece[] = [];
+  for (const paragraph of answer.split(/\n\s*\n/)) {
+    let open: Piece | null = null;
+    for (const line of paragraph.split("\n")) {
+      const item = ITEM.exec(line);
+      const text = item ? line.slice(item[0].length) : line;
+      if (item) {
+        if (!open?.items) pieces.push((open = { items: [] }));
+        open.items.push({ mark: item[1] ?? null, text });
+      } else if (open && !open.items) open.text += `\n${text}`;
+      // What goes on under an item is still of it.
+      else if (open?.items && /^\s+\S/.test(line)) open.items[open.items.length - 1].text += `\n${text.trim()}`;
+      else pieces.push((open = { items: null, text }));
+    }
+  }
+  return pieces;
+}
+
+/** What a conversation is about, as a person reads it: "Finanças" opens at "Resumo", which goes without saying. */
+export const saidAbout = (words: string) => words.replace(/^Finanças, Resumo(?=,|$)/, "Finanças");
+
+/** The name of a button that opens the conversation, with what goes on in it. `idle`: when nothing does. */
+export function buttonName(unseen: number, working: boolean, idle: string) {
+  const says = [unseen > 0 ? `${unseen} ${unseen === 1 ? "resposta nova" : "respostas novas"}` : null, working ? "respondendo" : null].filter(Boolean);
+  return says.length > 0 ? `Conversa, ${says.join(", ")}` : idle;
+}
+
 const PAUSE = 30 * 60 * 1000;
 /** Whether the time stands before a message: the first one, one after a pause, or one of another day. `day`: its local date. */
 export const saysWhen = (m: { at: number; day: string }, before: { at: number; day: string } | null) => !before || m.at - before.at > PAUSE || m.day !== before.day;
+
+type Timed = { at: number; day: string; role: "user" | "assistant"; about: string | null };
+/** What stands over each message: whether its time does, and what it is about, said again only when that changed since the person's message before it. */
+export function headsOf(messages: Timed[]): { time: boolean; about: string | null }[] {
+  let last: string | null = null;
+  return messages.map((m, i) => {
+    const changed = m.role === "user" && m.about !== last;
+    if (m.role === "user") last = m.about;
+    return { time: changed || saysWhen(m, messages[i - 1] ?? null), about: changed ? m.about : null };
+  });
+}
 
 /** What the bubble of an answer under way says, `ms` after the message was sent: true whatever the assistant is doing. */
 const WAITING = [

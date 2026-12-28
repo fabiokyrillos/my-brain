@@ -1,7 +1,8 @@
 import { handleMessage } from "@/lib/ai/agent";
-import { deleteTalk, dropIfEmpty, readTalkPage, readTalks, renameTalk, startTalk, touchTalk } from "@/lib/conversation";
+import { deleteTalk, dropIfEmpty, readAbout, readTalkPage, readTalks, renameTalk, startTalk, touchTalk } from "@/lib/conversation";
 import { requireSession } from "@/lib/session";
 import { MESSAGE_MAX, NOT_YET, titleProblem, writtenTitle } from "@/lib/talk";
+import { readWhere } from "@/lib/talk-about";
 import { isId } from "@/lib/text";
 import { answer, notOurs, readBody } from "./answer";
 
@@ -36,7 +37,7 @@ export async function GET(request: Request) {
 
 /** One message from the person, for the conversation it names, or for a new one; answers with it, the assistant's reply in it. */
 export async function POST(request: Request) {
-  const body = await readBody<{ text: unknown; conversation: unknown }>(request);
+  const body = await readBody<{ text: unknown; conversation: unknown; where: unknown }>(request);
   if (!body) return notOurs();
   const session = await requireSession();
   const text = typeof body.text === "string" ? body.text.trim() : "";
@@ -48,7 +49,9 @@ export async function POST(request: Request) {
     if (given && !(await touchTalk(session, given))) return answer({ error: NO_SUCH }, 404);
     const id = given ?? (await startTalk(session, text));
     try {
-      await handleMessage(session, text, id);
+      // What the page is, said by the server: of what the browser sends, only which page and which ids are read.
+      const about = await readAbout(session, readWhere(body.where));
+      await handleMessage(session, text, id, undefined, about?.words);
     } catch (error) {
       if (!given) await dropIfEmpty(session, id);
       throw error;

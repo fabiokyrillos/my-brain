@@ -719,7 +719,7 @@
     }
   }
 
-  /* The conversation (`TalkPanel`). On a phone, a sheet that leaves 48 px of the page, above the keyboard. */
+  /* The conversation (`TalkPanel`). On a phone, a sheet of the two heights of the others, with the page seen behind it. */
   [data-talk] {
     position: fixed;
     max-width: none;
@@ -728,9 +728,10 @@
   }
   @media not ((width >= 64rem) and (pointer: fine)) {
     [data-talk] {
-      inset: calc(var(--view-top, 0px) + 3rem) 0 auto;
+      --tall: calc(var(--view-height, 100dvh) * 0.92);
+      inset: calc(var(--view-top, 0px) + var(--view-height, 100dvh) - var(--h, var(--tall))) 0 auto;
       width: 100%;
-      height: calc(var(--view-height, 100dvh) - 3rem);
+      height: var(--h, var(--tall));
       translate: 0 var(--down, 0px);
       border-radius: var(--radius-panel) var(--radius-panel) 0 0;
       transform: translateY(100%);
@@ -739,13 +740,16 @@
         display 240ms allow-discrete,
         overlay 240ms allow-discrete;
     }
+    [data-talk][data-size="medium"] {
+      --tall: calc(var(--view-height, 100dvh) * 0.5);
+    }
     [data-talk]:modal {
       transform: none;
       transition-duration: 360ms;
       transition-timing-function: var(--ease-enter);
     }
     [data-talk]::backdrop {
-      background-color: rgb(34 27 54 / 0.5);
+      background-color: rgb(34 27 54 / 0.3);
       opacity: 0;
       transition:
         opacity 240ms,

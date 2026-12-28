@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ABOVE_ZERO, type TotalRow, cents, parseAmount, type periodState, shareText, spanWords, uncut } from "./finance.ts";
+import { ABOVE_ZERO, type TotalRow, cents, formatMoney, parseAmount, type periodState, shareText, spanWords, uncut } from "./finance.ts";
 
 // "Para onde foi": what each category may cost in a month, or what it usually does, beside what it did. Every figure is one that
 // `limits_overview` or `category_usual` gives; here they are only put in words, and what the dialog says is told apart from what was saved.
@@ -32,7 +32,7 @@ export async function limitsOverview(db: SupabaseClient, month: string): Promise
 }
 
 /** What is usual for the categories of a month; the comment of its migration says what each figure is. `usual`: null with fewer than three months to go by; `over_usual`: how much the month has over it, with what is launched for its days to come. */
-export type Usual = { month: string; usual_months: string[]; rows: { category: string; to_come: number; usual: number | null; over_usual: number | null }[] };
+export type Usual = { month: string; usual_months: string[]; rows: { category: string; spent: number; to_come: number; usual: number | null; over_usual: number | null }[] };
 
 /** `category_usual`, of a `YYYY-MM` month. */
 export async function categoryUsual(db: SupabaseClient, month: string): Promise<Usual> {
@@ -43,6 +43,31 @@ export async function categoryUsual(db: SupabaseClient, month: string): Promise<
 
 /** What is usual, for the month that it was asked of: none for one before the first of the months that it is made of, which all came after it. */
 export const usualThen = (of: Usual | null) => (of && of.month.slice(0, 7) < (of.usual_months[0] ?? "") ? null : of);
+
+type Money = { amount: number; amount_text: string };
+/**
+ * The same for the assistant, by how much each category is over what is usual, the most first, and those with no usual last. In a
+ * month to come what is under it says nothing, as the month only has what is already launched, and neither does it on "Resumo".
+ */
+export function usualGiven(of: Usual, state: ReturnType<typeof periodState>) {
+  const known = usualThen(of);
+  const money = (amount: number): Money => ({ amount, amount_text: formatMoney(amount) });
+  const rows = of.rows.map((r) => ({ ...r, usual: known ? r.usual : null, over_usual: known ? r.over_usual : null })).filter((r) => r.spent !== 0 || r.to_come !== 0 || r.usual !== null);
+  const over = (r: { over_usual: number | null }) => r.over_usual ?? -Infinity;
+  rows.sort((a, b) => (over(a) === over(b) ? 0 : over(b) - over(a)));
+  return {
+    // With too few months the database gives none of any category, and says which they were.
+    usual_is_made_of_months: rows.some((r) => r.usual !== null) ? of.usual_months.length : 0,
+    over: rows.filter((r) => over(r) > 0).length,
+    rows: rows.map(({ category, spent, to_come, usual, over_usual }) => ({
+      category,
+      ...(state === "ahead" ? {} : { spent: money(spent) }),
+      ...(to_come !== 0 ? { still_to_come: money(to_come) } : {}),
+      ...(usual !== null ? { usual: money(usual) } : known ? { usual: "none: there is nothing usual to compare it with" } : {}),
+      ...(over_usual === null || over_usual === 0 || (over_usual < 0 && state === "ahead") ? {} : over_usual > 0 ? { over_usual: money(over_usual) } : { under_usual: money(-over_usual) }),
+    })),
+  };
+}
 
 /**
  * A line of "Para onde foi": what a category had in the month, how much that is of all that was spent, its limit, and what is usual for it with how much the month is over that.

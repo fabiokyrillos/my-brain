@@ -138,7 +138,7 @@ One primitive: geometry in a tested `src/lib/chart.ts` (ratios only, no arithmet
 
 ## 6. The phone shell
 
-- **Bottom bar:** as today (56 px and the safe area), with the conversation in its centre.
+- **Bottom bar:** as today (56 px and the safe area), with the conversation in its centre: three dots while an answer is under way, a dot of `sun` on its edge when one came (section 25).
 - **Top:** each screen arrives with its large title in the content. Once the title has scrolled away, a fixed bar of 44 px appears with the screen's name, a back icon on deeper screens and one trailing control. The area's segments stick under it. **Never a second sticky row.**
 - **The primary action has one place:** a labelled pill docked at the bottom right, 16 px above the bar ("+ Lançar", "+ Tarefa", "+ Item"…). It shrinks to its icon while the page scrolls down and returns when it scrolls up. In a sheet or a flow it is one full-width button in the foot. Secondary actions go to the "⋯" of the top.
 - **Installed app:** `appleWebApp` metadata with the status bar style `default`, one theme colour (`paper`), the top padded by the safe area, no tap highlight, no callout and no text selection on the chrome, no overscroll glow on the root; when the app returns to the foreground after more than five minutes it reads its data again, never while a field is being edited.
@@ -238,6 +238,12 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 58. A thing that repeats is not put off.
 59. Money on "Hoje" is one line, the same strings as "Resumo", and can be hidden on a device.
 60. The amount that is hidden is not sent.
+61. The conversation says what it is about, and sends nothing about the page that it does not say (section 25).
+62. The words of the subject are made by the server.
+63. What is on the page completes a question, and never what the person states.
+64. A suggestion is something that the assistant can answer.
+65. A comparison is with what is usual, and is made by the database.
+66. The conversation of a phone opens at half, and calls no keyboard.
 
 ## 12. Finanças opens with what is left (phase 44)
 
@@ -360,3 +366,14 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 5. **To put off** (`PutOff`): a sheet as high as its choices on a phone, a panel of 19rem under the clock on a computer. "Amanhã", "Daqui a 3 dias", "Semana que vem", each with its day, and any other day in a field that opens in place. A press does it.
 6. **The money is one card** that leads to "Resumo", with its words and its figure, and an eye beside it. Hidden, the figure is not in what the server sends. It never names a bill or a day to pay.
 7. **The trip** is the one large yellow of the page (`sun`), from 30 days before it begins until its last day. All its text is in ink.
+
+## 25. The conversation (phase 59)
+
+1. **On a phone it opens at half**, by the two heights of any sheet, under a veil of 30%, so that the page is still seen. Dragged or by its bar it goes from one height to the other, or away. No keyboard comes by itself: a press on the field, or on a suggestion, makes it whole and brings it. It opens whole at an answer not seen, with more than fits in the half, for the list of conversations, and where the half has less than 7.5rem for what is said (a phone on its side, text at 200%). An answer that does not fit makes it whole, unless the person put it at half.
+2. **The head is one line of 52 px**, under the bar that drags: the list, the title, how many messages, a new one, to minimise. The count goes before the title is cut. The day stands over the first message.
+3. **"Sobre"** is one line over the field: "Sobre: **Finanças, dezembro de 2026**", with an "x" that takes it away until the panel is closed. It follows the page. It is shown again beside the time of a message, only where it changed.
+4. **A new conversation begins at the top**, with one question at `title-3` and the suggestions of the page: at most three, the last one, where it makes sense, of something to keep. A press writes it, and sends nothing.
+5. **What the assistant did is a card** (`raised`): a mark in ink, what it is, what is said of it in small type, the amount at the right in one piece, and its buttons side by side. A purchase and an income have "Editar" and "Desfazer"; the others, what they had. What was undone is one quiet line, and no card.
+6. **"Editar" opens the dialog of a transaction over the conversation**, which stays as it was, with its draft.
+7. **The button that opens it** has three states, in its look and in its name: at rest; three dots while an answer is under way, still under reduced motion; a dot of `sun` on its edge for an answer not seen. The button "Conversa" of a computer has the same.
+8. **No amount is broken in two lines**, at 320 px and with text at 200% too: the bubble of an answer takes then all of the width.

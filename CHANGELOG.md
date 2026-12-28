@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.15.0 · média · 2026-12-28
+A conversa sabe onde você está
+- Ela diz sobre o que é, pela tela em que você está, e dá para tirar.
+- As sugestões mudam com a tela.
+- Dá para perguntar o que passou do costume no mês.
+- O que ela lança aparece num cartão, com Editar e Desfazer.
+- No celular, abre pela metade, com a tela ainda visível.
+
 ## 4.14.0 · média · 2026-12-28
 O Hoje mostra primeiro o que é seu
 - Seus lembretes e as tarefas da sua vez vêm primeiro; as do outro ficam juntas numa linha.

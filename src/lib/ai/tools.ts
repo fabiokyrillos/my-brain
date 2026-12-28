@@ -25,7 +25,7 @@ import { WARN, detailWords, fullDay, readExpiries, rowWords, saidDay, savedWords
 import { HAS_FILES } from "@/lib/files";
 import * as finance from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, type HouseKey, type Removed, addItem, houseToday, undoHouse } from "@/lib/house";
-import { limitWords, limitsOverview } from "@/lib/limits";
+import { categoryUsual, limitWords, limitsOverview, usualGiven } from "@/lib/limits";
 import { holdPhotos } from "@/lib/inbox";
 import { askedParams, countedMonths, orderParams } from "@/lib/money-views";
 import { differenceWords, priceWords, recurringChanges } from "@/lib/recurring";
@@ -187,6 +187,12 @@ function financeTools(categories: finance.Category[]) {
       properties: { year: nullable({ type: "integer", description: "The year, YYYY. Null is the current one." }) },
     }),
     tool("limits_overview", "The monthly limits (tetos) of the categories that have one, against a month: what was spent, what is still to come, what is left or by how much it was passed. The most used first. A limit has no history: a past month is read against that of today.", {
+      type: "object",
+      additionalProperties: false,
+      required: ["month"],
+      properties: { month: nullable({ type: "string", description: "The month, YYYY-MM. Null is the current one." }) },
+    }),
+    tool("month_usual", "Each expense category of a month against what is usual for it (the median of its last settled months): what was spent, what is still to come in the month, what is usual, and by how much it is over or under that. The most over first. For the current month, also what was spent until today and in the same days of the month before and of a year before.", {
       type: "object",
       additionalProperties: false,
       required: ["month"],
@@ -906,6 +912,31 @@ async function limits(turn: Turn, a: Args) {
   };
 }
 
+/** The categories of a month beside what is usual for them, and the days of the current one beside the same of two others, as "Resumo" has them. */
+async function monthUsual(turn: Turn, a: Args) {
+  const today = houseToday();
+  const month = str(a.month, 7) ?? today.slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(month) || !finance.isDay(`${month}-01`)) return { error: "A month is written YYYY-MM." };
+  const period = finance.monthRange(month);
+  const state = finance.periodState(period, today);
+  const [usual, toDate] = await Promise.all([categoryUsual(turn.db, month), state === "current" ? finance.readMonthToDate(turn.db, month).catch((error) => (console.error(error), null)) : null]);
+  turn.totalled.push({ month, asked: {} });
+  const given = usualGiven(usual, state);
+  const compared = toDate ? finance.sameDays(toDate, turn.completeUntil).flatMap((o) => (o.before ? [{ days: o.words, spent: money(o.before.expense) }] : [])) : [];
+  const notes = [
+    ...(given.usual_is_made_of_months === 0 ? ["There is nothing usual to compare that month with, for lack of complete months: say so, and compare nothing."] : given.over === 0 ? ["No category is over what is usual: say so."] : []),
+    ...(state === "current" ? ["The month is under way: what is under usual may still be spent. Do not call it a saving."] : []),
+    ...(state === "ahead" ? ["The month has not begun: it only has what is already launched."] : []),
+    ...(state === "past" && finance.isPartial(period.to, turn.completeUntil) ? [partial(turn)] : []),
+  ];
+  return {
+    month: finance.monthLabel(month),
+    ...given,
+    ...(toDate ? { until_today: { spent: money(toDate.spent), same_days: compared.length > 0 ? compared : "none that can be compared" } } : {}),
+    ...(notes.length ? { notes } : {}),
+  };
+}
+
 /** What leaves the account in a month: `accountGiven` says what of it. */
 async function accountMonth(turn: Turn, a: Args) {
   const month = str(a.month, 7) ?? houseToday().slice(0, 7);
@@ -1054,6 +1085,7 @@ const HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unknown>> = {
   finance_totals: financeTotals,
   year_review: yearReview,
   limits_overview: limits,
+  month_usual: monthUsual,
   account_month: accountMonth,
   recurring_changes: priceChanges,
   tidy_count: tidyCount,
