@@ -1,5 +1,7 @@
 import type { Chore, HouseMember } from "@/lib/house";
+import type { Edit } from "@/components/edit-dialog";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
+import { deleteChore, updateChore } from "./actions";
 
 const YES_NO = { "1": "Sim", "0": "Não" };
 
@@ -11,6 +13,15 @@ export function WhoDoes({ members, value = null }: { members: HouseMember[]; val
     </Field>
   );
 }
+
+/** The dialog of a chore, wherever it opens: its fields, how a save is undone, and how it is deleted. */
+export const choreEdit = (c: Chore, members: HouseMember[], owner: string | null = null): Edit => ({
+  title: "Editar tarefa",
+  action: updateChore,
+  fields: <ChoreFields c={c} members={members} owner={owner} />,
+  before: { id: c.chore_id, title: c.title, every_days: String(c.every_days), next_due_on: c.next_due_on, assigned_to: owner ?? "", is_active: c.is_active ? "1" : "0" },
+  remove: { action: deleteChore, id: c.chore_id, also: "Apaga também o histórico dela." },
+});
 
 /** What a chore's dialog edits. `owner`: who always does it. `focus`: the field that it opens on, when it is not the first. */
 export function ChoreFields({ c, members, owner = null, focus }: { c: Chore; members: HouseMember[]; owner?: string | null; focus?: "every_days" }) {

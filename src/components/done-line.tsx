@@ -8,6 +8,7 @@ import { Icon, Spinner } from "./icons";
 import { Again, Notice } from "./notice";
 import { Pill, pillRoom } from "./pill";
 import { useTalk } from "./shell";
+import { CHANGED_SINCE } from "@/lib/put-off";
 import { firstLine } from "@/lib/talk";
 
 export const OFFLINE = "Não consegui falar com o servidor. Confira a conexão e tente de novo.";
@@ -112,7 +113,7 @@ export function Frame({ className, children }: { className: string; children: Re
     start(async () => {
       const error = await (done.undo?.() ?? Promise.resolve(null)).catch(() => OFFLINE);
       back.current = error ? null : (done.tick ?? "");
-      if (error || !done.gone) return say(error ? { error, retry: () => undo(done) } : { text: "Desfeito." });
+      if (error || !done.gone) return say(error ? { error, retry: error === CHANGED_SINCE ? undefined : () => undo(done) } : { text: "Desfeito." });
       sayOn(done.gone, { text: "Desfeito." });
       startTransition(() => router.replace(done.gone!));
     });

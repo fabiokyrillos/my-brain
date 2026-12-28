@@ -231,6 +231,13 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 51. "Todo mês" opens by day on a computer.
 52. The panel is of any list that edits.
 53. Every save of a transaction or of a recurring cost can be undone.
+54. "Hoje" is of the person who looks, and the other's things are one line (section 24).
+55. What has no turn is of both.
+56. The tone of being late has three steps, the same in the whole app.
+57. To put off is one press, and is undone.
+58. A thing that repeats is not put off.
+59. Money on "Hoje" is one line, the same strings as "Resumo", and can be hidden on a device.
+60. The amount that is hidden is not sent.
 
 ## 12. Finanças opens with what is left (phase 44)
 
@@ -343,3 +350,13 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 3. **Every head sorts, in place.** The address says it (`ordem`, `ordem-mes`), and the server is not asked. "1 mudou de preço" is a press that puts those first, and a second one puts the days back.
 4. **A recurring cost opens beside its table**, by the same `usePaneList` and `EditPane` as a transaction. The columns change when it comes and when it goes, and the pressed line stays where it was. A new one opens in the same place, empty.
 5. **Nothing reminds of paying**: the column of the month says what was found, "pago" or "ainda não", and a missing month in its own words.
+
+## 24. "Hoje" (phase 58)
+
+1. **The order says whose day it is.** On a phone: the head; the news, when there is some; the line of money; "Para você"; the trip; "Mural"; "Próximos dias"; "Vencimentos"; "Registros" and the way back to the conversation. A computer with 60rem of page (`trio:`) has the head, the money and the trip side by side, and three columns under them; with less, two. It is one grid (`TodayGrid`), written in the order of a phone and read by rows. A part with nothing in it is not there, but for "Para você" and "Mural".
+2. **"Para você"** is one list: what is late first, the longest first; then by the hour; then the chores; then the dates (`src/lib/today.ts`). What is with the other person is a `PersonFold` under it, closed, with the same lines.
+3. **A line has three controls**: the circle ticks it, the title opens its dialog, the clock puts it off.
+4. **How late it is has one tone** (`Lateness`, over `src/lib/late.ts`): quiet, `warning` up to seven days, `danger` from the eighth. No triangle: the words say how many days.
+5. **To put off** (`PutOff`): a sheet as high as its choices on a phone, a panel of 19rem under the clock on a computer. "Amanhã", "Daqui a 3 dias", "Semana que vem", each with its day, and any other day in a field that opens in place. A press does it.
+6. **The money is one card** that leads to "Resumo", with its words and its figure, and an eye beside it. Hidden, the figure is not in what the server sends. It never names a bill or a day to pay.
+7. **The trip** is the one large yellow of the page (`sun`), from 30 days before it begins until its last day. All its text is in ink.

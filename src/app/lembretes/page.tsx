@@ -1,22 +1,25 @@
 import type { Metadata } from "next";
 import { rows } from "@/lib/house";
+import { lateWords, reminderLate } from "@/lib/late";
 import { isMember, requireSession } from "@/lib/session";
 import { REMINDER, type Reminder, isOld, openReminders } from "@/lib/pending";
 import { EXAMPLE } from "@/lib/talk";
-import { formatDateTime } from "@/lib/time";
+import { formatDateTime, localParts, todayLocal } from "@/lib/time";
 import { RECURRENCES } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
-import { Block, Empty, Late, Row, Rows, WaysBack } from "@/components/block";
+import { Block, Empty, Lateness, Row, Rows, WaysBack } from "@/components/block";
 import { ButtonIcon, button } from "@/components/button";
 import { DeleteForm } from "@/components/delete-form";
 import { Fold } from "@/components/fold";
 import { NoticeForm } from "@/components/notice-form";
 import { Page, PageHead } from "@/components/page";
+import { PutOff } from "@/components/put-off";
 import { OpenTalk } from "@/components/shell";
 import { SubmitButton } from "@/components/submit-button";
 import { Tick } from "@/components/tick";
-import { createReminder, deleteReminder, reopenReminder, updateReminder } from "./actions";
-import { ReminderFields } from "./fields";
+import { deleteReminder, reopenReminder } from "./actions";
+import { reminderEdit } from "./fields";
+import { NewReminder } from "./new-reminder";
 
 export const metadata: Metadata = { title: "Lembretes · My Brain" };
 
@@ -27,27 +30,29 @@ export default async function RemindersPage() {
     rows<Reminder>(db.from("reminders").select(REMINDER).not("done_at", "is", null).order("done_at", { ascending: false }).limit(30), "done reminders"),
   ]);
   const now = new Date().getTime();
+  const today = todayLocal(tz);
   const old = all.filter((r) => isOld(r, tz));
   const open = all.filter((r) => !old.includes(r));
 
   const line = (r: Reminder) => {
-    const words = [formatDateTime(r.due_at, tz), r.recurrence !== "none" ? RECURRENCES[r.recurrence as keyof typeof RECURRENCES] : null, r.visibility === "household" ? "Nosso" : null]
-      .filter(Boolean)
-      .join(" · ");
+    const at = localParts(r.due_at, tz);
+    const { days, tone } = reminderLate({ ...at, due_at: r.due_at }, today, now);
+    const more = [r.recurrence !== "none" ? RECURRENCES[r.recurrence as keyof typeof RECURRENCES] : null, r.visibility === "household" ? "Nosso" : null].filter(Boolean);
     return (
       <Row
         key={r.id}
         id={`lembrete-${r.id}`}
         lead={<Tick kind="reminder" id={r.id} title={r.title} />}
         title={r.title}
-        meta={Date.parse(r.due_at) < now && !old.includes(r) ? <Late>{words}</Late> : words}
-        edit={{
-          name: `Editar: ${r.title}`,
-          title: "Editar lembrete",
-          action: updateReminder,
-          fields: <ReminderFields r={r} tz={tz} />,
-          remove: { action: deleteReminder, id: r.id },
-        }}
+        meta={
+          <>
+            {formatDateTime(r.due_at, tz)}
+            {tone === "quiet" ? null : <> · <Lateness tone={tone}>{days > 0 ? lateWords(days) : "já passou"}</Lateness></>}
+            {more.map((words) => ` · ${words}`)}
+          </>
+        }
+        control={r.recurrence === "none" && at.date <= today ? <PutOff kind="reminder" id={r.id} title={r.title} today={today} time={at.time} /> : null}
+        edit={{ name: `Editar: ${r.title}`, ...reminderEdit(r, tz) }}
       />
     );
   };
@@ -55,11 +60,7 @@ export default async function RemindersPage() {
   const opens = (await isMember())
     ? {
         label: "Novo lembrete",
-        form: (
-          <NoticeForm action={createReminder} submit={<SubmitButton className="self-end">Criar</SubmitButton>}>
-            <ReminderFields tz={tz} />
-          </NoticeForm>
-        ),
+        form: <NewReminder tz={tz} />,
       }
     : undefined;
 

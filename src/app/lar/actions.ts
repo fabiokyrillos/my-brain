@@ -33,15 +33,15 @@ export async function undoDone(_: Notice, form: FormData): Promise<Notice> {
 /** "Quem faz": a member, or null for "Revezamos". A form without the field leaves it as it is. */
 const assigned = (form: FormData) => (form.has("assigned_to") ? get(form, "assigned_to") || null : undefined);
 
-/** "Nova tarefa": due one interval from today, or today. */
-export async function createChore(_: Notice, form: FormData): Promise<Notice> {
+/** "Nova tarefa": due one interval from today, or today. Answers with its id, to undo it. */
+export async function createChore(_: Notice, form: FormData): Promise<string | { id: string }> {
   const { supabase } = await requireSession();
   const everyDays = whole(get(form, "every_days"));
   const today = houseToday();
   const nextDueOn = get(form, "due_today") || !(everyDays <= 730) ? today : addDays(today, everyDays);
   const saved = await saveChore(supabase, { title: get(form, "title"), everyDays, nextDueOn, isActive: true, assignedTo: assigned(form) });
   refresh();
-  return "error" in saved ? saved.error : null;
+  return "error" in saved ? saved.error : saved;
 }
 
 export async function updateChore(_: Notice, form: FormData): Promise<Notice> {

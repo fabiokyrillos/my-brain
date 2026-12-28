@@ -84,6 +84,9 @@ export function attentionRows(a: Attention, missing: Account["missing"] = []): A
   return rows.some(asks) ? rows : [];
 }
 
+/** Where an address leads to "Pede atenção", in "Resumo". */
+export const ATTENTION_ID = "pede-atencao";
+
 /** How many the head of the card says. */
 export const attentionCount = (rows: AttentionRow[]) => rows.filter(asks).length;
 

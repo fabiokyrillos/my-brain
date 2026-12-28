@@ -6,7 +6,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { Unread } from "@/components/unread";
 import type { Account } from "@/lib/account";
-import { type AttentionRow, attentionCount } from "@/lib/attention";
+import { type AttentionRow, ATTENTION_ID, attentionCount } from "@/lib/attention";
 import { counted } from "@/lib/text";
 import { Missing } from "./account";
 import { Some } from "./compromissos/some";
@@ -30,6 +30,7 @@ export async function AttentionBlock({ read, account, className }: { read: Promi
     return (
       <div className={className}>
         <Block
+          id={ATTENTION_ID}
           on="card"
           icon="warning"
           title="Pede atenção"

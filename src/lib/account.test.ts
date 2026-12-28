@@ -1,7 +1,8 @@
 // The words of "Sai da conta", on invented rows; every figure is one that the answer has. Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Account, type Verdict, OUT_PARTS, accountFoot, accountGiven, accountHero, accountLink, accountParts, accountTitle, accountWords, comingWords, invoiceRows, missingWords, monthOut, usualLevel, usualWords, verdictHero } from "./account.ts";
+import { uncut } from "./finance.ts";
+import { type Account, type Verdict, OUT_PARTS, accountFoot, accountGiven, accountHero, accountLink, accountParts, accountTitle, accountWords, comingWords, invoiceRows, missingWords, moneyLine, monthOut, usualLevel, usualWords, verdictHero } from "./account.ts";
 
 const none = { total: 0, items: 0 };
 const nothing = { cards: [], other_cards: none, card_recurring: none, direct_later: none, direct_recurring: none, cards_total: 0, total: 0 };
@@ -236,6 +237,21 @@ test("the hero's figure: the amount of the database, without its sign when the l
 test("the hero's tag: the verdict of the answer, bad only when negative, and none without one", () => {
   const tag = (verdict: Verdict["verdict"]) => verdictHero(now, judged({ verdict }), "2030-08").tag;
   assert.deepEqual([tag("folgado"), tag("justo"), tag("negativo"), tag(null)], [{ text: "Mês folgado", bad: false }, { text: "Mês justo", bad: false }, { text: "Mês negativo", bad: true }, undefined]);
+});
+
+test("the line of money of Hoje: the label and the figure of the hero, and one state", () => {
+  const line = (more: Partial<Verdict>, a: Account = now) => moneyLine(a, judged(more), "2030-08");
+  assert.deepEqual({ ...line({}), amount: plain(line({}).amount) }, { label: "Deve sobrar na conta em agosto", amount: "R$ 1.400,00", state: { text: "Mês folgado", look: "good" } });
+  assert.deepEqual(line({ verdict: "justo" }).state, { text: "Mês justo", look: "plain" });
+  assert.deepEqual({ ...line({ verdict: "negativo", left: -20.5 }), amount: plain(line({ left: -20.5 }).amount) }, { label: "Deve faltar na conta em agosto", amount: "R$ 20,50", state: { text: "Mês negativo", look: "bad" } });
+  assert.deepEqual(line({ verdict: null, verdict_why: "no_usual", income_usual: null }).state, { text: "Renda ainda sem previsão", look: "plain" });
+  assert.equal(line({ verdict: null, verdict_why: "nothing_out" }).state, null);
+  // As in "Resumo", a statement that is missing takes the place of the verdict.
+  assert.deepEqual(line({}, { ...now, missing: [{ bank: "Banco Azul", have: 0, usual: 1 }] }).state, { text: "parcial", look: "warning" });
+  // Without the verdict, what "Resumo" opens with then.
+  const { label, value } = accountHero(now, "2030-08");
+  assert.deepEqual([moneyLine(now, null, "2030-08").label, moneyLine(now, null, "2030-08").state], [label, null]);
+  assert.equal(plain(moneyLine(now, null, "2030-08").amount), plain(uncut(value)));
 });
 
 test("the hero's sentence, in each state", () => {

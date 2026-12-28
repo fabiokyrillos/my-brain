@@ -19,12 +19,14 @@ const LOOKS = {
   drop: "rounded-card border-2 border-dashed border-control bg-card data-over:border-ink data-over:bg-sunken",
   /** All of it is only foreseen: its words say so too. */
   forecast: `rounded-card foreseen ${shade}`,
+  /** The one large yellow of a page: a trip that is near. All its text is in ink. */
+  sun: "rounded-card bg-sun text-ink [&_.text-muted]:text-ink",
   /** The day has come. */
   today: `rounded-card border border-control bg-sun-tint ${shade}`,
   /** Something to be done about what it holds. */
   warning: `rounded-card bg-warning-tint ${shade}`,
 };
-const ROOM = { ground: "", card: "p-4 [--gutter:1rem]", side: "wide:p-4 wide:[--gutter:1rem]", well: "p-3 [--gutter:0.75rem]", panel: "p-6 [--gutter:1.5rem]", paper: "p-4", drop: "p-4", forecast: "p-4", today: "p-4", warning: "p-4" };
+const ROOM = { ground: "", card: "p-4 [--gutter:1rem]", side: "wide:p-4 wide:[--gutter:1rem]", well: "p-3 [--gutter:0.75rem]", panel: "p-6 [--gutter:1.5rem]", paper: "p-4", drop: "p-4", forecast: "p-4", sun: "p-4", today: "p-4", warning: "p-4" };
 export type Ground = keyof typeof LOOKS;
 
 /** What marks the chosen one of a list: an edge in ink, and a rule at its left. */

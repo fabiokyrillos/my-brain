@@ -68,7 +68,7 @@ function useRoom(bar: React.RefObject<HTMLElement | null>) {
 export function DeskBar({ name, back, more = [], period, part, titled = false, narrow = false }: DeskHead & { name: React.ReactNode; back?: React.ReactNode; more?: Act[] }) {
   const bar = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
-  const [main] = useActs("main");
+  const [main] = useActs("main", "desk");
   const acts = [...more, ...useActs("more")];
   useScrolled((y) => setScrolled(y > 0));
   useRoom(bar);

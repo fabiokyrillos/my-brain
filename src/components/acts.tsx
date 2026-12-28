@@ -7,9 +7,10 @@ import type { IconName } from "./icons";
  * What can be done on a page and has its place in the frame: `main`, the pill at the foot of a phone and the primary button
  * at the top of a computer; `more`, the "⋯" of the top, whose words a computer shows while they fit. `phone`: in that "⋯"
  * only on a phone, since on a computer it stands beside the thing that it is of. `bar`: in the top bar of a phone once the head
- * of the page has gone up, in the place of what is there until then.
+ * of the page has gone up, in the place of what is there until then. `desk`: the primary button of a computer only, since a
+ * phone has it beside the thing that it is of.
  */
-export type Dock = "main" | "more" | "phone" | "bar";
+export type Dock = "main" | "more" | "phone" | "bar" | "desk";
 /** A link, or what opens a sheet (`show`, told which control was pressed). `icon`: it may stand in the top bar of a phone by itself. `short`: what the pill shows of its name. `mark`: attributes of its own. `desk`: only a computer has it. `count`: over its icon. `goes`: it opens nothing, and takes the person to something of the page. */
 export type Act = { label: string; short?: string; icon?: IconName; id?: string; desk?: boolean; count?: number; goes?: boolean } & ({ href: string; scroll?: false; mark?: Record<`data-${string}`, string>; show?: undefined } | { show: (from: HTMLElement) => void; href?: undefined });
 

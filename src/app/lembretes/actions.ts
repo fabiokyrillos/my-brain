@@ -24,16 +24,16 @@ function read(formData: FormData) {
   return { title, notes, date, time, wrong };
 }
 
-/** Each action answers with a line for the person when it did not save, or null. A new one follows the rules of `reminderRow`. */
-export async function createReminder(_: string | null, formData: FormData): Promise<string | null> {
+/** Each action answers with a line for the person when it did not save, or null. A new one follows the rules of `reminderRow`, and answers with its id, to undo it. */
+export async function createReminder(_: string | null, formData: FormData): Promise<string | { id: string }> {
   const { supabase, userId, timezone } = await requireMember();
   const { wrong, ...asked } = read(formData);
   if (wrong) return wrong;
   const made = reminderRow({ userId, timezone }, { ...asked, visibility: formData.get("visibility"), recurrence: formData.get("recurrence") });
   if ("error" in made) return NOT_SAVED;
-  const { error } = await supabase.from("reminders").insert(made.row);
+  const { data } = await supabase.from("reminders").insert(made.row).select("id").maybeSingle();
   refresh();
-  return error ? NOT_SAVED : null;
+  return data ? { id: data.id as string } : NOT_SAVED;
 }
 
 export async function updateReminder(_: string | null, formData: FormData): Promise<string | null> {
