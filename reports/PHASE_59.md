@@ -36,7 +36,7 @@ Compared as text, the whole of what is sent to the model, in 4.14.0 and here:
 
 ## Checks of this phase
 
-Production build against the local database, invented rows, two invented members, a fixed "today" (2026-12-28), a scripted model. 4.14.0 ran beside it where the two are compared. Ten times each, or more. **The real model was not called**: that it follows the new rules is for the owner to see, with the list below. Each guard was then broken on purpose, in the checks' own copy, in twenty-four sets; the last column says whether the check noticed.
+Production build against the local database, invented rows, two invented members, a fixed "today" (2026-12-28), a scripted model. 4.14.0 ran beside it where the two are compared. Ten times each, or more. **The real model was not called**: that it follows the new rules is for the owner to see, with the list below. The app was then broken on purpose, in the checks' own copy, in twenty-four sets of faults; the last column says whether a check of that row noticed, and what was never seen to fail is told under the table.
 
 | What was done, or seen | Result | Broken on purpose |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ What they showed, and was put right:
 - **Faults of the checks, and not of the app**: several conversations of one person at once. One that waits for its answer, or has one not seen, is opened first, as in 4.14.0, so the parts that count those states run one at a time.
 - **Once, in some 240 openings, a panel had nothing in it for 30 seconds**, while many checks ran at once. It did not come back in 180 more, and its cause is not known.
 
-Of the 181 kinds of line that these checks have, the twenty-four sets made 164 fail. The other 17 come after a line that had already stopped its part (the draft that stays, minimising, back), are guards of the check itself, are rules of the database, which this phase does not touch (who is no member, the other member's conversation), or compare a month to come, whose strings were broken only in part.
+Of the 181 kinds of line that these checks have, the twenty-four sets made 165 fail. The other 16 come after a line that had already stopped its part (the draft that stays, minimising, back), are guards of the check itself, are rules of the database, which this phase does not touch (who is no member, the other member's conversation), or compare a month to come, whose strings were broken only in part.
 
 ### The checks of the phases before
 
@@ -71,7 +71,7 @@ Phases 39 to 58, on the build of this version. What did not pass at once:
 
 - **The same in 4.14.0**, where each was run again: phase 47, a drawing of its own beside three pictures (0/4); phase 55, a file let go (0/10); phase 41, the pill for a note, which "Hoje" has had beside "Mural" since 4.14.0 (70/80); "Hoje" at 390 px with the text at 200%, a word out of its line in "já passou" (36/37).
 - **As in the versions before**: phase 45, 319/320, a text that only a screen reader has; phase 41, 36/37 on what a first screen shows, and 48/54 twice on the bar of "Lançamentos"; phase 58, the first part of "Hoje", 39 ms beside 36 in 4.13.0.
-- **Faults of the run**, which passed when run again by themselves: a folder that lacked, a port in use, two checks that share rows, and notes behind "Ver os N recados".
+- **Faults of the run**, which passed when run again by themselves: a folder that lacked, a port in use, two checks that share rows, a line that left the page as the check pressed it, and notes behind "Ver os N recados".
 
 ## The suggestions, and what each gave
 
@@ -101,7 +101,12 @@ With the invented household, by the tool that the scripted model called:
 
 ## What the pictures showed
 
-To be written once they are taken.
+884 pictures, at 390 and 1440 px, with nothing missing of the 825 of phase 58; 59 are of new states: the subject of fifteen pages, the subject taken away, both heights, the keyboard, a phone on its side, 200% of text, the cards, "Editar" and what follows it, and the two states of the button.
+
+- **The title of a conversation, which is pressed to rename it, was 22 px high on a phone**, as the head had become one line. It is 40 px now, down to the foot of the head, so that the bar over it keeps its place. The pictures of the conversation, and its checks, were made again on that code.
+- **Nothing scrolls sideways, and no page had an error.** Outside the conversation, what differs from phase 58 is the number of the version, "Novidades", the hour of the run, the links drawn at random and the moments drawn.
+- **One picture came out with no style at all** (the list of a trip, on a computer). It did not come back in 120 openings of that page, nor in 120 of 4.14.0; it was taken again.
+- **"Análise" on a computer looked slower** in the one measure that the pictures make, 700 ms beside 276. Measured twelve times each, one after the other, it is 704 ms here and 696 in 4.14.0: one amount comes with its block, or 300 ms after it.
 
 ## Deviations
 
