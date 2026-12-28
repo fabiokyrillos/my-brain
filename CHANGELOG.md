@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.14.0 · média · 2026-12-28
+O Hoje mostra primeiro o que é seu
+- Seus lembretes e as tarefas da sua vez vêm primeiro; as do outro ficam juntas numa linha.
+- Dá para adiar um lembrete ou uma tarefa direto da lista, e desfazer.
+- Quanto sobra no mês aparece no Hoje, com um olho para esconder o valor.
+- A próxima viagem aparece quando faltam 30 dias.
+
 ## 4.13.0 · média · 2026-12-28
 Compromissos inteiro numa olhada
 - No computador, as compras parceladas e o que se repete todo mês ficam lado a lado, em tabelas que ordenam por qualquer coluna.

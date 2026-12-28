@@ -7,8 +7,6 @@ import { localParts, todayLocal } from "@/lib/time";
 import { AREAS, type Area, KINDS, type Kind } from "@/lib/vocab";
 import { Block, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
-import { IconTile } from "@/components/card";
-import { KIND_ICONS } from "@/components/stand";
 
 type Entry = { id: string; occurred_at: string; kind: Kind; area: Area | null; summary: string | null; raw_text: string; expires_on: string | null };
 type Shown = Entry & { expiry?: Expiry };
@@ -29,11 +27,11 @@ export function Latest({ entries, timezone: tz }: { entries: Shown[]; timezone: 
   const today = todayLocal(tz);
   return (
     <Block title="Registros" action={<Link href="/registros" className={button.tonal}>Ver todos</Link>}>
-      <Rows>
+      <Rows close="two">
         {entries.map((e) => (
           <Row
             key={e.id}
-            picture={<IconTile icon={KIND_ICONS[e.kind]} />}
+            alike
             title={<span className="block truncate">{entryTitle(e)}</span>}
             meta={[nearDay(localParts(e.occurred_at, tz).date, today), KINDS[e.kind], e.area && AREAS[e.area], e.expiry && cardWords(e.expiry)].filter(Boolean).join(" · ")}
             href={`/registros?id=${e.id}`}

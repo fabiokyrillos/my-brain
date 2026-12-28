@@ -830,3 +830,11 @@ One line per decision, newest last.
 - 2026-12-28: Every save of a transaction or of a recurring cost can be undone, from its dialog too, on a phone and on a computer; pausing one too, and making one, whose way back deletes it.
 - 2026-12-28: What stands under its control and dims nothing does not take the scrollbar of the page.
 - 2026-12-28: The line that opens beside its table stays where it was in the window, by the scroll; where the page is too short for that, it is made longer until the person scrolls.
+- 2026-12-28: "Hoje" is of the person who looks: their reminders, the chores of their turn and the dates of the day are one list, and what is with the other person is one line under it, closed, by the coordinator.
+- 2026-12-28: A chore whose turn nobody knows is of both: each member has it in their own list, by the coordinator.
+- 2026-12-28: Being late has three steps in the whole app, by one rule (`src/lib/late.ts`): quiet; a warning up to seven days, or with the hour of today gone; danger from the eighth day on. "Pendências", which was never in red, follows it too, by the coordinator.
+- 2026-12-28: To put off is one press, from the line of the thing, and is undone; "Desfazer" puts back the value that was there, and only when nobody changed it since, by the coordinator.
+- 2026-12-28: A reminder that repeats is not put off, as that would move all those to come: its title opens it, by the coordinator.
+- 2026-12-28: The money on "Hoje" is one line with the very words and figure that "Resumo" opens with, never a bill nor a day to pay, and it can be hidden on a device, by the coordinator.
+- 2026-12-28: The amount that is hidden is not sent: the choice is a cookie that the server reads.
+- 2026-12-28: "Retomar a conversa" stays at the foot of "Hoje": the button of the conversation opens a new one after 30 minutes, and this line goes back to the last one whenever it was.

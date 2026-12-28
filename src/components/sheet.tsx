@@ -8,10 +8,13 @@ import { Dialog, LeaveButton, dialogTitle, useCloseSheet } from "./dialog";
 import { type Done, useSay } from "./done-line";
 import { Saved } from "./saved";
 import { iconButton } from "./icon-button";
-import { Icon } from "./icons";
+import { Icon, type IconName } from "./icons";
 import { useLeave } from "./leave";
 import { followSaved } from "./motion";
 import { Notice } from "./notice";
+
+/** In pixels of the page. */
+export type Under = { x: number; y: number; small?: boolean; up?: boolean };
 
 /** What a sheet shows of being one: a bar at its top, which is dragged. */
 export const Grabber = ({ className = "desk:hidden" }: { className?: string }) => <span aria-hidden className={`mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-control ${className}`} />;
@@ -26,9 +29,9 @@ export const WholeSheet = Whole.Provider;
  * the height at which it opens on a phone, half of it for a choice or a few actions, nearly all of it for what has a text
  * field; it is dragged from one to the other, and its bar, pressed, does the same. One that holds only buttons (`fit`) is as
  * high as they are, up to the half, and is only dragged away. `aside`: a control in its head, under its name where there is
- * no room beside it. `under`: on a computer, the point of the page that it opens at, under its control, with nothing dimmed. How it is left is of `Dialog`.
+ * no room beside it. `under`: on a computer, the point of the page that it opens at, under its control, with nothing dimmed; `small`: a few choices, 18rem wide; `up`: over the control, which has no room under it. How it is left is of `Dialog`.
  */
-export function Sheet({ title, aside, size = "large", field = size === "large", under, children, ...opened }: { title: React.ReactNode; aside?: React.ReactNode; size?: Height | typeof FIT; field?: boolean; under?: { x: number; y: number } | null; children: React.ReactNode } & Pick<React.ComponentProps<typeof Dialog>, "closed" | "opener" | "open" | "stays">) {
+export function Sheet({ title, aside, size = "large", field = size === "large", under, children, ...opened }: { title: React.ReactNode; aside?: React.ReactNode; size?: Height | typeof FIT; field?: boolean; under?: Under | null; children: React.ReactNode } & Pick<React.ComponentProps<typeof Dialog>, "closed" | "opener" | "open" | "stays">) {
   const id = useId();
   const [height, setHeight] = useState(size);
   return (
@@ -37,7 +40,7 @@ export function Sheet({ title, aside, size = "large", field = size === "large", 
       aria-labelledby={id}
       turn={height === FIT ? undefined : setHeight}
       data-size={height}
-      data-under={under ? "" : undefined}
+      data-under={under ? `${under.small ? "small" : ""} ${under.up ? "up" : ""}`.trim() : undefined}
       style={under ? ({ "--x": `${under.x}px`, "--y": `${under.y}px` } as React.CSSProperties) : undefined}
       className="flex-col overflow-hidden bg-card text-left text-body font-normal whitespace-normal text-ink open:flex data-ghost:flex"
       {...opened}
@@ -104,7 +107,7 @@ export function useSheet(first = false) {
 }
 
 /** A control that has its place in the frame has none on the page. */
-export const docked = (dock?: Dock | null) => (!dock || dock === "bar" ? "" : dock === "phone" ? "phone:hidden" : "hidden!");
+export const docked = (dock?: Dock | null) => (!dock || dock === "bar" ? "" : dock === "phone" ? "phone:hidden" : dock === "desk" ? "desk:hidden" : "hidden!");
 
 export const LOOKS = {
   /** The whole row, which is `relative`, answers to the press. */
@@ -127,6 +130,8 @@ export type Opens = {
   label: string;
   title?: React.ReactNode;
   look?: "button" | "main" | "tonal" | "more";
+  /** Before its word, on the page. */
+  icon?: IconName;
   /** An address may open it. */
   open?: boolean;
   /** Tried first, with the control that was pressed: when it answers true, there is no sheet. */
@@ -144,7 +149,7 @@ export type Opens = {
  * else can be done to a thing (`fields`: with something to fill in too). A save closes it and says so; with `stays`, the form is there for the next one. `phone`: it has no
  * control on the page at all, only in the frame.
  */
-export function Opener({ label, title = label, look = "button", open: first = false, instead, dock, named = label, short, menu = false, fields = false, stays = false, phone = false, children }: Opens & { menu?: boolean; fields?: boolean; stays?: boolean; phone?: boolean; children: React.ReactNode }) {
+export function Opener({ label, title = label, icon, look = "button", open: first = false, instead, dock, named = label, short, menu = false, fields = false, stays = false, phone = false, children }: Opens & { menu?: boolean; fields?: boolean; stays?: boolean; phone?: boolean; children: React.ReactNode }) {
   const { open, opener, show, closed } = useSheet(first);
   const remember = useLeave(opener);
   const say = useSay();
@@ -154,6 +159,7 @@ export function Opener({ label, title = label, look = "button", open: first = fa
     <>
       {phone ? null : (
         <button ref={opener} type="button" aria-haspopup="dialog" aria-label={look === "more" ? label : undefined} onClick={(e) => press(e.currentTarget)} className={`${LOOKS[look]} ${docked(dock)}`}>
+          {icon ? <Icon name={icon} size={18} stroke={2.4} /> : null}
           {look === "more" ? <Icon name="more" /> : label}
         </button>
       )}

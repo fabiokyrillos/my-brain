@@ -62,6 +62,26 @@ export function GroupFold({ title, count, open = false, children }: { title: str
   );
 }
 
+/** What is with another person, as one line under what is of the one who looks: who, how many things, and an arrow. It opens them in place, and is closed to begin with. */
+export function PersonFold({ name, of, children }: { name: string; of: string; children: React.ReactNode }) {
+  return (
+    <details className="group/part -mt-1 under-top" onKeyDown={shutByEscape}>
+      <summary onClick={keepPlace} className="press flex min-h-row cursor-pointer list-none items-center gap-1 rounded-field py-1 [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className="-ml-2 grid w-11 shrink-0 place-items-center desk:w-9">
+          <span className="grid size-7 place-items-center rounded-full bg-well text-meta font-bold uppercase desk:size-5.5">{[...name][0]}</span>
+        </span>
+        <span className="min-w-0 flex-1 wrap-anywhere">
+          <span className="font-semibold">Com {name}</span> <span className="text-muted">{of}</span>
+        </span>
+        <span className="grid size-icon shrink-0 place-items-center">
+          <Icon name="down" size={18} className="text-muted transition-transform duration-fast group-open/part:rotate-180" />
+        </span>
+      </summary>
+      {children}
+    </details>
+  );
+}
+
 /** One line of small type that opens the line that goes with it. `one`: of all those of this name on a page, one is open at a time. */
 export function LineFold({ one, line, children }: { one: string; line: React.ReactNode; children: React.ReactNode }) {
   return (

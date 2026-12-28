@@ -59,6 +59,14 @@ export function formOf(values: Record<string, string>) {
 }
 export const idForm = (id: string) => formOf({ id });
 
+/** A form that makes something: what is saved can be taken back, which deletes it. `make` answers with the id of what it made, or with a line about why it did not. */
+export const making =
+  (make: (previous: null, typed: FormData) => Promise<string | { id: string }>, remove: NoticeAction): NoticeAction =>
+  async (_, typed) => {
+    const made = await make(null, typed);
+    return typeof made === "string" ? made : { done: { text: "Salvo.", undo: sending(remove, { id: made.id }) } };
+  };
+
 /** The way back of what an action did: it, or the one that does the opposite, told these `values`. It answers with a line when it failed. */
 export const sending = (action: NoticeAction, values: Record<string, string>) => async () => {
   const answer = await action(null, formOf(values));

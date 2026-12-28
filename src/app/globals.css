@@ -359,6 +359,14 @@
     }
   }
 }
+/* Three columns of short blocks: Hoje. */
+@custom-variant trio {
+  @media (width >= 64rem) and (pointer: fine) {
+    @container page (width >= 60rem) {
+      @slot;
+    }
+  }
+}
 /* Two tables side by side, or one under the other. */
 @custom-variant paired {
   @media (width >= 64rem) and (pointer: fine) {
@@ -679,10 +687,18 @@
   @media (width >= 64rem) and (pointer: fine) {
     [data-over][data-under] {
       position: absolute;
-      inset: calc(var(--y) + 0.375rem) auto auto min(var(--x), 100vw - 29rem);
-      width: 27rem;
+      --wide: 27rem;
+      inset: calc(var(--y) + 0.375rem) auto auto max(1rem, min(var(--x), 100vw - var(--wide) - 2rem));
+      width: var(--wide);
       max-height: calc(100dvh - 8rem);
       margin: 0;
+    }
+    /* A few choices, for one thing of a list; over its control where there is no room under it. */
+    [data-over][data-under~="small"] {
+      --wide: 19rem;
+    }
+    [data-over][data-under~="up"] {
+      inset-block: auto calc(100dvh - var(--y) + 0.375rem);
     }
     [data-over][data-under]::backdrop {
       background-color: transparent;

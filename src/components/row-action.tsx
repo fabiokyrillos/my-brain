@@ -7,8 +7,8 @@ import { useLeave } from "./leave";
 import { goingRow, rowOf } from "./motion";
 import { Again, Notice } from "./notice";
 
-/** `undo`: how it is taken back, when it can be. */
-export type Outcome = { error: string } | { undo?: () => Promise<string | null> };
+/** `undo`: how it is taken back, when it can be. `said`: what the page says of it, when only the answer knows. */
+export type Outcome = { error: string } | { undo?: () => Promise<string | null>; said?: string };
 
 /** What went wrong with the thing of a row, at the foot of that row, with its way to try again. */
 export function Beside({ row, onRetry, children }: { row: HTMLElement; onRetry: () => void; children: React.ReactNode }) {
@@ -52,7 +52,7 @@ export function useRowAction(control: RefObject<HTMLElement | null>, { id, said,
       starts?.();
       const done = await run().catch(() => ({ error: OFFLINE }));
       if (!("error" in done)) {
-        say({ text: said, undo: done.undo, tick: id });
+        say({ text: done.said ?? said, undo: done.undo, tick: id });
         await moving.close();
         return;
       }

@@ -263,6 +263,23 @@ export function verdictHero(a: Account, v: Verdict, month: string): Hero {
   };
 }
 
+/**
+ * The line of money of Hoje: what "Resumo" opens with, the same strings, and what it says of the month beside that: that a
+ * statement is missing, the verdict, or, with neither because no usual income is known yet, that in few words.
+ */
+export function moneyLine(a: Account, v: Verdict | null, month: string): { label: string; amount: string; state: { text: string; look: "good" | "plain" | "bad" | "warning" } | null } {
+  const { label, value, tag } = v ? verdictHero(a, v, month) : accountHero(a, month);
+  const state =
+    a.missing.length > 0
+      ? ({ text: PARTIAL, look: "warning" } as const)
+      : tag
+        ? ({ text: tag.text, look: tag.bad ? "bad" : v?.verdict === "folgado" ? "good" : "plain" } as const)
+        : v?.verdict_why === "no_usual"
+          ? ({ text: "Renda ainda sem previsão", look: "plain" } as const)
+          : null;
+  return { label, amount: formatMoney(value), state };
+}
+
 /** What the chart of the months around says of one of them. `values`: what left, what is due and what is foreseen, as `OUT_PARTS` names them. */
 export type MonthOut = { month: string; name: string; open: string; whole: number; values: number[]; ahead: boolean; foreseen: boolean; said: string };
 export const OUT_PARTS = ["Já saiu", "Ainda vence", FORECAST];

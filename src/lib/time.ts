@@ -2,8 +2,13 @@
 
 export const DEFAULT_TIMEZONE = "America/Recife";
 
-function parts(date: Date, timeZone: string) {
-  const fmt = new Intl.DateTimeFormat("en-CA", {
+/** One for each time zone, kept: to make one costs far more than to use it, and a list asks for one on every line. */
+const clocks = new Map<string, Intl.DateTimeFormat>();
+
+function clockOf(timeZone: string) {
+  const kept = clocks.get(timeZone);
+  if (kept) return kept;
+  const made = new Intl.DateTimeFormat("en-CA", {
     timeZone,
     year: "numeric",
     month: "2-digit",
@@ -13,6 +18,12 @@ function parts(date: Date, timeZone: string) {
     second: "2-digit",
     hourCycle: "h23",
   });
+  clocks.set(timeZone, made);
+  return made;
+}
+
+function parts(date: Date, timeZone: string) {
+  const fmt = clockOf(timeZone);
   const p = Object.fromEntries(fmt.formatToParts(date).map((x) => [x.type, x.value]));
   return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}`, second: p.second };
 }

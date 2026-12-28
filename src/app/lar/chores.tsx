@@ -1,18 +1,20 @@
 import Link from "next/link";
-import { Block, DayMonth, Empty, Late, Row, Rows } from "@/components/block";
+import { Block, DayMonth, Empty, Lateness, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { Columns } from "@/components/columns";
 import { Fold } from "@/components/fold";
 import { EditDialog } from "@/components/edit-dialog";
-import { CheckField, Field, Select, inputClass, pairClass } from "@/components/fields";
+import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { LOOKS, Meter } from "@/components/meter";
 import { NoticeForm } from "@/components/notice-form";
 import { Part, early } from "@/components/part";
+import { PutOff } from "@/components/put-off";
 import { PartShapes, RowsShape } from "@/components/shapes";
 import { SubmitButton } from "@/components/submit-button";
 import { StillRow } from "@/components/still-row";
 import { Segments } from "@/components/tabs";
 import { Tick, Ticked } from "@/components/tick";
+import { lateTone } from "@/lib/late";
 import type { Session } from "@/lib/session";
 import { activeChores } from "@/lib/pending";
 import { DEFAULT_TIMEZONE, addDays, isStale, relativeDay, startOfDay } from "@/lib/time";
@@ -37,8 +39,9 @@ import {
   rows,
   turnText,
 } from "@/lib/house";
-import { createChore, deleteChore, markDone, undoDone, updateChore } from "./actions";
-import { ChoreFields, WhoDoes } from "./chore-fields";
+import { markDone, undoDone } from "./actions";
+import { choreEdit } from "./chore-fields";
+import { NewChore } from "./new-chore";
 
 /** How far "Próximos dias" looks, and how far back "Feitas recentemente" goes, today included, with how many rows. */
 const AHEAD = 7;
@@ -113,7 +116,8 @@ export async function ChoresView({ session, all, year }: { session: Session; all
                     c={c}
                     house={house}
                     ticks
-                    meta={[c.status === "late" ? <Late key="state">{choreState(c.days_until)}</Late> : <b key="state" className="text-ink">hoje</b>, turnText(turns.get(c.chore_id))]}
+                    off
+                    meta={[c.status === "late" ? <Lateness key="state" tone={lateTone(-c.days_until)}>{choreState(c.days_until)}</Lateness> : <b key="state" className="text-ink">hoje</b>, turnText(turns.get(c.chore_id))]}
                   />
                 ))}
               </Rows>
@@ -261,27 +265,8 @@ function Recent({ recent, recorded, today }: { recent: Done[]; recorded: Done[];
   );
 }
 
-function NewChore({ members }: { members: HouseMember[] }) {
-  return (
-    <NoticeForm action={createChore} submit={<SubmitButton className="self-end">Criar</SubmitButton>}>
-      <Field label="Tarefa">
-        <input data-focus name="title" required maxLength={120} className={inputClass} />
-      </Field>
-      <div className={pairClass}>
-        <Field label="A cada quantos dias">
-          <input type="number" name="every_days" required min={1} max={730} defaultValue={7} className={inputClass} />
-        </Field>
-        <WhoDoes members={members} />
-      </div>
-      <CheckField name="due_today" value="1">
-        Vence hoje
-      </CheckField>
-    </NoticeForm>
-  );
-}
-
-/** `ticks`: its leading slot is the Tick; a row with another `lead` is marked as done from its menu. */
-function ChoreRow({ c, house, ticks = false, lead, meta }: { c: Chore; house: House; ticks?: boolean; lead?: React.ReactNode; meta: React.ReactNode[] }) {
+/** `ticks`: its leading slot is the Tick; a row with another `lead` is marked as done from its menu. `off`: it may be put off. */
+function ChoreRow({ c, house, ticks = false, off = false, lead, meta }: { c: Chore; house: House; ticks?: boolean; off?: boolean; lead?: React.ReactNode; meta: React.ReactNode[] }) {
   const said = meta.filter(Boolean);
   return (
     <Row
@@ -289,6 +274,7 @@ function ChoreRow({ c, house, ticks = false, lead, meta }: { c: Chore; house: Ho
       lead={ticks ? <Tick kind="chore" id={c.chore_id} title={c.title} /> : lead}
       title={c.title}
       meta={said.length > 0 ? said.map((m, i) => (i === 0 ? m : <span key={i}> · {m}</span>)) : null}
+      control={off ? <PutOff kind="chore" id={c.chore_id} title={c.title} today={houseToday()} /> : null}
       menu={{
         label: `Mais opções: ${c.title}`,
         fields: c.is_active,
@@ -311,13 +297,7 @@ function ChoreRow({ c, house, ticks = false, lead, meta }: { c: Chore; house: Ho
               </Fold>
             ) : null}
             <div>
-              <EditDialog
-                look="tonal"
-                title="Editar tarefa"
-                action={updateChore}
-                remove={{ action: deleteChore, id: c.chore_id, also: "Apaga também o histórico dela." }}
-                fields={<ChoreFields c={c} members={house.members} owner={house.owners.get(c.chore_id)} />}
-              >
+              <EditDialog look="tonal" {...choreEdit(c, house.members, house.owners.get(c.chore_id))}>
                 Editar
               </EditDialog>
             </div>

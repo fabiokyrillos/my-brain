@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
@@ -12,6 +13,7 @@ import { HOUSE_KEYS, addItem, undoHouse } from "@/lib/house";
 import { type UsDone, undoUs } from "@/lib/us";
 import { localParts } from "@/lib/time";
 import { oneOf } from "@/lib/vocab";
+import { HIDE_COOKIE } from "./money";
 
 export async function signOut() {
   const supabase = await createClient();
@@ -125,14 +127,24 @@ export async function completeReminder(id: string): Promise<{ error: string } | 
   return { was: { title: before.title, notes: before.notes ?? "", date, time, recurrence: before.recurrence, visibility: before.visibility } };
 }
 
+/** The eye of the line of money: whether the amount is hidden on this device. The page comes again with it, or without. */
+export async function hideAmount(hide: boolean) {
+  await requireSession();
+  const kept = await cookies();
+  if (hide === true) kept.set(HIDE_COOKIE, "1", { path: "/", maxAge: 400 * 24 * 60 * 60, httpOnly: true, sameSite: "lax" });
+  else kept.delete(HIDE_COOKIE);
+  refresh();
+}
+
 // The board.
 
-export async function addNote(_: string | null, formData: FormData): Promise<string | null> {
+/** Answers with the id of the new note, to undo it. */
+export async function addNote(_: string | null, formData: FormData): Promise<string | { id: string }> {
   const { supabase } = await requireSession();
   const saved = await saveNote(supabase, String(formData.get("content") ?? ""));
   if ("error" in saved) return saved.error;
   refresh();
-  return null;
+  return saved;
 }
 
 export async function editNote(_: string | null, formData: FormData): Promise<string | null> {

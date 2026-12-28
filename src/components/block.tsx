@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Tone } from "@/lib/late";
 import { shortMonth } from "@/lib/time";
 import { type Edit, EditDialog } from "./edit-dialog";
 import { Icon, type IconName } from "./icons";
@@ -178,9 +179,11 @@ export function DateFeature({ date, label, title, meta, state, today, edit }: { 
   );
 }
 
-export function Rows({ label, children }: { label?: string; children: React.ReactNode }) {
+const CLOSE = { two: "-mt-1 *:min-h-12 *:py-0.5 desk:mt-0 desk:*:min-h-row desk:*:py-1", one: "-mt-1 *:min-h-11 *:py-0 desk:mt-0 desk:*:min-h-row desk:*:py-1" };
+/** `close`: on a page of many short lists, each line only as high as a finger and its words ask for, `two` lines of them or `one`. */
+export function Rows({ label, close, children }: { label?: string; close?: keyof typeof CLOSE; children: React.ReactNode }) {
   return (
-    <ul aria-label={label} className="divide-y divide-line">
+    <ul aria-label={label} className={`divide-y divide-line ${close ? CLOSE[close] : ""}`}>
       {children}
     </ul>
   );
@@ -195,7 +198,7 @@ export function Rows({ label, children }: { label?: string; children: React.Reac
  * file, or a page of another site, and opens in a new tab. A line that answers to a press as a whole ends in a chevron, and
  * no other does, but for `alike`; `control`, after it, is what else may be done to the thing. `done`: what is over, struck through, with
  * its ways back in `foot`. `alike`: in a list whose rows all open the same kind of thing, whose chevron is not repeated on
- * each; its title is in one line, but for large text. `pick`: the whole line is the label of a mark, and `foot` is what the marked thing asks for.
+ * each; its title is in one line, but for large text, or, with `whole`, in as many as it takes. `pick`: the whole line is the label of a mark, and `foot` is what the marked thing asks for.
  */
 export function Row({
   before,
@@ -239,7 +242,7 @@ export function Row({
   menu?: { label: string; title: React.ReactNode; form: React.ReactNode; fields?: boolean };
   /** Its title is a control of its own that answers for the whole line. */
   leads?: boolean;
-  alike?: boolean;
+  alike?: boolean | "whole";
   /** What may also be done to it, 8 px away from what the line does. */
   control?: React.ReactNode;
   done?: boolean;
@@ -257,6 +260,8 @@ export function Row({
   const lines = roomy ? [meta].flat().filter(Boolean) : [];
   const pressed = leads || !!href || !!onPress || edit?.look === "line";
   const Line = pick ? "label" : "div";
+  // What stands at its end in the first line, a pencil or "⋯", has the other control beside it, and not lower.
+  const level = control && !trail && (menu || (edit && edit.look !== "line"));
   const under = foot ? <div className="w-full min-w-0 wrap-anywhere">{foot}</div> : null;
   const line = (
     <Line className={`flex flex-wrap items-center gap-1 ${roomy ? "min-h-10 desk:min-h-8" : "min-h-line"}`}>
@@ -284,7 +289,7 @@ export function Row({
           </button>
         ) : edit?.look === "line" ? (
           <EditDialog {...edit} look="line">
-            <span data-words className={alike ? "block font-semibold @min-[18rem]/page:truncate" : undefined}>{title}</span>
+            <span data-words className={alike === true ? "block font-semibold @min-[18rem]/page:truncate" : alike ? "font-semibold" : undefined}>{title}</span>
           </EditDialog>
         ) : (
           <span data-words className={done ? "line-through decoration-1" : ""}>{title}</span>
@@ -301,7 +306,7 @@ export function Row({
         {children}
       </div>
       {trail || pressed || control ? (
-        <div className={`ml-auto flex max-w-full shrink-0 items-center justify-end gap-1 text-right ${roomy ? "flex-wrap" : "pl-2"}`}>
+        <div className={`ml-auto flex max-w-full shrink-0 items-center justify-end gap-1 text-right ${roomy ? "flex-wrap" : "pl-2"} ${level ? "self-start" : ""}`}>
           {roomy ? trail : trail ? <div className="min-w-0">{trail}</div> : null}
           {pressed && !alike ? <Icon name="right" size={18} className="text-muted" /> : null}
           {control ? <div className="relative z-over ml-1">{control}</div> : null}
@@ -358,7 +363,11 @@ export function MonthYear({ date }: { date: string }) {
   );
 }
 
-/** What is past its day, in words, with an icon: never by colour alone. */
+const TONES: Record<Tone, string> = { quiet: "", warning: "font-semibold text-warning", danger: "font-semibold text-danger" };
+/** The words that say how late a reminder or a chore is, in the tone of src/lib/late.ts, which they never leave to the colour alone. They stay together on one line, unless they are longer than it. */
+export const Lateness = ({ tone, children }: { tone: Tone; children: React.ReactNode }) => (tone === "quiet" ? children : <span className={`inline-block max-w-full ${TONES[tone]}`}>{children}</span>);
+
+/** What failed or is wrong, in words, with an icon: never by colour alone. */
 export function Late({ children }: { children: React.ReactNode }) {
   return (
     <span className="text-danger">
