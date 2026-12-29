@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Tone } from "@/lib/late";
-import { shortMonth } from "@/lib/time";
 import { type Edit, EditDialog } from "./edit-dialog";
 import { Icon, type IconName } from "./icons";
 import { LinkPending } from "./link-pending";
@@ -297,17 +296,6 @@ export function DayMonth({ date }: { date: string }) {
     <span className="flex flex-col items-center leading-none">
       <span className="font-semibold">{day}</span>
       <span className="text-nav text-muted">{month}</span>
-    </span>
-  );
-}
-
-/** The same for what is remembered by its month: the month over the year. */
-export function MonthYear({ date }: { date: string }) {
-  const [month, year] = shortMonth(date).split(" ");
-  return (
-    <span className="flex flex-col items-center leading-none">
-      <span className="font-semibold">{month}</span>
-      <span className="text-nav text-muted">{year}</span>
     </span>
   );
 }
