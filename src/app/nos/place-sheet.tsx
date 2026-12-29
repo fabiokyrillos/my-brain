@@ -23,25 +23,25 @@ import { peekCard } from "@/components/surface";
 export type Pin = { id: string; name: string; facts: string; kind: PlaceKind; wished: boolean; visits: number; pictured: boolean; latitude: number; longitude: number };
 
 /** The story of one place, read when its pin is pressed and again whenever the page behind it is; undefined while it comes. */
-function useStory(pin: Pin | undefined): [Story | null | "failed" | undefined, () => void] {
+function useStory({ id, visits }: { id?: string; visits?: number } = {}): [Story | null | "failed" | undefined, () => void] {
   const [read, setRead] = useState<{ id: string; story: Story | null | "failed" }>();
   const [tries, setTries] = useState(0);
   useEffect(() => {
-    if (!pin) return;
+    if (!id) return;
     let gone = false;
     const keep = (story: Story | null | "failed") => {
-      if (!gone) setRead({ id: pin.id, story });
+      if (!gone) setRead({ id, story });
     };
-    placeStory(pin.id).then(keep, () => keep("failed"));
+    placeStory(id).then(keep, () => keep("failed"));
     return () => {
       gone = true;
     };
-  }, [pin, tries]);
+  }, [id, visits, tries]);
   const again = () => {
     setRead(undefined);
     setTries(tries + 1);
   };
-  return [pin && read?.id === pin.id ? read.story : undefined, again];
+  return [id && read?.id === id ? read.story : undefined, again];
 }
 
 const wait = "block rounded-full bg-well";
@@ -104,13 +104,23 @@ export function PlaceSheet({ pins, close }: { pins: Pin[]; close: () => void }) 
   );
 }
 
-function PlaceStory({ pin, story, again, back }: { pin: Pin; story: Story | null | "failed" | undefined; again: () => void; back?: () => void }) {
+/** The same under the line of the place, in the lists beside the map. */
+export function StoryOf({ pin, close }: { pin: Pin; close: () => void }) {
+  const [story, again] = useStory(pin);
+  return (
+    <section aria-label={`No mapa: ${pin.name}`} className="flex flex-col pt-1">
+      <PlaceStory inline pin={pin} story={story} again={again} close={close} />
+    </section>
+  );
+}
+
+function PlaceStory({ pin, story, again, back, inline = false, close }: { pin: Pin; story: Story | null | "failed" | undefined; again: () => void; back?: () => void; inline?: boolean; close?: () => void }) {
   const href = `/nos?ver=lugares&lugar=${pin.id}`;
   const told = story && story !== "failed" ? story : null;
   const visits = told?.visits ?? pin.visits;
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-4 pb-3" aria-busy={story === undefined}>
+      <div className={`flex flex-col gap-2 ${inline ? "pb-2" : "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3"}`} aria-busy={story === undefined}>
         {story === null ? (
           <Empty>Esse lugar não existe mais.</Empty>
         ) : story === "failed" ? (
@@ -153,7 +163,7 @@ function PlaceStory({ pin, story, again, back }: { pin: Pin; story: Story | null
         )}
       </div>
       {story === null ? null : (
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line px-4 py-2">
+        <div className={`flex shrink-0 flex-wrap items-center gap-2 ${inline ? "" : "border-t border-line px-4 py-2"}`}>
           <Link href={visits === 0 ? `${href}&registrar=1` : href} className={`relative ${button.primary}`}>
             {visits === 0 ? "Registrar visita" : "Abrir o lugar"}
             <LinkPending />
@@ -167,6 +177,11 @@ function PlaceStory({ pin, story, again, back }: { pin: Pin; story: Story | null
           {back ? (
             <button type="button" onClick={back} className={button.tonal}>
               Outros daqui
+            </button>
+          ) : null}
+          {close ? (
+            <button type="button" onClick={close} className={button.tonal}>
+              Fechar
             </button>
           ) : null}
         </div>

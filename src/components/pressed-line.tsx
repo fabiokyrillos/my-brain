@@ -6,6 +6,10 @@ import { useEffect } from "react";
 /** For each address, the link that was pressed in it last, and how far down the window it was. */
 const pressed = new Map<string, { href: string; top: number }>();
 const MANY = 30;
+/** For how long a line that is not there yet is waited for: the lists may come after the address. */
+const WAIT = 2000;
+/** What a person does to move the page: from then on it stays where they put it. */
+const MOVES = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 /** Whether the page in sight was reached through the history of the browser. */
 let back = false;
 
@@ -35,15 +39,26 @@ export function PressedLine() {
   useEffect(() => {
     // The browser is given its turn first; and the page may be drawn before `pop` is told.
     let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => {
-        const was = back ? pressed.get(location.pathname + location.search) : null;
-        if (!was) return;
-        const line = [...document.querySelectorAll(`#conteudo a[href="${CSS.escape(was.href)}"]`)].find((a) => a.checkVisibility());
-        const box = line?.getBoundingClientRect();
-        if (box && (box.top < 0 || box.bottom > innerHeight)) scrollBy({ top: box.top - was.top, behavior: "instant" });
-      });
+      frame = requestAnimationFrame(look);
     });
-    return () => cancelAnimationFrame(frame);
+    const until = performance.now() + WAIT;
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      for (const move of MOVES) removeEventListener(move, stop, { capture: true });
+    };
+    const look = () => {
+      const was = back ? pressed.get(location.pathname + location.search) : null;
+      const line = was && [...document.querySelectorAll(`#conteudo a[href="${CSS.escape(was.href)}"]`)].find((a) => a.checkVisibility());
+      if (was && !line && performance.now() < until) {
+        frame = requestAnimationFrame(look);
+        return;
+      }
+      stop();
+      const box = line?.getBoundingClientRect();
+      if (was && box && (box.top < 0 || box.bottom > innerHeight)) scrollBy({ top: box.top - was.top, behavior: "instant" });
+    };
+    for (const move of MOVES) addEventListener(move, stop, { capture: true, passive: true });
+    return stop;
   }, [address]);
   return null;
 }

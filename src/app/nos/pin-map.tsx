@@ -1,38 +1,40 @@
 "use client";
 
 import { Surface } from "@/components/surface";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { LayerGroup, Map as LeafletMap } from "leaflet";
 import { type Pin, PlaceSheet } from "./place-sheet";
 
 const dot = "block border-2 border-on-night shadow-e2";
 const VISITED = `${dot} size-5 rounded-full bg-night`;
 const WISHED = `${dot} size-4.5 rotate-45 rounded-[2px] bg-chart-1`;
-/** The pin whose sheet is open: larger, with an ink ring. */
-const PRESSED = "transition-transform group-aria-expanded:scale-150 group-aria-expanded:ring-2 group-aria-expanded:ring-ink";
+/** The pin that was pressed, or whose line is under the mouse or has the keyboard: larger, with an ink ring. */
+const PRESSED = "transition-transform group-aria-expanded:scale-150 group-aria-expanded:ring-2 group-aria-expanded:ring-ink group-data-over:scale-150 group-data-over:ring-2 group-data-over:ring-ink";
 
 /** Places on one spot (two of the same street, without a number) share a pin, known by its position. */
-const spotOf = (p: Pin) => `${p.latitude},${p.longitude}`;
+export const spotOf = (p: Pin) => `${p.latitude},${p.longitude}`;
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * The map, with Leaflet, loaded only here, and the sheet of the pin that was pressed. Tiles come from OpenStreetMap's
  * standard server under its usage policy (https://operations.osmfoundation.org/policies/tiles/): the credit on the map,
  * only the tiles in view, no other referrer than the browser's own. With a finger, the page scrolls over the map and two
- * fingers move it.
+ * fingers move it. `open`: the spot that was pressed, told by `press`, with whether it was by the keyboard; `over`: the
+ * place whose line the person is on; `beside`: the lists stand beside it and tell of the pin, in the place of a sheet.
  */
-export function PinMap({ pins, focus }: { pins: Pin[]; focus: string }) {
+export function PinMap({ pins, open, press, over, beside }: { pins: Pin[]; open: string | null; press: (spot: string | null, byKey: boolean) => void; over: string | null; beside: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<{ L: typeof import("leaflet"); on: LeafletMap; pins: LayerGroup } | null>(null);
   const [failed, setFailed] = useState(false);
   const marks = useRef(new Map<string, HTMLElement>());
-  const focused = pins.find((p) => p.id === focus);
-  const [open, setOpen] = useState<string | null>(focused ? spotOf(focused) : null);
   const here = pins.filter((p) => spotOf(p) === open);
   const data = JSON.stringify(pins.map(({ name, wished, latitude, longitude }) => ({ name, wished, latitude, longitude })));
 
+  const pressed = useEffectEvent(press);
+
   useEffect(() => {
     let made: LeafletMap | undefined;
+    let sized: ResizeObserver | undefined;
     let gone = false;
     void (async () => {
       const [L] = await Promise.all([import("leaflet"), import("leaflet/dist/leaflet.css")]);
@@ -44,10 +46,14 @@ export function PinMap({ pins, focus }: { pins: Pin[]; focus: string }) {
         maxZoom: 19,
         attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">colaboradores do OpenStreetMap</a>',
       }).addTo(made);
+      made.on("click", () => pressed(null, false));
+      sized = new ResizeObserver(() => made?.invalidateSize({ pan: false }));
+      sized.observe(box.current);
       setMap({ L, on: made, pins: L.layerGroup() });
     })().catch(() => setFailed(true));
     return () => {
       gone = true;
+      sized?.disconnect();
       made?.remove();
     };
   }, []);
@@ -73,11 +79,11 @@ export function PinMap({ pins, focus }: { pins: Pin[]; focus: string }) {
       const el = mark.getElement() as HTMLElement;
       el.setAttribute("aria-label", names);
       el.setAttribute("aria-expanded", "false");
-      mark.on("click", () => setOpen(spot));
+      mark.on("click", () => pressed(spot, false));
       el.addEventListener("keydown", (e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();
-        setOpen(spot);
+        pressed(spot, true);
       });
       known.set(spot, el);
     }
@@ -113,30 +119,44 @@ export function PinMap({ pins, focus }: { pins: Pin[]; focus: string }) {
     };
   }, [map, data, open, shown]);
 
+  const line = pins.find((p) => p.id === over);
+  const under = line && spotOf(line);
+  useEffect(() => {
+    const el = under ? marks.current.get(under) : undefined;
+    if (!map || !el) return;
+    el.dataset.over = "";
+    const before = el.style.zIndex;
+    el.style.zIndex = "1000";
+    return () => {
+      delete el.dataset.over;
+      el.style.zIndex = before;
+    };
+  }, [map, data, under]);
+
   const close = () => {
     const el = open ? marks.current.get(open) : undefined;
-    setOpen(null);
+    press(null, false);
     (el ?? box.current)?.focus({ preventScroll: true });
   };
 
   if (failed) return <p className="text-muted">Não consegui abrir o mapa agora. Recarregue a página.</p>;
   return (
     <div
-      className="flex flex-col gap-1"
+      className="relative flex flex-col gap-1 mapped:min-h-0 mapped:flex-1"
       onKeyDown={(e) => {
         if (e.key !== "Escape" || !shown) return;
         e.stopPropagation();
         close();
       }}
     >
-      <div className="flex flex-col gap-1 wide:h-112 wide:flex-row wide:gap-4">
+      <div className="flex flex-col gap-1 wide:h-112 wide:flex-row wide:gap-4 mapped:h-full!">
         {/* Its own stacking context: Leaflet's layers would cover the sticky navigation. */}
         <Surface on="well" room="" ref={box} role="region" aria-label="Mapa dos lugares" className="isolate h-[55dvh] max-h-96 min-h-64 w-full min-w-0 border border-line wide:h-auto wide:max-h-none wide:flex-1" />
-        {shown ? <PlaceSheet key={open} pins={here} close={close} /> : null}
+        {shown && !beside ? <PlaceSheet key={open} pins={here} close={close} /> : null}
       </div>
-      <p className="flex flex-wrap items-center gap-x-4 text-meta text-muted">
+      <p className="flex flex-wrap items-center gap-x-4 text-meta text-muted mapped:absolute mapped:bottom-2 mapped:left-2 mapped:z-over mapped:rounded-full mapped:bg-card mapped:px-3 mapped:py-1 mapped:shadow-e1">
         <span className="flex items-center gap-1">
-          <span aria-hidden className={VISITED} /> Visitado
+          <span aria-hidden className={VISITED} /> Já fomos
         </span>
         <span className="flex items-center gap-1.5">
           <span aria-hidden className={WISHED} /> Quero ir

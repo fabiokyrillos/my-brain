@@ -8,7 +8,7 @@
 export type Step = { screen: string; address: string; direct: boolean };
 
 /** What in an address says which screen it is; anything else is a tab of it, a filter or a page of a list. */
-const SAYS = ["ver", "lista", "viagem", "cidade", "dica", "lugar", "id", "novo"];
+const SAYS = ["ver", "lista", "viagem", "cidade", "dica", "lugar", "id", "novo", "fotos"];
 const MANY = 30;
 
 /** "/nos?viagem=1&aba=custos" is the screen "/nos?viagem=1". The view that a page opens on is the page. */
@@ -22,7 +22,7 @@ export function screenOf(address: string): string {
 }
 
 /** A task that ends: once it is left, nothing goes back to it. */
-const isTask = (screen: string) => /^\/financas\/(novo|importar)$|[?&]novo=/.test(screen);
+const isTask = (screen: string) => /^\/financas\/(novo|importar)$|[?&](novo|fotos)=/.test(screen);
 
 /** What the trail is once `address` is on the screen; `back`: it was reached through the history of the browser. */
 export function arrive(trail: Step[], address: string, back: boolean): Step[] {

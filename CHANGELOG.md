@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.18.0 · média · 2026-12-29
+Fotos das cidades em um toque, e visitas em segundos
+- Escolha a foto de cada cidade, uma por vez, com sugestões da Wikipédia.
+- Cada viagem pode ter uma foto de vocês.
+- Lugares numa página só: Quero ir, Já fomos e o mapa.
+- Registrar uma visita pede o lugar, as estrelas e a foto; o resto é opcional.
+- A Retrospectiva começa pelos momentos.
+
 ## 4.17.0 · média · 2026-12-29
 Viagens numa página só, e fotos em tela cheia
 - A próxima viagem abre a página, com a foto na frente; as que vocês já fizeram vêm por ano.

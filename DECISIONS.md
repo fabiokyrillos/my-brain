@@ -865,3 +865,14 @@ One line per decision, newest last.
 - 2026-12-29: A photo of the trip itself, chosen for it, is something the owner may want later: it needs a column of the database, and was not made.
 - 2026-12-29: An item of a checklist is undone only while nobody ticked or changed it since, as in "Compras".
 - 2026-12-29: On the way back in "Viagens", the line that was pressed is put in sight by the app when the browser did not: sometimes it puts the page back at its top.
+- 2026-12-29: Phase 62's only SQL, `20261229124657_phase62_trip_cover.sql` (`cover_path` and `cover_thumb_path` in `trips`), was applied to the hosted project by the owner before the phase; the file is committed as it was given.
+- 2026-12-29: A trip has its own photo; without one, that of the city of its first stop; without that, the outline. It replaces the decision that a trip has only the photo of its first city, by the coordinator.
+- 2026-12-29: In the round of the photos of the cities, Wikimedia is asked for the one city on the screen, after the press that brought it there, and never for the next, by the coordinator.
+- 2026-12-29: "Lugares" is one page, and its map is asked for: on a phone by "Mapa", on a computer after the lists, by the coordinator.
+- 2026-12-29: A visit is a place, stars and a photo; the rest is optional, and in sight is only that it is there, by the coordinator.
+- 2026-12-29: The stars go in halves and never round what is saved, by the coordinator.
+- 2026-12-29: `PhotoHead` is the head of whatever is known by its photo: a trip, a city, a place, by the coordinator.
+- 2026-12-29: A paper is only its words on a phone; what is done to it is in its "⋯", by the coordinator.
+- 2026-12-29: The files of a photo that was changed go once "Desfazer" can no longer be pressed; a page closed before that may leave them with no row, and nothing runs to look for them.
+- 2026-12-29: What Nós saves is undone over what the row says at that moment, never over what the page showed: when somebody changed it since, it says so and does nothing.
+- 2026-12-29: A visit whose form is sent twice, or whose photos are tried again, is the same visit.

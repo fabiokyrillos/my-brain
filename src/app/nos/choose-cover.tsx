@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import type { CoverChoice } from "@/lib/covers";
+import type { Changed, CoverChoice, Owner } from "@/lib/covers";
 import { type Candidate, photoAt } from "@/lib/wikimedia";
 import { button } from "@/components/button";
 import { useCloseSheet } from "@/components/dialog";
 import { DeleteForm } from "@/components/delete-form";
 import { Saved, useSaved } from "@/components/saved";
-import { useSay } from "@/components/done-line";
+import { type Done, OFFLINE, useSay } from "@/components/done-line";
 import { Empty } from "@/components/block";
 import { Notice } from "@/components/notice";
 import { Lost } from "@/components/lost";
@@ -15,55 +15,44 @@ import { Picture } from "@/components/picture";
 import { Sheet, useSheet } from "@/components/sheet";
 import { PHOTO_STAND, type StandIn } from "@/components/stand";
 import { WorkButton } from "@/components/submit-button";
-import { COVER_THUMB_SIDE, download, shrink } from "@/lib/shrink";
-import { chooseCoverPhoto, coverPhotos, removeCover, searchCover, sendCover } from "./tip-actions";
+import { download } from "@/lib/shrink";
+import { coverDone, sendPhoto } from "./cover-changes";
+import { chooseCoverPhoto, coverPhotos, removeCover, searchCover } from "./tip-actions";
 
-/** "Escolher capa": the control, and the dialog with the three ways. `has`: there is a cover to take away; `note`: what is to be known before choosing. */
-export function ChooseCover({ city, has, stand, label = "Escolher capa", note }: { city: string; has: boolean; stand: StandIn; label?: string; note?: string }) {
+/** "Escolher capa": the control, and the dialog with the three ways. `has`: there is a cover to take away. */
+export function ChooseCover({ label = "Escolher capa", ...of }: { city: string; has: boolean; stand: StandIn; label?: string }) {
   const { open, opener, show, closed } = useSheet();
-  const say = useSay();
-  const outer = useSaved();
-  const saved = (said: string) => (outer ?? say)({ text: said });
   return (
     <>
       <button ref={opener} type="button" aria-haspopup="dialog" onClick={(e) => show(e.currentTarget)} className={button.tonal}>
         {label}
       </button>
-      {open ? (
-        <Sheet title={label} closed={closed} opener={opener}>
-          {note ? <p className="px-4 pb-2 text-label text-muted">{note}</p> : null}
-          <Ways city={city} has={has} stand={stand} saved={saved} />
-        </Sheet>
-      ) : null}
+      {open ? <CoverSheet title={label} closed={closed} opener={opener} {...of} /> : null}
     </>
   );
 }
 
-const LOST = "Não consegui falar com o servidor. Confira a conexão e tente de novo.";
+/** That dialog alone, for what has a control of its own. */
+export function CoverSheet({ city, has, stand, ...sheet }: { city: string; has: boolean; stand: StandIn } & Pick<React.ComponentProps<typeof Sheet>, "title" | "closed" | "opener">) {
+  const say = useSay();
+  const outer = useSaved();
+  return (
+    <Sheet {...sheet}>
+      <Ways city={city} has={has} stand={stand} saved={outer ?? say} />
+    </Sheet>
+  );
+}
+
 type Problem = { in: "photos" | "wiki" | "file"; text: string } | null;
 /** What is under way: a photo of a tip by its id, or one of the other ways. */
 type Busy = string | "wiki" | "use" | "file" | null;
 
-/** Makes the cover and its small copy here, then sends them. What to tell the person, or null when it was saved. */
-async function send(city: string, file: Blob, from?: Candidate): Promise<string | null> {
-  const copies = await shrink(file, { thumbSide: COVER_THUMB_SIDE });
-  if (!copies) return "Este navegador não conseguiu ler a foto (talvez no formato HEIC). Escolha em JPEG ou PNG.";
-  const form = new FormData();
-  form.set("city", city);
-  form.set("photo", copies.photo, "capa.jpg");
-  form.set("thumb", copies.thumb, "miniatura.jpg");
-  if (from) {
-    form.set("credit", from.credit);
-    form.set("source", from.source);
-  }
-  return sendCover(form);
-}
-
-function Ways({ city, has, stand, saved }: { city: string; has: boolean; stand: StandIn; saved: (said: string) => void }) {
+function Ways({ city, has, stand, saved }: { city: string; has: boolean; stand: StandIn; saved: (done: Done) => void }) {
   const close = useCloseSheet();
-  const done = (text: string) => {
+  const owner: Owner = { of: "city", id: city };
+  const done = (what: Done) => {
     close();
-    saved(text);
+    saved(what);
   };
   const [photos, setPhotos] = useState<CoverChoice[] | "failed" | null>(null);
   const [found, setFound] = useState<Candidate | null>(null);
@@ -86,16 +75,16 @@ function Ways({ city, has, stand, saved }: { city: string; has: boolean; stand: 
     if (found) use.current?.focus();
   }, [found]);
 
-  /** One thing at a time; the dialog closes when a cover is saved. */
-  const run = (what: NonNullable<Busy>, where: NonNullable<Problem>["in"], work: () => Promise<string | null | "stay">) => {
+  /** One thing at a time; the dialog closes when a cover is saved. Null: it stays open, with something else in it. */
+  const run = (what: NonNullable<Busy>, where: NonNullable<Problem>["in"], work: () => Promise<Changed | string | null>) => {
     if (busy) return;
     setBusy(what);
     setProblem(null);
     start(async () => {
-      const answer = await work().catch(() => LOST);
+      const answer = await work().catch(() => OFFLINE);
       setBusy(null);
-      if (answer === null) done("Capa salva.");
-      else if (answer !== "stay") setProblem({ in: where, text: answer });
+      if (typeof answer === "string") setProblem({ in: where, text: answer });
+      else if (answer) done(coverDone("Capa salva.", owner, answer));
     });
   };
   const said = (where: NonNullable<Problem>["in"]) =>
@@ -110,14 +99,14 @@ function Ways({ city, has, stand, saved }: { city: string; has: boolean; stand: 
       const answer = await searchCover(city);
       if (answer === "none") return "Não achei uma foto que possa ser usada.";
       if (answer === "failed") return "Não consegui falar com a Wikipédia. Tente de novo.";
-      setFound(answer);
-      return "stay";
+      setFound(answer.photo);
+      return null;
     });
   const confirm = (from: Candidate) =>
     run("use", "wiki", async () => {
       const at = photoAt(from.url);
       const file = at ? await download(at) : null;
-      return file ? send(city, file, from) : "Não consegui baixar a foto. Tente de novo.";
+      return file ? sendPhoto(owner, file, from) : "Não consegui baixar a foto. Tente de novo.";
     });
 
   return (
@@ -202,7 +191,7 @@ function Ways({ city, has, stand, saved }: { city: string; has: boolean; stand: 
             onChange={(e) => {
               const file = e.target.files?.[0];
               e.target.value = "";
-              if (file) run("file", "file", () => send(city, file));
+              if (file) run("file", "file", () => sendPhoto(owner, file));
             }}
           />
         </label>
@@ -210,10 +199,24 @@ function Ways({ city, has, stand, saved }: { city: string; has: boolean; stand: 
       </section>
 
       {has ? (
-        <Saved.Provider value={({ text }) => done(text)}>
-          <DeleteForm action={removeCover} id={city} label="Tirar a capa" confirmLabel="Confirmar: tirar a capa" said="Capa tirada." />
+        <Saved.Provider value={done}>
+          <TakeAway owner={owner} label="Tirar a capa" said="Capa tirada." />
         </Saved.Provider>
       ) : null}
     </div>
   );
 }
+
+/** Takes the photo away, after a second press, with its way back. */
+export const TakeAway = ({ owner, label, said }: { owner: Owner; label: string; said: string }) => (
+  <DeleteForm
+    action={async () => {
+      const answer = await removeCover(owner);
+      return typeof answer === "string" ? answer : { done: coverDone(said, owner, answer) };
+    }}
+    id={owner.id}
+    label={label}
+    confirmLabel={`Confirmar: ${label.toLowerCase()}`}
+    said={said}
+  />
+);

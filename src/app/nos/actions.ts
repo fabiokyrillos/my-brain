@@ -8,6 +8,9 @@ import { type PinNote, locate, readPlaceLink } from "@/lib/geocode";
 import { type Replaced, addPhoto, addThumb, deletePhoto, deleteVisits, replaceOldVisitPhoto, thumblessLink } from "@/lib/photos";
 import { type FromLink, mapsLinkIn } from "@/lib/place-lookup";
 import { requireSession } from "@/lib/session";
+import { yearHref } from "@/lib/year-review";
+import type { Done } from "@/components/done-line";
+import { keeping } from "./saving";
 import { isId } from "@/lib/text";
 import { PLACE_KIND_KEYS, oneOf } from "@/lib/vocab";
 import {
@@ -34,31 +37,25 @@ type Notice = string | null;
 const get = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const split = (v: string) => v.split(",");
 
-/** Creates a moment, or edits the one whose id the form carries; opens its year when it is not the one on screen. */
-export async function writeMoment(_: Notice, form: FormData): Promise<Notice> {
+/** Creates a moment, or edits the one whose id the form carries. One of a year that is not on the screen (`year`) says where it is. */
+export async function writeMoment(_: Notice, form: FormData): Promise<Notice | { done: Done }> {
   const { supabase } = await requireSession();
-  const date = get(form, "date");
-  const saved = await saveMoment(supabase, {
-    id: get(form, "id") || undefined,
-    title: get(form, "title"),
-    body: get(form, "body"),
-    date,
-    markedBy: get(form, "marked_by") || null,
-  });
-  if ("error" in saved) return saved.error;
-  refresh();
-  if (date.slice(0, 4) !== get(form, "year")) redirect(`/nos?ver=retrospectiva&ano=${date.slice(0, 4)}`);
-  return null;
+  const [id, date] = [get(form, "id") || undefined, get(form, "date")];
+  const m = { id, title: get(form, "title"), body: get(form, "body"), date, markedBy: get(form, "marked_by") || null };
+  const year = date.slice(0, 4);
+  const kept = await keeping(supabase, "moment", id, () => saveMoment(supabase, m), () => ({
+    text: id ? "Salvo." : "Momento guardado.",
+    more: year === get(form, "year") ? undefined : { label: `Ver em ${year}`, href: yearHref(Number(year)) },
+  }));
+  return "error" in kept ? kept.error : { done: kept.done };
 }
 
 /** The same from the page of a trip, which it stays on: which moment it is, and its day. */
-export async function keepMoment(form: FormData): Promise<{ id: string; date: string } | { error: string }> {
+export async function keepMoment(form: FormData): Promise<{ id: string; date: string; done: Done } | { error: string }> {
   const { supabase } = await requireSession();
   const date = get(form, "date");
-  const saved = await saveMoment(supabase, { title: get(form, "title"), body: get(form, "body"), date, markedBy: get(form, "marked_by") || null });
-  if ("error" in saved) return saved;
-  refresh();
-  return { id: saved.id, date };
+  const kept = await keeping(supabase, "moment", undefined, () => saveMoment(supabase, { title: get(form, "title"), body: get(form, "body"), date, markedBy: get(form, "marked_by") || null }));
+  return "error" in kept ? kept : { id: kept.saved.id, date, done: kept.done };
 }
 
 /** Sets or clears when the paper of a moment went into the jar. `at`: what it was, for "Desfazer". */
@@ -144,30 +141,41 @@ async function saveWithPin(db: SupabaseClient, form: FormData, place: PlaceField
   return { ...saved, note: error ? "falhou" : note };
 }
 
-/** "Nova visita": then the place's page, with what was saved. */
-export async function addVisit(_: Notice, form: FormData): Promise<Notice> {
+/** What is said of the pin of a place that was saved from another page, in few words; its own page has the rest (`aviso`). */
+const pinSaid = (id: string, note?: string) => {
+  if (!note) return { said: "" };
+  const said = note === "ok" ? " O lugar está no mapa." : note === "rua" ? " O pino do lugar ficou num ponto aproximado." : note === "mantido" ? " O pino do lugar não mudou." : note === "dados" ? " Os outros dados do lugar, não." : " O lugar ficou sem pino.";
+  return { said, more: { label: "Ver o lugar", href: placePage(id, note) } };
+};
+
+/** "Registrar visita": what the page says of it, and its id, which its photos go to. */
+export async function addVisit(form: FormData): Promise<{ id: string; done: Done } | Refused> {
   const { supabase } = await requireSession();
   const id = get(form, "place_id");
   const place = id ? null : placeOf(form);
-  if (place && "error" in place) return place.error;
+  if (place && "error" in place) return place;
   const details = place && (place.address || place.instagram_url || place.maps_url);
   const known = details ? placesNamed(await readPlaces(supabase), place.name, place.neighborhood)[0] : undefined;
-  if (known) return `Já existe o lugar ${placeLabel(known)}: escolha-o na lista e mude os dados dele em "Editar o lugar".`;
-  const done = await recordVisit(supabase, place ?? { id }, visitOf(form), "app");
-  if ("error" in done) return done.error;
-  refresh();
-  if (get(form, "stay")) return null;
-  // The function that records a visit knows only the name, the neighbourhood, the kind and the cuisines of a new place.
-  const saved = place && done.place_created ? await saveWithPin(supabase, form, place, done.place_id) : null;
-  redirect(placePage(done.place_id, saved ? ("error" in saved ? "dados" : saved.note) : undefined));
+  if (known) return { error: `Já existe o lugar ${placeLabel(known)}: escolha-o na lista e mude os dados dele em "Editar o lugar".` };
+  const save = async () => {
+    const done = await recordVisit(supabase, place ?? { id }, visitOf(form), "app");
+    if ("error" in done) return { error: done.error };
+    // The function that records a visit knows only the name, the neighbourhood, the kind and the cuisines of a new place.
+    const saved = place && done.place_created ? await saveWithPin(supabase, form, place, done.place_id) : null;
+    return { ...done, id: done.visit_id, note: saved ? ("error" in saved ? "dados" : saved.note) : undefined };
+  };
+  const kept = await keeping(supabase, "visit", undefined, save, (v) => {
+    const { said, more } = pinSaid(v.place_id, v.note);
+    return { text: `Visita guardada.${said}`, more, with: { visit: { created: v.place_created, wished: v.wished } } };
+  });
+  return "error" in kept ? kept : { id: kept.saved.id, done: kept.done };
 }
 
-export async function editVisit(_: Notice, form: FormData): Promise<Notice> {
+export async function editVisit(_: Notice, form: FormData): Promise<Notice | { done: Done }> {
   const { supabase } = await requireSession();
-  const saved = await updateVisit(supabase, get(form, "id"), visitOf(form));
-  if ("error" in saved) return saved.error;
-  refresh();
-  return null;
+  const id = get(form, "id");
+  const kept = await keeping(supabase, "visit", id, () => updateVisit(supabase, id, visitOf(form)));
+  return "error" in kept ? kept.error : { done: kept.done };
 }
 
 /** Deletes the visit, its dishes and its photos, files first. */
@@ -178,32 +186,36 @@ export async function deleteVisit(_: Notice, form: FormData): Promise<Notice> {
   return gone ? null : "Não consegui excluir a visita. Tente de novo.";
 }
 
-/** "Quero ir": a place with no visit yet. Its page opens when there is something to say about its pin. */
-export async function addWish(_: Notice, form: FormData): Promise<Notice> {
+const placeNotes = (form: FormData) => get(form, "notes").slice(0, 2000) || null;
+
+/** "Quero ir": a place with no visit yet. */
+export async function addWish(_: Notice, form: FormData): Promise<Notice | { done: Done }> {
   const { supabase } = await requireSession();
   const place = placeOf(form);
   if ("error" in place) return place.error;
-  const saved = await saveWithPin(supabase, form, { ...place, notes: get(form, "notes").slice(0, 2000) || null, wants_to_go: true });
-  if ("error" in saved) return saved.error;
-  refresh();
-  if (saved.note) redirect(placePage(saved.id, saved.note));
-  return null;
+  const kept = await keeping(supabase, "place", undefined, () => saveWithPin(supabase, form, { ...place, notes: placeNotes(form), wants_to_go: true }), (p) => {
+    const { said, more } = pinSaid(p.id, p.note);
+    return { text: `Lugar guardado.${said}`, more };
+  });
+  return "error" in kept ? kept.error : { done: kept.done };
 }
 
-export async function editPlace(_: Notice, form: FormData): Promise<Notice> {
+/** "Editar lugar", from its page, which tells what there is to say about its pin. */
+export async function editPlace(_: Notice, form: FormData): Promise<Notice | { done: Done; go?: string }> {
   const { supabase } = await requireSession();
   const id = get(form, "id");
   const place = placeOf(form);
   if ("error" in place) return place.error;
-  const saved = await saveWithPin(
-    supabase,
-    form,
-    { ...place, notes: get(form, "notes").slice(0, 2000) || null, wants_to_go: get(form, "wants_to_go") === "1" },
-    id,
-  );
-  if ("error" in saved) return saved.error;
+  const kept = await keeping(supabase, "place", id, () => saveWithPin(supabase, form, { ...place, notes: placeNotes(form) }, id), (p) => ({ text: "Salvo.", go: p.note && placePage(id, p.note) }));
+  return "error" in kept ? kept.error : { done: kept.done, go: kept.go };
+}
+
+/** "Quero ir" of a place, with one press. The form carries what it becomes. */
+export async function wantToGo(_: Notice, form: FormData): Promise<Notice> {
+  const { supabase } = await requireSession();
+  const { data } = await supabase.from("places").update({ wants_to_go: get(form, "on") === "1" }).eq("id", get(form, "id")).select("id").maybeSingle();
   refresh();
-  redirect(placePage(id, saved.note ?? "salvo"));
+  return data ? null : "Não consegui salvar. Tente de novo.";
 }
 
 /** Deletes the place and, with it, its visits, their dishes and their photos, files first. */

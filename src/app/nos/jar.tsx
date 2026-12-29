@@ -18,18 +18,17 @@ export type JarPaper = PaperWords & { month: string; at: string };
 
 const put = (id: string, inJar: boolean, at = "") => markJar(null, formOf({ id, in_jar: inJar ? "1" : "0", at })).catch(() => OFFLINE);
 
-/** The jar in the head of the year: how many papers are in it, and the way to them. */
+/** "O potinho", a small card of the year: how many papers are in it, and the way to them. */
 export function JarButton({ year, papers }: { year: number; papers: JarPaper[] }) {
   const [open, setOpen] = useState(false);
   const jar = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <Surface as="button" room="px-3 py-2" ref={jar} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="flex shrink-0 flex-col items-center gap-1">
-        <Jar papers={papers.length} />
-        <span className="flex items-center gap-1 text-label">
-          <span className="sr-only">Abrir o potinho: </span>
-          {papers.length > 0 ? `${papers.length} no potinho` : "potinho vazio"}
-          <Icon name="right" size={18} />
+      <Surface as="button" room="p-3" ref={jar} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="press flex min-w-0 items-center gap-3 text-left">
+        <Jar papers={papers.length} className="h-10 w-8 shrink-0" />
+        <span className="flex min-w-0 flex-col wrap-anywhere">
+          <span className="font-semibold">O potinho</span>
+          <span className="text-meta text-muted">{papers.length > 0 ? counted(papers.length, "guardado", "guardados") : "vazio"}</span>
         </span>
       </Surface>
       {open ? (
@@ -202,9 +201,9 @@ const LYING = [
 const GLASS = "M16 18c0 5-8 7-8 16v40a10 10 0 0 0 10 10h36a10 10 0 0 0 10-10V34c0-9-8-11-8-16";
 
 /** The jar at home, with a small paper for each moment whose paper is in it, five at most. The words near it say how many. `inverted`: on ink. */
-function Jar({ papers, inverted = false }: { papers: number; inverted?: boolean }) {
+function Jar({ papers, inverted = false, className = "h-22 w-18" }: { papers: number; inverted?: boolean; className?: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 72 88" className="h-22 w-18">
+    <svg aria-hidden viewBox="0 0 72 88" className={className}>
       <path d={GLASS} className={inverted ? "fill-night" : "fill-card"} />
       {LYING.slice(0, papers).map(([x, y, lean]) => (
         <rect key={x} x={x} y={y} width="16" height="12" rx="1.5" transform={`rotate(${lean} ${x + 8} ${y + 6})`} strokeWidth="1.5" className="fill-note stroke-ink" />

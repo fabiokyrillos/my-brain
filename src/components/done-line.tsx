@@ -15,10 +15,10 @@ export const OFFLINE = "Não consegui falar com o servidor. Confira a conexão e
 /** The same for a change of transactions: with no answer nobody knows whether it was done, and it does not say that nothing changed. */
 export const OFFLINE_NOW = `${OFFLINE} Antes, veja na lista se eles já mudaram.`;
 
-/** What the page has to say about the last action: done (with a way back, when there is one), or why it failed. `more`: what may be added to it, or the page that shows it. `gone`: the page to go to once it is undone, when this one goes with it. `removed`: the thing is not there any more. `made`: the id of what a list has now. `now`: what was saved, when it is undone only while the thing still says so. `retry`: tries again what failed. */
+/** What the page has to say about the last action: done (with a way back, when there is one), or why it failed. `more`: what may be added to it, or the page that shows it. `gone`: the page to go to once it is undone, when this one goes with it. `removed`: the thing is not there any more. `made`: the id of what a list has now. `now`: what was saved, when it is undone only while the thing still says so. `over`: called once it can no longer be undone, as the line left with "Desfazer" not pressed. `retry`: tries again what failed. */
 type More = { label: string; run: () => void; href?: undefined } | { label: string; href: string; run?: undefined };
-export type Done = { text: string; more?: More; undo?: () => Promise<string | null>; tick?: string; gone?: string; removed?: boolean; made?: string; now?: object };
-export type Said = Done | { error: string; retry?: () => void } | null;
+export type Done = { text: string; more?: More; undo?: () => Promise<string | null>; tick?: string; gone?: string; removed?: boolean; made?: string; now?: object; over?: () => void };
+export type Said = Done | { error: string; retry?: () => void; over?: () => void } | null;
 
 const Say = createContext<(said: Said) => void>(() => {});
 export const useSay = () => useContext(Say);
@@ -28,6 +28,9 @@ let kept: { said: Said; address: string } | null = null;
 const keep = (next: typeof kept) => {
   kept = next;
 };
+/** Of the lines with an `over`: those that left just now, and those that were undone. */
+const leaves = new Map<() => void, ReturnType<typeof setTimeout>>();
+const undone = new WeakSet<() => void>();
 /** `address`: the page that it leads to, "/pagina?a=b". */
 export const sayOn = (address: string, said: Said) => keep({ said, address: address.replace(/\?$/, "") });
 
@@ -92,14 +95,31 @@ export function Frame({ className, children }: { className: string; children: Re
     keep(null);
     setLast({ said, address });
   };
-  // What an action left for this address, when it is another one of the page that is already here.
-  if (last.address !== address && kept?.address === address) setLast(kept);
+  // What an action left for this address, when it is another one of the page that is already here, or the one that it had
+  // before: who goes on and comes back finds the line, not what was said the first time.
+  if (kept?.address === address && kept !== last) setLast(kept);
   const said = last.address === address ? last.said : null;
   const { shown, leaving, gone } = useParting(said);
 
   useEffect(() => {
     if (kept?.address !== address) keep(null);
   }, [address]);
+
+  // The line of `over` left for another one, or with the page: a moment later, as React may mount a page twice.
+  const over = said?.over;
+  useEffect(() => {
+    if (!over) return;
+    clearTimeout(leaves.get(over));
+    return () => {
+      leaves.set(
+        over,
+        setTimeout(() => {
+          leaves.delete(over);
+          if (!undone.has(over)) over();
+        }),
+      );
+    };
+  }, [over]);
 
   // Once what was undone is in its list again, the keyboard goes to it, but from the line of "Desfazer" only: who went on to something else stays there.
   useEffect(() => {
@@ -119,7 +139,8 @@ export function Frame({ className, children }: { className: string; children: Re
     start(async () => {
       const error = await (done.undo?.() ?? Promise.resolve(null)).catch(() => OFFLINE);
       back.current = error ? null : (done.tick ?? "");
-      if (error || !done.gone) return say(error ? { error, retry: error === CHANGED_SINCE ? undefined : () => undo(done) } : { text: "Desfeito." });
+      if (!error && done.over) undone.add(done.over);
+      if (error || !done.gone) return say(error ? { error, retry: error === CHANGED_SINCE ? undefined : () => undo(done), over: done.over } : { text: "Desfeito." });
       sayOn(done.gone, { text: "Desfeito." });
       startTransition(() => router.replace(done.gone!));
     });

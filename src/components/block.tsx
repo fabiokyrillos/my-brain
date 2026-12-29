@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Tone } from "@/lib/late";
-import { shortMonth } from "@/lib/time";
 import { type Edit, EditDialog } from "./edit-dialog";
 import { Icon, type IconName } from "./icons";
 import { LinkPending } from "./link-pending";
@@ -100,41 +99,6 @@ export function Block({
   );
 }
 
-/**
- * What stands out in a page, one thing at most: a card that is a link as a whole. `label`: what it is; `state`: a
- * `Badge` at the right; `go`: where it leads, in words, at the foot; `picture`: at its left, or, with `over`, above the
- * words where there is no room for two columns.
- */
-export function Feature({ label, state, title, href, go, picture, over = false, children }: { label: string; state?: React.ReactNode; title: string; href: string; go?: string; picture?: React.ReactNode; over?: boolean; children?: React.ReactNode }) {
-  const words = (
-    <div className={`flex min-w-0 flex-col gap-3 ${over ? "wide:flex-1" : "flex-1 basis-36"}`}>
-      <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <p className="text-label text-muted">{label}</p>
-        {state}
-      </div>
-      <h2 className="text-title-1 font-extrabold">
-        <Link href={href} className="stretch">
-          {title}
-          <LinkPending />
-        </Link>
-      </h2>
-      {children}
-      {go ? (
-        <span aria-hidden className="inline-flex min-h-control items-center gap-1.5 self-end text-label font-semibold">
-          {go}
-          <Icon name="right" size={18} />
-        </span>
-      ) : null}
-    </div>
-  );
-  return (
-    <Surface as="section" pressable className={`flex min-w-0 gap-4 ${over ? "flex-col wide:flex-row wide:items-center" : "flex-wrap items-start"}`}>
-      {picture}
-      {words}
-    </Surface>
-  );
-}
-
 /** A card that is a link as a whole: its name, with a chevron, and what it shows of the page it leads to. */
 export function LinkBlock({ title, href, id, close = false, children }: { title: string; href: string; id?: string; /** What it shows is a line or two. */ close?: boolean; children: React.ReactNode }) {
   return (
@@ -213,7 +177,7 @@ export function Row({
   href?: string;
   out?: boolean;
   /** What the whole line does, when it does not lead to a page. */
-  onPress?: () => void;
+  onPress?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   /** That opens a dialog. */
   dialog?: boolean;
   /** `name`: what the control is called, "Editar: …". */
@@ -332,17 +296,6 @@ export function DayMonth({ date }: { date: string }) {
     <span className="flex flex-col items-center leading-none">
       <span className="font-semibold">{day}</span>
       <span className="text-nav text-muted">{month}</span>
-    </span>
-  );
-}
-
-/** The same for what is remembered by its month: the month over the year. */
-export function MonthYear({ date }: { date: string }) {
-  const [month, year] = shortMonth(date).split(" ");
-  return (
-    <span className="flex flex-col items-center leading-none">
-      <span className="font-semibold">{month}</span>
-      <span className="text-nav text-muted">{year}</span>
     </span>
   );
 }

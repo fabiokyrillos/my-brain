@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { sayOn } from "@/components/done-line";
+import { type Done, sayOn } from "@/components/done-line";
 import { CornerDisc, iconButton } from "@/components/icon-button";
 import { useAskToLeave, useLeaveChosen } from "@/components/leave";
 import { Notice } from "@/components/notice";
@@ -67,7 +67,7 @@ export function NewTip({ children }: { children: React.ReactNode }) {
     setNotice(null);
   };
 
-  const send = async (tip: { id: string; page: string }) => {
+  const send = async (tip: { id: string; done: Done; go: string }) => {
     setAsks(true);
     let out = 0;
     for (const [i, { file }] of photos.entries()) {
@@ -78,20 +78,20 @@ export function NewTip({ children }: { children: React.ReactNode }) {
     setAsks(false);
     // Who left meanwhile is not brought back.
     if (!here.current) return;
-    if (out > 0) sayOn(tip.page, { error: notSentWords(out) });
-    router.push(tip.page);
+    sayOn(tip.go, out > 0 ? { error: notSentWords(out) } : tip.done);
+    router.push(tip.go);
   };
 
   /** A second press that was already on its way finds the tip saved. */
   const saved = useRef(false);
   const save: NoticeAction = async (_, form) => {
     if (saved.current) return { stays: true };
-    if (photos.length > 0) form.set("photos", "1");
     const tip = await writeTip(null, form);
-    if (!tip || typeof tip === "string") return tip;
+    if (!tip || typeof tip === "string" || !tip.go) return tip;
     saved.current = true;
+    if (photos.length === 0) return tip;
     // Not awaited: while the action of a form runs, no link of the app opens, and who chose to leave would stay.
-    void send(tip);
+    void send({ ...tip, go: tip.go });
     return { stays: true };
   };
 

@@ -7,8 +7,9 @@ import { PhotoViewer } from "@/components/photo-viewer";
 import { Picture } from "@/components/picture";
 import { PHOTO_STAND } from "@/components/stand";
 import { WorkButton } from "@/components/submit-button";
-import { editCaption, reducePhoto, removePhoto, sendPhoto } from "./actions";
+import { editCaption, reducePhoto, removePhoto } from "./actions";
 import { AddPhotos } from "./add-photos";
+import { sendVisitPhoto } from "./visit-form";
 import { download, shrink } from "@/lib/shrink";
 
 /** `thumb`: its small copy, null while it has none. `old`: a photo of the old app, still at its original size. */
@@ -40,7 +41,7 @@ const formOf = (fields: Record<string, string>) => {
   return form;
 };
 
-/** The photos of a visit: small squares that open in the viewer, and "Adicionar fotos". `of`: what they are of. */
+/** The photos of a visit: small squares that open in the viewer, and one more that adds to them. `of`: what they are of. */
 export function Photos({ visitId, of, photos }: { visitId: string; of: string; photos: Photo[] }) {
   const [open, setOpen] = useState<string | null>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -49,9 +50,9 @@ export function Photos({ visitId, of, photos }: { visitId: string; of: string; p
   const [notice, setNotice] = useState<string | null>(null);
 
   return (
-    <div className="flex flex-col gap-2 pt-2">
+    <div className="flex flex-wrap items-start gap-2">
       {photos.length > 0 ? (
-        <ul className="flex flex-wrap gap-1">
+        <ul className="contents">
           {photos.map((p, i) => (
             <li key={p.id}>
               <button
@@ -60,7 +61,7 @@ export function Photos({ visitId, of, photos }: { visitId: string; of: string; p
                   opener.current = e.currentTarget;
                   setOpen(p.id);
                 }}
-                aria-label={`Abrir a foto ${i + 1}${p.caption ? `: ${p.caption}` : ""}`}
+                aria-label={`Abrir a foto ${i + 1}: ${[p.caption, of].filter(Boolean).join(", ")}`}
                 className="block rounded-field"
               >
                 <Picture src={p.thumb} stand={PHOTO_STAND} className="size-18 rounded-field" />
@@ -86,21 +87,18 @@ export function Photos({ visitId, of, photos }: { visitId: string; of: string; p
         </ul>
       ) : null}
       {notice ? (
-        <Notice kind="warning" role="status">
-          {notice}
-        </Notice>
+        <div className="basis-full">
+          <Notice kind="warning" role="status">
+            {notice}
+          </Notice>
+        </div>
       ) : null}
       <AddPhotos
         count={photos.length}
         max={MAX_PHOTOS}
         of="visita"
-        send={({ photo, thumb }) => {
-          const form = new FormData();
-          form.set("visit_id", visitId);
-          form.set("photo", photo, "foto.jpg");
-          form.set("thumb", thumb, "miniatura.jpg");
-          return sendPhoto(form);
-        }}
+        square={`Adicionar fotos: ${of}`}
+        send={(copies) => sendVisitPhoto(visitId, copies)}
       />
       {open ? (
         <PhotoViewer
