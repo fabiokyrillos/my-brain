@@ -142,7 +142,8 @@ export function PlaceLists({ lines, dishes, filtered, none, wanted: asked, map, 
         picture={face(p, eager)}
         href={placeHref(p.place_id)}
         title={p.name}
-        meta={meta}
+        // Whole, in two lines when it must: a phone has the average beside it.
+        meta={<span className="whitespace-normal">{meta}</span>}
         trail={going ? null : stars(p.average)}
         control={going ? fomos(p) : null}
         foot={

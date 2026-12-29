@@ -126,11 +126,13 @@ export function NewVisit({ place, places, today }: { today: string } & ({ place:
   };
 
   const save: NoticeAction = async (_, form) => {
-    if (kept.current) return { stays: true };
-    const visit = await addVisit(form);
+    // Sent twice, it is one visit.
+    const before = kept.current;
+    const visit = before ?? (await addVisit(form));
     if ("error" in visit) return visit.error;
-    if (photos.length === 0) return { done: visit.done };
     kept.current = visit;
+    if (photos.length === 0) return { done: visit.done };
+    if (before) return { stays: true };
     // Not awaited: while the action of a form runs, no link of the app opens.
     void send(photos);
     return { stays: true };

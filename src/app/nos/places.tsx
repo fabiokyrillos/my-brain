@@ -262,20 +262,22 @@ export async function PlaceView({ db, id, notice, editing, registering }: { db: 
                 {row.place_visits.length === 0 ? <Empty title="Nenhuma visita ainda.">Cada visita guarda a nota, o que vocês pediram e as fotos.</Empty> : null}
                 <ul aria-label="Visitas" className="divide-y divide-line">
                   {row.place_visits.map(({ visit_photos: photos, ...v }) => (
-                    <li key={v.id} className="answers relative flex flex-col gap-1 rounded-field py-3">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <div className="min-w-0 wrap-anywhere">
-                          <EditDialog look="line" name={`Editar a visita de ${dayWords(v.visited_on)}`} title="Editar visita" action={editVisit} fields={<VisitFields v={v} today={today} />} remove={{ action: deleteVisit, id: v.id }}>
-                            <span className="inline-block font-semibold first-letter:uppercase">{dayWords(v.visited_on)}</span>
-                          </EditDialog>
-                          {v.companions ? <span className="text-meta text-muted"> com {v.companions}</span> : null}
+                    <li key={v.id}>
+                      <div className="answers relative flex flex-col gap-1 rounded-field py-3">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <div className="min-w-0 wrap-anywhere">
+                            <EditDialog look="line" name={`Editar a visita de ${dayWords(v.visited_on)}`} title="Editar visita" action={editVisit} fields={<VisitFields v={v} today={today} />} remove={{ action: deleteVisit, id: v.id }}>
+                              <span className="inline-block font-semibold first-letter:uppercase">{dayWords(v.visited_on)}</span>
+                            </EditDialog>
+                            {v.companions ? <span className="text-meta text-muted"> com {v.companions}</span> : null}
+                          </div>
+                          {v.rating === null ? null : <span className="shrink-0 font-semibold whitespace-nowrap">{formatRating(v.rating)}</span>}
                         </div>
-                        {v.rating === null ? null : <span className="shrink-0 font-semibold whitespace-nowrap">{formatRating(v.rating)}</span>}
-                      </div>
-                      {v.notes ? <p className="wrap-anywhere whitespace-pre-wrap">{v.notes}</p> : null}
-                      {v.visit_items.length > 0 ? <p className="text-meta text-muted wrap-anywhere">{v.visit_items.map((i) => [i.name, i.rating !== null && formatRating(i.rating), i.notes && `(${i.notes})`].filter(Boolean).join(" ")).join(" · ")}</p> : null}
-                      <div className="relative z-over self-start pt-1">
-                        <Photos visitId={v.id} of={`${p.name} · ${dayWords(v.visited_on)}`} photos={photos.map((x) => ({ id: x.id, caption: x.caption, url: link(x), thumb: x.thumb_path && link({ bucket: x.bucket, path: x.thumb_path }), old: isOldPhoto(x) }))} />
+                        {v.notes ? <p className="wrap-anywhere whitespace-pre-wrap">{v.notes}</p> : null}
+                        {v.visit_items.length > 0 ? <p className="text-meta text-muted wrap-anywhere">{v.visit_items.map((i) => [i.name, i.rating !== null && formatRating(i.rating), i.notes && `(${i.notes})`].filter(Boolean).join(" ")).join(" · ")}</p> : null}
+                        <div className="relative z-over self-start pt-1">
+                          <Photos visitId={v.id} of={`${p.name} · ${dayWords(v.visited_on)}`} photos={photos.map((x) => ({ id: x.id, caption: x.caption, url: link(x), thumb: x.thumb_path && link({ bucket: x.bucket, path: x.thumb_path }), old: isOldPhoto(x) }))} />
+                        </div>
                       </div>
                     </li>
                   ))}

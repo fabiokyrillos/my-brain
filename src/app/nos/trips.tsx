@@ -150,19 +150,21 @@ async function TripsPage({ db, asked }: { db: SupabaseClient; asked?: string }) 
 /** The one trip that stands out: its photo, with what is known of it at the foot. */
 function NextTrip({ t, today, picture }: { t: Trip; today: string; picture: React.ReactNode }) {
   return (
-    <PhotoCard href={tripPage(t.trip_id)} picture={picture} state={<Badge look="sun">{farWords(t, today)}</Badge>} title={t.title} line={join(tripDates(t), tripCities(t))}>
-      {t.checklist_total > 0 ? (
-        <div className="flex items-center gap-3 pt-1">
-          <div className="min-w-12 flex-1">
-            <Meter pieces={[{ size: ratio(t.checklist_done, t.checklist_total), look: "left" }]} />
+    <div className="min-w-0 narrow:order-1">
+      <PhotoCard href={tripPage(t.trip_id)} picture={picture} state={<Badge look="sun">{farWords(t, today)}</Badge>} title={t.title} line={join(tripDates(t), tripCities(t))}>
+        {t.checklist_total > 0 ? (
+          <div className="flex items-center gap-3 pt-1">
+            <div className="min-w-12 flex-1">
+              <Meter pieces={[{ size: ratio(t.checklist_done, t.checklist_total), look: "left" }]} />
+            </div>
+            <span className="text-label">
+              <span className="sr-only">Checklist: </span>
+              {t.checklist_done} de {t.checklist_total}
+            </span>
           </div>
-          <span className="text-label">
-            <span className="sr-only">Checklist: </span>
-            {t.checklist_done} de {t.checklist_total}
-          </span>
-        </div>
-      ) : null}
-    </PhotoCard>
+        ) : null}
+      </PhotoCard>
+    </div>
   );
 }
 
