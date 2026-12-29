@@ -22,17 +22,17 @@ import { PutOff } from "@/components/put-off";
 import { MoneyShape, PartShapes, RowsShape } from "@/components/shapes";
 import { Tick } from "@/components/tick";
 import { NewsLine } from "@/components/version";
-import { Board, NewNote } from "./board";
-import { TodayBar, TodayHead } from "./heads";
-import { choreEdit } from "./lar/chore-fields";
-import { ExpiriesToday } from "./lar/expiries";
-import { reminderEdit } from "./lembretes/fields";
-import { amountHidden, anyMoney, readMoney } from "./money";
-import { MoneyCard, MoneyUnread } from "./money-card";
-import { Latest, readLatest } from "./registros/latest";
-import { TalkRow } from "./talk-row";
-import { Place, TodayGrid, place } from "./today-grid";
-import { TripCard } from "./trip-card";
+import { Board, NewNote } from "../board";
+import { TodayBar, TodayHead } from "../heads";
+import { choreEdit } from "../lar/chore-fields";
+import { ExpiriesToday } from "../lar/expiries";
+import { reminderEdit } from "../lembretes/fields";
+import { amountHidden, anyMoney, readMoney } from "../money";
+import { MoneyCard, MoneyUnread } from "../money-card";
+import { Latest, readLatest } from "../registros/latest";
+import { TalkRow } from "../talk-row";
+import { Place, TodayGrid, place } from "../today-grid";
+import { TripCard } from "../trip-card";
 
 /** How far "Próximos dias" looks, and how many rows are seen before the fold. */
 const AHEAD = 7;

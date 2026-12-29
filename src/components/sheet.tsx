@@ -138,6 +138,8 @@ export type Opens = {
   instead?: (from: HTMLElement | null) => boolean;
   /** Its place in the frame (acts.tsx), and then the page does not show it. Null: where the page has it. */
   dock?: Dock | null;
+  /** What it is about, for who only hears its words, where another control has the same ones. */
+  of?: string;
   /** What it is called there, when that is not its word. */
   named?: string;
   /** What the pill shows of that name, when it is long. */
@@ -152,7 +154,7 @@ export type Opens = {
  * A control and what it opens, in a sheet: a form that creates something, whose button is the foot; or, with `menu`, what
  * else can be done to a thing (`fields`: with something to fill in too). A save closes it and says so; with `stays`, the form is there for the next one.
  */
-export function Opener({ label, title = label, icon, look = "button", open: first = false, instead, dock, named = label, short, menu = false, fields = false, stays = false, phone = false, desk, children }: Opens & { menu?: boolean; fields?: boolean; stays?: boolean; children: React.ReactNode }) {
+export function Opener({ label, title = label, icon, look = "button", open: first = false, instead, dock, of, named = label, short, menu = false, fields = false, stays = false, phone = false, desk, children }: Opens & { menu?: boolean; fields?: boolean; stays?: boolean; children: React.ReactNode }) {
   const { open, opener, show, closed } = useSheet(first);
   const remember = useLeave(opener);
   const say = useSay();
@@ -161,7 +163,7 @@ export function Opener({ label, title = label, icon, look = "button", open: firs
   return (
     <>
       {phone ? null : (
-        <button ref={opener} type="button" aria-haspopup="dialog" aria-label={look === "more" ? label : undefined} onClick={(e) => press(e.currentTarget)} className={`${LOOKS[look]} ${docked(dock)}`}>
+        <button ref={opener} type="button" aria-haspopup="dialog" aria-label={look === "more" ? label : of ? `${label}: ${of}` : undefined} onClick={(e) => press(e.currentTarget)} className={`${LOOKS[look]} ${docked(dock)}`}>
           {icon ? <Icon name={icon} size={18} stroke={2.4} /> : null}
           {look === "more" ? <Icon name="more" /> : label}
         </button>

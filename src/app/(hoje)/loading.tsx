@@ -1,8 +1,9 @@
 import { PageLoading } from "@/components/loading";
 import { MoneyShape, PapersShape, PartShapes, RowsShape } from "@/components/shapes";
-import { TodayBar, TodayHead } from "./heads";
-import { Place, TodayGrid, place } from "./today-grid";
+import { TodayBar, TodayHead } from "../heads";
+import { Place, TodayGrid, place } from "../today-grid";
 
+/** Of "Hoje" alone, which is why both are in a folder of their own: "Entrar" would show it first. */
 export default function Loading() {
   const head = (
     <>

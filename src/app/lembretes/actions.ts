@@ -28,7 +28,7 @@ function read(formData: FormData) {
 
 /** The form refuses it before it is sent; the way here may take a moment. */
 const GRACE = 60_000;
-const isPast = (due_at: string) => Date.parse(due_at) < Date.now() - GRACE;
+const isPast = (due_at: string) => Date.parse(due_at) < new Date().getTime() - GRACE;
 
 /** A new one, by the rules of `reminderRow`, or why not. */
 function newRow(member: { userId: string; timezone: string }, formData: FormData) {

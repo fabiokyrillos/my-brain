@@ -140,7 +140,7 @@ function EntryRow({ href, here, date, today, title, line, expiry, files, ours }:
         </h3>
         <p className="flex min-w-0 text-meta text-muted">
           <span className="min-w-0 truncate">{line}</span>
-          {expiry ? <span className="shrink-0 whitespace-pre"> · {expiry}</span> : null}
+          {expiry ? <span className="max-w-full shrink-0 whitespace-pre-wrap"> · {expiry}</span> : null}
         </p>
       </div>
       {files > 0 || ours ? (

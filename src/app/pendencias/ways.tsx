@@ -45,7 +45,7 @@ const answer = async (action: typeof confirmProposal, id: string): Promise<Outco
 export function ProposalDone({ id, title, again }: { id: string; title: string; again: { tz: string; begun: Begun } | null }) {
   if (!again) return <WayOut id={id} title={title} label="Criar" said="Lembrete criado" run={() => answer(confirmProposal, id)} />;
   return (
-    <Opener look="tonal" label="Escolher outro dia" title="Novo lembrete">
+    <Opener look="tonal" label="Escolher outro dia" of={title} title="Novo lembrete">
       <NewReminder {...again} action={createSuggested.bind(null, id)} />
     </Opener>
   );
