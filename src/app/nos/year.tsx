@@ -138,27 +138,31 @@ export async function YearView({ session, year }: { session: Session; year: numb
                     <span aria-hidden className="h-px flex-1 bg-well" />
                   </div>
                   <ul className="-mx-(--gutter) grid gap-4 overflow-x-clip px-(--gutter) wide:grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] wide:items-start">
-                    {month.moments.map((m, i) => (
-                      <li key={m.id} className="min-w-0">
-                        <Paper
-                          size="small"
-                          words={wordsOf(m)}
-                          position={i}
-                          menu={
-                            <PaperMenu id={m.id} title={m.title}>
-                              <EditDialog look="button" name={`Editar: ${m.title}`} {...editOf(m)}>
-                                Editar
-                              </EditDialog>
-                            </PaperMenu>
-                          }
-                        >
-                          <div className="-mx-2 -mb-2 flex items-center justify-between gap-1 phone:hidden">
-                            <JarTick id={m.id} title={m.title} />
-                            <EditDialog look="edit" name={`Editar: ${m.title}`} {...editOf(m)} />
-                          </div>
-                        </Paper>
-                      </li>
-                    ))}
+                    {month.moments.map((m, i) => {
+                      // Made once for the phone and the computer, so that it goes to the page once.
+                      const edit = editOf(m);
+                      return (
+                        <li key={m.id} className="min-w-0">
+                          <Paper
+                            size="small"
+                            words={wordsOf(m)}
+                            position={i}
+                            menu={
+                              <PaperMenu id={m.id} title={m.title}>
+                                <EditDialog look="button" name={`Editar: ${m.title}`} {...edit}>
+                                  Editar
+                                </EditDialog>
+                              </PaperMenu>
+                            }
+                          >
+                            <div className="-mx-2 -mb-2 flex items-center justify-between gap-1 phone:hidden">
+                              <JarTick id={m.id} title={m.title} />
+                              <EditDialog look="edit" name={`Editar: ${m.title}`} {...edit} />
+                            </div>
+                          </Paper>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </section>
               ))}

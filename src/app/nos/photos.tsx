@@ -61,7 +61,7 @@ export function Photos({ visitId, of, photos }: { visitId: string; of: string; p
                   opener.current = e.currentTarget;
                   setOpen(p.id);
                 }}
-                aria-label={`Abrir a foto ${i + 1}${p.caption ? `: ${p.caption}` : ""}`}
+                aria-label={`Abrir a foto ${i + 1}: ${[p.caption, of].filter(Boolean).join(", ")}`}
                 className="block rounded-field"
               >
                 <Picture src={p.thumb} stand={PHOTO_STAND} className="size-18 rounded-field" />
