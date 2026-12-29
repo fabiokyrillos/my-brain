@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.16.0 · média · 2026-12-28
+Casa mais curta, e compras sem abrir janela
+- Tarefas mostra primeiro as da sua vez; as feitas viraram uma linha por dia.
+- Em Compras, escreva um item atrás do outro. "2 kg de tomate" já separa a quantidade.
+- O que foi comprado hoje fica riscado na lista, e os itens de sempre voltam com um toque.
+- Aniversários e vencimentos ficam juntos em Datas, na ordem em que chegam.
+- No computador, tarefas, itens e datas abrem ao lado da lista.
+
 ## 4.15.0 · média · 2026-12-28
 A conversa sabe onde você está
 - Ela diz sobre o que é, pela tela em que você está, e dá para tirar.

@@ -45,17 +45,40 @@ export function RowFold({ title, of, amount, tone = "", children }: { title: str
   );
 }
 
-/** A part of a page that is closed to begin with: its heading, how many things it holds, and an arrow, in one line. `open`: it asks for something, and is open from the start. */
-export function GroupFold({ title, count, open = false, children }: { title: string; count: React.ReactNode; open?: boolean; children: React.ReactNode }) {
+/** A part of a page that is closed to begin with: its heading, how many things it holds, and an arrow, in one line. `open`: it asks for something, and is open from the start. `turned`: told when it is opened or closed. */
+export function GroupFold({ title, count, open = false, turned, children }: { title: string; count: React.ReactNode; open?: boolean; turned?: (open: boolean) => void; children: React.ReactNode }) {
   const [first] = useState(open);
   return (
-    <details open={first} className="group/part under-top border-t border-line" onKeyDown={shutByEscape}>
+    <details open={first} className="group/part under-top border-t border-line" onKeyDown={shutByEscape} onToggle={(e) => turned?.(e.currentTarget.open)}>
       <summary onClick={keepPlace} className="press flex min-h-row list-none items-center gap-3 rounded-field py-1 [&::-webkit-details-marker]:hidden">
         <h2 className="min-w-0 flex-1 text-title-3">{title}</h2>
         <span className="flex shrink-0 items-center gap-1 text-label text-muted">
           {count}
           <Icon name="down" size={18} className="transition-transform duration-fast group-open/part:rotate-180" />
         </span>
+      </summary>
+      {children}
+    </details>
+  );
+}
+
+/** The mark of a person: the first letter of their name, and the name for a screen reader. Null: nobody is said to have done it. */
+export const Initial = ({ name }: { name: string | null }) => (
+  <span className="relative grid size-6 shrink-0 place-items-center rounded-full bg-well text-meta font-bold uppercase desk:size-5.5">
+    <span aria-hidden>{name ? [...name][0] : "?"}</span>
+    <span className="sr-only">{name ?? "sem autor"}</span>
+  </span>
+);
+
+/** What a person did in a day, as one line that is cut at its end: the day, who, and the things. It opens them in place, each whole. */
+export function DayFold({ day, name, words, children }: { day: string; name: string | null; words: string; children: React.ReactNode }) {
+  return (
+    <details className="group/part under-top" onKeyDown={shutByEscape}>
+      <summary onClick={keepPlace} className="press flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-field py-1 desk:min-h-row [&::-webkit-details-marker]:hidden">
+        <span className="min-w-16 shrink-0 text-label font-normal text-muted">{day}</span>
+        <Initial name={name} />
+        <span className="min-w-0 flex-1 truncate group-open/part:invisible">{words}</span>
+        <Icon name="down" size={18} className="shrink-0 text-muted transition-transform duration-fast group-open/part:rotate-180" />
       </summary>
       {children}
     </details>
@@ -111,9 +134,9 @@ const Brief = ({ brief, children }: { brief: string; children: React.ReactNode }
  * leaves it open.
  * `ahead`: what is still to come, which a phone has as one row in the look of a forecast. `brief`: its label where a computer
  * has little room, heard whole.
- * Open, its control says something else (`openLabel`): `rest` for the rest of a list, `less` for words of its own.
+ * `turned`: told when it is opened or closed. Open, its control says something else (`openLabel`): `rest` for the rest of a list, `less` for words of its own.
  */
-export function Fold({ label, less, rest, open, list = false, ahead = false, brief, id, children }: FoldLabel & { open?: boolean; list?: boolean; ahead?: boolean; brief?: string; id?: string; children: React.ReactNode }) {
+export function Fold({ label, less, rest, open, list = false, ahead = false, brief, id, turned, children }: FoldLabel & { turned?: (open: boolean) => void; open?: boolean; list?: boolean; ahead?: boolean; brief?: string; id?: string; children: React.ReactNode }) {
   const box = useRef<HTMLDetailsElement>(null);
   const say = useSay();
   // Inside something open, a save closes that; alone, it closes this.
@@ -136,6 +159,7 @@ export function Fold({ label, less, rest, open, list = false, ahead = false, bri
       open={first}
       className={`max-w-full under-top open:w-full ${ahead ? "phone:w-full" : ""}`}
       onKeyDown={shutByEscape}
+      onToggle={(e) => e.target === e.currentTarget && turned?.(e.currentTarget.open)}
     >
       {/* The browser opens it by itself: which of the two is seen, and read, is of the style. */}
       <summary className={`list-none [&::-webkit-details-marker]:hidden ${button.tonal} ${ahead ? "group/ahead phone:foreseen phone:flex phone:justify-between phone:rounded-field phone:text-left phone:text-forecast" : ""}`}>

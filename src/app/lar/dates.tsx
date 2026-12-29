@@ -1,171 +1,171 @@
-import { Badge } from "@/components/badge";
-import { Block, DateFeature, DayMonth, Empty, Row, Rows } from "@/components/block";
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useMemo, useState } from "react";
+import { Block, DayMonth, Empty, Row, Rows } from "@/components/block";
+import { button } from "@/components/button";
 import { Columns } from "@/components/columns";
-import { Fold } from "@/components/fold";
-import type { Edit } from "@/components/edit-dialog";
-import { CheckField, Field, Select, inputClass, pairClass } from "@/components/fields";
-import { NoticeForm } from "@/components/notice-form";
-import { SubmitButton } from "@/components/submit-button";
-import { monthLabel, monthName } from "@/lib/finance";
-import { type HouseDate, ageText, dateText, dayText, houseToday, kindLabel } from "@/lib/house";
-import { weekdayName } from "@/lib/time";
-import { DATE_KINDS } from "@/lib/vocab";
-import { deleteDate, writeDate } from "./actions";
+import { EditDialog } from "@/components/edit-dialog";
+import { GroupFold } from "@/components/fold";
+import { Icon } from "@/components/icons";
+import { leavePane } from "@/components/pane";
+import { usePaneList } from "@/components/pane-list";
+import { Opener } from "@/components/sheet";
+import { Surface } from "@/components/surface";
+import { SegmentLinks } from "@/components/tabs";
+import { Unread } from "@/components/unread";
+import { type DateLine, type Line, SHOWN, SHOWN_KEYS, SOON, datesHref, datesPage, farOf, lineDetails, nextDay, nextWords, shownOf } from "@/lib/dates";
+import { type Expiry, newExpiry } from "@/lib/expiries";
+import type { HouseDate } from "@/lib/house";
+import { NewDate, dateEdit } from "./date-form";
 
-const YEARLY = { "1": "Todo ano", "0": "Uma vez" };
+const WORDS = { previous: "Data anterior", next: "Próxima data", left: "A data saiu desta lista." };
 
-/** How far "Em seguida" looks. */
-const SOON = 30;
+/** "Tudo", "Datas", "Vencimentos", for a member: it changes only the address, which the page reads by itself. `label`: a computer has it in its bar, and a phone on the page. */
+export function DatesFilter({ label }: { label: string }) {
+  const shown = shownOf(useSearchParams().get("tipo"));
+  return <SegmentLinks low label={label} go={leavePane} tabs={SHOWN_KEYS.map((key) => ({ href: datesHref(key), label: SHOWN[key], active: key === shown }))} />;
+}
 
-/** "em 9 dias"; the days were counted by the database. */
-const far = (n: number) => (n === 0 ? "hoje" : n === 1 ? "amanhã" : `em ${n} dias`);
+/**
+ * "Datas": the important dates and, for a member, what expires, in the order in which they come. `expiries`: null when they
+ * could not be read, and then the dates stand without them. `today`: the day of the house.
+ */
+export function DatesView({ dates, expiries, member, today }: { dates: HouseDate[]; expiries: Expiry[] | null; member: boolean; today: string }) {
+  const asked = shownOf(useSearchParams().get("tipo"));
+  const shown = member ? asked : "tudo";
+  const { next, expired, soon, later, passed } = useMemo(() => datesPage(dates, expiries ?? [], shown), [dates, expiries, shown]);
+  const [unfolded, setUnfolded] = useState(false);
+  const inPane = (lines: Line[]) => lines.flatMap((x) => (x.kind === "date" ? [{ id: x.key, edit: dateEdit(x.date) }] : []));
+  const seen = useMemo(() => inPane([...next, ...soon, ...later]), [next, soon, later]);
+  const behind = useMemo(() => inPane(passed), [passed]);
+  const { box, id, opens, walk, pane } = usePaneList({ rows: useMemo(() => (unfolded ? [...seen, ...behind] : seen), [unfolded, seen, behind]), folded: behind, at: shown, words: WORDS });
 
-/** The dialog that a press on a date opens. */
-const editing = (d: HouseDate): Edit & { name: string; look: "line" } => ({
-  look: "line",
-  name: `Editar: ${d.title}`,
-  title: "Editar data",
-  action: writeDate,
-  fields: <DateFields d={d} />,
-  remove: { action: deleteDate, id: d.date_id },
-});
-
-/** `dates`: the nearest first, as `dates_overview` gives them, with the ones that are behind at the end. `expiries`: the block of what expires, of a member only. */
-export function DatesView({ dates, expiries }: { dates: HouseDate[]; expiries: React.ReactNode }) {
-  const year = houseToday().slice(0, 4);
-  const [next, ...others] = dates.filter((d) => d.days_until >= 0);
-  const soon = others.filter((d) => d.days_until <= SOON);
-  const later = Map.groupBy(others.filter((d) => d.days_until > SOON), (d) => d.next_on.slice(0, 7));
-  const past = dates.filter((d) => d.days_until < 0).reverse();
-  const opens = { label: "Nova data", form: <NewDate /> };
-  const nothing = !next ? "Nenhuma data por vir." : `Nada ${next.days_until <= SOON ? "mais " : ""}nos próximos ${SOON} dias.`;
-
+  const lines = (of: Line[]) => (
+    <Rows close="two">
+      {of.map((x) => {
+        const { words, warns } = lineDetails(x, today);
+        const [first, ...rest] = words;
+        return (
+          <Row
+            key={x.key}
+            row={x.kind === "date" ? x.key : undefined}
+            open={x.key === id}
+            lead={<DayMonth date={x.day} />}
+            title={<span className="block font-semibold @min-[18rem]/page:truncate">{x.title}</span>}
+            meta={
+              <>
+                {warns ? <span className="font-semibold text-warning">{first}</span> : first}
+                {rest.map((word) => ` · ${word}`)}
+              </>
+            }
+            {...(x.kind === "date" ? { edit: { ...dateEdit(x.date), look: "line" as const, ...opens(x.key) } } : { href: `/registros?id=${x.key}` })}
+          />
+        );
+      })}
+    </Rows>
+  );
+  const lost = expiries === null && shown !== "datas";
+  const nothing = next.length + expired.length + soon.length + later.length === 0;
+  const right =
+    later.length > 0 || passed.length > 0 ? (
+      <>
+        {later.length > 0 ? <Block title="Mais adiante">{lines(later)}</Block> : null}
+        {passed.length > 0 ? (
+          <GroupFold
+            title="Já passaram"
+            count={passed.length}
+            turned={(open) => {
+              setUnfolded(open);
+              if (!open && behind.some((d) => d.id === id)) leavePane(() => {});
+            }}
+          >
+            {lines(passed)}
+          </GroupFold>
+        ) : null}
+      </>
+    ) : null;
+  const left = (
+    <>
+      {next.length > 0 ? <NextDates of={next} open={id} opens={opens} /> : null}
+      {lost ? <Unread safe="Seus registros estão guardados.">Não consegui ler os vencimentos agora.</Unread> : null}
+      {expired.length > 0 ? <Block title="Venceu">{lines(expired)}</Block> : null}
+      {soon.length > 0 ? <Block title={`Próximos ${SOON} dias`}>{lines(soon)}</Block> : null}
+      {!nothing ? null : shown === "vencimentos" ? (
+        lost ? null : (
+          <Empty
+            title="Nada com vencimento ainda."
+            action={
+              <Link href={newExpiry()} className={button.secondary}>
+                Novo vencimento
+              </Link>
+            }
+          >
+            Guarde um documento, um seguro ou uma garantia, e o app avisa antes de vencer.
+          </Empty>
+        )
+      ) : passed.length > 0 ? (
+        <Empty>Nenhuma data por vir.</Empty>
+      ) : (
+        <Empty title="Nenhuma data ainda." opens={{ label: "Nova data", dock: null, form: <NewDate /> }}>
+          Aniversários e datas da casa ficam aqui, com quantos dias faltam.
+        </Empty>
+      )}
+    </>
+  );
   return (
-    <Columns
-      left={
-        <>
-          {next ? <NextDate d={next} /> : null}
-          {expiries}
-          <Block title="Em seguida" opens={dates.length > 0 ? opens : undefined}>
-            {dates.length === 0 ? (
-              <Empty title="Nenhuma data ainda." opens={opens}>
-                Aniversários e datas da casa ficam aqui, com quantos dias faltam.
-              </Empty>
-            ) : soon.length === 0 ? (
-              <Empty>{nothing}</Empty>
-            ) : null}
-            <Rows>
-              {soon.map((d) => (
-                <Row
-                  key={d.date_id}
-                  roomy
-                  lead={<DayMonth date={d.next_on} />}
-                  title={d.title}
-                  meta={[far(d.days_until), weekdayName(d.next_on), ageText(d)].filter(Boolean).join(" · ")}
-                  edit={editing(d)}
-                />
-              ))}
-            </Rows>
-          </Block>
-        </>
-      }
-      right={
-        later.size > 0 || past.length > 0 ? (
+    <>
+      {member ? (
+        <div className="-mt-2 flex desk:hidden">
+          <DatesFilter label="O que mostrar" />
+        </div>
+      ) : null}
+      {/* A place that nobody has used yet has the button on the page. */}
+      {nothing && passed.length === 0 && shown !== "vencimentos" ? null : (
+        <Opener phone dock="main" label="Nova data">
+          <NewDate />
+        </Opener>
+      )}
+      <div ref={box} className="flex min-w-0 flex-col gap-section" {...walk}>
+        <Columns left={right ? left : <div className="flex min-w-0 flex-col gap-section desk:max-w-2xl">{left}</div>} right={right} />
+      </div>
+      {pane}
+    </>
+  );
+}
+
+/** The nearest date, and every other of its day, before everything else: how far it is, once, and a line for each. */
+function NextDates({ of, open, opens }: { of: DateLine[]; open: string | null; opens: ReturnType<typeof usePaneList>["opens"] }) {
+  const far = farOf(of[0].days);
+  return (
+    <Surface as="section" on="sun" room="px-4 py-1.5" className="flex flex-wrap items-center gap-x-4">
+      <h2 tabIndex={-1} className="sr-only">
+        {of.length === 1 ? "A próxima data" : "As próximas datas"}
+      </h2>
+      <p className="flex shrink-0 flex-col items-center font-display text-title-1 leading-none font-extrabold">
+        {"words" in far ? (
+          far.words
+        ) : (
           <>
-            {later.size > 0 ? (
-              <Block title="Mais adiante">
-                {[...later].map(([month, of]) => {
-                  const name = month.startsWith(year) ? monthName(month) : monthLabel(month);
-                  return (
-                    <div key={month}>
-                      <h3 className="pt-1 first-letter:uppercase">{name}</h3>
-                      <Rows label={name}>
-                        {of.map((d) => (
-                          <Row
-                            key={d.date_id}
-                            lead={<b>{Number(d.next_on.slice(8))}</b>}
-                            title={d.title}
-                            trail={<span className="text-meta text-muted">{ageText(d)}</span>}
-                            edit={editing(d)}
-                          />
-                        ))}
-                      </Rows>
-                    </div>
-                  );
-                })}
-              </Block>
-            ) : null}
-            {past.length > 0 ? (
-              <Block>
-                <Fold label={`Já passaram (${past.length})`} less="Esconder as que já passaram" list>
-                  <Rows>
-                    {past.map((d) => (
-                      <Row key={d.date_id} quiet title={d.title} meta={dateText(d)} edit={editing(d)} />
-                    ))}
-                  </Rows>
-                </Fold>
-              </Block>
-            ) : null}
+            {far.n}
+            <span className="font-sans text-label">dias</span>
           </>
-        ) : null
-      }
-    />
-  );
-}
-
-/** The next date, before everything else. The year of its day is said only when it is more than a year away. */
-function NextDate({ d }: { d: HouseDate }) {
-  const age = ageText(d);
-  const day = `${weekdayName(d.next_on)}, ${dayText(d.next_on, "long", d.days_until > 365)}`;
-  return (
-    <DateFeature
-      date={d.next_on}
-      label={kindLabel(d.kind)}
-      title={d.title}
-      today={d.days_until === 0}
-      meta={`${d.days_until === 0 ? "É hoje" : far(d.days_until)} · ${day}`}
-      state={age ? <Badge look="ink">{age}</Badge> : null}
-      edit={editing(d)}
-    />
-  );
-}
-
-function NewDate() {
-  return (
-    <NoticeForm action={writeDate} submit={<SubmitButton className="self-end">Criar</SubmitButton>}>
-      <DateFields />
-    </NoticeForm>
-  );
-}
-
-/** "O ano está certo" is only for a date that comes back every year: another choice in "Repete" hides it. */
-function DateFields({ d }: { d?: HouseDate }) {
-  return (
-    <div className="group flex flex-col gap-3">
-      <input type="hidden" name="id" value={d?.date_id ?? ""} />
-      <Field label="Título">
-        <input name="title" defaultValue={d?.title} required maxLength={120} className={inputClass} />
-      </Field>
-      <div className={pairClass}>
-        <Field label="Data">
-          <input type="date" name="event_date" defaultValue={d?.event_date} required className={inputClass} />
-        </Field>
-        <Field label="Repete">
-          <Select name="is_yearly" options={YEARLY} value={d?.is_yearly === false ? "0" : "1"} />
-        </Field>
-        <Field label="Tipo">
-          <Select name="kind" options={DATE_KINDS} value={d?.kind ?? "birthday"} />
-        </Field>
-        <Field label="Avisar quantos dias antes">
-          <input type="number" name="notify_days_before" defaultValue={d?.notify_days_before ?? 7} required min={0} max={60} className={inputClass} />
-        </Field>
-      </div>
-      <div className="group-has-[option[value='0']:checked]:hidden">
-        <CheckField name="year_known" defaultChecked={d?.year_known}>
-          O ano está certo
-          <span className="block text-meta text-muted">Com ele o app diz a idade ou quantos anos faz.</span>
-        </CheckField>
-      </div>
-    </div>
+        )}
+      </p>
+      <ul className="min-w-0 flex-1 basis-40 divide-y divide-ink/20">
+        {of.map(({ key, days, date }) => (
+          <li key={key} data-row={key} className={`answers relative flex min-h-14 items-center gap-2 under-top py-1.5 desk:min-h-11 ${open === key ? "-mx-2 rounded-field bg-note px-2" : ""}`}>
+            <div className="flex min-w-0 flex-1 flex-col wrap-anywhere">
+              <EditDialog {...dateEdit(date)} look="line" {...opens(key)}>
+                <span className="font-bold">{date.title}</span>
+              </EditDialog>
+              <span className="text-meta">{[nextWords(date), days > 0 && nextDay(date)].filter(Boolean).join(" · ")}</span>
+            </div>
+            <Icon name="right" size={18} />
+          </li>
+        ))}
+      </ul>
+    </Surface>
   );
 }

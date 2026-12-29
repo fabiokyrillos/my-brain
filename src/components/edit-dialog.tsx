@@ -27,6 +27,7 @@ export type Edit = {
   title: React.ReactNode;
   action: NoticeAction;
   fields: React.ReactNode;
+  /** Above the fields: what is only read of the thing, or a form of its own (`form`, of each of its fields). */
   about?: React.ReactNode;
   /** Under the fields: what the person should know before saving. */
   note?: React.ReactNode;
@@ -45,8 +46,11 @@ export type Edit = {
   before?: Record<string, string>;
 };
 
-/** What is said of a save of it, with its way back: what was there before is sent by the same action. */
-export const withUndo = ({ action, before }: Pick<Edit, "action" | "before">, done: Done): Done => (done.removed || done.undo || !before ? done : { ...done, undo: sending(action, before) });
+/** What is said of a save of it, with its way back: what was there before is sent by the same action, with what was saved when that is known (`now`). */
+export const withUndo = ({ action, before }: Pick<Edit, "action" | "before">, done: Done): Done => (done.removed || done.undo || !before ? done : { ...done, undo: sending(action, before, done.now) });
+
+/** What the control of a line has of its own, in a list that opens its lines beside it; `data-opens`: it is not the first button of its line. */
+type Own = Pick<React.ComponentProps<"button">, "tabIndex" | "aria-current" | "aria-haspopup"> & { "data-opens"?: "" };
 
 /**
  * The one way to edit something with more than one field: a control, and the dialog it opens. `look`: a row's own title
@@ -54,7 +58,7 @@ export const withUndo = ({ action, before }: Pick<Edit, "action" | "before">, do
  * made when it opens, so it always starts with what is saved. `own`: what the control has of its own, in a list with one
  * stop of the keyboard; `instead`: tried first, and when it answers true there is no dialog.
  */
-export function EditDialog({ look, name, dock, children, open: first = false, title, own, instead, ...edit }: Edit & { look: keyof typeof LOOKS; name?: string; dock?: Dock; own?: Pick<React.ComponentProps<"button">, "tabIndex" | "aria-current" | "aria-haspopup">; instead?: () => boolean; children?: React.ReactNode }) {
+export function EditDialog({ look, name, dock, children, open: first = false, title, own, instead, ...edit }: Edit & { look: keyof typeof LOOKS; name?: string; dock?: Dock; own?: Own; instead?: () => boolean; children?: React.ReactNode }) {
   const { open, opener, show, closed } = useSheet(first);
   const remember = useLeave(opener);
   const say = useSay();

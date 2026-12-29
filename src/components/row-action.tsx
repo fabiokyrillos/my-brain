@@ -11,16 +11,18 @@ import { Again, Notice } from "./notice";
 export type Outcome = { error: string } | { undo?: () => Promise<string | null>; said?: string };
 
 /** What went wrong with the thing of a row, at the foot of that row, with its way to try again. */
-export function Beside({ row, onRetry, children }: { row: HTMLElement; onRetry: () => void; children: React.ReactNode }) {
-  return createPortal(
+export function Wrong({ onRetry, children }: { onRetry?: () => void; children: React.ReactNode }) {
+  return (
     <div data-beside className="relative z-over basis-full py-2 whitespace-normal">
-      <Notice kind="danger" role="alert" action={<Again onPress={onRetry} />}>
+      <Notice kind="danger" role="alert" action={onRetry ? <Again onPress={onRetry} /> : undefined}>
         {children}
       </Notice>
-    </div>,
-    row,
+    </div>
   );
 }
+
+/** The same, put in the `row` by what is somewhere else. */
+export const Beside = ({ row, ...wrong }: { row: HTMLElement } & React.ComponentProps<typeof Wrong>) => createPortal(<Wrong {...wrong} />, row);
 
 /**
  * For a `control` that takes its own row out of a list: runs what it does, says what was done, with its way back, and lets the

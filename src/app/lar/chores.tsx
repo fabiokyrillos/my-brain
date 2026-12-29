@@ -1,60 +1,33 @@
 import Link from "next/link";
-import { Block, DayMonth, Empty, Lateness, Row, Rows } from "@/components/block";
+import { Block, Empty, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { Columns } from "@/components/columns";
-import { Fold } from "@/components/fold";
-import { EditDialog } from "@/components/edit-dialog";
-import { Field, Select, inputClass, pairClass } from "@/components/fields";
+import { DayFold, Fold } from "@/components/fold";
+import { Icon } from "@/components/icons";
+import { LinkPending } from "@/components/link-pending";
 import { LOOKS, Meter } from "@/components/meter";
 import { NoticeForm } from "@/components/notice-form";
 import { Part, early } from "@/components/part";
-import { PutOff } from "@/components/put-off";
 import { PartShapes, RowsShape } from "@/components/shapes";
 import { SubmitButton } from "@/components/submit-button";
-import { StillRow } from "@/components/still-row";
-import { Segments } from "@/components/tabs";
-import { Tick, Ticked } from "@/components/tick";
-import { lateTone } from "@/lib/late";
-import type { Session } from "@/lib/session";
+import { Ticked } from "@/components/tick";
+import { type Completion, type DoneBy, doneDays, dueChores } from "@/lib/chores";
+import { type ChoreShare, type Share, barParts, doneText, houseToday, readChores, readDivision, readDivisionByChore, readMembers, readOwners, readTurns, rows } from "@/lib/house";
 import { activeChores } from "@/lib/pending";
-import { DEFAULT_TIMEZONE, addDays, isStale, relativeDay, startOfDay } from "@/lib/time";
-import {
-  type Chore,
-  type ChoreShare,
-  type ChoreTurn,
-  type HouseMember,
-  type Share,
-  barParts,
-  choreState,
-  dayText,
-  doneText,
-  everyText,
-  houseToday,
-  readChores,
-  readDivision,
-  readDivisionByChore,
-  readMembers,
-  readOwners,
-  readTurns,
-  rows,
-  turnText,
-} from "@/lib/house";
-import { markDone, undoDone } from "./actions";
-import { choreEdit } from "./chore-fields";
+import type { Session } from "@/lib/session";
+import { DEFAULT_TIMEZONE, addDays, isStale, startOfDay } from "@/lib/time";
+import { undoDone } from "./actions";
+import { ChoresAhead, DueChores, type House } from "./chore-lists";
 import { NewChore } from "./new-chore";
 
-/** How far "Próximos dias" looks, and how far back "Feitas recentemente" goes, today included, with how many rows. */
+/** How far "Próximos dias" looks, and how far back "Feitas" goes, today included, with how many rows; and how many of its days are in sight. */
 const AHEAD = 7;
 const BACK = 14;
 const RECENT = 20;
+const DAYS = 3;
 
 const PERIODS = { month: { days: 30, label: "30 dias" }, year: { days: 365, label: "12 meses" } };
 type Period = keyof typeof PERIODS;
-
-type Done = { id: string; chore_id: string; done_on: string; created_at: string; chores: { title: string }; members: { display_name: string } | null };
-
-/** What every row of a chore needs besides the chore. */
-type House = { members: HouseMember[]; owners: Map<string, string | null>; turns: Map<string, ChoreTurn>; userId: string };
 
 /** `all`: the inactive ones too (`inativas=1`); `year`: the division of twelve months (`periodo=12-meses`). */
 export async function ChoresView({ session, all, year }: { session: Session; all: boolean; year: boolean }) {
@@ -62,39 +35,33 @@ export async function ChoresView({ session, all, year }: { session: Session; all
   const today = houseToday();
   const period: Period = year ? "year" : "month";
   const { days } = PERIODS[period];
-  const done = () => db.from("chore_completions").select("id, chore_id, done_on, created_at, chores(title), members(display_name)");
+  const done = () => db.from("chore_completions").select("id, chore_id, done_on, created_at, chores(title), members(id, display_name)");
 
   const divided = early(Promise.all([readDivision(db, days), readDivisionByChore(db, days)]));
   const made = early(Promise.all([
-    rows<Done>(
+    rows<Completion>(
       done().gt("done_on", addDays(today, -BACK)).order("done_on", { ascending: false }).order("created_at", { ascending: false }).limit(RECENT),
       "recent completions",
     ),
     // Recorded today, on either channel: each chore's latest record can still be undone here, whatever its day.
-    rows<Done>(
+    rows<Completion>(
       done().neq("source", "casa").gte("created_at", startOfDay(today, DEFAULT_TIMEZONE).toISOString()).order("created_at", { ascending: false }).limit(50),
       "completions of today",
     ),
   ]));
   const [everything, members, owners, turns] = await Promise.all([all ? readChores(db, true) : activeChores(db), readMembers(db), readOwners(db), readTurns(db)]);
-  const opens = { label: "Nova tarefa", form: <NewChore members={members} /> };
   // Of a house with no chore, not even an inactive one, every other block would only say that it has nothing.
   if (everything.length === 0 && (all || (await readChores(db, true)).length === 0)) {
     return (
-      <Empty whole title="Nenhuma tarefa ainda." opens={opens}>
+      <Empty whole title="Nenhuma tarefa ainda." opens={{ label: "Nova tarefa", form: <NewChore members={members} /> }}>
         O que se repete na casa fica aqui, com o dia de fazer e de quem é a vez.
       </Empty>
     );
   }
 
   const active = everything.filter((c) => c.is_active);
-  // What stands still for too long is behind the bell: here, only how many.
-  const still = active.filter((c) => isStale(c.days_until)).length;
-  const now = active.filter((c) => c.days_until <= 0 && !isStale(c.days_until));
-  const soon = active.filter((c) => c.days_until > 0 && c.days_until <= AHEAD);
-  const later = active.filter((c) => c.days_until > AHEAD);
-  const inactive = everything.filter((c) => !c.is_active);
-  const house: House = { members, owners, turns, userId };
+  const ahead = active.filter((c) => c.days_until > 0 && !isStale(c.days_until));
+  const house: House = { members, owners, turns, userId, today };
 
   const address = (to: { all?: boolean; year?: boolean }) => {
     const query = new URLSearchParams([...((to.all ?? all) ? [["inativas", "1"]] : []), ...((to.year ?? year) ? [["periodo", "12-meses"]] : [])]).toString();
@@ -103,72 +70,25 @@ export async function ChoresView({ session, all, year }: { session: Session; all
 
   return (
     <Columns
-      mixed
-      left={
-        <>
-          <div className="narrow:order-1">
-            <Block title="Agora" opens={opens}>
-              {now.length === 0 ? <Empty>Nada para agora.</Empty> : null}
-              <Rows>
-                {now.map((c) => (
-                  <ChoreRow
-                    key={c.chore_id}
-                    c={c}
-                    house={house}
-                    ticks
-                    off
-                    meta={[c.status === "late" ? <Lateness key="state" tone={lateTone(-c.days_until)}>{choreState(c.days_until)}</Lateness> : <b key="state" className="text-ink">hoje</b>, turnText(turns.get(c.chore_id))]}
-                  />
-                ))}
-              </Rows>
-              <StillRow count={still} />
-            </Block>
-          </div>
-          <div className="narrow:order-3">
-            <Block title={`Próximos ${AHEAD} dias`}>
-              {soon.length === 0 ? <Empty>Nada nos próximos {AHEAD} dias.</Empty> : null}
-              <Rows>
-                {soon.map((c) => (
-                  <ChoreRow key={c.chore_id} c={c} house={house} lead={<DayMonth date={c.next_due_on} />} meta={[turnText(turns.get(c.chore_id))]} />
-                ))}
-              </Rows>
-              {soon.length > 0 ? (
-                <p className="text-meta text-muted">“Vez de” e “costuma ser” vêm do histórico de quem fez. Para fixar, edite a tarefa e escolha quem faz.</p>
-              ) : null}
-            </Block>
-          </div>
-          <div className="narrow:order-4">
-            <Block>
-              <Fold label={later.length > 0 ? `Todas as tarefas (${later.length})` : "Todas as tarefas"} less="Esconder as outras tarefas" open={all} list>
-                {later.length === 0 && inactive.length === 0 ? <Empty>Nenhuma outra tarefa ativa.</Empty> : null}
-                <Rows>
-                  {later.map((c) => (
-                    <ChoreRow key={c.chore_id} c={c} house={house} ticks meta={[dayText(c.next_due_on), everyText(c.every_days), turnText(turns.get(c.chore_id))]} />
-                  ))}
-                  {inactive.map((c) => (
-                    <ChoreRow key={c.chore_id} c={c} house={house} meta={["inativa", everyText(c.every_days)]} />
-                  ))}
-                </Rows>
-                <Link href={address({ all: !all })} scroll={false} className={button.tonal}>
-                  {all ? "Só as ativas" : "Ver inativas"}
-                </Link>
-              </Fold>
-            </Block>
-          </div>
-        </>
-      }
+      left={<DueChores {...dueChores(active, turns, userId)} house={house} />}
       right={
         <>
-          <div className="narrow:order-2">
-            <Part what="Não consegui ler a divisão da casa." safe="As tarefas estão guardadas." waiting={<PartShapes><RowsShape on="card" rows={2} control /></PartShapes>} read={divided}>
-              {([shares, byChore]) => <Division period={period} href={(p) => address({ year: p === "year" })} shares={shares} byChore={byChore} />}
-            </Part>
-          </div>
-          <div className="narrow:order-5">
-            <Part what="Não consegui ler o que foi feito." safe="As tarefas estão guardadas." waiting={<PartShapes><RowsShape rows={4} lead="disc" /></PartShapes>} read={made}>
-              {([recent, recorded]) => <Recent recent={recent} recorded={recorded} today={today} />}
-            </Part>
-          </div>
+          <ChoresAhead
+            days={AHEAD}
+            soon={ahead.filter((c) => c.days_until <= AHEAD)}
+            later={ahead.filter((c) => c.days_until > AHEAD)}
+            inactive={everything.filter((c) => !c.is_active)}
+            active={active.length}
+            all={all}
+            other={address({ all: !all })}
+            house={house}
+          />
+          <Part what="Não consegui ler o que foi feito." safe="As tarefas estão guardadas." waiting={<PartShapes><RowsShape rows={3} /></PartShapes>} read={made}>
+            {([recent, recorded]) => <DoneDays days={doneDays(recent, recorded, today)} />}
+          </Part>
+          <Part what="Não consegui ler a divisão da casa." safe="As tarefas estão guardadas." waiting={<PartShapes><RowsShape on="card" rows={2} control /></PartShapes>} read={divided}>
+            {([shares, byChore]) => <Division period={period} other={address({ year: !year })} shares={shares} byChore={byChore} userId={userId} />}
+          </Part>
         </>
       }
     />
@@ -177,133 +97,96 @@ export async function ChoresView({ session, all, year }: { session: Session; all
 
 /** The first member in ink and the other in grey, by their order and never by who did more; without an author, as the track. */
 const partLook = (s: Share, i: number) => (s.member_id === null ? "none" : i === 0 ? "done" : "other");
-const partName = (s: Share) => s.display_name ?? "Sem autor";
 
-function Division({ period, href, shares, byChore }: { period: Period; href: (p: Period) => string; shares: Share[]; byChore: ChoreShare[] }) {
+/** `other`: the address with the other period. */
+function Division({ period, other, shares, byChore, userId }: { period: Period; other: string; shares: Share[]; byChore: ChoreShare[]; userId: string }) {
   const parts = barParts(shares.map((s) => s.done));
   const chores = Map.groupBy(byChore, (s) => s.chore_id);
+  const nameOf = (s: Pick<Share, "member_id" | "display_name">, none = "Sem autor") => (s.member_id === userId ? "Você" : (s.display_name ?? none));
+  const then = PERIODS[period === "year" ? "month" : "year"].label;
   return (
     <Block
       on={byChore.length > 0 ? "card" : "ground"}
       title="Divisão da casa"
-      action={<Segments stay label="Período da divisão" tabs={(Object.keys(PERIODS) as Period[]).map((p) => ({ href: href(p), label: PERIODS[p].label, active: p === period }))} />}
+      action={
+        <Link href={other} scroll={false} aria-label={`${PERIODS[period].label}. Ver ${then}`} title={`Ver ${then}`} className={`relative ${button.tonal}`}>
+          {PERIODS[period].label}
+          <Icon name="down" size={16} />
+          <LinkPending />
+        </Link>
+      }
     >
       {byChore.length === 0 ? (
         <Empty>Nenhuma tarefa registrada nos últimos {PERIODS[period].label}.</Empty>
       ) : (
         <>
           <Meter
-            label={shares.map((s) => `${partName(s)}: ${doneText(s.done)}`).join("; ")}
+            label={shares.map((s) => `${nameOf(s)}: ${doneText(s.done)}`).join("; ")}
             pieces={shares.flatMap((s, i) => {
               const part = parts[i];
               return part ? { size: part.share / 100, least: part.least, look: partLook(s, i) } : [];
             })}
           />
-          <ul>
+          <ul className="flex flex-wrap justify-between gap-x-4">
             {shares.map((s, i) => (
-              <li key={s.member_id ?? ""} className="flex min-h-8 flex-wrap items-center justify-between gap-x-3">
-                <span className="flex max-w-full items-center gap-2">
-                  <span aria-hidden className={`size-3 shrink-0 rounded-full ${LOOKS[partLook(s, i)]}`} />
-                  <span className="min-w-0 wrap-anywhere">{partName(s)}</span>
+              <li key={s.member_id ?? ""} className="flex min-h-8 max-w-full items-center gap-2">
+                <span aria-hidden className={`size-3 shrink-0 rounded-full ${LOOKS[partLook(s, i)]}`} />
+                <span className="min-w-0 wrap-anywhere">
+                  {nameOf(s)} <b className="font-semibold">{doneText(s.done)}</b>
                 </span>
-                <span className="ml-auto">{doneText(s.done)}</span>
               </li>
             ))}
           </ul>
-          <p className="text-meta text-muted">Conta tarefas, não esforço.</p>
-          <Fold label="Por tarefa" less="Esconder a divisão por tarefa" list>
-            <Rows>
-              {[...chores].map(([id, of]) => (
-                <Row key={id} title={of[0].title} meta={of.map((s) => `${s.display_name ?? "sem autor"} ${s.done}`).join(" · ")} />
-              ))}
-            </Rows>
-          </Fold>
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
+            <p className="text-meta text-muted">Conta tarefas, não esforço.</p>
+            <Fold label="Por tarefa" less="Esconder a divisão por tarefa" list>
+              <Rows>
+                {[...chores].map(([id, of]) => (
+                  <Row key={id} title={of[0].title} meta={of.map((s) => `${nameOf(s, "sem autor")} ${s.done}`).join(" · ")} />
+                ))}
+              </Rows>
+            </Fold>
+          </div>
         </>
       )}
     </Block>
   );
 }
 
-/** `recorded`: those recorded today, of any day, of which the latest of each chore can be undone. */
-function Recent({ recent, recorded, today }: { recent: Done[]; recorded: Done[]; today: string }) {
-  const latest = recorded.filter((r, i, list) => list.findIndex((x) => x.chore_id === r.chore_id) === i);
-  const undoable = new Set(latest.map((r) => r.id));
-  const history = [...recent, ...latest.filter((r) => !recent.some((x) => x.id === r.id))].sort(
-    (a, b) => b.done_on.localeCompare(a.done_on) || b.created_at.localeCompare(a.created_at),
+/** "Feitas": one line for each day and person, which opens in place what was done, with "Desfazer" where it still can be. */
+function DoneDays({ days }: { days: DoneBy[][] }) {
+  const line = (d: DoneBy) => (
+    <li key={d.key}>
+      <DayFold day={d.label} name={d.name} words={d.things.map((t) => t.title).join(", ")}>
+        <Rows label={`${d.label}, ${d.name ?? "sem autor"}`}>
+          {d.things.map((t) => (
+            <Row
+              key={t.id}
+              quiet
+              lead={<Ticked />}
+              title={t.title}
+              trail={
+                t.undoable ? (
+                  <NoticeForm action={undoDone} submit={<SubmitButton kind="tonal">Desfazer</SubmitButton>}>
+                    <input type="hidden" name="id" value={t.id} />
+                  </NoticeForm>
+                ) : null
+              }
+            />
+          ))}
+        </Rows>
+      </DayFold>
+    </li>
   );
   return (
-    <Block title="Feitas recentemente">
-      {history.length === 0 ? <Empty>Nada nos últimos {BACK} dias.</Empty> : null}
-      {[...Map.groupBy(history, (r) => r.done_on)].map(([day, done]) => {
-        const near = relativeDay(day, today);
-        const name = near === "hoje" || near === "ontem" ? near : dayText(day, "long");
-        return (
-          <div key={day}>
-            <h3 className="pt-1 first-letter:uppercase">{name}</h3>
-            <Rows label={name}>
-              {done.map((r) => (
-                <Row
-                  key={r.id}
-                  quiet
-                  lead={<Ticked />}
-                  title={r.chores.title}
-                  meta={r.members?.display_name ?? "sem autor"}
-                  trail={
-                    undoable.has(r.id) ? (
-                      <NoticeForm action={undoDone} submit={<SubmitButton kind="tonal">Desfazer</SubmitButton>}>
-                        <input type="hidden" name="id" value={r.id} />
-                      </NoticeForm>
-                    ) : null
-                  }
-                />
-              ))}
-            </Rows>
-          </div>
-        );
-      })}
+    <Block title="Feitas">
+      {days.length === 0 ? <Empty>Nada nos últimos {BACK} dias.</Empty> : null}
+      <ul className="divide-y divide-line">{days.slice(0, DAYS).flat().map(line)}</ul>
+      {days.length > DAYS ? (
+        <Fold label="Ver mais dias" rest list>
+          <ul className="divide-y divide-line">{days.slice(DAYS).flat().map(line)}</ul>
+        </Fold>
+      ) : null}
     </Block>
-  );
-}
-
-/** `ticks`: its leading slot is the Tick; a row with another `lead` is marked as done from its menu. `off`: it may be put off. */
-function ChoreRow({ c, house, ticks = false, off = false, lead, meta }: { c: Chore; house: House; ticks?: boolean; off?: boolean; lead?: React.ReactNode; meta: React.ReactNode[] }) {
-  const said = meta.filter(Boolean);
-  return (
-    <Row
-      quiet={!c.is_active}
-      lead={ticks ? <Tick kind="chore" id={c.chore_id} title={c.title} /> : lead}
-      title={c.title}
-      meta={said.length > 0 ? said.map((m, i) => (i === 0 ? m : <span key={i}> · {m}</span>)) : null}
-      control={off ? <PutOff kind="chore" id={c.chore_id} title={c.title} today={houseToday()} /> : null}
-      menu={{
-        label: `Mais opções: ${c.title}`,
-        fields: c.is_active,
-        title: c.title,
-        form: (
-          <div className="flex flex-col gap-2 *:pb-0">
-            {c.is_active ? (
-              <Fold label={ticks ? "Outra pessoa ou outro dia" : "Registrar como feita"} less="Fechar">
-                <NoticeForm action={markDone} said="Tarefa registrada." submit={<SubmitButton className="self-end">Registrar</SubmitButton>}>
-                  <input type="hidden" name="id" value={c.chore_id} />
-                  <div className={pairClass}>
-                    <Field label="Quem fez">
-                      <Select name="by" options={Object.fromEntries(house.members.map((m) => [m.id, m.display_name]))} value={house.userId} />
-                    </Field>
-                    <Field label="Dia">
-                      <input type="date" name="on" required max={houseToday()} defaultValue={houseToday()} className={inputClass} />
-                    </Field>
-                  </div>
-                </NoticeForm>
-              </Fold>
-            ) : null}
-            <div>
-              <EditDialog look="tonal" {...choreEdit(c, house.members, house.owners.get(c.chore_id))}>
-                Editar
-              </EditDialog>
-            </div>
-          </div>
-        ),
-      }}
-    />
   );
 }

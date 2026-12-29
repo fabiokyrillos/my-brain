@@ -1,6 +1,7 @@
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { counted, fold } from "./text.ts";
+import { CHANGED_SINCE } from "./put-off.ts";
 import { DEFAULT_TIMEZONE, addDays, isDate, todayLocal } from "./time.ts";
 import { DATE_KINDS, isCardInstalment, type DateKind } from "./vocab.ts";
 
@@ -142,6 +143,13 @@ export const dateText = (d: Pick<HouseDate, "next_on" | "is_yearly">) => dayText
 // Writes. Each returns what the person should read when nothing was saved.
 
 type Refused = { error: string };
+/** What was saved, as the row has it. A save is undone only while the row still says this: `since`, sent back with what was there before. */
+export type Row = Record<string, string | number | boolean | null>;
+type Kept = { id: string; now: Row };
+
+type Asking<T> = { eq(column: string, value: string | number | boolean): T; is(column: string, value: null): T };
+/** Only the row that still says all of this. */
+export const whileSaying = <T extends Asking<T>>(query: T, row: Row) => Object.entries(row).reduce((q, [column, value]) => (value === null ? q.is(column, null) : q.eq(column, value)), query);
 
 const realDate = (v: unknown): v is string => isDate(v) && addDays(v, 0) === v;
 
@@ -149,7 +157,8 @@ const realDate = (v: unknown): v is string => isDate(v) && addDays(v, 0) === v;
 export async function saveChore(
   db: Db,
   c: { id?: string; title: string; everyDays: number; nextDueOn: string; isActive: boolean; assignedTo?: string | null },
-): Promise<{ id: string } | Refused> {
+  since?: Row,
+): Promise<Kept | Refused> {
   const title = c.title.trim().slice(0, 120);
   if (!title) return { error: "Escreva o nome da tarefa." };
   if (!Number.isInteger(c.everyDays) || c.everyDays < 1 || c.everyDays > 730) return { error: "O intervalo vai de 1 a 730 dias." };
@@ -159,16 +168,18 @@ export async function saveChore(
   if (same) return { error: `Já existe a tarefa "${same.title}"${same.is_active ? "" : " (inativa)"}.` };
 
   const row = { title, every_days: c.everyDays, next_due_on: c.nextDueOn, is_active: c.isActive, ...(c.assignedTo === undefined ? {} : { assigned_to: c.assignedTo }) };
-  const query = c.id ? db.from("chores").update(row).eq("id", c.id) : db.from("chores").insert(row);
+  const query = c.id ? whileSaying(db.from("chores").update(row).eq("id", c.id), since ?? {}) : db.from("chores").insert(row);
   const { data, error } = await query.select("id").maybeSingle();
-  return error || !data ? { error: "Não consegui salvar a tarefa." } : { id: data.id as string };
+  if (since && !error && !data) return { error: CHANGED_SINCE };
+  return error || !data ? { error: "Não consegui salvar a tarefa." } : { id: data.id as string, now: row };
 }
 
 /** Creates a date, or edits the one with `id`. `yearKnown` counts only for a date that comes back every year. */
 export async function saveDate(
   db: Db,
   d: { id?: string; title: string; date: string; isYearly: boolean; kind: DateKind; notifyDays: number; yearKnown: boolean },
-): Promise<{ id: string } | Refused> {
+  since?: Row,
+): Promise<Kept | Refused> {
   const title = d.title.trim().slice(0, 120);
   if (!title) return { error: "Escreva o nome da data." };
   if (!realDate(d.date)) return { error: "Essa data não existe no calendário." };
@@ -178,9 +189,10 @@ export async function saveDate(
   if (same) return { error: `Já existe a data "${same.title}", em ${dateText(same)}.` };
 
   const row = { title, event_date: d.date, is_yearly: d.isYearly, kind: d.kind, notify_days_before: d.notifyDays, year_known: d.isYearly && d.yearKnown };
-  const query = d.id ? db.from("important_dates").update(row).eq("id", d.id) : db.from("important_dates").insert(row);
+  const query = d.id ? whileSaying(db.from("important_dates").update(row).eq("id", d.id), since ?? {}) : db.from("important_dates").insert(row);
   const { data, error } = await query.select("id").maybeSingle();
-  return error || !data ? { error: "Não consegui salvar a data." } : { id: data.id as string };
+  if (since && !error && !data) return { error: CHANGED_SINCE };
+  return error || !data ? { error: "Não consegui salvar a data." } : { id: data.id as string, now: row };
 }
 
 export type Done = { completion_id: string; title: string; done_on: string; next_due_on: string };
@@ -192,7 +204,8 @@ export async function completeChore(db: Db, id: string, source: Source, by: stri
   return ((data ?? []) as Done[])[0] ?? null;
 }
 
-export type Listed = { item_id: string; name: string; quantity: string | null; already_listed: boolean };
+/** `before`: the quantity that one already on the list had. */
+export type Listed = { item_id: string; name: string; quantity: string | null; already_listed: boolean; before?: string | null };
 
 /** `shopping_add`, after finding an open item that differs only in accents ("cafe", "café"). */
 export async function addItem(db: Db, name: string, quantity: string | null, source: Source): Promise<Listed | null> {
@@ -203,24 +216,22 @@ export async function addItem(db: Db, name: string, quantity: string | null, sou
     p_source: source,
   });
   if (error) console.error("shopping_add failed", error.message);
-  return ((data ?? []) as Listed[])[0] ?? null;
+  const listed = ((data ?? []) as Listed[])[0];
+  if (!listed) return null;
+  // Put there by the other person between the two: what it had is not known, and nothing is said to have changed.
+  return listed.already_listed ? { ...listed, before: open ? open.quantity : listed.quantity } : listed;
 }
 
 /** Changes the name and the quantity of an item that is still on the list. */
-export async function saveItem(db: Db, i: { id: string; name: string; quantity: string }): Promise<{ id: string } | Refused> {
+export async function saveItem(db: Db, i: { id: string; name: string; quantity: string }, since?: Row): Promise<Kept | Refused> {
   const name = i.name.trim().slice(0, 120);
   if (!name) return { error: "Escreva o item." };
   const same = (await readList(db)).find((x) => fold(x.name) === fold(name) && x.id !== i.id);
   if (same) return { error: `${same.name} já está na lista${same.quantity ? ` (${same.quantity})` : ""}.` };
-  const { data, error } = await db
-    .from("shopping_items")
-    .update({ name, quantity: i.quantity.trim().slice(0, 60) || null })
-    .eq("id", i.id)
-    .is("bought_at", null)
-    .select("id")
-    .maybeSingle();
+  const row = { name, quantity: i.quantity.trim().slice(0, 60) || null };
+  const { data, error } = await whileSaying(db.from("shopping_items").update(row).eq("id", i.id).is("bought_at", null), since ?? {}).select("id").maybeSingle();
   if (error) return { error: "Não consegui salvar o item. Tente de novo." };
-  return data ? { id: data.id as string } : { error: "Esse item não está mais na lista." };
+  return data ? { id: data.id as string, now: row } : { error: since ? CHANGED_SINCE : "Esse item não está mais na lista." };
 }
 
 /** Puts a bought item back on the list; refused when one with its name is already there. */

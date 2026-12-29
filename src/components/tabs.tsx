@@ -101,14 +101,14 @@ export function Segments(of: { label: string; tabs: Tab[]; stay?: boolean; whole
 }
 
 /** One track, with the option in use as a night thumb. `here`: the page has what each shows, and a press changes only the address. */
-function Line({ label, tabs, stay = false, whole = false, low = false, here = false, current }: { label: string; tabs: Tab[]; stay?: boolean; whole?: boolean; low?: boolean; here?: boolean; current: "page" | "true" }) {
+function Line({ label, tabs, stay = false, whole = false, low = false, here = false, go, current }: { label: string; tabs: Tab[]; stay?: boolean; whole?: boolean; low?: boolean; here?: boolean; go?: (then: () => void) => void; current: "page" | "true" }) {
   const line = useRef<HTMLElement>(null);
   useKept(line, tabs.find((t) => t.active)?.label);
   useThumb(line, label, tabs);
   return (
     <nav ref={line} aria-label={label} className={track}>
       {tabs.map((t) => (
-        <Link key={t.label} href={t.href} prefetch={here ? false : ahead(t)} scroll={stay ? false : undefined} aria-current={t.active ? current : undefined} onClick={(e) => (here ? toHere(e, t) : press(t.label))} className={segment(t.active, whole, low)}>
+        <Link key={t.label} href={t.href} prefetch={here ? false : ahead(t)} scroll={stay ? false : undefined} aria-current={t.active ? current : undefined} onClick={(e) => (here ? toHere(e, t, go) : press(t.label))} className={segment(t.active, whole, low)}>
           <Thumb />
           {t.label}
           {here ? null : <LinkPending />}
@@ -118,12 +118,15 @@ function Line({ label, tabs, stay = false, whole = false, low = false, here = fa
   );
 }
 
-/** A press that changes only the address, which the page reads by itself: nothing is asked of the server, and "Voltar" undoes it. */
-function toHere(e: React.MouseEvent, t: Tab) {
+/** A press that changes only the address, which the page reads by itself: nothing is asked of the server, and "Voltar" undoes it. `go`: what is asked before it. */
+function toHere(e: React.MouseEvent, t: Tab, go = (then: () => void) => then()) {
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
-  if (!t.active) window.history.pushState(null, "", t.href);
+  if (!t.active) go(() => window.history.pushState(null, "", t.href));
 }
+
+/** `Segments` whose choice only leaves out some of what the page has: it does not wait. `go`: what is asked before it changes, for what is open beside the list. */
+export const SegmentLinks = (of: { label: string; tabs: Tab[]; low?: boolean; go?: (then: () => void) => void }) => <Line here {...of} current="true" />;
 
 /** `Segments` inside a block whose parts are all on the page: a choice does not wait. `name`: its parameter in the address, which the first one leaves out. */
 export function SegmentPanels({ label, name, panels }: { label: string; name: string; panels: { label: string; value: string; content: React.ReactNode }[] }) {
