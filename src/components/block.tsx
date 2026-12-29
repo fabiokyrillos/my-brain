@@ -209,7 +209,7 @@ export function Row({
   const pressed = leads || !!href || !!onPress || edit?.look === "line";
   const Line = pick ? "label" : "div";
   // What stands at its end in the first line, a pencil or "⋯", has the other control beside it, and not lower.
-  const level = control && !trail && (menu || (edit && edit.look !== "line"));
+  const level = control && (menu || (!trail && edit && edit.look !== "line"));
   const under = foot ? <div className="w-full min-w-0 wrap-anywhere">{foot}</div> : null;
   const line = (
     <Line className={`flex flex-wrap items-center gap-1 ${roomy ? "min-h-10 desk:min-h-8" : "min-h-line"}`}>

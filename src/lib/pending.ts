@@ -33,7 +33,7 @@ export const openReminders = cache((db: SupabaseClient) =>
 export const isOld = (r: Pick<Reminder, "due_at">, timezone: string) => isStale(daysBetween(todayLocal(timezone), localParts(r.due_at, timezone).date));
 
 export const readPending = cache(async ({ supabase: db, timezone }: Session) => {
-  const at = Date.now();
+  const at = new Date().getTime();
   const [chores, reminders, proposals] = await Promise.all([
     activeChores(db),
     openReminders(db),

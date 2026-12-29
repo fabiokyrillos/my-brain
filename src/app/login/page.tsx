@@ -23,9 +23,9 @@ export default function LoginPage() {
   );
 }
 
-/** Night, sun and three houses with their windows lit; what does not fit is cut at the sides and at the top. */
+/** Night, sun and three houses with their windows lit, whole at any width: what is beyond its box shows where there is room. */
 const Houses = () => (
-  <svg aria-hidden viewBox="0 0 390 272" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 size-full">
+  <svg aria-hidden viewBox="0 0 390 272" preserveAspectRatio="xMidYMax" className="absolute inset-0 size-full overflow-visible">
     <circle cx="302" cy="78" r="46" className="fill-sun" />
     <path d="M-10 272v-96l78-62 78 62v96ZM316 272v-86l72-58 72 58v86Z" className="fill-on-night/12" />
     <path d="M150 272V158l84-74 84 74v114Z" className="fill-night" />

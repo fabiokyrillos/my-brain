@@ -59,7 +59,7 @@ export default async function PendingPage() {
                   ...ways(p.title),
                   form: (
                     <>
-                      <p className="text-meta text-muted">Sugerido em {day(created_at)}.</p>
+                      <p className="text-meta text-muted">Sugerido em {day(created_at).replace(/\.$/, "")}.</p>
                       {/* One of WhatsApp is not opened here. */}
                       <ProposalWays id={id} title={p.title} conversation={from?.channel === "app" ? from.id : null} />
                     </>

@@ -6,7 +6,7 @@ import { readMembers } from "@/lib/house";
 import { isMember, requireSession } from "@/lib/session";
 import { signOut } from "../actions";
 import { BackLink } from "@/components/back-link";
-import { Block, Row, Rows } from "@/components/block";
+import { Row, Rows } from "@/components/block";
 import { Icon, type IconName } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { Page, PageHead } from "@/components/page";
@@ -37,13 +37,13 @@ export default async function AccountPage() {
         <Way href="/registros" icon="entries" title="Registros" />
         <Way href="/lembretes" icon="clock" title="Lembretes" meta={error ? "não consegui contar" : count === 0 ? "nenhum em aberto" : `${count} em aberto`} />
       </ul>
-      <Block>
+      <div className="desk:max-w-2xl">
         <Rows label="Conta">
           {member ? <Row href={CALENDAR} lead={<Icon name="calendar" />} title="Calendário no celular" meta="Datas e lembretes no app Calendário" /> : null}
           {member ? <Row href={EXPORT} lead={<Icon name="copy" />} title="Exportar meus dados" /> : null}
           <Row href="/novidades" lead={<Icon name="star" />} title="Novidades" meta={`Versão ${process.env.APP_VERSION}`} />
         </Rows>
-      </Block>
+      </div>
       <form action={signOut}>
         <SubmitButton waiting="Saindo…">Sair</SubmitButton>
       </form>
