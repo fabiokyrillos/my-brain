@@ -20,6 +20,7 @@ import { Badge } from "@/components/badge";
 import { Block, DayMonth, Empty, LinkBlock, Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { Thirds } from "@/components/columns";
+import { CoverPhoto, PhotoCredit } from "@/components/cover-photo";
 import { EditDialog } from "@/components/edit-dialog";
 import { Icon } from "@/components/icons";
 import { PageHead } from "@/components/page";
@@ -172,7 +173,7 @@ async function Overview({ session, t, back, edit }: { session: Session; t: Trip;
       title={t.title}
       back={back}
       edit={edit}
-      photo={src && cover ? { src, of: `${cityName} · capa da cidade`, credit: cover.credit } : null}
+      photo={src && cover ? { src, opens: <CoverPhoto src={src} of={`${cityName} · capa da cidade`} credit={cover.credit} />, credit: cover.credit ? <PhotoCredit credit={cover.credit} /> : null } : null}
       stand={stand}
       state={<Badge look="sun">{farWords(t, today)}</Badge>}
       lines={[t.starts_on && t.ends_on ? join(past ? plainRange(t.starts_on, t.ends_on) : tripDates(t), tripLength(t), t.countries.join(", ")) : "a primeira parada dá as datas da viagem."]}

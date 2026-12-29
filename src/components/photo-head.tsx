@@ -1,4 +1,3 @@
-import { CoverPhoto, PhotoCredit } from "./cover-photo";
 import { Picture } from "./picture";
 import type { StandIn } from "./stand";
 import { TopBar } from "./top-bar";
@@ -7,16 +6,18 @@ import { TopBar } from "./top-bar";
  * The head of a page that is known by its photo: on a phone from edge to edge under the top bar, never taller than 40% of
  * the window but when large text asks for it; on a computer a band over the columns, whose bar has the name too. At its
  * foot, over a ground of night (`over-photo`), what stands over the name (`state`), the name, and the `lines` under it.
- * `photo`: null when there is none, and then `stand` has its place; null too while the page is on its way. `under`: a line right under it all.
+ * `photo`: null when there is none, and then `stand` has its place; null too while the page is on its way. Its `opens` and
+ * `credit` are given by the page: every page of the app has this head at hand, and none but a trip needs the viewer.
+ * `under`: a line right under it all.
  */
-export function PhotoHead({ title, back, edit, photo, stand, state, lines, under }: { title: React.ReactNode; back: React.ReactNode; edit?: React.ReactNode; photo: { src: string; of: string; credit: { text: string; href: string } | null } | null; stand: StandIn | null; state?: React.ReactNode; lines: React.ReactNode[]; under?: React.ReactNode }) {
+export function PhotoHead({ title, back, edit, photo, stand, state, lines, under }: { title: React.ReactNode; back: React.ReactNode; edit?: React.ReactNode; photo: { src: string; opens: React.ReactNode; credit: React.ReactNode } | null; stand: StandIn | null; state?: React.ReactNode; lines: React.ReactNode[]; under?: React.ReactNode }) {
   return (
     <>
       <TopBar name={title} back={back} over titled />
       <header className="flex flex-col gap-1 phone:-mx-(--gutter) phone:-mt-[calc(var(--safe-top)+0.5rem)]">
         <div className="relative isolate flex min-h-[min(40svh,20rem)] flex-col justify-end overflow-hidden desk:min-h-55 desk:rounded-panel">
           {stand ? <Picture src={photo?.src ?? null} stand={stand} eager className="absolute! inset-0 -z-1" /> : <span className="absolute inset-0 -z-1 bg-well" />}
-          {photo ? <CoverPhoto {...photo} /> : null}
+          {photo?.opens}
           <div className={`pointer-events-none relative over-photo px-(--gutter) pt-10 pb-4 text-on-night ${state ? "[--ramp:4rem]" : ""}`}>
             <div className="flex flex-col gap-1">
               {state ? <div className="flex">{state}</div> : null}
@@ -32,7 +33,7 @@ export function PhotoHead({ title, back, edit, photo, stand, state, lines, under
         {photo?.credit || under ? (
           <div className="flex flex-wrap items-center justify-between gap-x-3 px-(--gutter) desk:px-0">
             {under}
-            <PhotoCredit credit={photo?.credit} />
+            {photo?.credit}
           </div>
         ) : null}
       </header>
