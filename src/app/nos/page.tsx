@@ -27,14 +27,15 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
   const param = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim() : "");
   const view = oneOf(VIEWS, param("ver")) ?? "viagens";
   const year = readYear(param("ano"), houseToday());
+  // Each thing has a key of its own: a box of the page before, kept in the next one, would make the browser scroll with it.
   const tripsView = () => {
     const db = session.supabase;
     const from = { stop: param("parada"), tab: param("aba") };
-    if (param("viagem")) return <TripView session={session} id={param("viagem")} tab={oneOf(TRIP_TABS, param("aba")) ?? "geral"} subcategory={param("subcategoria")} />;
-    if (param("dica")) return <TipView db={db} id={param("dica")} from={from} />;
+    if (param("viagem")) return <TripView key={param("viagem")} session={session} id={param("viagem")} tab={oneOf(TRIP_TABS, param("aba")) ?? "geral"} subcategory={param("subcategoria")} />;
+    if (param("dica")) return <TipView key={param("dica")} db={db} id={param("dica")} from={from} />;
     if (param("cidade")) {
       const filter = { status: oneOf(TIP_FILTERS, param("mostrar")) ?? "fazer", category: param("cat"), mustSee: param("imperdiveis") === "1", query: param("q") };
-      return <CityView db={db} id={param("cidade")} f={filter} from={from} />;
+      return <CityView key={param("cidade")} db={db} id={param("cidade")} f={filter} from={from} />;
     }
     return <TripsView db={db} list={oneOf(TRIP_LISTS, param("lista")) ?? "viagens"} query={param("q")} photos={param("fotos") === "1"} map={param("mapa") === "brasil" ? "state" : "country"} asked={param("visao")} order={oneOf(COST_ORDER_KEYS, param("ordem")) ?? "cara"} />;
   };
@@ -50,7 +51,7 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
       )}
 
       {view === "retrospectiva" ? <YearView session={session} year={year} /> : null}
-      {view === "lugares" && param("lugar") ? <PlaceView db={session.supabase} id={param("lugar")} notice={param("aviso")} editing={param("editar") === "1"} registering={param("registrar") === "1"} /> : null}
+      {view === "lugares" && param("lugar") ? <PlaceView key={param("lugar")} db={session.supabase} id={param("lugar")} notice={param("aviso")} editing={param("editar") === "1"} registering={param("registrar") === "1"} /> : null}
       {view === "lugares" && !param("lugar") ? (
         <PlacesView db={session.supabase} query={param("q")} kind={param("tipo")} list={oneOf(LISTS, param("lista")) ?? "visitados"} focus={param("foco")} />
       ) : null}
