@@ -1,15 +1,12 @@
 "use client";
 
 import { Notice } from "@/components/notice";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { DeleteForm } from "@/components/delete-form";
-import { Sheet, sheetBody } from "@/components/sheet";
-import { Field, inputClass } from "@/components/fields";
-import { NoticeForm } from "@/components/notice-form";
+import { PhotoViewer } from "@/components/photo-viewer";
 import { Picture } from "@/components/picture";
 import { PHOTO_STAND } from "@/components/stand";
-import { SubmitButton, WorkButton } from "@/components/submit-button";
+import { WorkButton } from "@/components/submit-button";
 import { editCaption, reducePhoto, removePhoto, sendPhoto } from "./actions";
 import { AddPhotos } from "./add-photos";
 import { download, shrink } from "@/lib/shrink";
@@ -37,13 +34,19 @@ async function reduce(photo: Photo) {
   return reducePhoto(form).catch(() => "failed" as const);
 }
 
-/** The photos of a visit: small squares that open large, and "Adicionar fotos". */
-export function Photos({ visitId, photos }: { visitId: string; photos: Photo[] }) {
+const formOf = (fields: Record<string, string>) => {
+  const form = new FormData();
+  for (const [name, value] of Object.entries(fields)) form.set(name, value);
+  return form;
+};
+
+/** The photos of a visit: small squares that open in the viewer, and "Adicionar fotos". `of`: what they are of. */
+export function Photos({ visitId, of, photos }: { visitId: string; of: string; photos: Photo[] }) {
   const [open, setOpen] = useState<string | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const router = useRouter();
   const [reducing, setReducing] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const current = photos.find((p) => p.id === open);
 
   return (
     <div className="flex flex-col gap-2 pt-2">
@@ -51,7 +54,15 @@ export function Photos({ visitId, photos }: { visitId: string; photos: Photo[] }
         <ul className="flex flex-wrap gap-1">
           {photos.map((p, i) => (
             <li key={p.id}>
-              <button type="button" onClick={() => setOpen(p.id)} aria-label={`Abrir a foto ${i + 1}${p.caption ? `: ${p.caption}` : ""}`} className="block rounded-field">
+              <button
+                type="button"
+                onClick={(e) => {
+                  opener.current = e.currentTarget;
+                  setOpen(p.id);
+                }}
+                aria-label={`Abrir a foto ${i + 1}${p.caption ? `: ${p.caption}` : ""}`}
+                className="block rounded-field"
+              >
                 <Picture src={p.thumb} stand={PHOTO_STAND} className="size-18 rounded-field" />
               </button>
               {p.old ? (
@@ -91,26 +102,18 @@ export function Photos({ visitId, photos }: { visitId: string; photos: Photo[] }
           return sendPhoto(form);
         }}
       />
-      {current ? <LargePhoto key={current.id} photo={current} close={() => setOpen(null)} /> : null}
+      {open ? (
+        <PhotoViewer
+          // The link of an old one is on the page, as that of any other.
+          photos={photos.map((p) => ({ ...p, old: false }))}
+          first={open}
+          of={of}
+          opener={opener}
+          closed={() => setOpen(null)}
+          rename={(id, caption) => editCaption(null, formOf({ id, caption }))}
+          remove={(id) => removePhoto(null, formOf({ id }))}
+        />
+      ) : null}
     </div>
-  );
-}
-
-function LargePhoto({ photo, close }: { photo: Photo; close: () => void }) {
-  return (
-    <Sheet field={false} closed={close} title="Foto da visita">
-      <div className={sheetBody}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {photo.url ? <img src={photo.url} alt={photo.caption ?? "Foto da visita"} decoding="async" className="aspect-square max-h-[60dvh] w-full object-contain" /> : <p>Não consegui abrir essa foto.</p>}
-        {photo.caption ? <p className="wrap-anywhere">{photo.caption}</p> : null}
-        <NoticeForm action={editCaption} submit={<SubmitButton className="self-end">Salvar</SubmitButton>}>
-          <input type="hidden" name="id" value={photo.id} />
-          <Field label="Legenda">
-            <input key={photo.caption} name="caption" defaultValue={photo.caption ?? ""} maxLength={300} className={inputClass} />
-          </Field>
-        </NoticeForm>
-        <DeleteForm action={removePhoto} id={photo.id} label="Excluir a foto" />
-      </div>
-    </Sheet>
   );
 }

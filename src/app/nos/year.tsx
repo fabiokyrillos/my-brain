@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { everyMonth } from "@/lib/finance";
-import { type HouseMember, houseToday, readMembers } from "@/lib/house";
+import { houseToday, readMembers } from "@/lib/house";
 import { another, dayInFull, dayInShort, monthName, partsOf, signature } from "@/lib/moments";
 import type { Session } from "@/lib/session";
 import { analysisHref } from "@/lib/money-views";
@@ -10,7 +10,6 @@ import { yearHref, yearsOf } from "@/lib/year-review";
 import { LinkBlock } from "@/components/block";
 import { Columns } from "@/components/columns";
 import { EditDialog } from "@/components/edit-dialog";
-import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { NoticeForm } from "@/components/notice-form";
 import { Paper, type PaperWords } from "@/components/paper";
 import { SubmitButton } from "@/components/submit-button";
@@ -19,6 +18,7 @@ import { Segments } from "@/components/tabs";
 import { JarTick } from "@/components/tick";
 import { deleteMoment, writeMoment } from "./actions";
 import { JarButton } from "./jar";
+import { MomentFields } from "./moment-fields";
 import { Remember } from "./remember";
 
 /** The years that have a moment or a transaction, and the current one. */
@@ -125,28 +125,5 @@ export async function YearView({ session, year }: { session: Session; year: numb
         ) : null
       }
     />
-  );
-}
-
-function MomentFields({ m, members, year, userId }: { m?: Moment; members: HouseMember[]; year: number; userId: string | null }) {
-  return (
-    <>
-      <input type="hidden" name="id" value={m?.id ?? ""} />
-      <input type="hidden" name="year" value={year} />
-      <Field label="O que aconteceu?">
-        <input data-focus={m ? undefined : ""} name="title" defaultValue={m?.title} required maxLength={120} className={inputClass} />
-      </Field>
-      <Field label="Conte um pouco mais (opcional)">
-        <textarea name="body" defaultValue={m?.body ?? ""} rows={4} maxLength={4000} className={inputClass} />
-      </Field>
-      <div className={pairClass}>
-        <Field label="Quando foi?">
-          <input type="date" name="date" defaultValue={m?.happened_on ?? houseToday()} max={houseToday()} required className={inputClass} />
-        </Field>
-        <Field label="De quem é?">
-          <Select name="marked_by" options={{ ...Object.fromEntries(members.map((x) => [x.id, x.display_name])), "": "Nós dois" }} value={m ? m.marked_by : userId} />
-        </Field>
-      </div>
-    </>
   );
 }

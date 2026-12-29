@@ -58,13 +58,19 @@ export const readCountries = cache((db: Db) => rows<Country>(db.from("countries"
 export const readCities = cache((db: Db) => rows<City>(db.from("cities").select("id, name, country_code, state_code, notes").order("name"), "cities"));
 export const readStops = (db: Db, trip: string) =>
   rows<Stop>(db.from("trip_stops").select("id, city_id, starts_on, ends_on, notes").eq("trip_id", trip).order("starts_on").order("ends_on"), "stops");
+type StopCity = { trip_id: string; cities: Pick<City, "id" | "country_code" | "state_code"> };
+const stopCities = cache((db: Db) => rows<StopCity>(db.from("trip_stops").select("trip_id, cities(id, country_code, state_code)").order("starts_on").order("ends_on"), "first stops"));
 /** The city of the first stop of each trip, by the trip's id: its picture stands for the trip. */
 export async function firstCities(db: Db) {
-  type Row = { trip_id: string; cities: Pick<City, "id" | "country_code" | "state_code"> };
-  const stops = await rows<Row>(db.from("trip_stops").select("trip_id, cities(id, country_code, state_code)").order("starts_on").order("ends_on"), "first stops");
-  const first = new Map<string, Row["cities"]>();
-  for (const s of stops) if (!first.has(s.trip_id)) first.set(s.trip_id, s.cities);
+  const first = new Map<string, StopCity["cities"]>();
+  for (const s of await stopCities(db)) if (!first.has(s.trip_id)) first.set(s.trip_id, s.cities);
   return first;
+}
+/** The cities that more than one trip stopped in: nobody knows in which of them a tip was done. */
+export async function sharedCities(db: Db) {
+  const trips = new Map<string, Set<string>>();
+  for (const s of await stopCities(db)) trips.set(s.cities.id, (trips.get(s.cities.id) ?? new Set()).add(s.trip_id));
+  return new Set([...trips].filter(([, of]) => of.size > 1).map(([city]) => city));
 }
 /** One stop with the title of its trip; null when it does not exist. */
 export async function readStop(db: Db, id: string) {
@@ -117,8 +123,6 @@ export const tripDates = (t: Trip) => (t.starts_on && t.ends_on ? rangeText(t.st
 export const tripLength = (t: Trip) => (t.days === null ? null : t.days === 1 ? "1 dia" : `${t.days} dias`);
 export const tripState = (t: Trip) =>
   t.status === "ongoing" ? "acontecendo agora" : t.status === "past" ? "já aconteceu" : t.days_until === null ? "sem datas" : daysLeft(t.days_until);
-/** How far it is, for the pages: "faltam 43 dias", "em andamento", or the year of one that is over. */
-export const tripWhen = (t: Trip) => (t.status === "ongoing" ? "em andamento" : t.status === "past" && t.starts_on ? t.starts_on.slice(0, 4) : tripState(t));
 /** Its cities in one line, the first three by name. */
 export const tripCities = (t: Trip) => [t.cities.slice(0, 3).join(", "), t.cities.length > 3 && `e mais ${t.cities.length - 3}`].filter(Boolean).join(" ") || null;
 /** Tells apart two trips of one title. */
@@ -128,22 +132,6 @@ export const tripLabel = (t: Trip) => `${t.title} (${tripDates(t)})`;
 export const localTime = (at: string) => `${dayText(at.slice(0, 10))}, ${at.slice(11, 16)}`;
 export const bookingTimes = (b: Pick<Booking, "starts_at" | "ends_at">) =>
   [b.starts_at, b.ends_at].filter((t): t is string => Boolean(t)).map(localTime).join(" → ") || null;
-
-/**
- * The bookings of each stop, by the day each begins, and those outside every stop (`rest`). On the day of a change of
- * city a booking belongs to the one that begins: how one gets there, and where one sleeps that night.
- */
-export function bookingsByStop(stops: Stop[], bookings: Booking[]) {
-  const at = (b: Booking) => b.starts_at ?? b.ends_at ?? "";
-  const of = new Map<string, Booking[]>(stops.map((s) => [s.id, []]));
-  const rest: Booking[] = [];
-  for (const b of bookings.toSorted((x, y) => (at(x) || "9").localeCompare(at(y) || "9"))) {
-    const day = at(b).slice(0, 10);
-    const stop = day ? stops.findLast((s) => s.starts_on <= day && day <= s.ends_on) : undefined;
-    (stop ? of.get(stop.id)! : rest).push(b);
-  }
-  return { of: (s: Stop) => of.get(s.id) ?? [], rest };
-}
 
 /** "Onde já estivemos", on the map of the countries or of the states. */
 export const visitedPage = (kind: RegionKind = "country") => `/nos?ver=viagens&lista=paises${kind === "state" ? "&mapa=brasil" : ""}`;
@@ -256,8 +244,8 @@ export async function saveBooking(db: Db, trip: string, b: Omit<Booking, "id"> &
   return data ? { id: data.id as string } : { error: "Não consegui salvar a reserva." };
 }
 
-/** Adds an item at the end of the trip's checklist, or edits the one with `id`. A group takes the spelling in use. */
-export async function saveItem(db: Db, trip: string, i: { id?: string; title: string; group: string | null }): Promise<{ id: string } | (Refused & { listed?: string })> {
+/** Adds an item at the end of the trip's checklist, or edits the one with `id`. A group takes the spelling in use, and a new item says which it is in. */
+export async function saveItem(db: Db, trip: string, i: { id?: string; title: string; group: string | null }): Promise<{ id: string; title?: string; category?: string | null } | (Refused & { listed?: string })> {
   const title = i.title.trim().slice(0, 160);
   if (!title) return { error: "Escreva o item." };
   const items = await readChecklist(db, trip);
@@ -272,7 +260,7 @@ export async function saveItem(db: Db, trip: string, i: { id?: string; title: st
   const { data: last, error: unread } = await db.from("trip_checklist_items").select("position").eq("trip_id", trip).order("position", { ascending: false }).limit(1).maybeSingle();
   if (unread) return { error: "Não consegui salvar o item." };
   const { data } = await db.from("trip_checklist_items").insert({ trip_id: trip, title, category, position: (last?.position ?? 0) + 1 }).select("id").maybeSingle();
-  return data ? { id: data.id as string } : { error: "Não consegui salvar o item." };
+  return data ? { id: data.id as string, title, category } : { error: "Não consegui salvar o item." };
 }
 
 /** Ticks an item (`by`, now unless `at` is given) or clears it (null). Its title when it changed. */

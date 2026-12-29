@@ -1,23 +1,22 @@
-// Which view "Viagens" opens on, and the order and the words of "Custos", on invented trips. Run: npm test
+// The addresses of "Viagens", and the order and the words of "Custos", on invented trips. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { type CostOrder, costMade, costMark, costRows, costWhen, looseWords, openingView, tripsHref, withoutCostWords } from "./trip-views.ts";
+import { type CostOrder, costMade, costMark, costRows, costWhen, costsHref, linkedWords, looseWords, partOfTrips, tripPage, withoutCostWords } from "./trip-views.ts";
 
 const as = (...all: ("ongoing" | "upcoming" | "past" | "undated")[]) => all.map((status) => ({ status }));
 
-test("opens on what is on, ahead or without a date, else on what is over", () => {
-  assert.equal(openingView(as("past", "ongoing")), "proximas");
-  assert.equal(openingView(as("past", "upcoming")), "proximas");
-  assert.equal(openingView(as("past", "undated")), "proximas");
-  assert.equal(openingView(as("past", "past")), "feitas");
-  assert.equal(openingView([]), "feitas");
+test("the addresses are those of before, and that of Custos has its order only when it is not the first", () => {
+  assert.equal(partOfTrips("mapa"), "/nos?ver=viagens&visao=mapa");
+  assert.equal(partOfTrips("feitas"), "/nos?ver=viagens&visao=feitas");
+  assert.equal(costsHref("cara"), "/nos?ver=viagens&visao=custos");
+  assert.equal(costsHref("recente"), "/nos?ver=viagens&visao=custos&ordem=recente");
+  assert.equal(tripPage("a"), "/nos?ver=viagens&viagem=a");
+  assert.equal(tripPage("a", "geral"), "/nos?ver=viagens&viagem=a");
+  assert.equal(tripPage("a", "custos", "(nenhuma)"), "/nos?ver=viagens&viagem=a&aba=custos&subcategoria=(nenhuma)");
 });
 
-test("the address of a view has the order only in Custos, and only when it is not the first", () => {
-  assert.equal(tripsHref("mapa"), "/nos?ver=viagens&visao=mapa");
-  assert.equal(tripsHref("custos", "cara"), "/nos?ver=viagens&visao=custos");
-  assert.equal(tripsHref("custos", "recente"), "/nos?ver=viagens&visao=custos&ordem=recente");
-  assert.equal(tripsHref("feitas", "recente"), "/nos?ver=viagens&visao=feitas");
+test("how many trips have purchases", () => {
+  assert.deepEqual([0, 1, 3].map(linkedWords), ["nenhuma tem compras ligadas ainda", "1 tem compras ligadas", "3 têm compras ligadas"]);
 });
 
 const trip = (trip_id: string, starts_on: string | null, title = trip_id) => ({ trip_id, title, starts_on });

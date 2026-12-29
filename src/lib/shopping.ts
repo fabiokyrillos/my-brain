@@ -13,7 +13,7 @@ export const NAME_MAX = 120;
 
 // What is typed ------------------------------------------------------------------------------------------------------
 
-const UNITS = "kg|g|ml|litros?|l|caixas?|pacotes?|latas?|garrafas?|d[uú]zias?|sacos?|rolos?|potes?|vidros?|unidades?";
+const UNITS = "kg|g|ml|litros?|l|caixas?|pacotes?|latas?|garrafas?|d[uú]zias?|sacos?|rolos?|potes?|vidros?|unidades?|ma[cç]os?|bandejas?|cartelas?|barras?|dentes?|fatias?|metros?";
 const AMOUNT = `(\\d{1,5}(?:[.,]\\d{1,3})?) ?(${UNITS})`;
 /** "2 kg de tomate", "2kg tomate". */
 const BEFORE = new RegExp(`^${AMOUNT}(?: de)? (.+)$`, "iu");

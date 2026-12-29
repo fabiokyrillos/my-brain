@@ -1,19 +1,22 @@
-/** The views of "Viagens", the tabs of a trip, and their addresses. No imports: the tabs and the failure page of Nós carry this, and not the money code. */
+/** The addresses of "Viagens", of its page "Custos" and of the tabs of a trip. No imports: the tabs and the failure page of Nós carry this, and not the money code. */
 
-export const TRIP_VIEWS = { proximas: "Próximas", feitas: "Feitas", custos: "Custos", mapa: "Mapa" } as const;
-export type TripsViewKey = keyof typeof TRIP_VIEWS;
-export const TRIP_VIEW_KEYS = Object.keys(TRIP_VIEWS) as TripsViewKey[];
+export const TRIPS = "/nos?ver=viagens";
+/** The parts of "Viagens" that an address may name (`visao`): what is over, and the way to "Onde já estivemos". */
+export const TRIPS_PARTS = ["feitas", "mapa"] as const;
+export type TripsPart = (typeof TRIPS_PARTS)[number];
+export const partOfTrips = (part: TripsPart) => `${TRIPS}&visao=${part}`;
 
 export const COST_ORDERS = { cara: "Mais cara", recente: "Mais recente" } as const;
 export type CostOrder = keyof typeof COST_ORDERS;
 export const COST_ORDER_KEYS = Object.keys(COST_ORDERS) as CostOrder[];
 
-export const tripsHref = (view: TripsViewKey, order: CostOrder = "cara") => `/nos?ver=viagens&visao=${view}${view === "custos" && order !== "cara" ? `&ordem=${order}` : ""}`;
+/** What every trip cost, side by side: a page of its own. */
+export const costsHref = (order: CostOrder = "cara") => `${TRIPS}&visao=custos${order === "cara" ? "" : `&ordem=${order}`}`;
 
 export const TRIP_TABS = ["geral", "roteiro", "checklist", "custos"] as const;
 export type TripTab = (typeof TRIP_TABS)[number];
-export const TAB_LABELS: Record<TripTab, string> = { geral: "Visão geral", roteiro: "Roteiro", checklist: "Checklist", custos: "Custos" };
+export const TAB_LABELS: Record<TripTab, string> = { geral: "Resumo", roteiro: "Roteiro", checklist: "Checklist", custos: "Custos" };
 
 /** `subcategory`: the id of the one whose purchases "Custos" shows. */
 export const tripPage = (id: string, tab?: TripTab, subcategory?: string) =>
-  `/nos?ver=viagens&viagem=${id}${tab && tab !== "geral" ? `&aba=${tab}` : ""}${subcategory ? `&subcategoria=${encodeURIComponent(subcategory)}` : ""}`;
+  `${TRIPS}&viagem=${id}${tab && tab !== "geral" ? `&aba=${tab}` : ""}${subcategory ? `&subcategoria=${encodeURIComponent(subcategory)}` : ""}`;

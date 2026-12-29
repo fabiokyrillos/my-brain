@@ -2,6 +2,8 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { whileSaying } from "@/lib/house";
+import { CHANGED_SINCE } from "@/lib/put-off";
 import { requireSession } from "@/lib/session";
 import {
   cityIdFor,
@@ -98,6 +100,24 @@ export async function writeBooking(_: Notice, form: FormData): Promise<Notice> {
 export async function writeItem(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
   return said(await saveItem(supabase, get(form, "trip_id"), { id: get(form, "id") || undefined, title: get(form, "title"), group: get(form, "new_group") || get(form, "group") }));
+}
+
+/** One line of the field at the top of the checklist: what was saved of it, or why it was not. */
+export async function addItem(trip: string, title: string, group: string): Promise<{ id: string; title: string; category: string | null } | { error: string }> {
+  const { supabase } = await requireSession();
+  const saved = await saveItem(supabase, String(trip), { title: String(title), group: String(group) });
+  if ("error" in saved) return { error: saved.error };
+  refresh();
+  return { id: saved.id, title: saved.title ?? String(title), category: saved.category ?? null };
+}
+
+/** Takes back an item just written, while nobody has ticked it or changed it since. */
+export async function undoItem(item: { id: string; title: string; category: string | null }): Promise<Notice> {
+  const { supabase } = await requireSession();
+  const row = { title: String(item.title), category: item.category === null ? null : String(item.category), is_done: false };
+  const { data, error } = await whileSaying(supabase.from("trip_checklist_items").delete().eq("id", String(item.id)), row).select("id");
+  refresh();
+  return error ? "Não consegui desfazer. Tente de novo." : data.length === 0 ? CHANGED_SINCE : null;
 }
 
 /** Deletes a row of a trip. */

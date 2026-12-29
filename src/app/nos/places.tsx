@@ -39,7 +39,7 @@ const average = (p: Place) => p.average_rating !== null && `média ${formatRatin
 /** How good, how often and when last. Nothing is said of what a place lacks. */
 const figures = (p: Place, today: string) => join(average(p), p.visits > 0 && visitsText(p.visits), p.last_visited_on && `última ${inMonth(p.last_visited_on, today)}`);
 const Rating = ({ of }: { of: number | null }) => (of === null ? null : <Badge>{formatRating(of)}</Badge>);
-const placeHref = (id: string) => `/nos?ver=lugares&lugar=${id}`;
+export const placeHref = (id: string) => `/nos?ver=lugares&lugar=${id}`;
 export const LISTS = ["visitados", "quero", "mapa"] as const;
 export type List = (typeof LISTS)[number];
 const LIST_LABELS: Record<List, string> = { visitados: "Visitados", quero: "Quero ir", mapa: "Mapa" };
@@ -343,7 +343,7 @@ export async function PlaceView({ db, id, notice, editing, registering }: { db: 
                         ))}
                       </Rows>
                     ) : null}
-                    <Photos visitId={v.id} photos={photos.map((x) => ({ id: x.id, caption: x.caption, url: link(x), thumb: x.thumb_path && link({ bucket: x.bucket, path: x.thumb_path }), old: isOldPhoto(x) }))} />
+                    <Photos visitId={v.id} of={`${p.name} · ${dayWords(v.visited_on)}`} photos={photos.map((x) => ({ id: x.id, caption: x.caption, url: link(x), thumb: x.thumb_path && link({ bucket: x.bucket, path: x.thumb_path }), old: isOldPhoto(x) }))} />
                   </Block>
                 </li>
               ))}

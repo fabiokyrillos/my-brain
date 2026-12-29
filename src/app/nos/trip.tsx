@@ -1,0 +1,430 @@
+import Link from "next/link";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { firstTipPhotos, readCovers } from "@/lib/covers";
+import { formatMoney } from "@/lib/finance";
+import { houseToday, readMembers } from "@/lib/house";
+import { dayInFull, dayInShort, signature } from "@/lib/moments";
+import { photoLinks } from "@/lib/photos";
+import type { Session } from "@/lib/session";
+import { counted, isId } from "@/lib/text";
+import { addDays, shortDay } from "@/lib/time";
+import { type Tip, readCityRows, readTips, tipsLeft } from "@/lib/tips";
+import { TAB_LABELS, TRIPS, type TripTab, tripPage } from "@/lib/trip-address";
+import { type Spend, purchaseCount, readSpend, toCome } from "@/lib/trip-costs";
+import { bookingsOn, codeInSight, farWords, momentDay, mustSeeFirst, nextBookings, nextWhen, nightsText, onePerCity, plainRange, stopsOn, timeline } from "@/lib/trip-days";
+import { type Trip, byGroup, firstCities, readBookings, readChecklist, readCities, readCountries, readStops, readTrips, sharedCities, tripDates, tripLabel, tripLength } from "@/lib/trips";
+import { formatRating, linkOf, momentsBetween, placeLabel, visitsBetween } from "@/lib/us";
+import { yearHref } from "@/lib/year-review";
+import { BackLink } from "@/components/back-link";
+import { Badge } from "@/components/badge";
+import { Block, DayMonth, Empty, LinkBlock, Row, Rows } from "@/components/block";
+import { button } from "@/components/button";
+import { Thirds } from "@/components/columns";
+import { CoverPhoto, PhotoCredit } from "@/components/cover-photo";
+import { EditDialog } from "@/components/edit-dialog";
+import { Icon } from "@/components/icons";
+import { PageHead } from "@/components/page";
+import { Paper } from "@/components/paper";
+import { PhotoHead } from "@/components/photo-head";
+import { Picture } from "@/components/picture";
+import { Opener } from "@/components/sheet";
+import { PHOTO_STAND } from "@/components/stand";
+import { Tick } from "@/components/tick";
+import { TripTabs } from "../views";
+import { Checklist, CopyChecklist } from "./checklist";
+import { ChooseCover } from "./choose-cover";
+import { cityOfStop, tipFacts, tipPage } from "./cities";
+import { Costs } from "./costs";
+import { tripStand } from "./cover";
+import { Itinerary, KindIcon, type StopLine } from "./itinerary";
+import { MomentFields } from "./moment-fields";
+import { placeHref } from "./places";
+import { deleteTrip, writeTrip } from "./trip-actions";
+import { type Booked, TripFields, bookingEdit, join } from "./trip-forms";
+import { KeepMoment } from "./trip-moments";
+
+/** How many tips, and how many papers, a part of "Resumo" shows. */
+const [TIPS, PAPERS] = [5, 4];
+
+/** One trip, with its own head and tabs in the place of those of Nós. `subcategory`: the one that the address names, for "Custos". */
+export async function TripView({ session, id, tab, subcategory }: { session: Session; id: string; tab: TripTab; subcategory: string }) {
+  const db = session.supabase;
+  const trips = isId(id) ? await readTrips(db) : [];
+  const t = trips.find((x) => x.trip_id === id);
+  const back = <BackLink href={TRIPS}>Viagens</BackLink>;
+  if (!t) {
+    return (
+      <>
+        <PageHead title="Viagem" back={back} />
+        <Empty>Essa viagem não existe mais.</Empty>
+      </>
+    );
+  }
+  const edit = (
+    <EditDialog
+      key={id}
+      look="edit"
+      dock="more"
+      name="Editar a viagem"
+      title="Editar viagem"
+      action={writeTrip}
+      fields={<TripFields t={t} />}
+      remove={{ action: deleteTrip, id, also: "Apaga também as paradas, as reservas e o checklist. As compras continuam em Finanças." }}
+    />
+  );
+  if (tab === "geral") return <Overview session={session} t={t} back={back} edit={edit} />;
+  return (
+    <>
+      <PageHead title={t.title} back={back} part={{ label: TAB_LABELS[tab], href: tripPage(id) }} edit={edit} />
+      <TripTabs />
+      {tab === "roteiro" ? <Itinerary {...await itineraryOf(db, t)} /> : null}
+      {tab === "checklist" ? <Items db={db} t={t} others={trips.filter((x) => x.trip_id !== id && x.checklist_total > 0)} /> : null}
+      {tab === "custos" ? <Costs db={db} t={t} trips={trips} asked={subcategory} page={(one) => tripPage(id, "custos", one)} /> : null}
+    </>
+  );
+}
+
+/** All that "Roteiro" is made of. `tab`: where the way back from the tips of a city leads. */
+async function itineraryOf(db: SupabaseClient, t: Trip, tab = "") {
+  const id = t.trip_id;
+  const [stops, bookings, cities, countries, figures] = await Promise.all([readStops(db, id), readBookings(db, id), readCities(db), readCountries(db), readCityRows(db)]);
+  const lines = stops.map((s): StopLine => {
+    const city = cities.find((c) => c.id === s.city_id);
+    return {
+      ...s,
+      city: city?.name ?? "",
+      country: countries.find((c) => c.code === city?.country_code)?.name ?? null,
+      about: city?.notes ?? null,
+      left: figures.find((c) => c.city_id === s.city_id)?.tips_want ?? 0,
+      tips: cityOfStop(s.city_id, s.id, tab),
+    };
+  });
+  return {
+    trip: id,
+    stops: lines,
+    bookings: bookings.map((b): Booked => ({ ...b, href: linkOf(b.link) })),
+    cities: cities.map(({ id, name, country_code, state_code }) => ({ id, name, country_code, state_code })),
+    countries,
+    today: houseToday(),
+  };
+}
+
+/** "Checklist", and the copy from another trip. */
+async function Items({ db, t, others }: { db: SupabaseClient; t: Trip; others: Trip[] }) {
+  const [items, ...lists] = await Promise.all([t, ...others].map((x) => readChecklist(db, x.trip_id)));
+  const sources = others.map((x, i) => ({ id: x.trip_id, label: tripLabel(x), groups: byGroup(lists[i]).map((g) => ({ name: g.name, count: g.items.length })) }));
+  return (
+    <Checklist trip={t.trip_id} groups={byGroup(items)} done={t.checklist_done} total={t.checklist_total}>
+      {sources.length > 0 ? (
+        <Opener menu fields look="tonal" dock="more" label="Copiar de outra viagem">
+          <CopyChecklist trip={t.trip_id} sources={sources} />
+        </Opener>
+      ) : null}
+    </Checklist>
+  );
+}
+
+/** The tips of some stops, with the city of each. */
+type Found = Tip & { stop: StopLine };
+
+/**
+ * "Resumo": what the trip asks for now. Before it, what is left to do; while it goes on, what there is today and what comes
+ * next; once it is over, its moments. What has nothing is not there. On a computer it has the whole of "Roteiro" and of
+ * "Checklist" too, the same ones as their tabs.
+ */
+async function Overview({ session, t, back, edit }: { session: Session; t: Trip; back: React.ReactNode; edit: React.ReactNode }) {
+  const db = session.supabase;
+  const id = t.trip_id;
+  const [ongoing, past] = [t.status === "ongoing", t.status === "past"];
+  const today = houseToday();
+  // Its first and its last day, while there are moments to look for.
+  const days = (ongoing || past) && t.starts_on && t.ends_on ? { from: t.starts_on, to: t.ends_on } : null;
+  const plan = itineraryOf(db, t, "geral");
+  /** The cities whose tips are told: those of today, and once it is over all of them. */
+  const told = plan.then(({ stops }) => onePerCity(ongoing ? stopsOn(stops, today) : past ? stops : []));
+  const [{ stops, bookings, ...form }, items, spent, firsts, covers, shared, here, tips, photos, moments, visits, members] = await Promise.all([
+    plan,
+    past ? [] : readChecklist(db, id),
+    readSpend(db),
+    firstCities(db),
+    readCovers(db),
+    past ? sharedCities(db) : new Set<string>(),
+    told,
+    told.then(async (all) => (await Promise.all(all.map(async (stop) => (await readTips(db, stop.city_id)).map((tip): Found => ({ ...tip, stop }))))).flat()),
+    told.then(async (all) => new Map((await Promise.all(all.map((stop) => firstTipPhotos(db, stop.city_id)))).flatMap((first) => [...first]))),
+    days ? momentsBetween(db, days.from, days.to) : [],
+    past && days ? visitsBetween(db, days.from, days.to) : [],
+    days ? readMembers(db) : [],
+  ]);
+  const city = firsts.get(id);
+  const cover = city && covers.get(city.id);
+  const wanted = mustSeeFirst(tips.filter((x) => x.status === "want")).slice(0, TIPS);
+  const done = tips.filter((x) => x.status === "done");
+  const own = done.filter((x) => !shared.has(x.stop.city_id)).slice(0, TIPS);
+  const others = here.filter((s) => shared.has(s.city_id)).map((s) => ({ s, tips: done.filter((x) => x.stop.city_id === s.city_id).slice(0, TIPS) })).filter((x) => x.tips.length > 0);
+  const shown = [...wanted, ...own, ...others.flatMap((x) => x.tips)].map((x) => photos.get(x.tip_id));
+  const link = await photoLinks(db, [cover?.photo, ...shown].filter((p) => p !== undefined));
+
+  const cityName = stops[0]?.city ?? "";
+  const src = cover ? link(cover.photo) : null;
+  const stand = tripStand(id, city);
+  const head = (
+    <PhotoHead
+      title={t.title}
+      back={back}
+      edit={edit}
+      photo={src && cover ? { src, opens: <CoverPhoto src={src} of={`${cityName} · capa da cidade`} credit={cover.credit} />, credit: cover.credit ? <PhotoCredit credit={cover.credit} /> : null } : null}
+      stand={stand}
+      state={<Badge look="sun">{farWords(t, today)}</Badge>}
+      lines={[t.starts_on && t.ends_on ? join(past ? plainRange(t.starts_on, t.ends_on) : tripDates(t), tripLength(t), t.countries.join(", ")) : "a primeira parada dá as datas da viagem."]}
+      under={
+        city && !cover ? (
+          <div className="flex flex-wrap items-center gap-x-3 pt-1">
+            <p className="text-label text-muted">Sem foto de capa ainda.</p>
+            <ChooseCover city={city.id} has={false} stand={stand} label="Escolher foto" note="A foto é da cidade e vale para as viagens que começam nela." />
+          </div>
+        ) : null
+      }
+    />
+  );
+
+  const cost = <Cost t={t} spent={spent.get(id)} />;
+  const notes = t.notes ? (
+    <Block on="paper" title="Notas">
+      <p className="whitespace-pre-wrap wrap-anywhere">{t.notes}</p>
+    </Block>
+  ) : null;
+  const itinerary = <Itinerary {...form} stops={stops} bookings={bookings} within={{ first: !ongoing, tips: ongoing }} />;
+  const checklist = <Checklist trip={id} groups={byGroup(items)} done={t.checklist_done} total={t.checklist_total} brief={{ href: tripPage(id, "checklist"), invites: !ongoing }} />;
+  /** Whether a phone has something of it to show. */
+  const asks = items.length > 0 ? items.some((i) => !i.is_done) : !ongoing;
+  const list = <div className={`${ongoing ? "narrow:order-4" : "narrow:order-1"} ${asks ? "" : "phone:hidden"}`}>{checklist}</div>;
+  const keep = days ? (
+    <KeepMoment days={days} pill={ongoing}>
+      <MomentFields members={members} year={Number(days.from.slice(0, 4))} userId={session.userId} day={momentDay(t, today) ?? today} />
+    </KeepMoment>
+  ) : null;
+  const papers =
+    days && (moments.length > 0 || past) ? (
+      <Block title="Momentos" count={moments.length > 0 ? counted(moments.length, "momento", "momentos") : undefined}>
+        {moments.length > 0 ? (
+          <ul className="-mx-(--gutter) grid gap-4 overflow-x-clip px-(--gutter) py-1">
+            {moments.slice(0, PAPERS).map((m, i) => (
+              <li key={m.id} className="min-w-0">
+                <Paper size="small" position={i} words={{ id: m.id, title: m.title, body: m.body, full: dayInFull(m.happened_on), short: `${dayInShort(m.happened_on).split(",")[0]}, ${shortDay(m.happened_on)}`, by: signature(members, m.marked_by) }} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted">O que valeu a pena nesta viagem?</p>
+        )}
+        <div className="flex flex-wrap gap-2 pt-1">
+          {past ? keep : null}
+          {moments.length > 0
+            ? [...new Set([days.from, days.to].map((d) => d.slice(0, 4)))].map((year, _, years) => (
+                <Link key={year} href={yearHref(Number(year))} className={button.tonal}>
+                  {years.length > 1 ? `Ver em ${year}` : "Ver no ano"}
+                </Link>
+              ))
+            : null}
+        </div>
+      </Block>
+    ) : null;
+  const tipRow = (x: Found, before: React.ReactNode) => (
+    <Row
+      key={x.tip_id}
+      roomy
+      lead={before}
+      href={tipPage(x, { stop: x.stop.id, tab: "geral" })}
+      title={x.title}
+      meta={[here.length > 1 && ongoing ? x.stop.city : null, tipFacts({ ...x, status: "want" })]}
+      trail={x.photos > 0 ? <Picture src={photos.has(x.tip_id) ? link(photos.get(x.tip_id)!) : null} stand={PHOTO_STAND} className="size-14 rounded-field" /> : null}
+    />
+  );
+
+  const at = (order: string, part: React.ReactNode) => (part ? <div className={order}>{part}</div> : null);
+  let parts: [React.ReactNode, React.ReactNode, React.ReactNode];
+  if (past) {
+    parts = [
+      at("narrow:order-1", papers),
+      at("narrow:order-3", <Passed t={t} stops={stops} bookings={bookings} />),
+      <>
+        {at("narrow:order-2", cost)}
+        {at(
+          "narrow:order-4",
+          visits.length > 0 ? (
+            <Block title="Lugares" count={counted(visits.length, "visita", "visitas")}>
+              <Rows label="Lugares">
+                {visits.map((v) => (
+                  <Row key={v.id} alike href={placeHref(v.place_id)} lead={<DayMonth date={v.visited_on} />} title={placeLabel(v.places)} trail={v.rating === null ? null : <Badge>{formatRating(v.rating)}</Badge>} />
+                ))}
+              </Rows>
+            </Block>
+          ) : null,
+        )}
+        {at("narrow:order-5", own.length > 0 ? <Block title="O que fizeram">{<Rows label="O que fizeram">{own.map((x) => tipRow(x, null))}</Rows>}</Block> : null)}
+        {others.map((x) => (
+          <div key={x.s.city_id} className="narrow:order-5">
+            <Block title={`Feitas em ${x.s.city}`}>
+              <Rows label={`Feitas em ${x.s.city}`}>{x.tips.map((tip) => tipRow(tip, null))}</Rows>
+            </Block>
+          </div>
+        ))}
+        {at("narrow:order-6", notes)}
+      </>,
+    ];
+  } else if (ongoing) {
+    const began = stops.filter((s) => s.starts_on === today);
+    const on = here.length > 0 ? bookingsOn(bookings, today) : [];
+    const next = nextBookings(bookings, here.length > 0 ? addDays(today, 1) : today);
+    const now = [
+      at(
+        "narrow:order-1",
+        here.length > 0 && began.length + on.length > 0 ? (
+          <Block title="Hoje" count={`${dayInShort(today).split(",")[0]}, ${shortDay(today)}`}>
+            <Rows label="Hoje">
+              {began.map((s) => (
+                <Row key={s.id} lead={<Icon name="pin" size={22} />} title={<span className="font-semibold">{s.city}</span>} meta={join("a parada começa hoje", nightsText(s))} />
+              ))}
+              {on.map(({ booking: b, when }) => (
+                <BookingRow key={b.id} trip={id} b={b} when={when} code />
+              ))}
+            </Rows>
+          </Block>
+        ) : null,
+      ),
+      at(
+        "narrow:order-2",
+        wanted.length > 0 ? (
+          <Block title={`Dá para fazer em ${here.map((s) => s.city).join(" e ")}`}>
+            <Rows label="Dá para fazer">{wanted.map((x) => tipRow(x, <Tick kind="tip" id={x.tip_id} title={x.title} />))}</Rows>
+            <div className="flex flex-wrap gap-2">
+              {here
+                .filter((s) => s.left > 0)
+                .map((s) => (
+                  <Link key={s.id} href={s.tips} className={button.tonal}>
+                    {s.left === 1 ? "Ver a dica" : `Ver as ${s.left} dicas`}
+                    {here.length > 1 ? ` de ${s.city}` : ""}
+                  </Link>
+                ))}
+            </div>
+          </Block>
+        ) : null,
+      ),
+      at(
+        "narrow:order-3",
+        next.length > 0 ? (
+          <Block title="Em seguida">
+            <Rows label="Em seguida">
+              {next.map((b) => (
+                <BookingRow key={b.id} trip={id} b={b} when={nextWhen(b, today)} code={codeInSight(b, today)} />
+              ))}
+            </Rows>
+          </Block>
+        ) : null,
+      ),
+      at("narrow:order-5", papers),
+    ].filter(Boolean);
+    const rest = (
+      <>
+        {at("narrow:order-6", cost)}
+        {at("narrow:order-7", notes)}
+      </>
+    );
+    const plan = at("narrow:order-8 phone:hidden", itinerary);
+    parts = now.length > 0 ? [now, plan, <>{list}{rest}</>] : [plan, list, rest];
+  } else {
+    parts = [
+      at("narrow:order-2", itinerary),
+      list,
+      <>
+        {at("narrow:order-3", cost)}
+        {at("narrow:order-4", <ToDo stops={stops} />)}
+        {at("narrow:order-5", notes)}
+      </>,
+    ];
+  }
+
+  return (
+    <>
+      {head}
+      <TripTabs />
+      {ongoing ? keep : null}
+      <Thirds mixed>{parts}</Thirds>
+    </>
+  );
+}
+
+/** A booking of today, or of the next days: pressed, it opens with all that is kept of it. `code`: said in its line. */
+function BookingRow({ trip, b, when, code }: { trip: string; b: Booked; when: string; code: boolean }) {
+  return (
+    <Row
+      alike="whole"
+      lead={<KindIcon kind={b.kind} />}
+      title={b.title}
+      meta={join(b.location, code && b.confirmation_code && `código ${b.confirmation_code}`) || null}
+      trail={<span className="text-label">{when}</span>}
+      edit={{ ...bookingEdit(trip, b), look: "line" }}
+    />
+  );
+}
+
+/** What the trip cost, as `trip_spend` says: before it, what is still to fall due; then, how many purchases. */
+function Cost({ t, spent }: { t: Trip; spent?: Spend }) {
+  if (!spent) return null;
+  const coming = toCome(spent);
+  const ahead = t.status === "upcoming" || t.status === "undated";
+  return (
+    <LinkBlock close title="Custos" href={tripPage(t.trip_id, "custos")}>
+      <p className="font-display text-title-1 font-extrabold">{formatMoney(spent.total)}</p>
+      <p className="text-label font-normal text-muted">{ahead && coming > 0 ? `${formatMoney(coming)} ainda a vencer` : purchaseCount(spent.purchases)}</p>
+    </LinkBlock>
+  );
+}
+
+/** How many tips there are to do in each city. */
+function ToDo({ stops }: { stops: StopLine[] }) {
+  const cities = onePerCity(stops).filter((s) => s.left > 0);
+  if (cities.length === 0) return null;
+  return (
+    <Block title="Dicas">
+      <Rows label="Dicas">
+        {cities.map((s) => (
+          <Row key={s.city_id} href={s.tips} title={<span className="font-semibold">{s.city}</span>} trail={<span className="text-label text-muted">{tipsLeft(s.left)}</span>} />
+        ))}
+      </Rows>
+    </Block>
+  );
+}
+
+/** "Por onde passaram": the stops, and where they slept in each when it is known. */
+function Passed({ t, stops, bookings }: { t: Trip; stops: StopLine[]; bookings: Booked[] }) {
+  if (stops.length === 0) return null;
+  const several = t.countries.length > 1;
+  return (
+    <Block
+      title="Por onde passaram"
+      action={
+        <Link href={tripPage(t.trip_id, "roteiro")} className={button.tonal}>
+          Roteiro
+        </Link>
+      }
+    >
+      <Rows label="Por onde passaram">
+        {timeline(stops, bookings).line.flatMap(({ stop: s, bookings: own }) =>
+          s ? (
+            <Row
+              key={s.id}
+              lead={<DayMonth date={s.starts_on} />}
+              title={<span className="font-semibold">{s.city}</span>}
+              meta={join(several && s.country, ...own.filter((b) => b.kind === "lodging").map((b) => b.title)) || null}
+              trail={nightsText(s) ? <span className="text-meta text-muted">{nightsText(s)}</span> : null}
+            />
+          ) : (
+            []
+          ),
+        )}
+      </Rows>
+    </Block>
+  );
+}

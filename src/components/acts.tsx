@@ -39,9 +39,9 @@ export function ActsProvider({ main, children }: { main?: Act; children: React.R
 export const useActs = (...docks: Dock[]) => useContext(Said).filter((x) => docks.includes(x.dock)).map((x) => x.act);
 
 /** A control that opens a sheet has its place in the frame, while it is on the page. */
-export function useDocked(dock: Dock | undefined, { label, short, icon, count, goes }: Pick<Act, "label" | "short" | "icon" | "count" | "goes">, show: (from: HTMLElement) => void) {
+export function useDocked(dock: Dock | undefined, { label, short, icon, count, goes, desk }: Pick<Act, "label" | "short" | "icon" | "count" | "goes" | "desk">, show: (from: HTMLElement) => void) {
   const add = useContext(Add);
-  useLayoutEffect(() => (dock ? add({ dock, act: { label, short, icon, count, goes, show } }) : undefined), [add, dock, label, short, icon, count, goes, show]);
+  useLayoutEffect(() => (dock ? add({ dock, act: { label, short, icon, count, goes, desk, show } }) : undefined), [add, dock, label, short, icon, count, goes, desk, show]);
 }
 
 /** A link of the page that has its place in the frame. */

@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/session";
 import { houseToday } from "@/lib/house";
-import { TRIP_TABS, COST_ORDER_KEYS, TRIP_VIEW_KEYS } from "@/lib/trip-views";
+import { TRIP_TABS, COST_ORDER_KEYS } from "@/lib/trip-views";
 import { isInside } from "@/lib/areas";
 import { oneOf } from "@/lib/vocab";
 import { readYear } from "@/lib/year-review";
 import { Page, PageHead } from "@/components/page";
+import { PressedLine } from "@/components/pressed-line";
 import { UsTabs } from "../views";
 import { CityView, TIP_FILTERS, TipView } from "./cities";
 import { LISTS, PlaceView, PlacesView } from "./places";
-import { TRIP_LISTS, TripView, TripsView } from "./trips";
+import { TripView } from "./trip";
+import { TRIP_LISTS, TripsView } from "./trips";
 import { YearView } from "./year";
 
 export const metadata: Metadata = { title: "Nós · My Brain" };
@@ -28,15 +30,14 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
   const tripsView = () => {
     const db = session.supabase;
     const from = { stop: param("parada"), tab: param("aba") };
-    if (param("viagem")) return <TripView db={db} id={param("viagem")} tab={oneOf(TRIP_TABS, param("aba")) ?? "geral"} subcategory={param("subcategoria")} />;
+    if (param("viagem")) return <TripView session={session} id={param("viagem")} tab={oneOf(TRIP_TABS, param("aba")) ?? "geral"} subcategory={param("subcategoria")} />;
     if (param("dica")) return <TipView db={db} id={param("dica")} from={from} />;
     if (param("cidade")) {
       const filter = { status: oneOf(TIP_FILTERS, param("mostrar")) ?? "fazer", category: param("cat"), mustSee: param("imperdiveis") === "1", query: param("q") };
       return <CityView db={db} id={param("cidade")} f={filter} from={from} />;
     }
-    return <TripsView db={db} list={oneOf(TRIP_LISTS, param("lista")) ?? "viagens"} query={param("q")} map={param("mapa") === "brasil" ? "state" : "country"} view={oneOf(TRIP_VIEW_KEYS, param("visao"))} order={oneOf(COST_ORDER_KEYS, param("ordem")) ?? "cara"} />;
+    return <TripsView db={db} list={oneOf(TRIP_LISTS, param("lista")) ?? "viagens"} query={param("q")} map={param("mapa") === "brasil" ? "state" : "country"} asked={param("visao")} order={oneOf(COST_ORDER_KEYS, param("ordem")) ?? "cara"} />;
   };
-
 
   return (
     <Page>
@@ -54,6 +55,7 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
         <PlacesView db={session.supabase} query={param("q")} kind={param("tipo")} list={oneOf(LISTS, param("lista")) ?? "visitados"} focus={param("foco")} />
       ) : null}
       {view === "viagens" ? tripsView() : null}
+      {view === "viagens" ? <PressedLine /> : null}
     </Page>
   );
 }

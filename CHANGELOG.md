@@ -2,6 +2,14 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.17.0 · média · 2026-12-29
+Viagens numa página só, e fotos em tela cheia
+- A próxima viagem abre a página, com a foto na frente; as que vocês já fizeram vêm por ano.
+- O resumo muda: antes, o que falta; durante, o que tem hoje; depois, os momentos.
+- O checklist tem campo no topo: escreva um item atrás do outro.
+- As fotos abrem em tela cheia e passam com o dedo.
+- No computador, roteiro, checklist e custos aparecem juntos.
+
 ## 4.16.0 · média · 2026-12-29
 Casa mais curta, e compras sem abrir janela
 - Tarefas mostra primeiro as da sua vez; as feitas viraram uma linha por dia.

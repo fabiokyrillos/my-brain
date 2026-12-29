@@ -855,3 +855,13 @@ One line per decision, newest last.
 - 2026-12-28: To buy again makes a new row; the old ones stay, as they are the memory of what the house buys, from which "Comprar de novo" is made, by the coordinator.
 - 2026-12-28: Dates and what expires are one list, by day, with a filter, by the coordinator.
 - 2026-12-28: What expires still opens its record, in "Registros", by the coordinator.
+- 2026-12-29: "Viagens" is one page: the next trip, those after it, those that are over by year, and the ways to the costs and to where the two have been; the costs of every trip are a page of their own, by the coordinator.
+- 2026-12-29: The first tab of a trip is "Resumo", and what it shows changes with the moment: before, what is left to do; during, what there is today; after, its moments, by the coordinator.
+- 2026-12-29: In a trip, what has nothing is not there: no empty block, at most one line that invites to begin, by the coordinator.
+- 2026-12-29: A paper in the jar never leaves it: a trip shows neither its words, nor its day, nor that there is one, by the coordinator.
+- 2026-12-29: The photo of a trip is that of its first city, and says so; what stands for a photo that is missing has the colour and the outline of its place, by the coordinator.
+- 2026-12-29: One viewer for every large photo, with nothing of the photo in the address, by the coordinator.
+- 2026-12-29: The checklist of a trip is written in the page, by the field of "Compras": the exception to the pill is for a list whose items come one after the other, by the coordinator.
+- 2026-12-29: A photo of the trip itself, chosen for it, is something the owner may want later: it needs a column of the database, and was not made.
+- 2026-12-29: An item of a checklist is undone only while nobody ticked or changed it since, as in "Compras".
+- 2026-12-29: On the way back in "Viagens", the line that was pressed is put in sight by the app when the browser did not: sometimes it puts the page back at its top.
