@@ -13,7 +13,7 @@ import { useRowAction } from "@/components/row-action";
 import { Opener } from "@/components/sheet";
 import { StillRow } from "@/components/still-row";
 import { Tick } from "@/components/tick";
-import { type DueChore, type Theirs, turnFor } from "@/lib/chores";
+import { type DueChore, type Theirs, stillWords, turnFor } from "@/lib/chores";
 import { type Chore, type ChoreTurn, type HouseMember, dayText, everyText } from "@/lib/house";
 import { lateTone, lateWords } from "@/lib/late";
 import { markDone, undoDone } from "./actions";
@@ -127,12 +127,12 @@ export function DueChores({ yours, theirs, still, house }: { yours: DueChore[]; 
         <Block title="Sua vez" count={yours.length || null}>
           {yours.length === 0 ? <Empty>{theirs.length === 0 ? "Nada para agora." : "Nada na sua vez."}</Empty> : null}
           <Rows close="two">{yours.map((c) => row(c, house.turns.has(c.chore_id) ? null : " · sem vez definida"))}</Rows>
-          {theirs.length === 0 ? <StillRow count={still} /> : null}
+          {theirs.length === 0 && still > 0 ? <StillRow words={stillWords(still)} /> : null}
         </Block>
         {theirs.map((t, i) => (
           <Block key={t.id} title={`Com ${t.name}`} count={t.chores.length}>
             <Rows close="two">{t.chores.map((c) => row(c, null))}</Rows>
-            {i === theirs.length - 1 ? <StillRow count={still} /> : null}
+            {i === theirs.length - 1 && still > 0 ? <StillRow words={stillWords(still)} /> : null}
           </Block>
         ))}
         {pane}

@@ -23,5 +23,8 @@ export function reminderRow(member: { userId: string; timezone: string }, { titl
   };
 }
 
+/** Said of a new one whose moment has passed. The conversation has its own words for it. */
+export const PASSED = "Essa hora já passou. Escolha outra.";
+
 /** The first day of the month after that of `date`, both "YYYY-MM-DD". */
 export const firstOfNextMonth = (date: string) => `${shiftMonth(date.slice(0, 7), 1)}-01`;

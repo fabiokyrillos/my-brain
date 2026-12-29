@@ -77,6 +77,7 @@ export const PLACES: Record<string, Place> = {
   // Lembretes, registros, mural
   "Escreva o título do lembrete.": at("title"),
   "Escolha a data do lembrete.": at("date"),
+  "Essa hora já passou. Escolha outra.": at("time"),
   "Parcela ou fatura de cartão não vira lembrete.": at("title"),
   "Escreva o que você quer guardar.": at("text", "raw_text"),
   "Texto longo demais …": at("text", "raw_text"),
