@@ -129,8 +129,11 @@ export function Round({ cities, home }: { cities: RoundCity[]; home: string }) {
     name.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
   };
+  /** The last one whose photo was chosen: a second press that was already on its way does nothing. */
+  const chose = useRef(-1);
   const use = async (chosen: Shown | File) => {
-    if (!city) return;
+    if (!city || chose.current === past) return;
+    chose.current = past;
     next();
     setSaving((all) => [...all, city.name]);
     const answer = await save(city, chosen).catch(() => OFFLINE);

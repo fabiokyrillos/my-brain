@@ -95,8 +95,9 @@ export function Frame({ className, children }: { className: string; children: Re
     keep(null);
     setLast({ said, address });
   };
-  // What an action left for this address, when it is another one of the page that is already here.
-  if (last.address !== address && kept?.address === address) setLast(kept);
+  // What an action left for this address, when it is another one of the page that is already here, or the one that it had
+  // before: who goes on and comes back finds the line, not what was said the first time.
+  if (kept?.address === address && kept !== last) setLast(kept);
   const said = last.address === address ? last.said : null;
   const { shown, leaving, gone } = useParting(said);
 
