@@ -18,8 +18,8 @@ import { WorkButton } from "@/components/submit-button";
 import { COVER_THUMB_SIDE, download, shrink } from "@/lib/shrink";
 import { chooseCoverPhoto, coverPhotos, removeCover, searchCover, sendCover } from "./tip-actions";
 
-/** "Escolher capa": the control, and the dialog with the three ways. `has`: there is a cover to take away. */
-export function ChooseCover({ city, has, stand }: { city: string; has: boolean; stand: StandIn }) {
+/** "Escolher capa": the control, and the dialog with the three ways. `has`: there is a cover to take away; `note`: what is to be known before choosing. */
+export function ChooseCover({ city, has, stand, label = "Escolher capa", note }: { city: string; has: boolean; stand: StandIn; label?: string; note?: string }) {
   const { open, opener, show, closed } = useSheet();
   const say = useSay();
   const outer = useSaved();
@@ -27,10 +27,11 @@ export function ChooseCover({ city, has, stand }: { city: string; has: boolean; 
   return (
     <>
       <button ref={opener} type="button" aria-haspopup="dialog" onClick={(e) => show(e.currentTarget)} className={button.tonal}>
-        Escolher capa
+        {label}
       </button>
       {open ? (
-        <Sheet title="Escolher capa" closed={closed} opener={opener}>
+        <Sheet title={label} closed={closed} opener={opener}>
+          {note ? <p className="px-4 pb-2 text-label text-muted">{note}</p> : null}
           <Ways city={city} has={has} stand={stand} saved={saved} />
         </Sheet>
       ) : null}

@@ -136,9 +136,9 @@ export function Feature({ label, state, title, href, go, picture, over = false, 
 }
 
 /** A card that is a link as a whole: its name, with a chevron, and what it shows of the page it leads to. */
-export function LinkBlock({ title, href, children }: { title: string; href: string; children: React.ReactNode }) {
+export function LinkBlock({ title, href, id, close = false, children }: { title: string; href: string; id?: string; /** What it shows is a line or two. */ close?: boolean; children: React.ReactNode }) {
   return (
-    <Surface as="section" pressable className="flex min-w-0 flex-col gap-3">
+    <Surface as="section" id={id} pressable className={`flex min-w-0 under-top flex-col ${close ? "gap-0.5" : "gap-3"}`}>
       <div className="flex min-h-8 items-center justify-between gap-3">
         <h2 className="min-w-0">
           <Link href={href} className="stretch">
@@ -201,6 +201,7 @@ export function Row({
   id,
   row,
   open = false,
+  className = "",
   children,
 }: {
   before?: React.ReactNode;
@@ -235,6 +236,8 @@ export function Row({
   id?: string;
   row?: string;
   open?: boolean;
+  /** Where it is not shown. */
+  className?: string;
   /** What else the line shows, under its words. */
   children?: React.ReactNode;
 }) {
@@ -309,7 +312,7 @@ export function Row({
     </Line>
   );
   return (
-    <li id={id} data-row={row} className={`answers relative under-top ${open ? OPEN : ""} ${roomy ? "min-h-16 py-3 desk:min-h-11 desk:py-1.5" : alike ? "min-h-14 py-1.5" : "min-h-row py-1"}`}>
+    <li id={id} data-row={row} className={`answers relative under-top ${open ? OPEN : ""} ${roomy ? "min-h-16 py-3 desk:min-h-11 desk:py-1.5" : alike ? "min-h-14 py-1.5" : "min-h-row py-1"} ${className}`}>
       {line}
       {pick ? under : null}
     </li>

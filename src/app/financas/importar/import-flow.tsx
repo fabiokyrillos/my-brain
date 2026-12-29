@@ -121,7 +121,7 @@ function Start({ failed, reading, onFile }: { failed: { name: string; error: str
     <Surface
       as="section"
       on="drop"
-      data-over={over ? "" : undefined}
+      data-hovering={over ? "" : undefined}
       onDragOver={(e: React.DragEvent) => {
         if (!e.dataTransfer.types.includes("Files")) return;
         e.preventDefault();

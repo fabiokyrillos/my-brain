@@ -25,6 +25,7 @@
   --color-night: #221b36; /* the primary button, what is selected, the filled part of a bar */
   --color-on-night: #ffffff;
   --color-on-night-muted: #b9b2cc;
+  --color-dark: #0e0a16; /* the window of a large photo */
   --color-sun: #ffc933; /* a fill on night, and "you are here" under an ink icon; never text or a lone mark on a light ground */
   --color-sun-tint: #ffe9a8; /* today */
   --color-note: #fff0b3; /* anything a person wrote */
@@ -44,6 +45,13 @@
   --color-chart-4: #4585e0;
   --color-chart-5: #7a0a5e;
   --color-chart-6: #e84a72;
+  /* What stands for the photo of a place that has none: always the same one for the same place (`groundOf`), with its outline. */
+  --color-place-1: #c9e2db;
+  --color-place-2: #e0d2e6;
+  --color-place-3: #f3d79a;
+  --color-place-4: #f1d2b4;
+  --color-place-5: #d0dabb;
+  --color-place-6: #c8d7ea;
 
   --text-*: initial;
   --text-figure-l: 2rem;
@@ -212,6 +220,21 @@
   border: 1px solid var(--color-line);
   background-color: var(--color-card);
   box-shadow: var(--shadow-e1);
+}
+/*
+ * The ground of the words at the foot of a photo, which they are drawn over: night, that reaches its strength in the room
+ * over them (`pt-10`), so that they keep 4.5:1 over any photo, a white one too.
+ */
+@utility over-photo {
+  --at: var(--ramp, 2.25rem);
+  background-image: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--under, var(--color-night)) 14%, transparent) calc(var(--at) * 0.25),
+    color-mix(in srgb, var(--under, var(--color-night)) 56%, transparent) calc(var(--at) * 0.7),
+    color-mix(in srgb, var(--under, var(--color-night)) 74%, transparent) var(--at),
+    color-mix(in srgb, var(--under, var(--color-night)) 92%, transparent)
+  );
 }
 /* What is only foreseen, beside the word that says it. */
 @utility foreseen {

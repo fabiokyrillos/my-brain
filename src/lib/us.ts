@@ -98,6 +98,18 @@ export const readMoments = (db: Db, year: number) =>
       .order("happened_on", { ascending: false }).order("created_at", { ascending: false }),
     "moments",
   );
+/** Those of some days, from the first on, for the page of a trip: a paper that went into the jar is not asked for at all, as nothing of it may be told there. */
+export const momentsBetween = (db: Db, from: string, to: string) =>
+  rows<Moment>(
+    db.from("moments").select(MOMENT).is("in_pot_at", null).gte("happened_on", from).lte("happened_on", to).order("happened_on").order("created_at"),
+    "moments of some days",
+  );
+/** The visits to places on some days, from the first on. */
+export const visitsBetween = (db: Db, from: string, to: string) =>
+  rows<{ id: string; place_id: string; visited_on: string; rating: number | null; places: { name: string; neighborhood: string | null } }>(
+    db.from("place_visits").select("id, place_id, visited_on, rating, places(name, neighborhood)").gte("visited_on", from).lte("visited_on", to).order("visited_on").order("created_at"),
+    "visits of some days",
+  );
 export const momentCounts = (db: Db, year: number) =>
   rows<{ label: string; total: number; in_pot: number }>(db.rpc("moment_counts", { p_year: year }), "moment_counts");
 /** One moment at random from the year's jar; undefined when the jar is empty. */

@@ -3,7 +3,7 @@ import { houseToday } from "@/lib/house";
 import { monthLabel } from "@/lib/finance";
 import type { RegionKind } from "@/lib/regions";
 import { readCountries, readMarks, readVisited, regionName, tripsOfRegions, visitedPage } from "@/lib/trips";
-import { tripsHref } from "@/lib/trip-address";
+import { partOfTrips } from "@/lib/trip-address";
 import { BRAZIL_STATES } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
 import { PageHead } from "@/components/page";
@@ -34,7 +34,7 @@ export async function VisitedView({ db, kind }: { db: SupabaseClient; kind: Regi
 
   return (
     <>
-      <PageHead title="Onde já estivemos" back={<BackLink href={tripsHref("mapa")}>Viagens</BackLink>} />
+      <PageHead title="Onde já estivemos" back={<BackLink href={partOfTrips("mapa")}>Viagens</BackLink>} />
       <Segments
         label="Mapa"
         tabs={[

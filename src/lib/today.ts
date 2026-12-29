@@ -31,7 +31,7 @@ export function nearestTrip<T extends Trip>(trips: T[]): T | null {
 }
 
 /** How far it is: a number and its unit, "18" "dias", or words, "é amanhã", "hoje é o 3º dia"; and what is left of its list, "faltam 6 itens". */
-export function tripWords(t: Trip, today: string): { days?: number; when?: string; left: string | null } {
+export function tripWords(t: Pick<Trip, "status" | "starts_on" | "days_until" | "checklist_total" | "checklist_done">, today: string): { days?: number; when?: string; left: string | null } {
   const items = t.checklist_total - t.checklist_done;
   const left = items > 0 ? `${items === 1 ? "falta" : "faltam"} ${counted(items, "item", "itens")}` : null;
   if (t.status === "ongoing") return { when: `hoje é o ${daysBetween(t.starts_on ?? today, today) + 1}º dia`, left };

@@ -51,6 +51,16 @@ export async function writeMoment(_: Notice, form: FormData): Promise<Notice> {
   return null;
 }
 
+/** The same from the page of a trip, which it stays on: which moment it is, and its day. */
+export async function keepMoment(form: FormData): Promise<{ id: string; date: string } | { error: string }> {
+  const { supabase } = await requireSession();
+  const date = get(form, "date");
+  const saved = await saveMoment(supabase, { title: get(form, "title"), body: get(form, "body"), date, markedBy: get(form, "marked_by") || null });
+  if ("error" in saved) return saved;
+  refresh();
+  return { id: saved.id, date };
+}
+
 /** Sets or clears when the paper of a moment went into the jar. `at`: what it was, for "Desfazer". */
 export async function markJar(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();

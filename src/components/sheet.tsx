@@ -142,19 +142,22 @@ export type Opens = {
   named?: string;
   /** What the pill shows of that name, when it is long. */
   short?: string;
+  /** It has no control on the page at all, only in the frame. */
+  phone?: boolean;
+  /** Only the bar of a computer has it. */
+  desk?: boolean;
 };
 
 /**
  * A control and what it opens, in a sheet: a form that creates something, whose button is the foot; or, with `menu`, what
- * else can be done to a thing (`fields`: with something to fill in too). A save closes it and says so; with `stays`, the form is there for the next one. `phone`: it has no
- * control on the page at all, only in the frame.
+ * else can be done to a thing (`fields`: with something to fill in too). A save closes it and says so; with `stays`, the form is there for the next one.
  */
-export function Opener({ label, title = label, icon, look = "button", open: first = false, instead, dock, named = label, short, menu = false, fields = false, stays = false, phone = false, children }: Opens & { menu?: boolean; fields?: boolean; stays?: boolean; phone?: boolean; children: React.ReactNode }) {
+export function Opener({ label, title = label, icon, look = "button", open: first = false, instead, dock, named = label, short, menu = false, fields = false, stays = false, phone = false, desk, children }: Opens & { menu?: boolean; fields?: boolean; stays?: boolean; children: React.ReactNode }) {
   const { open, opener, show, closed } = useSheet(first);
   const remember = useLeave(opener);
   const say = useSay();
   const press = useCallback((from: HTMLElement) => void (instead?.(from) || show(from)), [instead, show]);
-  useDocked(dock ?? undefined, { label: named, short, icon: look === "more" ? "more" : undefined }, press);
+  useDocked(dock ?? undefined, { label: named, short, icon: look === "more" ? "more" : undefined, desk }, press);
   return (
     <>
       {phone ? null : (

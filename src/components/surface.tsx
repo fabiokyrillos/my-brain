@@ -16,7 +16,7 @@ const LOOKS = {
   panel: "rounded-panel bg-night text-on-night [--tonal:color-mix(in_srgb,var(--color-on-night)_16%,transparent)] [&_.text-muted]:text-on-night-muted",
   paper: `rounded-card bg-note ${shade}`,
   /** Where a file is let go, or chosen. */
-  drop: "rounded-card border-2 border-dashed border-control bg-card data-over:border-ink data-over:bg-sunken",
+  drop: "rounded-card border-2 border-dashed border-control bg-card data-hovering:border-ink data-hovering:bg-sunken",
   /** All of it is only foreseen: its words say so too. */
   forecast: `rounded-card foreseen ${shade}`,
   /** The one large yellow of a page: a trip that is near. All its text is in ink. */

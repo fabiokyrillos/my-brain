@@ -18,6 +18,8 @@ export const iconButton = {
   field: `${round} size-field border border-control bg-card`,
   /** In the top bar of a phone, over the page: a disc to the eye, and all of the bar to the finger. */
   bar: `${round} ${own} isolate before:absolute before:inset-1 before:-z-1 before:rounded-full before:raised`,
+  /** Over a photo, whatever it is of: a dark round of its own. */
+  over: `${round} ${own} bg-night/75 text-on-night`,
   /** The same as `field` with something in use behind it. */
   fieldOn: `${round} size-field bg-night text-on-night`,
   /** On the corner of a picture: a small disc to the eye, 44 px to the finger. Its icon is in a `CornerDisc`. */

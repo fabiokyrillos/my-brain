@@ -14,13 +14,13 @@ import { inPlace } from "./over";
 import { useScrolled } from "./scrolled";
 import { Sheet, sheetBody, useSheet } from "./sheet";
 
-type Head = { name: React.ReactNode; passed?: React.ReactNode; back?: React.ReactNode; root?: boolean; more?: Act[] };
+type Head = { name: React.ReactNode; passed?: React.ReactNode; back?: React.ReactNode; root?: boolean; more?: Act[]; over?: boolean };
 
-/** The top of a page, which stays: 44 px on a phone, 56 on a computer (`DeskBar`). `more`: the secondary actions that are in it from the start. `passed`: what that of a phone says once the name has gone up, when it is not the name. */
-export function TopBar({ name, passed = name, back, root, more = [], ...desk }: Head & DeskHead) {
+/** The top of a page, which stays: 44 px on a phone, 56 on a computer (`DeskBar`). `more`: the secondary actions that are in it from the start. `passed`: what that of a phone says once the name has gone up, when it is not the name. `over`: on a phone it stands on the photo of the head, each control on a round of its own, until that has gone up. */
+export function TopBar({ name, passed = name, back, root, more = [], over, ...desk }: Head & DeskHead) {
   return (
     <>
-      <PhoneBar name={passed} back={back} root={root} more={more} />
+      <PhoneBar name={passed} back={back} root={root} more={more} over={over} />
       <DeskBar name={name} back={back} more={more} {...desk} />
     </>
   );
@@ -31,7 +31,7 @@ export function TopBar({ name, passed = name, back, root, more = [], ...desk }: 
  * behind it, the name and a ground. It takes no room of the page: the head stands in the same line, so nothing moves when
  * the ground comes.
  */
-function PhoneBar({ name, back, root, more = [] }: Head) {
+function PhoneBar({ name, back, root, more = [], over = false }: Head) {
   const bar = useRef<HTMLDivElement>(null);
   const [named, setNamed] = useState(false);
   /** Something other than the name is behind it. */
@@ -45,8 +45,8 @@ function PhoneBar({ name, back, root, more = [] }: Head) {
     // What comes after the name would pass under the controls: the ground comes right before it.
     const past = y > 0 && (!box || box.bottom <= foot - 12);
     setNamed(past);
-    // A name that is not in this line has things over it, which go up first.
-    setGround(past || (y > 8 && box !== undefined && box.top + y > bar.current.offsetHeight + 8));
+    // A name that is not in this line has things over it, which go up first; but a photo, which goes up under the controls.
+    setGround(past || (!over && y > 8 && box !== undefined && box.top + y > bar.current.offsetHeight + 8));
   });
   return (
     <div
@@ -55,7 +55,7 @@ function PhoneBar({ name, back, root, more = [] }: Head) {
       data-ground={ground ? "" : undefined}
       className="pointer-events-none sticky top-0 z-strip -mx-(--gutter) -mt-(--safe-top) mb-[calc(-1*(var(--top)+var(--gap,1.5rem)))] flex h-[calc(var(--top)+var(--safe-top))] shrink-0 items-center gap-1 px-(--gutter) pt-(--safe-top) *:pointer-events-auto data-ground:pointer-events-auto data-ground:bg-paper desk:hidden"
     >
-      <InBar.Provider value="phone">{back}</InBar.Provider>
+      <InBar.Provider value={over && !ground ? "over" : "phone"}>{back}</InBar.Provider>
       <p aria-hidden className={`pointer-events-none! min-w-0 flex-1 truncate fit-title-3/6 leading-tight font-bold transition-opacity duration-fast ${named ? "" : "opacity-0"}`}>
         {name}
       </p>
@@ -70,7 +70,7 @@ function PhoneBar({ name, back, root, more = [] }: Head) {
           )}
         </div>
       ) : acts.length > 0 ? (
-        <Trailing acts={acts} raised={root && !ground} edge={root} />
+        <Trailing acts={acts} look={ground ? "bare" : over ? "over" : root ? "raised" : "bare"} edge={root} />
       ) : root ? (
         // The one in the head has gone up with it.
         <div className={named ? "-mr-2" : "-mr-2 invisible"}>
@@ -82,12 +82,11 @@ function PhoneBar({ name, back, root, more = [] }: Head) {
 }
 
 /** One control: what there is to do, when it is one thing with an icon of its own, or "⋯" and all of it in a sheet. */
-export function Trailing({ acts, raised = false, edge = false }: { acts: Act[]; raised?: boolean; edge?: boolean }) {
+export function Trailing({ acts, look = "bare", edge = false }: { acts: Act[]; look?: "bare" | "raised" | "over"; edge?: boolean }) {
   const { open, opener, show, closed } = useSheet();
   const [only] = acts;
-  const look = raised ? "raised" : "bare";
   // On a root page it is in line with the round buttons beside it.
-  const place = edge ? "" : "-mr-2";
+  const place = edge ? "" : look === "over" ? "-mr-1" : "-mr-2";
   if (acts.length === 1 && only.icon && only.show) return <IconButton look={look} icon={only.icon} name={only.label} aria-haspopup="dialog" onClick={(e) => only.show(e.currentTarget)} className={place} />;
   return (
     <>

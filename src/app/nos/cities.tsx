@@ -38,10 +38,10 @@ import { deleteCity, deleteTip, writeTip } from "./tip-actions";
 import { TipPhotos } from "./tip-photos";
 import { writeCity } from "./trip-actions";
 import { CityFields } from "./trip-fields";
+import { Notes, join } from "./trip-forms";
 
 /** "Cidades", under Viagens: the cities, the tips of one, and one tip with its photos. */
 
-export const join = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ");
 const placeOf = (c: CityRow) => join(c.state_code && BRAZIL_STATES[c.state_code], c.country);
 const visitOf = (c: CityRow) =>
   c.next_visit_on ? `próxima visita: ${dayWords(c.next_visit_on)}` : c.last_visit_on ? `última visita: ${dayWords(c.last_visit_on)}` : "em nenhuma viagem";
@@ -222,7 +222,7 @@ export async function CityView({ db, id, f, from }: { db: SupabaseClient; id: st
         wide="right"
         left={
           <section className="flex min-w-0 flex-col gap-4">
-            <CoverHero src={cover ? link(cover.photo) : null} stand={cityStand(c)} credit={cover?.credit} />
+            <CoverHero src={cover ? link(cover.photo) : null} of={c.name} stand={cityStand(c)} credit={cover?.credit} />
             <div className="flex flex-col gap-1 wrap-anywhere">
               {city ? (
                 <Opener menu look="more" dock="more" label="Mudar a cidade ou a capa" title={c.name}>
@@ -308,8 +308,8 @@ export async function CityView({ db, id, f, from }: { db: SupabaseClient; id: st
   );
 }
 
-const tipPage = (t: Tip, from: From) => `/nos?${new URLSearchParams({ ver: "viagens", dica: t.tip_id, ...kept(from) })}`;
-const tipFacts = (t: Tip) => join(t.must_see && "★ Imperdível", t.categories.join(", "), t.cost && TIP_COSTS[t.cost], t.status === "done" && "feita");
+export const tipPage = (t: Tip, from: From) => `/nos?${new URLSearchParams({ ver: "viagens", dica: t.tip_id, ...kept(from) })}`;
+export const tipFacts = (t: Tip) => join(t.must_see && "★ Imperdível", t.categories.join(", "), t.cost && TIP_COSTS[t.cost], t.status === "done" && "feita");
 
 /** One tip: its text, its links and its photos. */
 export async function TipView({ db, id, from }: { db: SupabaseClient; id: string; from: From }) {
@@ -370,7 +370,7 @@ export async function TipView({ db, id, from }: { db: SupabaseClient; id: string
         right={
           <Block title="Fotos">
             {photosText(t) ? <p className="text-meta text-muted">{photosText(t)}</p> : null}
-            <TipPhotos tipId={id} photos={photos} max={PHOTOS_PER_TIP} />
+            <TipPhotos tipId={id} of={join(t.title, cityName)} photos={photos} max={PHOTOS_PER_TIP} />
           </Block>
         }
       />
@@ -414,14 +414,6 @@ function TipFields({ city, cities, used, t }: { city: string; cities?: CityRow[]
       </div>
       <Notes value={t?.notes} />
     </>
-  );
-}
-
-export function Notes({ value }: { value?: string | null }) {
-  return (
-    <Field label="Notas (opcional)">
-      <textarea name="notes" defaultValue={value ?? ""} rows={2} maxLength={2000} className={inputClass} />
-    </Field>
   );
 }
 

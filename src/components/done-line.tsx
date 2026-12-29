@@ -109,7 +109,8 @@ export function Frame({ className, children }: { className: string; children: Re
       back.current = null;
       return;
     }
-    const tick = back.current && document.querySelector<HTMLElement>(`[data-tick="${CSS.escape(back.current)}"]`);
+    // An item may be on the page twice, once for a phone and once for a computer.
+    const tick = back.current && [...document.querySelectorAll<HTMLElement>(`[data-tick="${CSS.escape(back.current)}"]`)].find((t) => t.checkVisibility());
     (tick || document.getElementById("conteudo"))?.focus({ preventScroll: !tick });
     back.current = null;
   }, [undoing]);

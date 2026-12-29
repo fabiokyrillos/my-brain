@@ -46,9 +46,8 @@ function Shape({ params }: { params: URLSearchParams }) {
     if (params.get("aba")) return <RowsShape rows={6} control />;
     return (
       <>
-        <PictureShape />
-        <TextShape />
-        <RowsShape rows={3} lead="tile" head={false} />
+        <RowsShape rows={3} lead="disc" />
+        <RowsShape rows={4} lead="tile" />
       </>
     );
   }
@@ -69,11 +68,12 @@ function Shape({ params }: { params: URLSearchParams }) {
       </>
     );
   }
-  const trips = params.get("visao");
+  if (params.get("visao") === "custos") return <RowsShape rows={5} amount bars />;
   return (
     <>
-      <LineShape look="segments" />
-      {trips === "custos" ? <RowsShape rows={5} amount bars /> : trips === "mapa" ? <PictureShape map /> : <CardsShape cards={3} />}
+      <span className="block h-64 rounded-panel bg-well" />
+      <RowsShape rows={2} lead="tile" />
+      <RowsShape rows={6} lead="tile" amount />
     </>
   );
 }

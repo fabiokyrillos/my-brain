@@ -246,13 +246,22 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 66. The conversation of a phone opens at half, and calls no keyboard.
 67. "Tarefas" has the turns of "Hoje", by the same rule (section 26).
 68. The title of a line opens the thing, in "Casa" too.
-69. The shopping list is written in the page, and not in a sheet: the one exception to the pill, as its items come one after the other and what is already there has to be seen.
+69. The shopping list is written in the page, and not in a sheet: an exception to the pill (the checklist of a trip is the other, item 83), as its items come one after the other and what is already there has to be seen.
 70. The newest item is first.
 71. A quantity is taken out of what is typed only with a unit.
 72. What was bought today stays in sight.
 73. To buy again makes a new row, and the old ones are the memory of it.
 74. Dates and what expires are one list, with a filter.
 75. What expires still opens its record.
+76. "Viagens" is one page (section 27).
+77. "Resumo" of a trip changes with the moment.
+78. In a trip, what has nothing is not there.
+79. A paper in the jar never leaves it, in a trip either.
+80. The photo of a trip is that of its first city, and says so.
+81. What stands for a photo has the colour and the outline of its place.
+82. One viewer for every large photo.
+83. The field of a list is written in the page in the checklist of a trip too, by the same code as "Compras".
+84. A photo of the trip itself is for later, if the owner wants it: it needs the database.
 
 ## 12. Finanças opens with what is left (phase 44)
 
@@ -396,3 +405,14 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 5. **"Comprados hoje" is under the list, struck**; "Comprados antes" is behind a press; "Comprar de novo" offers what the house buys most, 8 names on a phone and 16 on a computer, and nothing with fewer than three.
 6. **"Datas" is one list**: the next date on `sun`, "Venceu", "Próximos 30 dias", "Mais adiante", "Já passaram", with "Tudo", "Datas" and "Vencimentos" as a filter in the address. `warning` is only for what has expired or is inside its days of warning. "só seu" is said of a private record, and nothing of what is of both.
 7. **Everything saved here can be undone**, and only while nobody changed it since: else "Mudou depois disso. Não desfiz."
+
+## 27. Trips and photos (phase 61)
+
+1. **"Viagens" opens with a photo**: the trip under way or the next one, in one large card, with what is left to do; then "Depois", and "Já fizemos" by year, six on a phone and nine on a computer, never less than the whole latest year up to ten. "Quanto custou cada uma" and "Onde já estivemos" are two ways out at the end, and the right column of a computer.
+2. **The head of a trip is its photo**, from edge to edge on a phone, 40% of the window at most, and a band of 220 px on a computer. It is the one place, with the card of the next trip, where text stands over a photo: always on the ground of night `over-photo`, which was measured over a white, a black, a noisy and a very wide photo. "Roteiro", "Checklist" and "Custos" have only the name.
+3. **"Resumo" says what the moment asks**: before, "Falta fazer", "Roteiro", the cost, "Dicas" and the notes; during, "Hoje" with its code in sight, what there is to do in the city, "Em seguida"; after, "Momentos" and "Por onde passaram". Between two stops, what comes next.
+4. **"Roteiro" is a line of time**: the day, the city, the nights, and under it its bookings, one line each. A code is in the line on the day and on the day before; the rest is seen when the line is pressed.
+5. **"Checklist" is written at its top**, with the group of the field in chips; the group that is open is the one of the field. What is done goes to the end of its group, struck.
+6. **From 1280 px "Resumo" has three columns**, and they are the parts of the tabs, not copies.
+7. **A large photo is seen in one way**: over everything, whole, on near-black. To the side it passes, down it closes, two fingers or a double tap make it larger, up to three times; the keyboard does the same. Only the ones beside it are read ahead.
+8. **A tip or a city with no photo keeps its drawing; a trip with none is a quiet colour with the outline of its place**, and offers "Escolher foto".
