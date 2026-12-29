@@ -101,7 +101,11 @@ export function Dialog({ closed, opener, open = true, stays = false, field = fal
       if (!dialog.isConnected) return;
       dialog.close();
       forget(dialog);
-      if (opener?.current?.isConnected) opener.current.focus({ preventScroll: true });
+      const from = opener?.current;
+      if (!from?.isConnected) return;
+      from.focus({ preventScroll: true });
+      // The bar of a computer may have put it in its "⋯" while the page was a scrollbar narrower: it is back two frames later.
+      if (from !== document.activeElement) requestAnimationFrame(() => requestAnimationFrame(() => document.activeElement === document.body && from.focus({ preventScroll: true })));
     });
   };
   /** Whether it left, and did not ask. */
