@@ -269,6 +269,12 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 89. The stars go in halves, and never round what is saved.
 90. The head with a photo is that of whatever is known by its photo.
 91. A paper is only its words on a phone.
+92. A form asks what has no answer yet; the rest is in "Mais detalhes", with what it already is (section 29).
+93. What is of an area is in that area. "Conta" is only of the account.
+94. The reminders have four groups, by when, and each group has its own words for the day.
+95. An old reminder is in "Pendências", and only there.
+96. In "Pendências" each thing has one button, the likeliest answer, and a "⋯" for the others.
+97. The papers of the jar are asked for when it opens.
 
 ## 12. Finanças opens with what is left (phase 44)
 
@@ -434,3 +440,35 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 7. In a place, the visits are lines of time and no cards; the line opens its editing.
 8. "Retrospectiva" begins with the year and its moments. "Para lembrar" is only on a computer, and "O potinho" and "Em números" are two small cards at the end.
 9. "Rever o ano" needs three moments out of the jar.
+
+## 29. Records, reminders, "Pendências", the account and "Entrar" (phase 63)
+
+1. "Guardar" is seen whole on a phone: the text, "Foto" and "Arquivo", whose it is, and its button. "Mais detalhes" says in its line what was filled in, sends the same open or closed, and opens by itself when something in it is refused. For something that expires, the day is in sight.
+2. A line of "Registros" is a day, a title and one line of facts; its type is a word and no longer an icon. The search and "Filtrar" are one line, and the areas come only from thirteen records on.
+3. A record begins with its title, and its words are on yellow paper. A title that is the text itself is not written twice.
+4. "Lembretes" says when, in the words of its group: "há 3 dias", "18:30", "quarta, 10:00", "4 de janeiro, 14:30". The year is there only when it is needed.
+5. "Novo lembrete" asks what, which day and what time, with buttons for the likeliest ones; its button says the answer: "Lembrar amanhã, 9:00".
+6. "Ferramentas" of "Finanças" has the import, "Para arrumar", "Subcategorias" and until when the records are complete, from its three tabs.
+7. "Entrar" has a picture of its own, drawn in the page, and nothing of another page comes before it.
+
+### Every page of the app, and the phase in which it was redone
+
+| Page | Phase |
+| --- | --- |
+| "Entrar" | 63 |
+| "Hoje" | 58 |
+| "Pendências" | 63 |
+| The conversation | 59 |
+| "Finanças": "Resumo" | 44, 46 to 49, 51 |
+| "Finanças": "Lançamentos" | 53 on a phone, 56 on a computer |
+| "Finanças": "Análise" | 54 |
+| "Finanças": "Compromissos" | 57 |
+| "Finanças": "Importar fatura" | 55 |
+| "Casa": "Tarefas", "Compras", "Datas" | 60 |
+| "Nós": "Viagens", a trip | 61 |
+| "Nós": "Cidades", a city, "Lugares", a place, "Retrospectiva" | 62; the jar, 63 |
+| "Registros", "Guardar", a record | 63 |
+| "Lembretes" | 63 |
+| "Conta" | 63 |
+
+Not redone, page by page: "Para arrumar", "Subcategorias", "Calendário no celular", "Exportar meus dados", "Novidades", "Onde já estivemos", "Quanto custou cada uma", a tip, the form of a new transaction, and the pages of an error and of an address that does not exist. They have the frame, the colours, the type and the controls of the redesign, which came to every page at once, and the content and the order of before.

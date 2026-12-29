@@ -876,3 +876,12 @@ One line per decision, newest last.
 - 2026-12-29: The files of a photo that was changed go once "Desfazer" can no longer be pressed; a page closed before that may leave them with no row, and nothing runs to look for them.
 - 2026-12-29: What Nós saves is undone over what the row says at that moment, never over what the page showed: when somebody changed it since, it says so and does nothing.
 - 2026-12-29: A visit whose form is sent twice, or whose photos are tried again, is the same visit.
+- 2026-12-29: Phase 63's only SQL, `20261229201500_phase63_visit_once.sql` (`p_id` in `record_visit`), was applied to the hosted project by the owner before the phase; the file is committed as it was given.
+- 2026-12-29: A form asks what has no answer yet, and the rest is in "Mais detalhes" with what it already is, sent the same open or closed, by the coordinator.
+- 2026-12-29: What is of an area is in it, and "Conta" is only of the account: the upkeep of the transactions is in "Ferramentas" of "Finanças", by the coordinator.
+- 2026-12-29: The reminders are in four groups, "Atrasados", "Hoje", "Esta semana" (until Sunday) and "Mais adiante", each with its own words for the day, in the time zone of the person, by the coordinator.
+- 2026-12-29: A reminder late by more than 15 days is in "Pendências", and only there, by the coordinator.
+- 2026-12-29: In "Pendências" each thing has one button and a "⋯", by the coordinator.
+- 2026-12-29: The papers of the jar are read only when the jar is opened, by a member; the page knows how many there are and nothing else of them, by the coordinator.
+- 2026-12-29: A visit whose answer was lost, and is sent again, is the same visit in the database too: its form chooses its id. The first words are kept.
+- 2026-12-29: "Hoje" and its frame of waiting are in a folder of their own in the code, `(hoje)`, with the same address: the frame was of every page with none of its own, and "Entrar" showed it first.

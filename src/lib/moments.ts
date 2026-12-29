@@ -31,8 +31,8 @@ export function byMonth<T extends { happened_on: string }>(moments: T[]) {
 
 /**
  * What each part of "Retrospectiva" shows of the moments of a year, which come newest first. A paper in the jar is only
- * there, and the page has only how many there are (`jar`): it is not among the months, in "Para lembrar" or in "Rever o ano". `inviting`: the month of `today` has no
- * moment at all, in the jar or out of it.
+ * there, and the page has only how many there are (`jar`): it is not among the months, in "Para lembrar" or in "Rever o
+ * ano". `inviting`: the month of `today` has no moment at all, in the jar or out of it.
  */
 export function partsOf<T extends { happened_on: string; in_pot_at: string | null }>(moments: T[], today: string) {
   const out = moments.filter((m) => m.in_pot_at === null);
