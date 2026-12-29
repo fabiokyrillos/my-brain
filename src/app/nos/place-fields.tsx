@@ -5,6 +5,7 @@ import { WorkButton } from "@/components/submit-button";
 import { Notice } from "@/components/notice";
 import { useRef, useState, useTransition } from "react";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
+import { MoreDetails } from "@/components/more-details";
 import { FILLED, type Fill, type Filled, type FromLink, fillsOf, mapsLinkIn } from "@/lib/place-lookup";
 import { PLACE_KINDS, type PlaceKind } from "@/lib/vocab";
 import { lookUpPlace } from "./actions";
@@ -32,10 +33,10 @@ function noticeOf(link: FromLink | null, failed: "nothing" | "error" | "unnamed"
 /**
  * The fields of a place, new or saved, with "Buscar dados": it fills the fields with what the Google Maps link in the
  * form and the web say, marks each one it changed with its origin and what was there before, and saves nothing; the
- * form's own button does. `children`: what the form asks between what is most used of a place and the rest. `off`: a place
- * of the list was chosen, and only those are asked.
+ * form's own button does. `short`: the name, the kind and the neighbourhood, and the rest in "Mais detalhes", with the
+ * `children`. `named`: told of each change of the name.
  */
-export function PlaceFields({ saved, usualCity, off = false, children }: { saved?: Saved; usualCity: string | null; off?: boolean; children?: React.ReactNode }) {
+export function PlaceFields({ saved, usualCity, short = false, named, children }: { saved?: Partial<Saved>; usualCity: string | null; short?: boolean; named?: (name: string) => void; children?: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [searching, start] = useTransition();
   const [notice, setNotice] = useState<string | null>(null);
@@ -43,21 +44,11 @@ export function PlaceFields({ saved, usualCity, off = false, children }: { saved
   const [origin, setOrigin] = useState<Origin | null>(null);
   const [pressed, setPressed] = useState(false);
   const [noCity, setNoCity] = useState(!saved?.city);
-  // Back to a new place, its fields are empty again.
-  const [was, setWas] = useState(off);
-  if (was !== off) {
-    setWas(off);
-    setNotice(null);
-    setBefore({});
-    setOrigin(null);
-    setPressed(false);
-    setNoCity(!saved?.city);
-  }
-
   const field = (name: string) => box.current?.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${name}"]`) as HTMLInputElement;
   const unmark = (name: string) => setBefore((marks) => Object.fromEntries(Object.entries(marks).filter(([k]) => k !== name)));
   const put = (name: Filled, value: string) => {
     field(name).value = value;
+    if (name === "name") named?.(value);
     if (name === "city") setNoCity(!value);
   };
 
@@ -111,10 +102,62 @@ export function PlaceFields({ saved, usualCity, off = false, children }: { saved
   const text = (name: Filled, label: string, maxLength: number, address = false) => (
     <div className="min-w-0">
       <Field label={label}>
-        <input name={name} defaultValue={saved?.[name] ?? ""} required={name === "name"} maxLength={maxLength} autoCapitalize={address ? "none" : undefined} className={inputClass} />
+        <input name={name} data-focus={short && name === "name" ? "" : undefined} defaultValue={saved?.[name] ?? ""} required={name === "name"} maxLength={maxLength} autoCapitalize={address ? "none" : undefined} className={inputClass} />
       </Field>
       {mark(name)}
     </div>
+  );
+
+  const kind = (
+    <div className="min-w-0">
+      <Field label="Tipo">
+        <Select name="kind" options={PLACE_KINDS} value={saved?.kind ?? "restaurant"} />
+      </Field>
+      {mark("kind")}
+    </div>
+  );
+  const city = (
+    <div className="min-w-0">
+      {text("city", "Cidade", 80)}
+      {noCity && usualCity ? (
+        <button type="button" onClick={() => put("city", usualCity)} className={button.tonal}>
+          Usar {usualCity}
+        </button>
+      ) : null}
+    </div>
+  );
+  const search = (
+    <WorkButton onClick={look} pending={searching} waiting="Buscando… pode levar meio minuto" className="self-end justify-self-start">
+      Buscar dados
+    </WorkButton>
+  );
+  const told = (
+    <div role="status" className="flex flex-col gap-1 text-meta empty:hidden">
+      {notice && !searching ? <Notice kind="warning">{notice}</Notice> : null}
+      {origin && (origin.osm || origin.sources.length > 0) ? (
+        <p className="flex flex-wrap gap-x-3">
+          <span className="text-muted">Fontes:</span>
+          {origin.sources.map((s) => (
+            <a key={s} href={s} title={s} target="_blank" rel="noopener noreferrer" className="wrap-anywhere text-ink underline">
+              {new URL(s).hostname.replace(/^www\./, "")}
+            </a>
+          ))}
+          {origin.osm ? (
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="text-ink underline">
+              © colaboradores do OpenStreetMap
+            </a>
+          ) : null}
+        </p>
+      ) : null}
+    </div>
+  );
+  const rest = (
+    <>
+      {text("cuisines", "Cozinhas, separadas por vírgula", 400)}
+      {text("address", "Endereço (rua e número)", 200)}
+      {text("instagram_url", "Instagram (endereço ou @nome)", 500, true)}
+      {text("maps_url", "Mapa (link do Google Maps)", 2000, true)}
+    </>
   );
 
   return (
@@ -125,63 +168,45 @@ export function PlaceFields({ saved, usualCity, off = false, children }: { saved
       onInput={(e) => {
         const { name, value } = e.target as HTMLInputElement;
         unmark(name);
+        if (name === "name") named?.(value);
         if (name === "city") {
           setNoCity(!value);
           setOrigin((o) => o && { ...o, state: null, country: null });
         }
       }}
     >
-      {off ? null : (
+      {short ? (
+        <>
+          {text("name", "Nome", 120)}
+          <div className={pairClass}>
+            {kind}
+            {text("neighborhood", "Bairro (opcional)", 80)}
+          </div>
+          <MoreDetails of="Cidade, endereço, links, notas">
+            <div className={pairClass}>
+              {city}
+              {search}
+            </div>
+            {told}
+            <div className={pairClass}>{rest}</div>
+            {children}
+          </MoreDetails>
+        </>
+      ) : (
         <>
           <div className={pairClass}>
             {text("name", "Nome", 120)}
             {text("neighborhood", "Bairro", 80)}
-            <div className="min-w-0">
-              {text("city", "Cidade", 80)}
-              {noCity && usualCity ? (
-                <button type="button" onClick={() => put("city", usualCity)} className={button.tonal}>
-                  Usar {usualCity}
-                </button>
-              ) : null}
-            </div>
-            <WorkButton onClick={look} pending={searching} waiting="Buscando… pode levar meio minuto" className="self-end justify-self-start">
-              Buscar dados
-            </WorkButton>
+            {city}
+            {search}
           </div>
-          <div role="status" className="flex flex-col gap-1 text-meta empty:hidden">
-            {notice && !searching ? <Notice kind="warning">{notice}</Notice> : null}
-            {origin && (origin.osm || origin.sources.length > 0) ? (
-              <p className="flex flex-wrap gap-x-3">
-                <span className="text-muted">Fontes:</span>
-                {origin.sources.map((s) => (
-                  <a key={s} href={s} title={s} target="_blank" rel="noopener noreferrer" className="wrap-anywhere text-ink underline">
-                    {new URL(s).hostname.replace(/^www\./, "")}
-                  </a>
-                ))}
-                {origin.osm ? (
-                  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="text-ink underline">
-                    © colaboradores do OpenStreetMap
-                  </a>
-                ) : null}
-              </p>
-            ) : null}
+          {told}
+          {children}
+          <div className={pairClass}>
+            {kind}
+            {rest}
           </div>
         </>
-      )}
-      {children}
-      {off ? null : (
-        <div className={pairClass}>
-          <div className="min-w-0">
-            <Field label="Tipo">
-              <Select name="kind" options={PLACE_KINDS} value={saved?.kind ?? "restaurant"} />
-            </Field>
-            {mark("kind")}
-          </div>
-          {text("cuisines", "Cozinhas, separadas por vírgula", 400)}
-          {text("address", "Endereço (rua e número)", 200)}
-          {text("instagram_url", "Instagram (endereço ou @nome)", 500, true)}
-          {text("maps_url", "Mapa (link do Google Maps)", 2000, true)}
-        </div>
       )}
       {pressed ? <input type="hidden" name="searched" value="1" /> : null}
       {origin ? (

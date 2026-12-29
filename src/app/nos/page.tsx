@@ -55,7 +55,7 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
         <PlacesView db={session.supabase} query={param("q")} kind={param("tipo")} list={oneOf(LISTS, param("lista")) ?? "visitados"} focus={param("foco")} />
       ) : null}
       {view === "viagens" ? tripsView() : null}
-      {view === "viagens" ? <PressedLine /> : null}
+      <PressedLine />
     </Page>
   );
 }

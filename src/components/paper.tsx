@@ -16,18 +16,19 @@ const leaning = (body: string | null) => (body ? Math.min(1, 400 / Math.max(body
 
 /**
  * A moment on a paper, like the one that goes into the jar at home: yellow, a little tilted, with a soft shadow, whole and
- * signed. `position`: in its list, which leans one to each side. `children`: what stands at its foot.
+ * signed. `position`: in its list, which leans one to each side. `children`: what stands at its foot; `menu`: in its corner, at the end of the line of its day.
  */
-export function Paper({ size, words, position = 0, className = "", ref, children, "data-paper": mark }: { size: keyof typeof SIZES; words: PaperWords; position?: number; className?: string; ref?: React.Ref<HTMLElement>; children?: React.ReactNode; "data-paper"?: string }) {
+export function Paper({ size, words, position = 0, className = "", ref, children, menu, "data-paper": mark }: { menu?: React.ReactNode; size: keyof typeof SIZES; words: PaperWords; position?: number; className?: string; ref?: React.Ref<HTMLElement>; children?: React.ReactNode; "data-paper"?: string }) {
   const look = SIZES[size];
   const tilt = look.tilt * (size === "small" && position % 2 === 0 ? -1 : 1) * leaning(words.body);
   return (
-    <article ref={ref} data-on="paper" data-paper={mark} tabIndex={mark ? -1 : undefined} style={{ rotate: `${tilt.toFixed(3)}deg` }} className={`flex w-full min-w-0 flex-col gap-2 bg-note text-ink shadow-paper ${look.paper} ${className}`}>
-      <p className="text-label text-muted">{size === "small" ? words.short : words.full}</p>
+    <article ref={ref} data-on="paper" data-paper={mark} tabIndex={mark ? -1 : undefined} style={{ rotate: `${tilt.toFixed(3)}deg` }} className={`relative flex w-full min-w-0 flex-col gap-2 bg-note text-ink shadow-paper ${look.paper} ${className}`}>
+      <p className={`text-label text-muted ${menu ? "phone:pr-9" : ""}`}>{size === "small" ? words.short : words.full}</p>
       <h3 className={look.title}>{words.title}</h3>
       {words.body ? <p className={`whitespace-pre-wrap wrap-anywhere ${look.text}`}>{words.body}</p> : null}
       {words.by ? <p className={`self-end text-right wrap-anywhere italic ${look.text}`}>{words.by}</p> : null}
       {children}
+      {menu}
     </article>
   );
 }

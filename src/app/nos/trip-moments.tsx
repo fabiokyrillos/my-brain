@@ -3,11 +3,10 @@
 import { useState, useSyncExternalStore } from "react";
 import { yearHref } from "@/lib/year-review";
 import { button } from "@/components/button";
-import { sending } from "@/components/delete-form";
 import { NoticeForm } from "@/components/notice-form";
 import { Opener } from "@/components/sheet";
 import { SubmitButton } from "@/components/submit-button";
-import { deleteMoment, keepMoment } from "./actions";
+import { keepMoment } from "./actions";
 
 /** The moments kept from the page of a trip since the app was opened: each is in sight there wherever its day falls. */
 let kept: ReadonlySet<string> = new Set();
@@ -56,7 +55,7 @@ export function KeepMoment({ days, pill = false, children }: { days: { from: str
           for (const tell of listeners) tell();
           const here = days.from <= saved.date && saved.date <= days.to;
           const more = here ? undefined : { label: "Ver no ano", href: yearHref(Number(saved.date.slice(0, 4))) };
-          return { done: { text: here ? "Momento guardado." : "Momento guardado, fora dos dias da viagem.", more, undo: sending(deleteMoment, { id: saved.id }) } };
+          return { done: { text: here ? "Momento guardado." : "Momento guardado, fora dos dias da viagem.", more, undo: saved.done.undo } };
         }}
         submit={<SubmitButton className="self-end">Guardar</SubmitButton>}
       >

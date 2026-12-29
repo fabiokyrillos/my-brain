@@ -54,10 +54,13 @@ const PATHS = {
   bookmark: "M7 4h10a1 1 0 0 1 1 1v15.5l-6-4.3-6 4.3V5a1 1 0 0 1 1-1Z",
   clip: "M19.5 11.5l-7.6 7.6a4.7 4.7 0 0 1-6.7-6.7l8-8a3.2 3.2 0 0 1 4.5 4.5l-7.9 7.9a1.6 1.6 0 0 1-2.3-2.3l7-7",
   pdf: "M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5",
+  camera: "M4 8h3l1.5-2.5h7L17 8h3v11H4V8ZM15.5 13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0",
   photo: "M4 5h16v14H4zM4 16.5 8.5 11l4 4.5L15 13l5 5M16 9h.01",
 } as const;
 
 export type IconName = keyof typeof PATHS;
+/** The star of a rating, which is filled (`Stars`). */
+export const STAR = PATHS.star;
 
 export function Icon({ name, size = 22, stroke = 2, className = "" }: { name: IconName; size?: number; stroke?: number; className?: string }) {
   return (

@@ -1,193 +1,135 @@
 import { BackLink } from "@/components/back-link";
 import { Badge } from "@/components/badge";
-import { Block, Empty, Feature, Row, Rows } from "@/components/block";
-import { Card, Cards } from "@/components/card";
+import { Block, Empty } from "@/components/block";
 import { button } from "@/components/button";
-import { Segments } from "@/components/tabs";
+import { Placed } from "@/components/columns";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { houseToday } from "@/lib/house";
+import { houseToday, rows } from "@/lib/house";
 import { type PhotoRow, filesOf, isOldPhoto, photoLinks, placePhotos, thumbOf, withoutThumb } from "@/lib/photos";
-import { longAway } from "@/lib/places";
-import { counted, isId } from "@/lib/text";
+import { longAway, offeredPlaces } from "@/lib/places";
+import { isId } from "@/lib/text";
 import { inMonth, lastTime } from "@/lib/time";
 import { PLACE_KINDS, PLACE_KIND_KEYS, oneOf } from "@/lib/vocab";
-import { type Item, type Place, dayWords, formatRating, linkOf, placeKind, placeLabel, readPlaces, searchDishes, usualCity, visitsText } from "@/lib/us";
+import { type Place, dayWords, formatRating, linkOf, placeKind, readPlaces, searchDishes, usualCity, visitsText } from "@/lib/us";
 import { ClearLink } from "@/components/clear-link";
-import { Columns } from "@/components/columns";
+import { CoverPhoto } from "@/components/cover-photo";
 import { EditDialog } from "@/components/edit-dialog";
 import { Icon } from "@/components/icons";
-import { LiveForm, LiveSearch, Results, SearchBar } from "@/components/live-form";
+import { LiveForm, LiveSearch, SearchBar } from "@/components/live-form";
+import { LinkPending } from "@/components/link-pending";
 import { Notice } from "@/components/notice";
 import { NoticeForm } from "@/components/notice-form";
-import { Picture } from "@/components/picture";
-import { OutLink } from "@/components/round-link";
+import { PhotoHead } from "@/components/photo-head";
 import { placeStand } from "@/components/stand";
 import { SubmitButton } from "@/components/submit-button";
-import { Field, Select, inputClass, pairClass } from "@/components/fields";
+import { Field, Select, inputClass } from "@/components/fields";
 import { PageHead } from "@/components/page-head";
-import { addVisit, addWish, deletePlace, deleteVisit, editPlace, editVisit } from "./actions";
+import { Opener } from "@/components/sheet";
+import { addWish, deletePlace, deleteVisit, editPlace, editVisit } from "./actions";
+import { Credit } from "./credit";
 import { Photos } from "./photos";
 import { PlaceFields } from "./place-fields";
-import { Credit, PlacesMap } from "./places-map";
+import { type Line, PlaceLists } from "./place-lists";
 import { Thumbnails } from "./thumbnails";
-import { DishFields, PlaceChoice } from "./visit-fields";
+import { NewVisit, type SavedVisit, VisitFields } from "./visit-form";
+import { WantToGo } from "./want-to-go";
 
 const join = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ");
-/** On one line: the star never stands alone. */
-const average = (p: Place) => p.average_rating !== null && `média ${formatRating(p.average_rating)}`.replaceAll(" ", "\u00a0");
-/** How good, how often and when last. Nothing is said of what a place lacks. */
-const figures = (p: Place, today: string) => join(average(p), p.visits > 0 && visitsText(p.visits), p.last_visited_on && `última ${inMonth(p.last_visited_on, today)}`);
-const Rating = ({ of }: { of: number | null }) => (of === null ? null : <Badge>{formatRating(of)}</Badge>);
 export const placeHref = (id: string) => `/nos?ver=lugares&lugar=${id}`;
+/** "visitados", the page; "quero", the page at "Quero ir"; "mapa", the map, which a wide window has beside the lists. */
 export const LISTS = ["visitados", "quero", "mapa"] as const;
 export type List = (typeof LISTS)[number];
-const LIST_LABELS: Record<List, string> = { visitados: "Visitados", quero: "Quero ir", mapa: "Mapa" };
-/** What each list says with nothing in it, and what it is for. */
-const EMPTY: Record<List, [string, string]> = {
-  visitados: ["Nenhum lugar ainda.", "Os lugares aonde vocês foram ficam aqui, com a nota, os pratos e as fotos."],
-  quero: ["Nenhum lugar na lista.", "Guarde aqui aonde vocês querem ir."],
-  mapa: ["Nenhum lugar ainda.", "Os lugares de vocês aparecem aqui, cada um com seu pino."],
-};
 
 export async function PlacesView({ db, ...f }: { db: SupabaseClient; query: string; kind: string; list: List; focus: string }) {
   const kind = oneOf(PLACE_KIND_KEYS, f.kind);
-  const [all, photos, thumbless, matches, items] = await Promise.all([
+  const filtered = Boolean(f.query || kind);
+  const map = f.list === "mapa";
+  const [all, photos, thumbless, matches, items, positions] = await Promise.all([
     readPlaces(db),
     placePhotos(db),
-    f.list === "mapa" ? [] : withoutThumb(db),
-    f.query || kind ? readPlaces(db, { query: f.query, kind }) : null,
+    withoutThumb(db),
+    filtered ? readPlaces(db, { query: f.query, kind }) : null,
     [...f.query].length > 1 ? searchDishes(db, f.query) : [],
+    rows<{ id: string; latitude: number; longitude: number }>(db.from("places").select("id, latitude, longitude").not("latitude", "is", null).not("longitude", "is", null), "pins"),
   ]);
-  const found = matches ?? all;
-  // A place both visited and wanted again is in the two lists; one with neither closes the first, so none is hidden.
-  const places = found.filter((p) => f.list === "mapa" || (f.list === "quero" ? p.wants_to_go : p.visits > 0 || !p.wants_to_go));
+  const places = matches ?? all;
   const dishes = kind ? items.filter((d) => all.some((p) => p.place_id === d.place_id && p.kind === kind)) : items;
   const today = houseToday();
-  const away = f.list === "visitados" && !f.query && !kind ? longAway(all, today) : null;
-  // Every picture of the page in one call: the small ones, and the one of "Faz tempo que não vamos", which is large.
-  const large = away && photos.get(away.place_id);
-  const shown = f.list === "mapa" ? [] : places.flatMap((p) => photos.get(p.place_id) ?? []);
-  const link = await photoLinks(db, [...shown.map(thumbOf), ...(large ? [large] : [])]);
-  const pictureOf = (p: Place) => {
+  const link = await photoLinks(db, places.flatMap((p) => photos.get(p.place_id) ?? []).map(thumbOf));
+  const pins = new Map(positions.map(({ id, latitude, longitude }) => [id, { latitude, longitude }]));
+  const lineOf = (p: Place): Line => {
     const photo = photos.get(p.place_id);
-    return photo ? link(thumbOf(photo)) : null;
+    return {
+      place_id: p.place_id,
+      name: p.name,
+      kind: p.kind,
+      neighborhood: p.neighborhood,
+      wants_to_go: p.wants_to_go,
+      visits: p.visits,
+      last_visited_on: p.last_visited_on,
+      average_rating: p.average_rating,
+      where: join(placeKind(p.kind), p.neighborhood),
+      been: join(placeKind(p.kind), p.visits > 0 ? visitsText(p.visits) : p.neighborhood, p.last_visited_on && `última ${inMonth(p.last_visited_on, today)}`),
+      average: p.average_rating === null ? null : formatRating(p.average_rating),
+      picture: photo ? link(thumbOf(photo)) : null,
+      pin: pins.get(p.place_id) ?? null,
+    };
   };
-  const cards = (
-    <Cards>
-      {places.map((p, i) => (
-        <Card
-          key={p.place_id}
-          href={placeHref(p.place_id)}
-          picture={<Picture src={pictureOf(p)} stand={placeStand(p.kind)} eager={i < 6 && !away} className="size-22 shrink-0 rounded-field" />}
-          title={p.name}
-          lines={[join(placeKind(p.kind), p.neighborhood), f.list !== "quero" && figures(p, today)]}
-          badge={f.list === "quero" ? <Badge>Quero ir</Badge> : null}
-        />
-      ))}
-    </Cards>
-  );
-  const href = (to: { list?: List; q?: string; tipo?: string }) => {
-    const { list, q, tipo } = { list: f.list, q: f.query, tipo: kind ?? "", ...to };
-    return `/nos?${new URLSearchParams({ ver: "lugares", ...(list === "visitados" ? {} : { lista: list }), ...(q ? { q } : {}), ...(tipo ? { tipo } : {}) })}`;
+  const long = filtered ? null : longAway(all, today);
+  const href = (to: { map?: boolean; tipo?: string }) => {
+    const { map: onMap, tipo } = { map, tipo: kind ?? "", ...to };
+    return `/nos?${new URLSearchParams({ ver: "lugares", ...(onMap ? { lista: "mapa" } : {}), ...(f.query ? { q: f.query } : {}), ...(tipo ? { tipo } : {}) })}`;
   };
-  const wish = {
-    label: "Adicionar lugar",
-    form: (
-      <NoticeForm action={addWish} submit={<SubmitButton className="self-end">Adicionar</SubmitButton>}>
-        <PlaceFields usualCity={usualCity(all)} />
-        <Field label="Notas (opcional)">
-          <textarea name="notes" rows={2} maxLength={2000} className={inputClass} />
-        </Field>
-      </NoticeForm>
-    ),
-  };
-
-  const visit = { label: "Nova visita", form: <NewVisit all={all} /> };
 
   return (
     <LiveSearch>
-      <Segments label="Listas de lugares" tabs={LISTS.map((l) => ({ href: href({ list: l }), label: LIST_LABELS[l], active: f.list === l }))} />
-      {all.length === 0 ? null : (
-        <LiveForm path="/nos">
-          <input type="hidden" name="ver" value="lugares" />
-          {f.list === "visitados" ? null : <input type="hidden" name="lista" value={f.list} />}
-          <SearchBar value={f.query} label="Buscar lugar ou prato" placeholder="Lugar, bairro, cozinha ou prato" active={kind ? 1 : 0}>
-            <Select live name="tipo" label="Tipo" options={PLACE_KINDS} value={kind ?? null} empty="Todos os tipos" />
-            {kind ? <ClearLink href={href({ tipo: "" })} /> : null}
-          </SearchBar>
-        </LiveForm>
-      )}
-
-      <Results className="flex flex-col gap-section">
-        {f.list === "mapa" ? <PlacesMap db={db} places={places} photos={photos} focus={f.focus} /> : null}
-        {away ? (
-          <Feature
-            label="Faz tempo que não vamos"
-            title={away.name}
-            href={placeHref(away.place_id)}
-            over={Boolean(large)}
-            picture={<Picture src={large ? link(large) : null} stand={placeStand(away.kind)} eager className={large ? "aspect-video w-full rounded-card wide:w-1/2" : "size-22 shrink-0 rounded-field"} />}
-          >
-            <p>{join(away.last_visited_on && `última vez ${inMonth(away.last_visited_on, today)}`, average(away))}</p>
-          </Feature>
-        ) : null}
-        {f.query || kind ? (
-          <>
-            {places.length > 0 && f.list !== "mapa" ? (
-              <Block cards title="Lugares" count={counted(places.length, "lugar", "lugares")}>
-                {cards}
-              </Block>
-            ) : null}
-            {dishes.length > 0 ? (
-              <Block title="Pratos" count={counted(dishes.length, "prato", "pratos")}>
-                <Rows>
-                  {dishes.map((d) => (
-                    <Row
-                      key={d.item_id}
-                      roomy
-                      href={placeHref(d.place_id)}
-                      title={d.item}
-                      meta={[d.place, lastTime(d.visited_on, today)]}
-                      trail={<Rating of={d.item_rating} />}
-                    />
-                  ))}
-                </Rows>
-              </Block>
-            ) : null}
-            {places.length + dishes.length === 0 ? (
-              <Block>
-                <Empty>Nada encontrado. Tente só uma parte do nome{kind ? " ou outro tipo" : ""}.</Empty>
-              </Block>
-            ) : null}
-          </>
-        ) : places.length === 0 ? (
-          <Empty whole title={EMPTY[f.list][0]} opens={f.list === "quero" ? wish : visit}>
-            {EMPTY[f.list][1]}
-          </Empty>
-        ) : f.list === "mapa" ? null : (
-          <Block
-            cards
-            title={LIST_LABELS[f.list]}
-            count={counted(places.length, "lugar", "lugares")}
-            opens={f.list === "quero" ? wish : visit}
-          >
-            {cards}
-          </Block>
-        )}
-        <Thumbnails ids={thumbless} />
-      </Results>
+      <PlaceLists
+        lines={places.map(lineOf)}
+        dishes={dishes.map((d) => ({ id: d.item_id, place: d.place_id, title: d.item, meta: [d.place, lastTime(d.visited_on, today)], rating: d.item_rating === null ? null : formatRating(d.item_rating) }))}
+        filtered={filtered}
+        none={all.length === 0}
+        wanted={f.list === "quero"}
+        map={map}
+        focus={f.focus}
+        away={long ? { line: lineOf(long), words: join(long.last_visited_on && inMonth(long.last_visited_on, today), formatRating(long.average_rating!)) } : null}
+        places={{ ...offeredPlaces(all), usualCity: usualCity(all) }}
+        today={today}
+        search={
+          all.length === 0 ? null : (
+            <div className="flex flex-wrap items-center gap-2">
+              <LiveForm path="/nos" className="min-w-0 flex-1 basis-44">
+                <input type="hidden" name="ver" value="lugares" />
+                {map ? <input type="hidden" name="lista" value="mapa" /> : null}
+                <SearchBar value={f.query} label="Buscar lugar ou prato" placeholder="Lugar ou prato" active={kind ? 1 : 0}>
+                  <Select live name="tipo" label="Tipo" options={PLACE_KINDS} value={kind ?? null} empty="Todos os tipos" />
+                  {kind ? <ClearLink href={href({ tipo: "" })} /> : null}
+                </SearchBar>
+              </LiveForm>
+              <Link href={href({ map: !map })} className={`relative ${button.secondary} mapped:hidden`}>
+                <Icon name={map ? "list" : "pin"} size={20} />
+                {map ? "Lista" : "Mapa"}
+                <LinkPending />
+              </Link>
+            </div>
+          )
+        }
+        wish={
+          <NoticeForm action={addWish} submit={<SubmitButton className="self-end">Adicionar</SubmitButton>}>
+            <PlaceFields short usualCity={usualCity(all)}>
+              <Field label="Notas (opcional)">
+                <textarea name="notes" rows={2} maxLength={2000} className={inputClass} />
+              </Field>
+            </PlaceFields>
+          </NoticeForm>
+        }
+        foot={thumbless.length > 0 ? <Thumbnails ids={thumbless} /> : null}
+      />
     </LiveSearch>
   );
 }
 
-/** "Nova visita", the control of the list. */
-function NewVisit({ all }: { all: Place[] }) {
-  return <VisitForm usualCity={usualCity(all)} places={[...all].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")).map((p) => ({ id: p.place_id, label: placeLabel(p) }))} />;
-}
-
 type Data = { city: string | null; address: string | null; instagram_url: string | null; maps_url: string | null; notes: string | null };
-type Visit = { id: string; visited_on: string; rating: number | null; notes: string | null; companions: string | null; visit_items: (Item & { id: string })[] };
 
 /** What the person reads after saving a place, by the `aviso` of the address. */
 const NOTICES: Record<string, string> = {
@@ -228,16 +170,52 @@ export async function PlaceView({ db, id, notice, editing, registering }: { db: 
       </>
     );
   }
-  const row = data as unknown as Data & { place_visits: (Visit & { visit_photos: PhotoRow[] })[] };
+  const row = data as unknown as Data & { place_visits: (SavedVisit & { visit_photos: PhotoRow[] })[] };
   const link = await photoLinks(db, row.place_visits.flatMap((v) => v.visit_photos.flatMap(filesOf)));
   const latest = row.place_visits.flatMap((v) => v.visit_photos).at(0);
   const hero = latest && link(latest);
-  const opens = { label: "Nova visita", look: "main" as const, open: registering, form: <VisitForm placeId={id} /> };
+  const today = houseToday();
   const [instagram, maps] = [linkOf(row.instagram_url, true), linkOf(row.maps_url)];
+
+  const out = (address: string | null, name: string) =>
+    address ? (
+      <a href={address} target="_blank" rel="noopener noreferrer" className={button.tonal}>
+        {name}
+      </a>
+    ) : null;
 
   return (
     <>
-      <PageHead title={p.name} back={back} trailing />
+      <PhotoHead
+        title={p.name}
+        back={back}
+        edit={
+          <EditDialog
+            key={id}
+            look="tonal"
+            dock="more"
+            open={editing}
+            title="Editar lugar"
+            action={editPlace}
+            remove={{ action: deletePlace, id, also: "Apaga também as visitas dele." }}
+            fields={
+              <>
+                <input type="hidden" name="id" value={id} />
+                <PlaceFields saved={{ ...p, ...row, cuisines: p.cuisines.join(", ") }} usualCity={usualCity(places)} />
+                <Field label="Notas">
+                  <textarea name="notes" defaultValue={row.notes ?? ""} rows={3} maxLength={2000} className={inputClass} />
+                </Field>
+              </>
+            }
+          >
+            Editar o lugar
+          </EditDialog>
+        }
+        photo={hero ? { src: hero, opens: <CoverPhoto src={hero} of={p.name} />, credit: null } : null}
+        stand={placeStand(p.kind)}
+        state={p.visits > 0 ? <Badge look="sun">{join(p.average_rating !== null && formatRating(p.average_rating), visitsText(p.visits))}</Badge> : null}
+        lines={[join(placeKind(p.kind), [p.neighborhood, row.city].filter(Boolean).join(", "))]}
+      />
       {Object.hasOwn(NOTICES, notice) ? (
         notice === "salvo" || notice === "ok" ? (
           <p role="status" className="flex items-center gap-2 text-label">
@@ -250,152 +228,67 @@ export async function PlaceView({ db, id, notice, editing, registering }: { db: 
           </Notice>
         )
       ) : null}
-      <Columns
-        left={
-          <section className="flex min-w-0 flex-col gap-4">
-            {hero ? <Picture src={hero} stand={placeStand(p.kind)} eager className="aspect-video w-full rounded-panel" /> : null}
-            <div className="flex flex-col items-start gap-1 wrap-anywhere">
-              <p>{join(placeKind(p.kind), p.cuisines.join(", "))}</p>
-              {p.neighborhood || row.city ? <p>{join(p.neighborhood, row.city)}</p> : null}
-              <p className="font-semibold">{join(average(p), visitsText(p.visits))}</p>
-              {p.wants_to_go ? <Badge>Quero ir</Badge> : null}
-              {row.address ? <p className="text-label text-muted">{row.address}</p> : null}
-              {row.notes ? <p className="whitespace-pre-wrap">{row.notes}</p> : null}
-            </div>
-            {instagram || maps ? (
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                {instagram ? <OutLink href={instagram} icon="instagram">Instagram</OutLink> : null}
-                {maps ? <OutLink href={maps} icon="pin">Maps</OutLink> : null}
-              </div>
-            ) : null}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              {p.has_pin ? (
-                <>
-                  <Link href={`/nos?ver=lugares&lista=mapa&foco=${id}`} className={button.tonal}>
-                    Ver no mapa
-                  </Link>
-                  <Credit />
-                </>
-              ) : (
-                <p className="text-meta text-muted">Sem pino: não aparece no mapa.</p>
-              )}
-            </div>
-            <div className="contents">
-              <EditDialog
-                key={id}
-                look="tonal"
-                dock="more"
-                open={editing}
-                title="Editar lugar"
-                action={editPlace}
-                remove={{ action: deletePlace, id, also: "Apaga também as visitas dele." }}
-                fields={
-                  <>
-                    <input type="hidden" name="id" value={id} />
-                    <PlaceFields saved={{ ...p, ...row, cuisines: p.cuisines.join(", ") }} usualCity={usualCity(places)} />
-                    <Field label="Quero ir">
-                      <Select name="wants_to_go" options={{ "1": "Sim", "0": "Não" }} value={p.wants_to_go ? "1" : "0"} />
-                    </Field>
-                    <Field label="Notas">
-                      <textarea name="notes" defaultValue={row.notes ?? ""} rows={3} maxLength={2000} className={inputClass} />
-                    </Field>
-                  </>
-                }
-              >
-                Editar o lugar
-              </EditDialog>
-            </div>
-          </section>
-        }
-        right={
-          <Block cards title="Visitas" count={p.visits > 0 ? visitsText(p.visits) : undefined} opens={row.place_visits.length > 0 ? opens : undefined}>
-            {row.place_visits.length === 0 ? (
-              <Empty title="Nenhuma visita ainda." opens={opens}>
-                Cada visita guarda a nota, o que vocês pediram e as fotos.
-              </Empty>
-            ) : null}
-            <ul className="flex flex-col gap-3">
-              {row.place_visits.map(({ visit_photos: photos, ...v }) => (
-                <li key={v.id}>
-                  <Block
-                    on="card"
-                    title={dayWords(v.visited_on)}
-                    action={
-                      <span className="flex items-center gap-1">
-                        <Rating of={v.rating} />
-                        <EditDialog
-                          look="edit"
-                          name={`Editar a visita de ${dayWords(v.visited_on)}`}
-                          title="Editar visita"
-                          action={editVisit}
-                          fields={<VisitFields v={v} />}
-                          remove={{ action: deleteVisit, id: v.id }}
-                        />
-                      </span>
-                    }
-                  >
-                    {v.companions ? <p className="text-label text-muted wrap-anywhere">Com {v.companions}</p> : null}
-                    {v.notes ? <p className="wrap-anywhere whitespace-pre-wrap">{v.notes}</p> : null}
-                    {v.visit_items.length > 0 ? (
-                      <Rows label="Pratos">
-                        {v.visit_items.map((i) => (
-                          <Row key={i.id} title={i.name} meta={i.notes} trail={<Rating of={i.rating} />} />
-                        ))}
-                      </Rows>
-                    ) : null}
-                    <Photos visitId={v.id} of={`${p.name} · ${dayWords(v.visited_on)}`} photos={photos.map((x) => ({ id: x.id, caption: x.caption, url: link(x), thumb: x.thumb_path && link({ bucket: x.bucket, path: x.thumb_path }), old: isOldPhoto(x) }))} />
-                  </Block>
-                </li>
-              ))}
-            </ul>
-          </Block>
-        }
+      <Placed
+        parts={[
+          {
+            key: "about",
+            is: (
+              <section aria-label="Sobre o lugar" className="flex min-w-0 flex-col gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <WantToGo id={id} on={p.wants_to_go} />
+                  {p.has_pin ? (
+                    <Link href={`/nos?ver=lugares&lista=mapa&foco=${id}`} className={`relative ${button.tonal}`}>
+                      Mapa
+                      <LinkPending />
+                    </Link>
+                  ) : null}
+                  {out(instagram, "Instagram")}
+                  {out(maps, "Maps")}
+                </div>
+                <div className="flex flex-col items-start gap-1 wrap-anywhere">
+                  {p.cuisines.length > 0 ? <p>{p.cuisines.join(", ")}</p> : null}
+                  {row.address ? <p className="text-label text-muted">{row.address}</p> : null}
+                  {p.has_pin ? <Credit /> : <p className="text-meta text-muted">Sem pino: não aparece no mapa.</p>}
+                </div>
+                {row.notes ? <p className="whitespace-pre-wrap wrap-anywhere">{row.notes}</p> : null}
+              </section>
+            ),
+          },
+          {
+            key: "visits",
+            tall: 1,
+            is: (
+              <Block title="Visitas" count={p.visits > 0 ? p.visits : undefined}>
+                {row.place_visits.length === 0 ? <Empty title="Nenhuma visita ainda.">Cada visita guarda a nota, o que vocês pediram e as fotos.</Empty> : null}
+                <ul aria-label="Visitas" className="divide-y divide-line">
+                  {row.place_visits.map(({ visit_photos: photos, ...v }) => (
+                    <li key={v.id} className="answers relative flex flex-col gap-1 rounded-field py-3">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <div className="min-w-0 wrap-anywhere">
+                          <EditDialog look="line" name={`Editar a visita de ${dayWords(v.visited_on)}`} title="Editar visita" action={editVisit} fields={<VisitFields v={v} today={today} />} remove={{ action: deleteVisit, id: v.id }}>
+                            <span className="inline-block font-semibold first-letter:uppercase">{dayWords(v.visited_on)}</span>
+                          </EditDialog>
+                          {v.companions ? <span className="text-meta text-muted"> com {v.companions}</span> : null}
+                        </div>
+                        {v.rating === null ? null : <span className="shrink-0 font-semibold whitespace-nowrap">{formatRating(v.rating)}</span>}
+                      </div>
+                      {v.notes ? <p className="wrap-anywhere whitespace-pre-wrap">{v.notes}</p> : null}
+                      {v.visit_items.length > 0 ? <p className="text-meta text-muted wrap-anywhere">{v.visit_items.map((i) => [i.name, i.rating !== null && formatRating(i.rating), i.notes && `(${i.notes})`].filter(Boolean).join(" ")).join(" · ")}</p> : null}
+                      <div className="relative z-over self-start pt-1">
+                        <Photos visitId={v.id} of={`${p.name} · ${dayWords(v.visited_on)}`} photos={photos.map((x) => ({ id: x.id, caption: x.caption, url: link(x), thumb: x.thumb_path && link({ bucket: x.bucket, path: x.thumb_path }), old: isOldPhoto(x) }))} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </Block>
+            ),
+          },
+        ]}
       />
+      {/* Of the page, and not of the list, which the first visit changes while its photos are still going. */}
+      <Opener label="Registrar visita" look="main" dock="main" open={registering}>
+        <NewVisit place={{ id, name: p.name, neighborhood: p.neighborhood }} today={today} />
+      </Opener>
     </>
-  );
-}
-
-const typedRating = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
-
-type VisitOf = { places?: { id: string; label: string }[]; usualCity?: string | null; placeId?: string; v?: Visit };
-
-function VisitForm(of: VisitOf) {
-  return (
-    <NoticeForm action={addVisit} submit={<SubmitButton className="self-end">Registrar</SubmitButton>}>
-      <VisitFields {...of} />
-    </NoticeForm>
-  );
-}
-
-/** A new visit to a place of the list or a new one (`places`), or to the place on screen (`placeId`), or a saved one (`v`). */
-function VisitFields({ places, usualCity = null, placeId, v }: VisitOf) {
-  const visit = (
-    <>
-      {placeId ? <input type="hidden" name="place_id" value={placeId} /> : null}
-      {placeId ? <input type="hidden" name="stay" value="1" /> : null}
-      {v ? <input type="hidden" name="id" value={v.id} /> : null}
-      <div className={pairClass}>
-        <Field label="Data">
-          <input type="date" name="date" defaultValue={v?.visited_on ?? houseToday()} max={houseToday()} required className={inputClass} />
-        </Field>
-        <Field label="Nota, de 1 a 5 (opcional)">
-          <input name="rating" defaultValue={typedRating(v?.rating ?? null)} inputMode="decimal" maxLength={4} className={inputClass} />
-        </Field>
-      </div>
-      <Field label="Notas (opcional)">
-        <textarea name="notes" defaultValue={v?.notes ?? ""} rows={2} maxLength={2000} className={inputClass} />
-      </Field>
-      <DishFields saved={v?.visit_items.map((i) => ({ id: i.id, name: i.name, rating: typedRating(i.rating), notes: i.notes ?? "" }))} />
-      <Field label="Com quem (opcional)">
-        <input name="companions" defaultValue={v?.companions ?? ""} maxLength={200} className={inputClass} />
-      </Field>
-    </>
-  );
-  return places ? (
-    <PlaceChoice places={places} usualCity={usualCity}>
-      {visit}
-    </PlaceChoice>
-  ) : (
-    visit
   );
 }

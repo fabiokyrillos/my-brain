@@ -415,6 +415,24 @@
     }
   }
 }
+/* The map beside the lists of "Lugares": a wide window, with nothing in the place of the conversation. */
+@custom-variant mapped {
+  @media (width >= 80rem) and (pointer: fine) {
+    body:not(:has([data-talk][open], [data-pane])) & {
+      @slot;
+    }
+  }
+}
+@custom-variant unmapped {
+  @media not ((width >= 80rem) and (pointer: fine)) {
+    @slot;
+  }
+  @media (width >= 80rem) and (pointer: fine) {
+    body:has([data-talk][open], [data-pane]) & {
+      @slot;
+    }
+  }
+}
 
 @media (width >= 64rem) and (pointer: fine) {
   :root {

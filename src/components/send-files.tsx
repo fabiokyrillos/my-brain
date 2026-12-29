@@ -5,6 +5,7 @@ import { useState } from "react";
 import { button } from "./button";
 import { useSay } from "./done-line";
 import { Notice } from "./notice";
+import { PhotoSquare } from "./photo-square";
 
 /** What became of one file: null when it was sent, a line for the person when it was not, or a photo that this browser cannot read. */
 export type Sent = string | null | "unreadable";
@@ -63,6 +64,7 @@ export function SendFiles({
   over,
   camera,
   hint,
+  square,
   send,
 }: {
   label: string;
@@ -74,6 +76,8 @@ export function SendFiles({
   camera?: "phone" | boolean;
   /** What is kept, under the buttons. Not repeated when a notice says the same. */
   hint?: string;
+  /** In the place of the buttons, a dashed square among the photos, by this name. */
+  square?: string;
   send: (file: File) => Promise<Sent>;
 }) {
   const router = useRouter();
@@ -87,7 +91,7 @@ export function SendFiles({
     setNotice(null);
     say(null);
     for (const [i, file] of chosen.entries()) {
-      setSending(chosen.length === 1 ? one : `Enviando ${i + 1} de ${chosen.length}…`);
+      setSending(square ? `${i + 1} de ${chosen.length}` : chosen.length === 1 ? one : `Enviando ${i + 1} de ${chosen.length}…`);
       answers.push(await send(file));
     }
     setSending(null);
@@ -97,15 +101,18 @@ export function SendFiles({
 
   return (
     <>
-      {room > 0 ? (
+      {room > 0 && square ? <PhotoSquare name={square} icon="camera" busy={sending !== null} word={sending ?? undefined} disabled={sending !== null} chosen={(files) => void sendAll(files)} /> : null}
+      {room > 0 && !square ? (
         <div className="flex flex-wrap gap-2">
           <FileButtons label={sending ?? label} accept={accept} camera={sending ? false : camera} disabled={sending !== null} chosen={(files) => void sendAll(files)} />
         </div>
       ) : null}
       {notice ? (
-        <Notice kind="warning" role="status">
-          {notice}
-        </Notice>
+        <div className="basis-full">
+          <Notice kind="warning" role="status">
+            {notice}
+          </Notice>
+        </div>
       ) : null}
       {hint && !notice?.includes(hint) ? <p className="text-meta text-muted">{hint}</p> : null}
     </>

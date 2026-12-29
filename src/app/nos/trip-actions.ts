@@ -25,27 +25,26 @@ import {
 import type { RegionKind } from "@/lib/regions";
 import { linkOf } from "@/lib/us";
 import { BOOKING_KIND_KEYS, oneOf } from "@/lib/vocab";
+import { type Kept, keeping } from "./saving";
 
 /** Each action used by a NoticeForm answers with a line for the person, or null when it was saved. */
 type Notice = string | null;
 
 const get = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
-/** Refreshes the page when it was saved. */
-function said(result: object | { error: string }): Notice {
-  if ("error" in result) return String(result.error);
-  refresh();
-  return null;
-}
+/** What an action answers after a save, with its way back (`keeping`), or a line about why it did not save. */
+type Answer = Notice | Omit<Kept, "saved">;
+const answerOf = (kept: Kept | { error: string }): Answer => ("error" in kept ? kept.error : { done: kept.done, go: kept.go });
 
 /** A new trip opens on its "Roteiro", where the stops are added. */
-export async function writeTrip(_: Notice, form: FormData): Promise<Notice> {
+export async function writeTrip(_: Notice, form: FormData): Promise<Answer> {
   const { supabase } = await requireSession();
   const id = get(form, "id") || undefined;
-  const saved = await saveTrip(supabase, { id, title: get(form, "title"), notes: get(form, "notes") });
-  const answer = said(saved);
-  if (!id && "id" in saved) redirect(`/nos?ver=viagens&viagem=${saved.id}&aba=roteiro`);
-  return answer;
+  return answerOf(
+    await keeping(supabase, "trip", id, () => saveTrip(supabase, { id, title: get(form, "title"), notes: get(form, "notes") }), (saved) =>
+      id ? { text: "Salvo." } : { text: "Viagem criada.", go: `/nos?ver=viagens&viagem=${saved.id}&aba=roteiro`, gone: "/nos?ver=viagens" },
+    ),
+  );
 }
 
 export async function deleteTrip(_: Notice, form: FormData): Promise<Notice> {
@@ -59,33 +58,41 @@ export async function deleteTrip(_: Notice, form: FormData): Promise<Notice> {
 const cityOfForm = (form: FormData) => ({ name: get(form, "city_name"), country: get(form, "country"), state: get(form, "state") });
 
 /** The city is one of the list, or a new one; a name that exists in that country is the city that exists. */
-export async function writeStop(_: Notice, form: FormData): Promise<Notice> {
+export async function writeStop(_: Notice, form: FormData): Promise<Answer> {
   const { supabase } = await requireSession();
   const days = { starts_on: get(form, "starts_on"), ends_on: get(form, "ends_on") };
   const problem = stopProblem(days);
   if (problem) return problem;
-  const city = get(form, "city_id") ? { id: get(form, "city_id") } : await cityIdFor(supabase, cityOfForm(form));
+  const city = get(form, "city_id") ? { id: get(form, "city_id"), created: false } : await cityIdFor(supabase, cityOfForm(form));
   if ("error" in city) return city.error;
-  return said(await saveStop(supabase, get(form, "trip_id"), { id: get(form, "id") || undefined, city_id: city.id, ...days, notes: get(form, "notes") }));
+  const id = get(form, "id") || undefined;
+  return answerOf(
+    await keeping(supabase, "stop", id, () => saveStop(supabase, get(form, "trip_id"), { id, city_id: city.id, ...days, notes: get(form, "notes") }), () => ({
+      text: "Salvo.",
+      with: city.created ? { city: city.id } : undefined,
+    })),
+  );
 }
 
 /** A new city opens its own page, where the tips are added. */
-export async function writeCity(_: Notice, form: FormData): Promise<Notice> {
+export async function writeCity(_: Notice, form: FormData): Promise<Answer> {
   const { supabase } = await requireSession();
   const id = get(form, "id") || undefined;
-  const saved = await saveCity(supabase, { id, ...cityOfForm(form), notes: get(form, "notes") });
-  const answer = said(saved);
-  if (!id && "id" in saved) redirect(`/nos?ver=viagens&cidade=${saved.id}`);
-  return answer;
+  return answerOf(
+    await keeping(supabase, "city", id, () => saveCity(supabase, { id, ...cityOfForm(form), notes: get(form, "notes") }), (saved) =>
+      id ? { text: "Salvo." } : { text: "Cidade criada.", go: `/nos?ver=viagens&cidade=${saved.id}`, gone: "/nos?ver=viagens&lista=cidades" },
+    ),
+  );
 }
 
-export async function writeBooking(_: Notice, form: FormData): Promise<Notice> {
+export async function writeBooking(_: Notice, form: FormData): Promise<Answer> {
   const { supabase } = await requireSession();
   const link = linkOf(get(form, "link"));
   if (get(form, "link") && !link) return "O link precisa ser um endereço da internet.";
-  return said(
-    await saveBooking(supabase, get(form, "trip_id"), {
-      id: get(form, "id") || undefined,
+  const id = get(form, "id") || undefined;
+  const save = () =>
+    saveBooking(supabase, get(form, "trip_id"), {
+      id,
       kind: oneOf(BOOKING_KIND_KEYS, form.get("kind")) ?? "other",
       title: get(form, "title"),
       starts_at: localStamp(get(form, "starts_at").slice(0, 16)),
@@ -94,14 +101,15 @@ export async function writeBooking(_: Notice, form: FormData): Promise<Notice> {
       confirmation_code: get(form, "confirmation_code"),
       link,
       notes: get(form, "notes"),
-    }),
-  );
+    });
+  return answerOf(await keeping(supabase, "booking", id, save));
 }
 
 /** A group typed counts before the one chosen. */
-export async function writeItem(_: Notice, form: FormData): Promise<Notice> {
+export async function writeItem(_: Notice, form: FormData): Promise<Answer> {
   const { supabase } = await requireSession();
-  return said(await saveItem(supabase, get(form, "trip_id"), { id: get(form, "id") || undefined, title: get(form, "title"), group: get(form, "new_group") || get(form, "group") }));
+  const id = get(form, "id") || undefined;
+  return answerOf(await keeping(supabase, "item", id, () => saveItem(supabase, get(form, "trip_id"), { id, title: get(form, "title"), group: get(form, "new_group") || get(form, "group") })));
 }
 
 /** One line of the field at the top of the checklist: what was saved of it, or why it was not. */
@@ -159,17 +167,19 @@ const markOf = (form: FormData) => ({
   notes: get(form, "notes"),
 });
 
-export async function mark(_: Notice, form: FormData): Promise<Notice> {
+export async function mark(_: Notice, form: FormData): Promise<Answer> {
   const { supabase } = await requireSession();
-  const saved = await markVisited(supabase, markOf(form));
+  const kept = await keeping(supabase, "mark", undefined, () => markVisited(supabase, markOf(form)));
   // When the other person marked it first, the page must show that too.
-  refresh();
-  return said(saved);
+  if ("error" in kept) refresh();
+  return answerOf(kept);
 }
 
-export async function changeMark(_: Notice, form: FormData): Promise<Notice> {
+export async function changeMark(_: Notice, form: FormData): Promise<Answer> {
   const { supabase } = await requireSession();
-  return said(await editMark(supabase, markOf(form)));
+  const m = markOf(form);
+  const { data } = await supabase.from("visited_marks").select("id").eq("kind", m.kind).eq("code", m.code).maybeSingle();
+  return answerOf(await keeping(supabase, "mark", data?.id as string | undefined, () => editMark(supabase, m)));
 }
 
 /** "Tirar a marca": the form carries the code as `id`. */

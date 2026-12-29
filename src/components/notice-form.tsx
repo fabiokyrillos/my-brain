@@ -1,10 +1,10 @@
 "use client";
 
-import { unstable_rethrow } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { onItsWay } from "./over";
 import { Fragment, useActionState, useLayoutEffect, useRef } from "react";
 import { ActionStrip } from "./action-strip";
-import { type Done, OFFLINE } from "./done-line";
+import { type Done, OFFLINE, sayOn } from "./done-line";
 import { Notice } from "./notice";
 import { useProblems } from "./problems";
 import { useSaved } from "./saved";
@@ -14,7 +14,7 @@ import { settle } from "./unsaved";
 /**
  * What an action answers: nothing, a line for the person, or an object that may carry one as `error`, or, as `done`, what
  * the page says after the save, in the place of `said`, with its way back; as `now`, what was saved, which that way back
- * sends too (`sending`). With `stays` it was saved and the work goes on: the form stays open, as it was typed.
+ * sends too (`sending`), and as `go` the page that opens then, which says it. With `stays` it was saved and the work goes on: the form stays open, as it was typed.
  */
 type Answer = string | null | object;
 
@@ -27,6 +27,7 @@ export type NoticeAction = (previous: string | null, formData: FormData) => Prom
  */
 export function useNoticeAction(action: NoticeAction, said: string, more: Pick<Done, "removed" | "undo"> = {}) {
   const saved = useSaved();
+  const router = useRouter();
   return useActionState(
     async (previous: { notice: string | null; typed: FormData | null; saves: number }, typed: FormData) => {
       const answer = await action(previous.notice, typed).catch((error: unknown) => {
@@ -41,7 +42,16 @@ export function useNoticeAction(action: NoticeAction, said: string, more: Pick<D
       });
       if (answer && typeof answer === "object" && "stays" in answer) return { notice: null, typed, saves: previous.saves };
       const notice = typeof answer === "string" ? answer : answer && "error" in answer ? String(answer.error) : null;
-      if (!notice) saved?.(answer && typeof answer === "object" && "done" in answer ? (answer.done as Done) : { text: said, ...more, ...(answer && typeof answer === "object" && "now" in answer ? { now: answer.now as object } : {}) });
+      if (!notice) {
+        const told = answer && typeof answer === "object" ? (answer as { done?: Done; now?: object; go?: string }) : {};
+        const done = told.done ?? { text: said, ...more, ...(told.now ? { now: told.now } : {}) };
+        if (told.go) onItsWay();
+        saved?.(done);
+        if (told.go) {
+          sayOn(told.go, done);
+          router.push(told.go);
+        }
+      }
       return { notice, typed: notice ? typed : null, saves: notice ? previous.saves : previous.saves + 1 };
     },
     { notice: null, typed: null, saves: 0 },

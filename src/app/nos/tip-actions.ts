@@ -12,6 +12,8 @@ import { PHOTOS_OFF } from "@/lib/cities";
 import { isId } from "@/lib/text";
 import { linkOf } from "@/lib/us";
 import { BRAZIL_STATES, TIP_COST_KEYS, oneOf } from "@/lib/vocab";
+import type { Done } from "@/components/done-line";
+import { keeping } from "./saving";
 
 /** Each action used by a NoticeForm answers with a line for the person, or null when it was saved. */
 type Notice = string | null;
@@ -21,36 +23,33 @@ const get = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 /** An inner page of Cidades, with the stop it was opened from, when there was one. */
 const inner = (to: Record<string, string>) => `/nos?${new URLSearchParams({ ver: "viagens", ...Object.fromEntries(["cidade", "dica", "parada", "aba"].flatMap((k) => (to[k] ? [[k, String(to[k])]] : []))) })}`;
 
-/** A new tip opens its own page; one whose form has photos chosen answers with it, for them to go first (`NewTip`). */
-export async function writeTip(_: Notice, form: FormData): Promise<Notice | { id: string; page: string }> {
+/** A new tip opens its own page (`go`), once the photos chosen in its form went to it (`NewTip`). */
+export async function writeTip(_: Notice, form: FormData): Promise<Notice | { id: string; done: Done; go?: string }> {
   const { supabase } = await requireSession();
   const id = get(form, "id") || undefined;
   const links = { source_url: linkOf(get(form, "source_url")), maps_url: linkOf(get(form, "maps_url")) };
   if (get(form, "source_url") && !links.source_url) return "O link de onde veio precisa ser um endereço da internet.";
   if (get(form, "maps_url") && !links.maps_url) return "O mapa precisa ser um endereço da internet.";
-  const saved = await saveTip(
-    supabase,
-    {
-      city_id: get(form, "city_id"),
-      title: get(form, "title"),
-      body: get(form, "body"),
-      notes: get(form, "notes"),
-      categories: form.getAll("categories").map(String),
-      must_see: get(form, "must_see") === "1",
-      cost: oneOf(TIP_COST_KEYS, form.get("cost")),
-      ...links,
-    },
-    { id },
+  const save = () =>
+    saveTip(
+      supabase,
+      {
+        city_id: get(form, "city_id"),
+        title: get(form, "title"),
+        body: get(form, "body"),
+        notes: get(form, "notes"),
+        categories: form.getAll("categories").map(String),
+        must_see: get(form, "must_see") === "1",
+        cost: oneOf(TIP_COST_KEYS, form.get("cost")),
+        ...links,
+      },
+      { id },
+    );
+  const from = { parada: get(form, "parada"), aba: get(form, "aba") };
+  const kept = await keeping(supabase, "tip", id, save, (saved) =>
+    id ? { text: "Salvo." } : { text: "Dica guardada.", go: inner({ dica: saved.id, ...from }), gone: inner({ cidade: get(form, "city_id"), ...from }) },
   );
-  if ("error" in saved) return saved.error;
-  if (!id) {
-    const page = inner({ dica: saved.id, parada: get(form, "parada"), aba: get(form, "aba") });
-    refresh();
-    if (form.has("photos")) return { id: saved.id, page };
-    redirect(page);
-  }
-  refresh();
-  return null;
+  return "error" in kept ? kept.error : { id: kept.saved.id, done: kept.done, go: kept.go };
 }
 
 export async function setTipStatus(_: Notice, form: FormData): Promise<Notice> {

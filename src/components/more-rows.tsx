@@ -7,9 +7,14 @@ import { button } from "./button";
 /** The lists of which all was asked for, for as long as the app is open: the way back from one of them finds it as it was. */
 const opened = new Set<string>();
 
-/** A list of which the `first` lines are seen, and the `rest` once it is asked for by its `more`: "Ver os 15". `id`: what it is remembered by. */
-export function MoreRows({ id, label, first, rest, more, lines = Rows }: { id: string; label: string; first: React.ReactNode; rest: React.ReactNode[]; more: string; lines?: React.ComponentType<{ label?: string; children: React.ReactNode }> }) {
+/** A list of which the `first` lines are seen, and the `rest` once it is asked for by its `more`: "Ver os 15". `id`: what it is remembered by. `force`: one of the rest is to be seen now. */
+export function MoreRows({ id, label, first, rest, more, force = false, lines = Rows }: { id: string; force?: boolean; label: string; first: React.ReactNode; rest: React.ReactNode[]; more: string; lines?: React.ComponentType<{ label?: string; children: React.ReactNode }> }) {
   const [all, setAll] = useState(() => opened.has(id));
+  const [forced, setForced] = useState(false);
+  if (forced !== force) {
+    setForced(force);
+    if (force) setAll(true);
+  }
   const List = lines;
   return (
     <>

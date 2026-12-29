@@ -11,12 +11,20 @@ function Shape({ params }: { params: URLSearchParams }) {
   if (view === "retrospectiva") {
     return (
       <>
-        <LineShape look="segments" />
+        <TextShape lines={2} />
         <PapersShape papers={4} />
       </>
     );
   }
-  if (view === "lugares" ? params.get("lugar") : params.get("cidade") || params.get("dica")) {
+  if (view === "lugares" ? params.get("lugar") : params.get("cidade") && !params.get("dica")) {
+    return (
+      <>
+        <LineShape look="segments" />
+        <RowsShape rows={3} control />
+      </>
+    );
+  }
+  if (view !== "lugares" && params.get("dica")) {
     return (
       <>
         <PictureShape />
@@ -28,9 +36,15 @@ function Shape({ params }: { params: URLSearchParams }) {
   if (view === "lugares") {
     return (
       <>
-        <LineShape look="segments" />
         <LineShape look="search" />
-        {list === "mapa" ? <PictureShape map /> : <CardsShape cards={4} />}
+        {list === "mapa" ? (
+          <PictureShape map />
+        ) : (
+          <>
+            <RowsShape rows={3} lead="tile" control />
+            <RowsShape rows={8} lead="tile" amount />
+          </>
+        )}
       </>
     );
   }
@@ -51,6 +65,7 @@ function Shape({ params }: { params: URLSearchParams }) {
       </>
     );
   }
+  if (list === "cidades" && params.get("fotos") === "1") return <PictureShape />;
   if (list === "cidades") {
     return (
       <>
