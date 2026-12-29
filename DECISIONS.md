@@ -846,3 +846,12 @@ One line per decision, newest last.
 - 2026-12-28: The conversation of a phone opens at half, with the page in sight, and calls no keyboard by itself, by the coordinator.
 - 2026-12-28: What was saved from "Editar" in the conversation is said at the foot of the panel, with its "Desfazer"; the card keeps its own, which takes the whole purchase away.
 - 2026-12-28: The mark of a card of the conversation is in ink: green is of money that comes in and of a good result.
+- 2026-12-28: "Tarefas" in "Casa" has the turns of "Hoje", by the same rule: "Sua vez" is what is late or of today and is the person's, or has no known turn; what is with the other is under it, open, by the coordinator.
+- 2026-12-28: The title of a line opens the thing in "Casa" too: a chore, an item, a date, by the coordinator.
+- 2026-12-28: The shopping list is written in the page, by a field always at its top, and not in a sheet: it is the one exception to the pill, as items come one after the other, often while the person walks about the kitchen, and a sheet would hide what is already there, by the coordinator.
+- 2026-12-28: The shopping list shows the newest first, so that what was just written is seen where it was written, by the coordinator.
+- 2026-12-28: A quantity is taken out of what is typed only with a unit ("2 kg de tomate"); a number alone stays in the name, by the coordinator.
+- 2026-12-28: What was bought today stays in sight, struck, until the day ends; what was bought before is behind one press, by the coordinator.
+- 2026-12-28: To buy again makes a new row; the old ones stay, as they are the memory of what the house buys, from which "Comprar de novo" is made, by the coordinator.
+- 2026-12-28: Dates and what expires are one list, by day, with a filter, by the coordinator.
+- 2026-12-28: What expires still opens its record, in "Registros", by the coordinator.

@@ -59,16 +59,16 @@ export function formOf(values: Record<string, string>) {
 }
 export const idForm = (id: string) => formOf({ id });
 
-/** A form that makes something: what is saved can be taken back, which deletes it. `make` answers with the id of what it made, or with a line about why it did not. */
+/** A form that makes something: what is saved can be taken back, which deletes it. `make` answers with the id of what it made, and what was saved (`now`) when it is taken back only while the thing still says so, or with a line about why it did not. */
 export const making =
-  (make: (previous: null, typed: FormData) => Promise<string | { id: string }>, remove: NoticeAction): NoticeAction =>
+  (make: (previous: null, typed: FormData) => Promise<string | { id: string; now?: object }>, remove: NoticeAction): NoticeAction =>
   async (_, typed) => {
     const made = await make(null, typed);
-    return typeof made === "string" ? made : { done: { text: "Salvo.", undo: sending(remove, { id: made.id }) } };
+    return typeof made === "string" ? made : { done: { text: "Salvo.", undo: sending(remove, { id: made.id }, made.now) } };
   };
 
-/** The way back of what an action did: it, or the one that does the opposite, told these `values`. It answers with a line when it failed. */
-export const sending = (action: NoticeAction, values: Record<string, string>) => async () => {
-  const answer = await action(null, formOf(values));
+/** The way back of what an action did: it, or the one that does the opposite, told these `values`; `now`: what was saved, for an action that does nothing when the thing says something else since. It answers with a line when it failed. */
+export const sending = (action: NoticeAction, values: Record<string, string>, now?: object) => async () => {
+  const answer = await action(null, formOf(now ? { ...values, now: JSON.stringify(now) } : values));
   return typeof answer === "string" ? answer : null;
 };

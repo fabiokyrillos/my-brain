@@ -23,9 +23,10 @@ const none: never[] = [];
  * begins with a button; `press` opens one, and answers false where it is a dialog that opens. The line that was pressed
  * stays where it was in the window, when the pane comes and when it goes. `at`: what the list was asked for; when that
  * changes, what was open is closed. `folded`: lines that are not shown; one of them that is open brings them all. `fresh`:
- * what `create` opens, the form of a new one, which then is open as any other.
+ * what `create` opens, the form of a new one, which then is open as any other. `quiet`: a line leaves the list by its own
+ * hand too, a Tick or a clock, which says so with its way back, and nothing is said over that.
  */
-export function usePaneList<T extends Line>({ rows: given, folded = none, at = "", words, fresh }: { rows: T[]; folded?: T[]; at?: string; words: ListWords; fresh?: Edit }) {
+export function usePaneList<T extends Line>({ rows: given, folded = none, at = "", words, fresh, quiet = false }: { rows: T[]; folded?: T[]; at?: string; words: ListWords; fresh?: Edit; quiet?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const say = useSay();
   const roomy = useRoomy();
@@ -41,11 +42,13 @@ export function usePaneList<T extends Line>({ rows: given, folded = none, at = "
   const open: Line | null = id === null ? null : id === FRESH ? { id, edit: fresh } : place >= 0 ? rows[place] : last?.line.id === id ? last.line : null;
 
   const lineOf = (line: string | undefined) => (line ? box.current?.querySelector<HTMLElement>(`[data-row="${line}"]`) : null);
-  const buttonOf = (line: string | undefined) => lineOf(line)?.querySelector<HTMLElement>("button");
+  const buttonOf = (line: string | undefined) => lineOf(line)?.querySelector<HTMLElement>("[data-opens]") ?? lineOf(line)?.querySelector<HTMLElement>("button");
   /** The line that is now where the last one was. */
   const instead = () => buttonOf(rows[Math.min(last?.place ?? 0, rows.length - 1)]?.id);
   /** The answer to a save, until the list that comes with it is here. */
   const saved = useRef<Done | null>(null);
+  /** How many times something else was done to the line that is open, which starts its forms again. */
+  const [again, setAgain] = useState(0);
   /** It was just pressed, and is not moved to be seen better. */
   const pressed = useRef(false);
   /** What opened the form of a new one. */
@@ -108,7 +111,8 @@ export function usePaneList<T extends Line>({ rows: given, folded = none, at = "
     if (!saved.current && hasUnsaved(document.querySelector("[data-pane]"))) return;
     const done = saved.current;
     saved.current = null;
-    if (!done?.removed) say(done ? { ...done, text: `Salvo. ${words.left}` } : { text: words.left });
+    const told = quiet && document.querySelector("[data-line]:not([data-leaving])");
+    if (done ? !done.removed : !told) say(done ? { ...done, text: `Salvo. ${words.left}` } : { text: words.left });
     flushSync(() => setPicked(null));
     (instead() ?? box.current?.closest("section")?.querySelector<HTMLElement>("h2"))?.focus();
   });
@@ -119,6 +123,7 @@ export function usePaneList<T extends Line>({ rows: given, folded = none, at = "
     // After what is being drawn now.
     if (place < 0) return void queueMicrotask(() => missed());
     if (!saved.current) return;
+    if (saved.current.removed) setAgain((n) => n + 1);
     saved.current = null;
     const row = lineOf(id);
     if (row) light(row);
@@ -127,7 +132,7 @@ export function usePaneList<T extends Line>({ rows: given, folded = none, at = "
 
   const pane = open?.edit ? (
     <EditPane
-      of={open.id}
+      of={`${open.id} ${again}`}
       edit={open.edit}
       names={words}
       previous={place > 0 ? () => show(rows[place - 1].id) : null}
@@ -163,6 +168,12 @@ export function usePaneList<T extends Line>({ rows: given, folded = none, at = "
     press,
     create,
     pane,
+    /** What a line of a list, which has other controls too, gives to the one that opens it. */
+    opens: (line: string) => ({ instead: () => press(line), own: { "data-opens": "" as const, "aria-current": line === id ? ("true" as const) : undefined, "aria-haspopup": roomy ? undefined : ("dialog" as const) } }),
+    /** Something else was done to the line that is open, and said: if it leaves the list, nothing more is. */
+    did: (line: string, done: Done) => {
+      if (line === id) saved.current = { ...done, removed: true };
+    },
     /** For the element that holds the lines. */
     walk: {
       onFocus: (e: React.FocusEvent<HTMLElement>) => {
@@ -170,7 +181,7 @@ export function usePaneList<T extends Line>({ rows: given, folded = none, at = "
         if (line) setHeld(line);
       },
       onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => {
-        const on = e.target instanceof HTMLElement && e.target.matches("button") ? e.target.closest<HTMLElement>("[data-row]") : null;
+        const on = e.target instanceof HTMLElement && e.target.matches("button, a") ? e.target.closest<HTMLElement>("[data-row]") : null;
         if (!on || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
         const now = rows.findIndex((t) => t.id === on.dataset.row);
         const to = { ArrowDown: now + 1, ArrowUp: now - 1, Home: 0, End: rows.length - 1 }[e.key];

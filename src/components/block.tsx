@@ -153,33 +153,10 @@ export function LinkBlock({ title, href, children }: { title: string; href: stri
   );
 }
 
-/**
- * What stands out in a page when it is a day: a tile with the day over the month, then what it is, its name, which opens
- * the dialog that edits it, and how far it is. `today`: the day has come, and the block has the colour of today.
- */
-export function DateFeature({ date, label, title, meta, state, today, edit }: { date: string; label: string; title: string; meta: string; state?: React.ReactNode; today: boolean; edit: Edit & { name: string } }) {
-  const [day, month] = dayOverMonth(date);
-  return (
-    <Surface as="section" on={today ? "today" : "card"} pressable className="flex min-w-0 flex-wrap items-start gap-4">
-      <span className={`flex size-16 shrink-0 desk:size-13 flex-col items-center justify-center rounded-field leading-none ${today ? "bg-card" : "bg-sunken"}`}>
-        <span className="font-display text-title-1 leading-none font-extrabold">{day}</span>
-        <span className="text-nav text-muted uppercase">{month}</span>
-      </span>
-      <div className="flex min-w-0 flex-1 basis-40 flex-col items-start gap-1">
-        <p className="text-meta text-muted">{label}</p>
-        <h2 tabIndex={-1} className="max-w-full text-title-1 font-extrabold">
-          <EditDialog {...edit} look="line">
-            {title}
-          </EditDialog>
-        </h2>
-        <p>{meta}</p>
-        {state}
-      </div>
-    </Surface>
-  );
-}
-
 const CLOSE = { two: "-mt-1 *:min-h-12 *:py-0.5 desk:mt-0 desk:*:min-h-row desk:*:py-1", one: "-mt-1 *:min-h-11 *:py-0 desk:mt-0 desk:*:min-h-row desk:*:py-1" };
+/** The line that is open beside its list: its ground goes a little past its words. */
+const OPEN = "-mx-2 rounded-field bg-sun-tint px-2";
+
 /** `close`: on a page of many short lists, each line only as high as a finger and its words ask for, `two` lines of them or `one`. */
 export function Rows({ label, close, children }: { label?: string; close?: keyof typeof CLOSE; children: React.ReactNode }) {
   return (
@@ -198,7 +175,7 @@ export function Rows({ label, close, children }: { label?: string; close?: keyof
  * file, or a page of another site, and opens in a new tab. A line that answers to a press as a whole ends in a chevron, and
  * no other does, but for `alike`; `control`, after it, is what else may be done to the thing. `done`: what is over, struck through, with
  * its ways back in `foot`. `alike`: in a list whose rows all open the same kind of thing, whose chevron is not repeated on
- * each; its title is in one line, but for large text, or, with `whole`, in as many as it takes. `pick`: the whole line is the label of a mark, and `foot` is what the marked thing asks for.
+ * each (`row`: its id in a list that opens its lines beside it, and `open`, that it is the one); its title is in one line, but for large text, or, with `whole`, in as many as it takes. `pick`: the whole line is the label of a mark, and `foot` is what the marked thing asks for.
  */
 export function Row({
   before,
@@ -222,6 +199,8 @@ export function Row({
   roomy = false,
   foot,
   id,
+  row,
+  open = false,
   children,
 }: {
   before?: React.ReactNode;
@@ -237,7 +216,7 @@ export function Row({
   /** That opens a dialog. */
   dialog?: boolean;
   /** `name`: what the control is called, "Editar: …". */
-  edit?: Edit & { name: string; look?: "line" | "edit" };
+  edit?: Edit & { name?: string; look?: "line" | "edit" } & Pick<React.ComponentProps<typeof EditDialog>, "instead" | "own">;
   /** What else can be done to it, behind "⋯": `label` names the control, and `title` the sheet; `fields`: it has something to fill in, and not only buttons. */
   menu?: { label: string; title: React.ReactNode; form: React.ReactNode; fields?: boolean };
   /** Its title is a control of its own that answers for the whole line. */
@@ -254,6 +233,8 @@ export function Row({
   foot?: React.ReactNode;
   /** Where an address may lead: "#parada-…". */
   id?: string;
+  row?: string;
+  open?: boolean;
   /** What else the line shows, under its words. */
   children?: React.ReactNode;
 }) {
@@ -328,7 +309,7 @@ export function Row({
     </Line>
   );
   return (
-    <li id={id} className={`answers relative under-top ${roomy ? "min-h-16 py-3 desk:min-h-11 desk:py-1.5" : alike ? "min-h-14 py-1.5" : "min-h-row py-1"}`}>
+    <li id={id} data-row={row} className={`answers relative under-top ${open ? OPEN : ""} ${roomy ? "min-h-16 py-3 desk:min-h-11 desk:py-1.5" : alike ? "min-h-14 py-1.5" : "min-h-row py-1"}`}>
       {line}
       {pick ? under : null}
     </li>

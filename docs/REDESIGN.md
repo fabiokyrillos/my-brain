@@ -244,6 +244,15 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 64. A suggestion is something that the assistant can answer.
 65. A comparison is with what is usual, and is made by the database.
 66. The conversation of a phone opens at half, and calls no keyboard.
+67. "Tarefas" has the turns of "Hoje", by the same rule (section 26).
+68. The title of a line opens the thing, in "Casa" too.
+69. The shopping list is written in the page, and not in a sheet: the one exception to the pill, as its items come one after the other and what is already there has to be seen.
+70. The newest item is first.
+71. A quantity is taken out of what is typed only with a unit.
+72. What was bought today stays in sight.
+73. To buy again makes a new row, and the old ones are the memory of it.
+74. Dates and what expires are one list, with a filter.
+75. What expires still opens its record.
 
 ## 12. Finanças opens with what is left (phase 44)
 
@@ -377,3 +386,13 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 6. **"Editar" opens the dialog of a transaction over the conversation**, which stays as it was, with its draft.
 7. **The button that opens it** has three states, in its look and in its name: at rest; three dots while an answer is under way, still under reduced motion; a dot of `sun` on its edge for an answer not seen. The button "Conversa" of a computer has the same.
 8. **No amount is broken in two lines**, at 320 px and with text at 200% too: the bubble of an answer takes then all of the width.
+
+## 26. "Casa" (phase 60)
+
+1. **"Tarefas" says whose turn it is by where a line stands**: "Sua vez", then "Com Otávio", both open, the latest first. A line has its tick, its name and how late it is; "sem vez definida" only where nobody's turn is known. What stands still for more than 15 days is one quiet line that leads to "Pendências".
+2. **Then what comes and what was done**: "Próximos 7 dias", with the day at the left; "Feitas", one line for each person and day, which opens in place to undo; "Divisão da casa" on a card, last. On a computer the first two parts are the left column and these the right one, and all of it fits a window of 1440 by 900.
+3. **The title opens the chore**: a dialog, or the panel at the right from 1280 px. What stands first in it is "Registrar como feita", on a `well`, for who did it and when; the fields to edit are under it. They are two forms, and the first asks before it leaves something typed in the second.
+4. **"Compras" is written at its top.** The field never leaves; Enter or "+" puts the item on the list at once, in the tint of what was just saved, and leaves the field empty with the focus in it, so that the keyboard of a phone stays. What could not be saved goes back to the field with its reason; when something else is already typed there, it waits in the list with "Tentar de novo".
+5. **"Comprados hoje" is under the list, struck**; "Comprados antes" is behind a press; "Comprar de novo" offers what the house buys most, 8 names on a phone and 16 on a computer, and nothing with fewer than three.
+6. **"Datas" is one list**: the next date on `sun`, "Venceu", "Próximos 30 dias", "Mais adiante", "Já passaram", with "Tudo", "Datas" and "Vencimentos" as a filter in the address. `warning` is only for what has expired or is inside its days of warning. "só seu" is said of a private record, and nothing of what is of both.
+7. **Everything saved here can be undone**, and only while nobody changed it since: else "Mudou depois disso. Não desfiz."
