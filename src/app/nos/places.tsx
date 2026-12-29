@@ -289,7 +289,7 @@ export async function PlaceView({ db, id, notice, editing, registering }: { db: 
       />
       {/* Of the page, and not of the list, which the first visit changes while its photos are still going. */}
       <Opener label="Registrar visita" look="main" dock="main" open={registering}>
-        <NewVisit place={{ id, name: p.name, neighborhood: p.neighborhood }} today={today} />
+        <NewVisit place={{ id, name: p.name, neighborhood: p.neighborhood, wanted: p.wants_to_go }} today={today} />
       </Opener>
     </>
   );

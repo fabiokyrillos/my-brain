@@ -148,21 +148,28 @@ const pinSaid = (id: string, note?: string) => {
   return { said, more: { label: "Ver o lugar", href: placePage(id, note) } };
 };
 
-/** "Registrar visita": what the page says of it, and its id, which its photos go to. */
+/**
+ * "Registrar visita": what the page says of it, and its id, which its photos go to. The form chooses the id, `visit_id`,
+ * and sends the same one again (`again`) when the answer did not come: the visit that was saved then is the one there is.
+ */
 export async function addVisit(form: FormData): Promise<{ id: string; done: Done } | Refused> {
   const { supabase } = await requireSession();
   const id = get(form, "place_id");
+  const visit = get(form, "visit_id");
+  if (!isId(visit)) return { error: "Não consegui registrar a visita." };
+  const there = get(form, "again") === "1" && Boolean((await supabase.from("place_visits").select("id").eq("id", visit).maybeSingle()).data);
   const place = id ? null : placeOf(form);
   if (place && "error" in place) return place;
   const details = place && (place.address || place.instagram_url || place.maps_url);
   const known = details ? placesNamed(await readPlaces(supabase), place.name, place.neighborhood)[0] : undefined;
-  if (known) return { error: `Já existe o lugar ${placeLabel(known)}: escolha-o na lista e mude os dados dele em "Editar o lugar".` };
+  if (known && !there) return { error: `Já existe o lugar ${placeLabel(known)}: escolha-o na lista e mude os dados dele em "Editar o lugar".` };
   const save = async () => {
-    const done = await recordVisit(supabase, place ?? { id }, visitOf(form), "app");
+    const done = await recordVisit(supabase, place ?? { id }, visitOf(form), "app", visit);
     if ("error" in done) return { error: done.error };
     // The function that records a visit knows only the name, the neighbourhood, the kind and the cuisines of a new place.
     const saved = place && done.place_created ? await saveWithPin(supabase, form, place, done.place_id) : null;
-    return { ...done, id: done.visit_id, note: saved ? ("error" in saved ? "dados" : saved.note) : undefined };
+    // Saved the first time, it had taken the place off "Quero ir" by then: the form knows that it was there.
+    return { ...done, wished: there ? get(form, "wished") === "1" : done.wished, id: done.visit_id, note: saved ? ("error" in saved ? "dados" : saved.note) : undefined };
   };
   const kept = await keeping(supabase, "visit", undefined, save, (v) => {
     const { said, more } = pinSaid(v.place_id, v.note);

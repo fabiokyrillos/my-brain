@@ -273,12 +273,14 @@ export type Recorded = { visit_id: string; place_id: string; place: string; plac
 /**
  * `add_place_visit`, the only way a visit is recorded. The place comes by id or by name; a name is looked for here
  * first, with accents ignored. `wished` says that the visit took the place off "Quero ir".
+ * `id`: chosen by the form, once: sent again, the visit that is there comes back and nothing is written.
  */
 export async function recordVisit(
   db: Db,
   place: { id: string } | { name: string; neighborhood: string | null; kind: PlaceKind | null; cuisines: string[] },
   v: VisitFields,
   source: Source,
+  id?: string,
 ): Promise<(Recorded & { wished: boolean }) | (Refused & { same?: Place[] })> {
   const problem = visitProblem(v);
   if (problem) return { error: problem };
@@ -304,6 +306,7 @@ export async function recordVisit(
     p_companions: v.companions,
     p_items: v.items,
     p_source: source,
+    ...(id && { p_id: id }),
   });
   if (error) console.error("add_place_visit failed", error.code);
   const done = ((data ?? []) as Recorded[])[0];

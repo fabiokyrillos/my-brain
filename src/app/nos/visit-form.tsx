@@ -53,7 +53,7 @@ export type Places = { all: Offered[]; last: Offered[]; usualCity: string | null
  * then its photos go one by one: one that fails can be tried again, and the visit is not lost for it. `place`: where it
  * was, when that is known, which then is said and not asked. `today`: the day of the house.
  */
-export function NewVisit({ place, places, today }: { today: string } & ({ place: Pick<Offered, "id" | "name" | "neighborhood">; places?: undefined } | { place?: undefined; places: Places })) {
+export function NewVisit({ place, places, today }: { today: string } & ({ place: Offered; places?: undefined } | { place?: undefined; places: Places })) {
   const router = useRouter();
   const say = useSay();
   const saved = useSaved();
@@ -63,6 +63,8 @@ export function NewVisit({ place, places, today }: { today: string } & ({ place:
   /** The visit is saved: how its photos go, or how many of them failed. */
   const [stage, setStage] = useState<{ sending: string } | { failed: number } | null>(null);
   const kept = useRef<{ id: string; done: Done } | null>(null);
+  /** The visit that this form makes: however many times it is sent, it is one. */
+  const id = useRef<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   /** Photos are made small one after the other: ten at once would not fit in the memory of a phone. */
   const line = useRef<Promise<unknown>>(Promise.resolve());
@@ -128,6 +130,8 @@ export function NewVisit({ place, places, today }: { today: string } & ({ place:
   const save: NoticeAction = async (_, form) => {
     // Sent twice, it is one visit.
     const before = kept.current;
+    if (id.current) form.set("again", "1");
+    form.set("visit_id", (id.current ??= crypto.randomUUID()));
     const visit = before ?? (await addVisit(form));
     if ("error" in visit) return visit.error;
     kept.current = visit;
@@ -150,6 +154,7 @@ export function NewVisit({ place, places, today }: { today: string } & ({ place:
         {place ? (
           <>
             <input type="hidden" name="place_id" value={place.id} />
+            <input type="hidden" name="wished" value={place.wanted ? "1" : ""} />
             <Where name={place.name} hint={place.neighborhood} />
           </>
         ) : (
@@ -247,6 +252,7 @@ function WhereField({ places, fresh, create }: { places: Places; fresh: string |
     return (
       <>
         <input type="hidden" name="place_id" value={chosen?.id ?? ""} />
+        <input type="hidden" name="wished" value={chosen?.wanted ? "1" : ""} />
         <Where name={chosen?.name ?? fresh!} hint={chosen ? chosen.neighborhood : "lugar novo"}>
           <button
             ref={again}
