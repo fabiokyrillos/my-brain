@@ -18,7 +18,7 @@ export type Reminder = {
 };
 export const REMINDER = "id, title, notes, due_at, recurrence, visibility, done_at";
 
-export type Proposal = { id: string; payload: { title: string; due_at: string }; created_at: string; conversations: { id: string; channel: string } | null };
+export type Proposal = { id: string; payload: { title: string; due_at: string; notes?: string | null; recurrence?: string; visibility?: string }; created_at: string; conversations: { id: string; channel: string } | null };
 
 // Once per request: the layout counts what the page lists.
 

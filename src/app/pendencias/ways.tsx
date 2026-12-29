@@ -2,10 +2,16 @@
 
 import { confirmProposal, dismissProposal } from "@/app/actions";
 import { updateChore } from "@/app/lar/actions";
+import { createSuggested } from "@/app/lembretes/actions";
+import { type Begun, NewReminder } from "@/app/lembretes/new-reminder";
+import { button } from "@/components/button";
 import { sending } from "@/components/delete-form";
+import { inPlace } from "@/components/over";
+import { Opener } from "@/components/sheet";
+import { useTalk } from "@/components/shell";
 import { type Outcome, WayOut, doneWith, formOf } from "@/components/tick";
 
-/** The ways out of what waits in "Pendências" that are one press. Each ends in an action that a page already had. */
+/** The ways out of what waits in "Pendências" that are one press: one in its line, the others in its "⋯". Each ends in an action that a page already had. */
 
 type Chore = { id: string; title: string; every_days: number; next_due_on: string };
 
@@ -16,30 +22,46 @@ async function change(c: Chore, fields: { next_due_on?: string; is_active?: stri
   return typeof saved === "string" ? { error: saved } : { undo: sending(updateChore, was, saved.now) };
 }
 
+export const ChoreDone = ({ id, title }: { id: string; title: string }) => <WayOut id={id} title={title} label="Fiz hoje" {...doneWith("chore", id)} />;
+
 /** `restart`: today plus the chore's interval. */
 export function ChoreWays({ c, restart }: { c: Chore; restart: string }) {
   return (
     <>
-      <WayOut id={c.id} title={c.title} label="Fiz hoje" {...doneWith("chore", c.id)} />
-      <WayOut title={c.title} label="Recomeçar de hoje" said="Tarefa recomeçada" run={() => change(c, { next_due_on: restart })} />
-      <WayOut title={c.title} label="Pausar" said="Tarefa pausada" run={() => change(c, { is_active: "0" })} />
+      <WayOut inside title={c.title} label="Recomeçar de hoje" said="Tarefa recomeçada" run={() => change(c, { next_due_on: restart })} />
+      <WayOut inside title={c.title} label="Pausar" said="Tarefa pausada" run={() => change(c, { is_active: "0" })} />
     </>
   );
 }
 
-export function ReminderDone({ id, title }: { id: string; title: string }) {
-  return <WayOut id={id} title={title} label="Concluir" {...doneWith("reminder", id)} />;
+export const ReminderDone = ({ id, title }: { id: string; title: string }) => <WayOut id={id} title={title} label="Concluir" {...doneWith("reminder", id)} />;
+
+const answer = async (action: typeof confirmProposal, id: string): Promise<Outcome> => {
+  const error = await action(null, formOf({ id }));
+  return error ? { error } : {};
+};
+
+/** `again`: its moment has passed, and what it says is where the new one begins. */
+export function ProposalDone({ id, title, again }: { id: string; title: string; again: { tz: string; begun: Begun } | null }) {
+  if (!again) return <WayOut id={id} title={title} label="Criar" said="Lembrete criado" run={() => answer(confirmProposal, id)} />;
+  return (
+    <Opener look="tonal" label="Escolher outro dia" title="Novo lembrete">
+      <NewReminder {...again} action={createSuggested.bind(null, id)} />
+    </Opener>
+  );
 }
 
-export function ProposalWays({ id, title }: { id: string; title: string }) {
-  const answer = async (action: typeof confirmProposal): Promise<Outcome> => {
-    const error = await action(null, formOf({ id }));
-    return error ? { error } : {};
-  };
+/** `conversation`: the one it came from, when that is opened here. */
+export function ProposalWays({ id, title, conversation }: { id: string; title: string; conversation: string | null }) {
+  const { open } = useTalk();
   return (
     <>
-      <WayOut title={title} label="Confirmar" said="Lembrete criado" run={() => answer(confirmProposal)} />
-      <WayOut title={title} label="Descartar" said="Sugestão descartada" run={() => answer(dismissProposal)} />
+      <WayOut inside title={title} label="Descartar" said="Sugestão descartada" run={() => answer(dismissProposal, id)} />
+      {conversation ? (
+        <button type="button" aria-haspopup="dialog" onClick={() => inPlace((from) => open({ to: "read", conversation, from: from ?? document.body }))} className={button.tonal}>
+          Ver a conversa
+        </button>
+      ) : null}
     </>
   );
 }

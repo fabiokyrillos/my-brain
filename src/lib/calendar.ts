@@ -120,4 +120,4 @@ export function readWords(at: string | null, today: string, timeZone: string) {
 export const madeWords = (at: string, timeZone: string) => `Criado em ${fullDay(localParts(at, timeZone).date)}. Por segurança, o link não fica guardado para mostrar de novo.`;
 
 /** Whether an answer of the assistant says where the link is made, in the words that its rules give. */
-export const saysWhere = (reply: string) => /Conta e mais[^.]*Calendário/.test(reply);
+export const saysWhere = (reply: string) => /Conta[^.]*Calendário/.test(reply);

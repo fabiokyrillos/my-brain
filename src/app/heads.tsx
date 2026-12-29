@@ -15,9 +15,6 @@ import { TripTabs, UsTabs } from "./views";
  * The heads of the pages whose name depends on who is signed in or on the address, for what they show while they are on
  * their way or when they fail. A name that only the page knows is `unnamed`, never another one that then changes.
  */
-export function AccountHead({ unnamed = <NameToCome /> }: { unnamed?: React.ReactNode }) {
-  return <PageHead title={useMemberName() ?? unnamed} back={<BackLink href="/">Hoje</BackLink>} />;
-}
 
 /** The bars of Hoje, which has its head in its grid. */
 export const TodayBar = () => <TopBar titled name="Hoje" root />;

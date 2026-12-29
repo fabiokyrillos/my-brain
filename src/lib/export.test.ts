@@ -135,6 +135,6 @@ test("what there is to read says whose copy it is, each sheet, and what is not i
 });
 
 test("an answer that says where the copy is taken", () => {
-  assert.ok(saysExport("Em “Conta e mais”, “Exportar meus dados”."));
+  assert.ok(saysExport("Em “Conta”, “Exportar meus dados”."));
   assert.ok(!saysExport("Exportei a fatura."));
 });

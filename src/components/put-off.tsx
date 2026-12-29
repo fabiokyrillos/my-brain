@@ -23,7 +23,7 @@ type Thing = { kind: PutOffKind; id: string; title: string; today: string; time?
 
 /**
  * The clock of a reminder or a chore that is late or of today: one press on a day puts it off, says so with "Desfazer", and
- * its line goes. A sheet on a phone, a small panel under the control on a computer. `words`: with its word, among others.
+ * its line goes. A sheet on a phone, a small panel under the control on a computer. `words`: with its word, in the "⋯" of its line.
  */
 export function PutOff({ words = false, ...thing }: Thing & { words?: boolean }) {
   const { kind, id, title, today } = thing;
@@ -32,6 +32,7 @@ export function PutOff({ words = false, ...thing }: Thing & { words?: boolean })
   const day = useRef("");
   const { pending, press, problem } = useRowAction(opener, {
     id,
+    inside: words,
     said: "Adiado.",
     run: async () => {
       const to = day.current;

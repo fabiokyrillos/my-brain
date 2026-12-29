@@ -15,13 +15,20 @@ export const AREAS = [
   { href: "/nos", label: "Nós" },
   { href: "/registros", label: "Registros" },
   { href: "/lembretes", label: "Lembretes" },
-  { href: "/mais", label: "Conta e mais" },
+  { href: "/mais", label: "Conta" },
 ] as const;
 export type AreaHref = (typeof AREAS)[number]["href"];
 
 /** Whether a path is that of an area, or of a page under it. */
 export const isUnder = (href: string, path: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
-export const areaOf = (path: string) => AREAS.find((area) => isUnder(area.href, path)) ?? null;
+/** Pages whose address is of the account, and which are tools of Finanças. */
+const TOOLS = ["/mais/arrumar", "/mais/subcategorias"];
+export const areaOf = (path: string) => {
+  const area = TOOLS.some((tool) => isUnder(tool, path)) ? "/financas" : path;
+  return AREAS.find(({ href }) => isUnder(href, area)) ?? null;
+};
+/** Whether an area is the one that a path is in. */
+export const isOf = (href: AreaHref, path: string) => areaOf(path)?.href === href;
 
 const MONEY_TABS: [MoneyTab, string][] = [["resumo", "Resumo"], ["lancamentos", "Lançamentos"], ["analise", "Análise"]];
 /** The three tabs of Finanças, each leading to how it was left. */
@@ -58,7 +65,7 @@ const us = (asks: Asks): AreaPage[] => {
 export function pagesOf(path: string, asks: Asks, left: Left = {}): AreaPage[] {
   if (path === "/lar") return house(asks);
   if (path === "/nos") return us(asks);
-  if (!isUnder("/financas", path)) return [];
+  if (!isOf("/financas", path)) return [];
   const tabs = moneyTabs(path, asks, left);
   // It keeps the month of "Resumo", which it leads back to.
   return [...tabs, { href: tabs[0].href.replace(TABS.resumo, COMMITMENTS), label: "Compromissos", active: path === COMMITMENTS }];

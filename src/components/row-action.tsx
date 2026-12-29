@@ -6,6 +6,7 @@ import { OFFLINE, useSay } from "./done-line";
 import { useLeave } from "./leave";
 import { goingRow, rowOf } from "./motion";
 import { Again, Notice } from "./notice";
+import { useSaved } from "./saved";
 
 /** `undo`: how it is taken back, when it can be. `said`: what the page says of it, when only the answer knows. */
 export type Outcome = { error: string } | { undo?: () => Promise<string | null>; said?: string };
@@ -27,12 +28,14 @@ export const Beside = ({ row, ...wrong }: { row: HTMLElement } & React.Component
 /**
  * For a `control` that takes its own row out of a list: runs what it does, says what was done, with its way back, and lets the
  * row go; with `struck` it is seen struck for a moment first. What could not be done puts the row as it was, and is said in it
- * (`problem`), or at the foot of the page when there is no row.
+ * (`problem`), or at the foot of the page when there is no row. `inside`: the control is in the "⋯" of that row, which goes
+ * once it is done, and says so; what went wrong is said there.
  */
-export function useRowAction(control: RefObject<HTMLElement | null>, { id, said, run, struck = false, starts }: { id?: string; said: string; run: () => Promise<Outcome>; struck?: boolean; starts?: () => void }) {
+export function useRowAction(control: RefObject<HTMLElement | null>, { id, said, run, struck = false, inside = false, starts }: { id?: string; said: string; run: () => Promise<Outcome>; struck?: boolean; inside?: boolean; starts?: () => void }) {
   const say = useSay();
   const [pending, start] = useTransition();
-  const [failed, setFailed] = useState<{ error: string; row: HTMLElement } | null>(null);
+  const outer = useSaved();
+  const [failed, setFailed] = useState<{ error: string; row: HTMLElement | null } | null>(null);
   const remember = useLeave(control);
   const going = useRef<ReturnType<typeof goingRow> | null>(null);
 
@@ -54,17 +57,21 @@ export function useRowAction(control: RefObject<HTMLElement | null>, { id, said,
       starts?.();
       const done = await run().catch(() => ({ error: OFFLINE }));
       if (!("error" in done)) {
-        say({ text: done.said ?? said, undo: done.undo, tick: id });
+        const told = { text: done.said ?? said, undo: done.undo, tick: id };
+        if (inside && outer) return outer({ ...told, removed: true });
+        say(told);
         await moving.close();
         return;
       }
       moving.back();
       const row = rowOf(control.current);
-      if (row) setFailed({ error: done.error, row });
+      if (row || inside) setFailed({ error: done.error, row });
       else say({ error: done.error, retry: press });
     });
   };
-  const problem = failed?.row.isConnected ? (
+  const problem = !failed ? null : inside ? (
+    <Wrong onRetry={press}>{failed.error}</Wrong>
+  ) : failed.row?.isConnected ? (
     <Beside row={failed.row} onRetry={press}>
       {failed.error}
     </Beside>

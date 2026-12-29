@@ -40,7 +40,7 @@ export function RootButtons() {
   return (
     <div className="flex shrink-0 gap-2 desk:hidden">
       <Bell />
-      <IconButton look="raised" href="/mais" name="Conta e mais" icon="person" />
+      <IconButton look="raised" href="/mais" name="Conta" icon="person" />
     </div>
   );
 }

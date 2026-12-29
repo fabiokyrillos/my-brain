@@ -19,7 +19,7 @@ const weekday = (date: string) => weekdayName(date).replace("-feira", "");
 /** "5 de janeiro", with the year when it is neither this one nor within the next six months. */
 function farDay(date: string, today: string) {
   const near = `${shiftMonth(today.slice(0, 7), 6)}${today.slice(7)}`;
-  return longDay(date, date <= near ? date.slice(0, 4) : today.slice(0, 4));
+  return longDay(date, date >= today && date <= near ? date.slice(0, 4) : today.slice(0, 4));
 }
 
 /** The one rule: late once its moment has passed, whatever the hour; then what is left of today, of the week, and the rest. `now`: in milliseconds. */
@@ -32,6 +32,14 @@ export function placeOf(due_at: string, timeZone: string, now: number): Place {
   if (date === today) return { group: "today", words: clock(time), tone };
   const words = date > endOfWeek(today) ? farDay(date, today) : date === addDays(today, 1) ? "amanhã" : weekday(date);
   return { group: date > endOfWeek(today) ? "ahead" : "week", words: `${words}, ${clock(time)}`, tone };
+}
+
+/** The same in a sentence, whether it has passed or not: "hoje, 18:00", "quarta, 10:00", "28 de janeiro, 10:00". */
+export function momentWords(due_at: string, timeZone: string, now: number) {
+  const { group, words } = placeOf(due_at, timeZone, now);
+  const { date, time } = localParts(due_at, timeZone);
+  const today = localParts(new Date(now), timeZone).date;
+  return group === "week" || group === "ahead" ? words : `${date === today ? "hoje" : farDay(date, today)}, ${clock(time)}`;
 }
 
 /** For a screen reader: "quarta, 30 de dezembro de 2026, 9:00". */

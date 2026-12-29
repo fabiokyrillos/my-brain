@@ -13,6 +13,7 @@ import { Dots } from "./dots";
 import { Icon } from "./icons";
 import { LinkPending } from "./link-pending";
 import { useScrolled } from "./scrolled";
+import { Opener } from "./sheet";
 import { useTalk } from "./shell";
 import { Trailing } from "./top-bar";
 
@@ -143,6 +144,12 @@ function Do({ act, look, icon = false }: { act: Act; look: string; icon?: boolea
       {act.label}
     </>
   );
+  if (act.panel)
+    return (
+      <Opener menu label={act.label} look="tonal">
+        {act.panel}
+      </Opener>
+    );
   const own = `relative shrink-0 whitespace-nowrap ${look}`;
   return act.href !== undefined ? (
     <Link href={act.href} id={act.id} scroll={act.scroll} {...act.mark} className={own}>
@@ -150,7 +157,7 @@ function Do({ act, look, icon = false }: { act: Act; look: string; icon?: boolea
       <LinkPending />
     </Link>
   ) : (
-    <button type="button" aria-haspopup="dialog" onClick={(e) => act.show(e.currentTarget)} className={own}>
+    <button type="button" aria-haspopup="dialog" onClick={(e) => act.show?.(e.currentTarget)} className={own}>
       {face}
     </button>
   );

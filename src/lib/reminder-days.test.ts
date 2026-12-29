@@ -1,7 +1,7 @@
 // Where a reminder stands and the words of its day, on invented days. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dayOffers, hasPassed, hourOffers, oldWords, placeOf, remindWords, wholeMoment } from "./reminder-days.ts";
+import { dayOffers, hasPassed, hourOffers, momentWords, oldWords, placeOf, remindWords, wholeMoment } from "./reminder-days.ts";
 import { addDays, zonedInstant } from "./time.ts";
 
 const RECIFE = "America/Recife";
@@ -66,6 +66,11 @@ test("the day is that of the member's own time zone", () => {
   assert.deepEqual(placeOf(due, "Europe/Lisbon", at("2031-05-07", "19:30").getTime()).words, "amanhã, 3:30");
   assert.equal(wholeMoment(due, RECIFE), "quarta, 7 de maio de 2031, 23:30");
   assert.equal(wholeMoment(due, "Asia/Tokyo"), "quinta, 8 de maio de 2031, 11:30");
+});
+
+test("the moment of what is only suggested, passed or not", () => {
+  const words = (date: string, time: string) => momentWords(at(date, time).toISOString(), RECIFE, at("2031-05-07", "08:00").getTime());
+  assert.deepEqual([words("2031-05-07", "18:00"), words("2031-05-07", "07:00"), words("2031-05-09", "10:00"), words("2031-05-02", "10:00"), words("2030-12-02", "10:00")], ["hoje, 18:00", "hoje, 7:00", "sexta, 10:00", "2 de maio, 10:00", "2 de dezembro de 2030, 10:00"]);
 });
 
 test("every moment of two years is in one group, and the groups come in their order", () => {

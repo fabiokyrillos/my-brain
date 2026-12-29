@@ -50,7 +50,7 @@ export default async function ImportPage() {
 
   return (
     <Page>
-      <PageHead title="Importar fatura" back={<BackLink href="/financas">Finanças</BackLink>} />
+      <PageHead title="Importar fatura" back={<BackLink origin href="/financas">Finanças</BackLink>} />
       <ImportFlow categories={options} today={todayLocal(tz)}>
         <Block title="Faturas importadas">
           {held.length === 0 ? <Empty>Nenhuma fatura importada ainda. Escolha o arquivo acima para começar.</Empty> : null}

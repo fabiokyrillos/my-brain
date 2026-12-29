@@ -4,10 +4,17 @@ import { refresh } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MANY } from "@/lib/bulk";
 import { requireSession } from "@/lib/session";
-import { sent } from "@/lib/tidy";
+import { countWords, sent } from "@/lib/tidy";
 import { type Before, type Stopped, changeMany } from "../../financas/many-actions";
 import { changesOf } from "../../financas/many-changes";
 import { readTidy } from "./read";
+
+/** What "Para arrumar" says beside its name, asked for when that is on the screen. */
+export async function tidyWords() {
+  const { supabase } = await requireSession();
+  const { data, error } = await supabase.rpc("finance_tidy_count");
+  return error ? null : countWords(data);
+}
 
 const CHANGED: Stopped = { changed: true };
 const FAILED: Stopped = { error: "Não consegui mudar os lançamentos. Nada foi alterado." };

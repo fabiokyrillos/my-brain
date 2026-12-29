@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { confirmChanged } from "@/lib/data";
 import { PASSED, reminderRow } from "@/lib/reminders";
 import { requireMember, requireSession } from "@/lib/session";
 import { isId } from "@/lib/text";
@@ -29,17 +30,33 @@ function read(formData: FormData) {
 const GRACE = 60_000;
 const isPast = (due_at: string) => Date.parse(due_at) < Date.now() - GRACE;
 
-/** Each action answers with a line for the person when it did not save, or null. A new one follows the rules of `reminderRow`, and answers with its id, to undo it. */
-export async function createReminder(_: string | null, formData: FormData): Promise<string | { id: string }> {
-  const { supabase, userId, timezone } = await requireMember();
+/** A new one, by the rules of `reminderRow`, or why not. */
+function newRow(member: { userId: string; timezone: string }, formData: FormData) {
   const { wrong, ...asked } = read(formData);
   if (wrong) return wrong;
-  const made = reminderRow({ userId, timezone }, { ...asked, visibility: formData.get("visibility"), recurrence: formData.get("recurrence") });
+  const made = reminderRow(member, { ...asked, visibility: formData.get("visibility"), recurrence: formData.get("recurrence") });
   if ("error" in made) return NOT_SAVED;
-  if (isPast(made.row.due_at)) return PASSED;
-  const { data } = await supabase.from("reminders").insert(made.row).select("id").maybeSingle();
+  return isPast(made.row.due_at) ? PASSED : made.row;
+}
+
+/** Each action answers with a line for the person when it did not save, or null. A new one answers with its id, to undo it. */
+export async function createReminder(_: string | null, formData: FormData): Promise<string | { id: string }> {
+  const { supabase, ...member } = await requireMember();
+  const row = newRow(member, formData);
+  if (typeof row === "string") return row;
+  const { data } = await supabase.from("reminders").insert(row).select("id").maybeSingle();
   refresh();
   return data ? { id: data.id as string } : NOT_SAVED;
+}
+
+/** What was suggested (`suggestion`), made for another moment: the suggestion is then answered. */
+export async function createSuggested(suggestion: string, _: string | null, formData: FormData): Promise<string | null> {
+  const { supabase, ...member } = await requireMember();
+  const row = newRow(member, formData);
+  if (typeof row === "string") return row;
+  const made = isId(suggestion) && (await confirmChanged(supabase, member.userId, suggestion, row));
+  refresh();
+  return made ? null : "Não consegui criar o lembrete. Tente de novo.";
 }
 
 export async function updateReminder(_: string | null, formData: FormData): Promise<string | null> {

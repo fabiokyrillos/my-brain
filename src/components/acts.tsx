@@ -11,8 +11,8 @@ import type { IconName } from "./icons";
  * phone has it beside the thing that it is of.
  */
 export type Dock = "main" | "more" | "phone" | "bar" | "desk";
-/** A link, or what opens a sheet (`show`, told which control was pressed). `icon`: it may stand in the top bar of a phone by itself. `short`: what the pill shows of its name. `mark`: attributes of its own. `desk`: only a computer has it. `count`: over its icon. `goes`: it opens nothing, and takes the person to something of the page. */
-export type Act = { label: string; short?: string; icon?: IconName; id?: string; desk?: boolean; count?: number; goes?: boolean } & ({ href: string; scroll?: false; mark?: Record<`data-${string}`, string>; show?: undefined } | { show: (from: HTMLElement) => void; href?: undefined });
+/** A link, or what opens a sheet (`show`, told which control was pressed). `icon`: it may stand in the top bar of a phone by itself. `short`: what the pill shows of its name. `mark`: attributes of its own. `desk`: only a computer has it. `count`: over its icon. `goes`: it opens nothing, and takes the person to something of the page. `panel`: what a sheet of its name holds; in a "⋯" it is there at once. */
+export type Act = { label: string; short?: string; icon?: IconName; id?: string; desk?: boolean; count?: number; goes?: boolean } & ({ href: string; scroll?: false; mark?: Record<`data-${string}`, string>; show?: undefined; panel?: undefined } | { show: (from: HTMLElement) => void; href?: undefined; panel?: undefined } | { panel: React.ReactNode; href?: undefined; show?: undefined });
 
 type Kept = { dock: Dock; act: Act };
 const Said = createContext<Kept[]>([]);
