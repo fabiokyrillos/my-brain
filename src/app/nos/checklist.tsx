@@ -263,10 +263,13 @@ export function Checklist({ trip, groups, done, total, brief = null, children }:
 function NewGroup({ named }: { named: (name: string) => void }) {
   const close = useCloseSheet();
   const field = useRef<HTMLInputElement>(null);
+  const [typed, setTyped] = useState(false);
   const { put, said } = useProblems();
   return (
     <form
       noValidate
+      data-unsaved={typed ? "" : undefined}
+      onInput={() => setTyped(field.current!.value.trim() !== "")}
       onSubmit={(e) => {
         e.preventDefault();
         const name = field.current!.value.trim();

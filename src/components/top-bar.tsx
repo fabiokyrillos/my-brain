@@ -55,7 +55,7 @@ function PhoneBar({ name, back, root, more = [], over = false }: Head) {
       data-ground={ground ? "" : undefined}
       className="pointer-events-none sticky top-0 z-strip -mx-(--gutter) -mt-(--safe-top) mb-[calc(-1*(var(--top)+var(--gap,1.5rem)))] flex h-[calc(var(--top)+var(--safe-top))] shrink-0 items-center gap-1 px-(--gutter) pt-(--safe-top) *:pointer-events-auto data-ground:pointer-events-auto data-ground:bg-paper desk:hidden"
     >
-      <InBar.Provider value={over && !ground ? "over" : "phone"}>{back}</InBar.Provider>
+      <InBar.Provider value={!over ? "phone" : ground ? "passed" : "over"}>{back}</InBar.Provider>
       <p aria-hidden className={`pointer-events-none! min-w-0 flex-1 truncate fit-title-3/6 leading-tight font-bold transition-opacity duration-fast ${named ? "" : "opacity-0"}`}>
         {name}
       </p>
@@ -70,7 +70,7 @@ function PhoneBar({ name, back, root, more = [], over = false }: Head) {
           )}
         </div>
       ) : acts.length > 0 ? (
-        <Trailing acts={acts} look={ground ? "bare" : over ? "over" : root ? "raised" : "bare"} edge={root} />
+        <Trailing acts={acts} look={ground ? "bare" : over ? "over" : root ? "raised" : "bare"} edge={root} photo={over} />
       ) : root ? (
         // The one in the head has gone up with it.
         <div className={named ? "-mr-2" : "-mr-2 invisible"}>
@@ -82,11 +82,11 @@ function PhoneBar({ name, back, root, more = [], over = false }: Head) {
 }
 
 /** One control: what there is to do, when it is one thing with an icon of its own, or "⋯" and all of it in a sheet. */
-export function Trailing({ acts, look = "bare", edge = false }: { acts: Act[]; look?: "bare" | "raised" | "over"; edge?: boolean }) {
+export function Trailing({ acts, look = "bare", edge = false, photo = false }: { acts: Act[]; look?: "bare" | "raised" | "over"; edge?: boolean; /** On a page whose head is a photo: one place, over it and after it. */ photo?: boolean }) {
   const { open, opener, show, closed } = useSheet();
   const [only] = acts;
   // On a root page it is in line with the round buttons beside it.
-  const place = edge ? "" : look === "over" ? "-mr-1" : "-mr-2";
+  const place = edge ? "" : photo ? "-mr-1" : "-mr-2";
   if (acts.length === 1 && only.icon && only.show) return <IconButton look={look} icon={only.icon} name={only.label} aria-haspopup="dialog" onClick={(e) => only.show(e.currentTarget)} className={place} />;
   return (
     <>

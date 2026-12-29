@@ -7,8 +7,8 @@ import { Icon } from "./icons";
 import { LinkPending } from "./link-pending";
 import { useWayBack } from "./trail";
 
-/** Which part of the frame draws the way back: the top bar of a phone (`over`: it stands on a photo); that of a computer, its arrow; or a step of its trail. */
-export const InBar = createContext<"phone" | "over" | "arrow" | "step">("phone");
+/** Which part of the frame draws the way back: the top bar of a phone (`over`: it stands on a photo; `passed`: that has gone up, and it keeps its place); that of a computer, its arrow; or a step of its trail. */
+export const InBar = createContext<"phone" | "over" | "passed" | "arrow" | "step">("phone");
 
 /** One link of the trail, and the mark after it. */
 export const Step = ({ href, children }: { href: string; children: string }) => (
@@ -48,7 +48,7 @@ export function BackLink({ href, stay = false, phone = false, of = false, childr
         e.preventDefault();
         history.back();
       }}
-      className={bar === "over" ? "-ml-1" : "-ml-3"}
+      className={bar === "over" || bar === "passed" ? "-ml-1" : "-ml-3"}
     />
   );
 }
