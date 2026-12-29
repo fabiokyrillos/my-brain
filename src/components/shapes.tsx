@@ -43,7 +43,7 @@ export const MoneyShape = () => (
   </Surface>
 );
 
-const LEADS = { none: null, disc: "size-7 rounded-full", tile: "size-10 rounded-field" };
+const LEADS = { none: null, disc: "size-7 rounded-full", tile: "size-10 rounded-field", day: "h-8 w-9 rounded-field" };
 
 /** A list: its heading, then its rows, with what stands before each and, with `amount`, at its end. */
 export function RowsShape({ rows, lead = "none", amount = false, bars = false, control = false, head = true, on = "ground" }: { rows: number; lead?: keyof typeof LEADS; amount?: boolean; bars?: boolean; control?: boolean; head?: boolean; on?: Ground }) {

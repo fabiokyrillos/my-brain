@@ -73,11 +73,11 @@ export function UsHead({ unnamed = <NameToCome /> }: { unnamed?: React.ReactNode
 /** The list; where there is no room for both, the record that is open or the form of a new one is the page. */
 export function EntriesHead({ unnamed = <NameToCome /> }: { unnamed?: React.ReactNode }) {
   const params = useSearchParams();
-  const one = params.get("id") ? unnamed : params.get("novo") ? "Novo registro" : null;
+  const one = params.get("id") ? unnamed : params.get("novo") ? "Guardar" : null;
   return (
     <>
       <div className={one ? "narrow:hidden" : "contents"}>
-        <PageHead title="Registros" back={<BackLink phone href="/mais">Conta e mais</BackLink>} />
+        <PageHead title="Registros" back={<BackLink phone href="/mais">Conta</BackLink>} />
       </div>
       {one ? (
         <div className="contents wide:hidden">

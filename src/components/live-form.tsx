@@ -160,12 +160,12 @@ export function KeptParams({ names }: { names: string[] }) {
 }
 
 /** The text of a `LiveForm`, with a spinner while the answer is on its way. `from`: how many letters it takes to search. `round`: a full pill with a magnifier (`SearchBar`). `typed`: for a list that the browser has whole, which it filters by itself, without a `LiveForm`, or that asks by itself. `clear`: the name of a "×" of its own, which a keyboard reaches, in the place of the browser's; Escape does the same. `bar`: the top bar of a phone has the way back to it once it has gone up, and a computer has "/", with `words` inside it, in the place of the placeholder. */
-export function SearchField({ name, value, label, placeholder = label, from = 1, round = false, typed, clear, bar = false, words, className = "" }: { name: string; value: string; label: string; placeholder?: string; from?: number; round?: boolean; typed?: (text: string) => void; clear?: string; bar?: boolean; words?: string; className?: string }) {
+export function SearchField({ name, value, label, placeholder = label, from = 1, round = false, typed, clear, bar = false, docks = bar, words, className = "" }: { name: string; value: string; label: string; placeholder?: string; from?: number; round?: boolean; typed?: (text: string) => void; clear?: string; bar?: boolean; docks?: boolean; words?: string; className?: string }) {
   const { busy } = useContext(Live);
   const mine = useContext(Form) === busy;
   const field = useRef<HTMLInputElement>(null);
   const goTo = useCallback(() => field.current?.focus(), []);
-  useDocked(bar ? "bar" : undefined, { label: "Buscar", icon: "search", goes: true }, goTo);
+  useDocked(docks ? "bar" : undefined, { label: "Buscar", icon: "search", goes: true }, goTo);
   useEffect(() => {
     if (!bar) return;
     const press = (e: KeyboardEvent) => {
@@ -237,7 +237,7 @@ export function SearchField({ name, value, label, placeholder = label, from = 1,
  * these, shorter, in it; and both controls are in its top bar too, once they have gone up. A computer then has `words` in
  * the field, and "Filtrar" with its word, which opens the filters under it.
  */
-export function SearchBar({ value, label, placeholder, inside, words, active, children }: { value: string; label: string; placeholder?: string; inside?: string; words?: string; active: number; children: React.ReactNode }) {
+export function SearchBar({ value, label, placeholder, inside, words, docks = true, active, children }: { value: string; label: string; placeholder?: string; inside?: string; words?: string; /** Something is open over it on a phone, and the top bar is of that. */ docks?: boolean; active: number; children: React.ReactNode }) {
   const bar = inside !== undefined;
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -246,8 +246,8 @@ export function SearchBar({ value, label, placeholder, inside, words, active, ch
           {label}
         </span>
       )}
-      <SearchField round bar={bar} words={words} name="q" value={value} label={label} placeholder={placeholder ?? inside ?? ""} className="flex-1" />
-      <Filters round bar={bar} active={active}>
+      <SearchField round bar={bar} docks={bar && docks} words={words} name="q" value={value} label={label} placeholder={placeholder ?? inside ?? ""} className="flex-1" />
+      <Filters round bar={bar} docks={bar && docks} active={active}>
         {children}
       </Filters>
     </div>
@@ -255,7 +255,7 @@ export function SearchBar({ value, label, placeholder, inside, words, active, ch
 }
 
 /** "Filtrar": the control and the sheet with the filters of a `LiveForm`, which are fields of it also while that is closed. `round`: only the icon. `bar`: on a phone it has the count over it, and is in the top bar too; on a computer it has its word, and they open under it. */
-export function Filters({ active, round = false, bar = false, children }: { active: number; round?: boolean; bar?: boolean; children: React.ReactNode }) {
+export function Filters({ active, round = false, bar = false, docks = bar, children }: { active: number; round?: boolean; bar?: boolean; docks?: boolean; children: React.ReactNode }) {
   const { open, opener, show, closed } = useSheet();
   const label = active > 0 ? `Filtrar (${active})` : "Filtrar";
   const own = useRef<HTMLButtonElement>(null);
@@ -268,7 +268,7 @@ export function Filters({ active, round = false, bar = false, children }: { acti
     }
     show(from);
   };
-  useDocked(bar ? "bar" : undefined, { label, icon: "filter", count: active }, show);
+  useDocked(docks ? "bar" : undefined, { label, icon: "filter", count: active }, show);
   /** Fewer transactions make a shorter page, and the one of the top bar, pressed before, may be there no more. */
   const shut = () => {
     closed();

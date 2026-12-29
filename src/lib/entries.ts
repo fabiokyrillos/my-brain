@@ -1,16 +1,25 @@
 import { counted, fold } from "./text.ts";
-import { daysBetween, isDate, localParts, relativeDay, shortDay, zonedInstant } from "./time.ts";
-import { AREAS, AREA_KEYS, type Area, KIND_KEYS, oneOf, visibilityOf } from "./vocab.ts";
+import { daysBetween, isDate, localParts, longDay, relativeDay, shortDay, zonedInstant } from "./time.ts";
+import { AREAS, AREA_KEYS, type Area, KINDS, KIND_KEYS, type Kind, oneOf, visibilityOf } from "./vocab.ts";
 
 /** The words of the records ("Registros"), how their list is put together (by time, by area, by person), and what its two forms say. Tested in entries.test.ts. */
 
+const weekday = (date: string) => format(date, { weekday: "short" }).replace(".", "");
 const format = (date: string, parts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("pt-BR", { ...parts, timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 
-/** When it happened, in full, on its own page. The time stays out when it is only the 12:00 of a record that has none. */
-export function happened(at: string, timeZone: string) {
+/** A day with nothing left out, for a screen reader: "sábado, 26 de dezembro de 2026". */
+export const wholeDay = (date: string) => `${format(date, { weekday: "long" }).replace("-feira", "")}, ${longDay(date)} de ${date.slice(0, 4)}`;
+
+/** When it happened, on its own page: "sex, 11 de junho, 14:30", with the year when it is not this one. The time stays out when it is only the 12:00 of a record that has none. */
+export function happened(at: string, timeZone: string, today: string) {
   const { date, time } = localParts(at, timeZone);
-  const day = `${format(date, { weekday: "long" }).replace("-feira", "")}, ${format(date, { day: "numeric", month: "long", year: "numeric" })}`;
-  return time === "12:00" ? day : `${day} · ${time}`;
+  return `${weekday(date)}, ${longDay(date, today.slice(0, 4))}${time === "12:00" ? "" : `, ${time}`}`;
+}
+
+/** The name of its page: the summary, or, when the title is the text itself, what it is and its day ("Nota de 22 de dezembro"), as the text stands whole under it. */
+export function pageTitle(e: { summary: string | null; raw_text: string; kind: Kind; occurred_at: string }, timeZone: string, today: string) {
+  const own = e.summary?.trim() === e.raw_text.trim() ? null : e.summary;
+  return own ?? `${KINDS[e.kind]} de ${longDay(localParts(e.occurred_at, timeZone).date, today.slice(0, 4))}`;
 }
 
 const SAID: Record<string, string> = { app: "pelo app", whatsapp: "pelo WhatsApp" };
@@ -26,8 +35,13 @@ export function said(source: string, at: string, timeZone: string, today: string
 
 // The list, a line of time ------------------------------------------------------------------------------------------
 
-/** On its card: "seg, 14 dez", with the year when it is not this one. */
-export const cardDay = (date: string, today: string) => `${format(date, { weekday: "short" }).replace(".", "")}, ${shortDay(date, today.slice(0, 4))}`;
+/** At the left of its line: the day, over its weekday in this month and in the one before, else over its month, with the year when it is not this one. */
+export function dayMark(date: string, today: string) {
+  const months = (d: string) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7));
+  const ago = months(today) - months(date);
+  const under = ago === 0 || ago === 1 ? weekday(date) : shortDay(date).split(" ")[1];
+  return { day: String(Number(date.slice(8, 10))), under, year: date.slice(0, 4) === today.slice(0, 4) || ago === 1 ? null : date.slice(0, 4) };
+}
 
 /** On Hoje, in a row: "hoje", "ontem", "amanhã", then "14 dez", with the year when it is not this one. */
 export const nearDay = (date: string, today: string) => (Math.abs(daysBetween(date, today)) <= 1 ? relativeDay(date, today) : shortDay(date, today.slice(0, 4)));
@@ -110,6 +124,26 @@ export function aboutOf(form: Form, timeZone: string) {
     visibility: visibilityOf(form.get("visibility")),
     occurred_at: isDate(date) ? zonedInstant(date, time, timeZone).toISOString() : null,
   };
+}
+
+/** What a form begins with. `at`: its local minute. */
+export type Began = { kind: Kind; area: Area | null; at: string; warn: number };
+
+/** What "Mais detalhes" holds that is not what the form began with, in words ("Fato", "Casa", "vence em 11 de junho"); none when it was left alone. A field that the form does not have there says nothing. */
+export function filledIn(form: Form, began: Began, today: string): string[] {
+  const has = (name: string) => form.get(name) !== null;
+  const [kind, area, at, expires, warn] = [oneOf(KIND_KEYS, form.get("kind")), oneOf(AREA_KEYS, form.get("area")), get(form, "occurred_at"), get(form, "expires_on"), Number(form.get("warn_days") ?? began.warn)];
+  const [day, time] = at.split("T");
+  const year = today.slice(0, 4);
+  return [
+    get(form, "summary").trim() && `“${get(form, "summary").trim()}”`,
+    kind && kind !== began.kind && KINDS[kind],
+    has("area") && area !== began.area && (area ? AREAS[area] : "sem área"),
+    isDate(day) && at !== began.at && `${longDay(day, year)}, ${time}`,
+    isDate(expires) && `vence em ${longDay(expires, year)}`,
+    warn !== began.warn && (warn === 0 ? "aviso no dia" : `aviso ${counted(warn, "dia", "dias")} antes`),
+    namesOf(form).length > 0 && `com ${namesOf(form).join(", ")}`,
+  ].filter((said): said is string => Boolean(said));
 }
 
 /** The people, by the names between the commas. */

@@ -44,8 +44,8 @@ select results_eq($$select name from public.visit_items where visit_id = (select
 select results_eq($$select rating, notes, visited_on - today from public.place_visits, t where id = (select visit_id from v1)$$,
   $$values (4.5, 'primeira', -1)$$, 'sent again: the first words are kept');
 
--- To a place that was there, and wanted.
-insert into public.places (id, name, wants_to_go) values ('00000000-0000-0000-0000-000000000c01', 'Teste Mirante', true);
+-- To a place that was there since yesterday, and wanted. All of a test has one instant, and the instant is what says that a visit brought its place.
+insert into public.places (id, name, wants_to_go, created_at) values ('00000000-0000-0000-0000-000000000c01', 'Teste Mirante', true, now() - interval '1 day');
 create temp table k1 on commit drop as
   select * from public.add_place_visit(p_place_id => '00000000-0000-0000-0000-000000000c01', p_id => '00000000-0000-0000-0000-000000000b02');
 create temp table k2 on commit drop as

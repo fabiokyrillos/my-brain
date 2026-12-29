@@ -1,20 +1,18 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { areasOf, cardDay, groups, listed, entryTitle } from "@/lib/entries";
+import { areasOf, dayMark, entryTitle, groups, listed, wholeDay } from "@/lib/entries";
 import { cardWords, expiriesOf } from "@/lib/expiries";
 import { escapeLike } from "@/lib/finance";
 import { readMembers } from "@/lib/house";
 import type { Session } from "@/lib/session";
 import { addDays, isDate, localParts, startOfDay, todayLocal } from "@/lib/time";
 import { AREAS, type Area, KINDS, type Kind, VISIBILITIES } from "@/lib/vocab";
-import { Badge, FileCount } from "@/components/badge";
-import { Block, Empty, Rows } from "@/components/block";
+import { FileCount, Ours } from "@/components/badge";
+import { Block, Empty, OPEN, Rows } from "@/components/block";
 import { button } from "@/components/button";
 import { ClearLink } from "@/components/clear-link";
-import { WordRow } from "@/components/card";
 import { LinkPending } from "@/components/link-pending";
 import { OpenTalk } from "@/components/shell";
-import { KIND_ICONS } from "@/components/stand";
 
 /** What the list is asked for. `people`: the ids of the one chosen. `before`: the last record of the page before this one. */
 export type Asked = { q: string; from: string; to: string; area: Area | null; kind: Kind | null; people: string[] | null; before: Mark | null };
@@ -116,6 +114,45 @@ export function howMany({ entries, all }: Read, { q, area }: Asked, person: stri
   return n > 0 ? listed(n, { area, person, most: q ? SHOWN : undefined }) : null;
 }
 
+/**
+ * One record of the list: its day at the left, its title in two lines at most, a line of facts, of which the day it
+ * expires is never the one that is cut, and at the end, small, its files and whether it is of the two. On a computer the
+ * title has one line, so that none changes its height when one opens beside them (`here`).
+ */
+function EntryRow({ href, here, date, today, title, line, expiry, files, ours }: { href: string; here: boolean; date: string; today: string; title: string; line: string; expiry?: string; files: number; ours: boolean }) {
+  const { day, under, year } = dayMark(date, today);
+  return (
+    <li className={`answers relative flex min-w-0 items-start gap-3 py-2.5 desk:py-2 ${here ? OPEN : ""}`}>
+      <p className="w-9 shrink-0 text-center">
+        <span className="sr-only">{wholeDay(date)}</span>
+        <span aria-hidden className="flex flex-col items-center">
+          <span className="font-display text-title-2 leading-tight">{day}</span>
+          <span className="text-nav text-muted">{under}</span>
+          {year ? <span className="text-nav text-muted">{year}</span> : null}
+        </span>
+      </p>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 wrap-anywhere">
+        <h3 className="line-clamp-2 text-body font-semibold text-ink desk:line-clamp-1">
+          <Link href={href} scroll={false} aria-current={here ? "true" : undefined} className="stretch">
+            {title}
+            <LinkPending />
+          </Link>
+        </h3>
+        <p className="flex min-w-0 text-meta text-muted">
+          <span className="min-w-0 truncate">{line}</span>
+          {expiry ? <span className="shrink-0 whitespace-pre"> · {expiry}</span> : null}
+        </p>
+      </div>
+      {files > 0 || ours ? (
+        <p className="flex shrink-0 items-center gap-2 pt-1 text-meta">
+          <FileCount n={files} />
+          {ours ? <Ours /> : null}
+        </p>
+      ) : null}
+    </li>
+  );
+}
+
 /** The records: in groups by when it happened, or, in a search, the closest first. `href`: this list with something changed in its address. */
 export function List({ session, read, asked, open, filtered, href }: { session: Session; read: Read; asked: Asked; open: string | null; filtered: boolean; href: (change: Record<string, string>) => string }) {
   const { timezone: tz, userId } = session;
@@ -126,23 +163,17 @@ export function List({ session, read, asked, open, filtered, href }: { session: 
     const others = e.owner_id !== userId;
     const expiry = read.expiries.get(e.id);
     return (
-      <WordRow
+      <EntryRow
         key={e.id}
         href={href({ id: e.id, ate: asked.before ? markOf(asked.before) : "" })}
         here={e.id === open}
-        icon={KIND_ICONS[e.kind]}
+        date={localParts(e.occurred_at, tz).date}
+        today={today}
         title={entryTitle(e)}
-        line={[cardDay(localParts(e.occurred_at, tz).date, today), KINDS[e.kind], e.area && AREAS[e.area], expiry && cardWords(expiry)].filter(Boolean).join(" · ")}
-        foot={
-          person || files > 0 || others || e.visibility === "household" ? (
-            <>
-              {person ? <span>com {person}</span> : null}
-              <FileCount n={files} />
-              {e.visibility === "household" ? <Badge look="line">{VISIBILITIES.household}</Badge> : null}
-              {others ? <span>por {read.names.get(e.owner_id) ?? "outra pessoa"}</span> : null}
-            </>
-          ) : null
-        }
+        line={[KINDS[e.kind], e.area && AREAS[e.area], others && `por ${read.names.get(e.owner_id) ?? "outra pessoa"}`, person && `com ${person}`].filter(Boolean).join(" · ")}
+        expiry={expiry && cardWords(expiry)}
+        files={files}
+        ours={e.visibility === "household"}
       />
     );
   };

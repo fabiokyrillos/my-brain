@@ -10,9 +10,9 @@ import { AREAS, AREA_KEYS, KINDS, KIND_KEYS, oneOf } from "@/lib/vocab";
 import { BackLink } from "@/components/back-link";
 import { ClearLink } from "@/components/clear-link";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
-import { Filters, LiveForm, LiveSearch, Results, SearchField } from "@/components/live-form";
+import { LiveForm, LiveSearch, Results, SearchBar } from "@/components/live-form";
 import { Page, PageHead } from "@/components/page";
-import { Chips } from "@/components/tabs";
+import { AreaChips } from "./area-chips";
 import { Beside, NEW } from "./beside";
 import { First } from "./first";
 import { type Asked, List, type Mark, howMany, readList } from "./list";
@@ -20,6 +20,9 @@ import { NewEntry } from "./new-entry";
 import { Record as OneRecord } from "./record";
 
 export const metadata: Metadata = { title: "Registros · My Brain" };
+
+/** With this many records or fewer, all of them are seen at once, and their areas are no help. */
+const FEW = 12;
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
@@ -82,37 +85,34 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
             {open ? <input type="hidden" name="id" value={open} /> : null}
             {writing ? <input type="hidden" name="novo" value={novo} /> : null}
             {area ? <input type="hidden" name="area" value={area} /> : null}
-            <SearchField name="q" value={q} label="Buscar nos registros" />
-            <Chips
-              ask
-              label="Áreas"
-              chips={[
-                { href: href({ area: "", ...keep }), label: "Tudo", active: !area, count: q ? undefined : read.many },
-                ...areas.map((a) => ({ href: href({ area: a.area, ...keep }), label: AREAS[a.area], active: a.area === area, count: q ? undefined : a.count })),
-              ]}
-            />
-            <div className="flex min-h-control flex-wrap-reverse items-end justify-between gap-2">
-              <p className="min-w-0 grow basis-24 self-center text-label text-muted">{howMany(read, asked, person?.name ?? null)}</p>
-              <Filters active={inFilter}>
-                <div className={pairClass}>
-                  <Field label="De">
-                    <input type="date" name="from" defaultValue={from} className={inputClass} />
-                  </Field>
-                  <Field label="Até">
-                    <input type="date" name="to" defaultValue={to} className={inputClass} />
-                  </Field>
-                  <Field label="Tipo">
-                    <Select live name="kind" options={KINDS} value={kind} empty="Todos os tipos" />
-                  </Field>
-                  <Field label="Pessoa">
-                    <Select live name="person" options={Object.fromEntries(people.map((p) => [p.ids[0], p.name]))} value={asked.people?.[0] ?? null} empty="Todas as pessoas" />
-                  </Field>
-                </div>
-                <div>
-                  <ClearLink href={href({ from: "", to: "", kind: "", person: "", ...keep })} />
-                </div>
-              </Filters>
-            </div>
+            <SearchBar value={q} label="Buscar nos registros" inside="Buscar nos registros" words="Buscar nos registros" docks={!open && !writing} active={inFilter}>
+              <div className={pairClass}>
+                <Field label="De">
+                  <input type="date" name="from" defaultValue={from} className={inputClass} />
+                </Field>
+                <Field label="Até">
+                  <input type="date" name="to" defaultValue={to} className={inputClass} />
+                </Field>
+                <Field label="Tipo">
+                  <Select live name="kind" options={KINDS} value={kind} empty="Todos os tipos" />
+                </Field>
+                <Field label="Pessoa">
+                  <Select live name="person" options={Object.fromEntries(people.map((p) => [p.ids[0], p.name]))} value={asked.people?.[0] ?? null} empty="Todas as pessoas" />
+                </Field>
+              </div>
+              <div>
+                <ClearLink href={href({ from: "", to: "", kind: "", person: "", ...keep })} />
+              </div>
+            </SearchBar>
+            {q || filtered || read.many > FEW ? (
+              <AreaChips
+                chips={[
+                  { href: href({ area: "", ...keep }), label: "Tudo", active: !area, count: q ? undefined : read.many },
+                  ...areas.map((a) => ({ href: href({ area: a.area, ...keep }), label: AREAS[a.area], active: a.area === area, count: q ? undefined : a.count })),
+                ]}
+              />
+            ) : null}
+            {q || filtered ? <p className="text-label text-muted empty:hidden">{howMany(read, asked, person?.name ?? null)}</p> : null}
           </LiveForm>
           <Results className="flex min-w-0 flex-col gap-section">
             <List session={session} read={read} asked={asked} open={open} filtered={filtered} href={href} />
@@ -123,9 +123,9 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
   );
 
   return (
-    <Page act={none || writing ? undefined : { label: "Novo registro", href: write, scroll: false, mark: { "data-new": "" }, desk: Boolean(open) }}>
+    <Page act={none || writing ? undefined : { label: "Guardar", href: write, scroll: false, mark: { "data-new": "" }, desk: Boolean(open) }}>
       <div className={open || writing ? "wide:contents narrow:hidden" : "contents"}>
-        <PageHead title="Registros" back={<BackLink phone href="/mais">Conta e mais</BackLink>} />
+        <PageHead title="Registros" back={<BackLink phone href="/mais">Conta</BackLink>} />
       </div>
       <Beside
         open={open ?? (writing ? NEW : null)}
