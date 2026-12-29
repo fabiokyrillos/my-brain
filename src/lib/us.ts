@@ -98,6 +98,12 @@ export const readMoments = (db: Db, year: number) =>
       .order("happened_on", { ascending: false }).order("created_at", { ascending: false }),
     "moments",
   );
+/** Those of a year whose paper is in the jar, from the first on: read only once it is opened. */
+export const readJar = (db: Db, year: number) =>
+  rows<Moment & { in_pot_at: string }>(
+    db.from("moments").select(MOMENT).not("in_pot_at", "is", null).gte("happened_on", `${year}-01-01`).lte("happened_on", `${year}-12-31`).order("happened_on").order("created_at"),
+    "moments in the jar",
+  );
 /** Those of some days, from the first on, for the page of a trip: a paper that went into the jar is not asked for at all, as nothing of it may be told there. */
 export const momentsBetween = (db: Db, from: string, to: string) =>
   rows<Moment>(

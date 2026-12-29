@@ -42,10 +42,10 @@ test("a moment in the jar is only in the jar, and still counts for the month", (
   const parts = partsOf([moment("d", "2001-11-20", at), moment("c", "2001-10-02"), moment("b", "2001-10-01", at), moment("a", "2001-02-28")], "2001-11-30");
   assert.deepEqual(parts.months.map((m) => [m.name, ids(m.moments)]), [["Outubro", "c"], ["Fevereiro", "a"]]);
   assert.equal(ids(parts.papers), "ac");
-  assert.equal(ids(parts.jar), "bd");
+  assert.equal(parts.jar, 2);
   assert.equal(parts.inviting, false);
 
   const all = partsOf([moment("a", "2001-02-28", at)], "2001-11-30");
-  assert.deepEqual([all.months, all.papers, ids(all.jar), all.inviting], [[], [], "a", true]);
+  assert.deepEqual([all.months, all.papers, all.jar, all.inviting], [[], [], 1, true]);
   assert.equal(partsOf([], "2001-11-30").inviting, true);
 });

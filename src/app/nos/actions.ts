@@ -7,7 +7,9 @@ import { type Search, searchPlace } from "@/lib/ai/place-search";
 import { type PinNote, locate, readPlaceLink } from "@/lib/geocode";
 import { type Replaced, addPhoto, addThumb, deletePhoto, deleteVisits, replaceOldVisitPhoto, thumblessLink } from "@/lib/photos";
 import { type FromLink, mapsLinkIn } from "@/lib/place-lookup";
-import { requireSession } from "@/lib/session";
+import { readMembers } from "@/lib/house";
+import { monthName, wordsOf } from "@/lib/moments";
+import { requireMember, requireSession } from "@/lib/session";
 import { yearHref } from "@/lib/year-review";
 import type { Done } from "@/components/done-line";
 import { keeping } from "./saving";
@@ -22,6 +24,7 @@ import {
   parseRating,
   placeLabel,
   placesNamed,
+  readJar,
   readPlaces,
   readStory,
   recordVisit,
@@ -65,6 +68,14 @@ export async function markJar(_: Notice, form: FormData): Promise<Notice> {
   const saved = await setInJar(supabase, get(form, "id"), get(form, "in_jar") === "1", Number.isNaN(Date.parse(at)) ? undefined : at);
   refresh();
   return saved ? null : "Não consegui salvar. Tente de novo.";
+}
+
+/** The papers of the jar of a year, asked for when it is opened: until then no page has a word or a day of them. */
+export async function openJar(year: number) {
+  const { supabase } = await requireMember();
+  if (!Number.isInteger(year) || year < 1900 || year > 9999) return [];
+  const [papers, members] = await Promise.all([readJar(supabase, year), readMembers(supabase)]);
+  return papers.map((m) => ({ ...wordsOf(m, members), month: monthName(m.happened_on).toLowerCase(), at: m.in_pot_at }));
 }
 
 export async function deleteMoment(_: Notice, form: FormData): Promise<Notice> {

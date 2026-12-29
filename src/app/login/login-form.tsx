@@ -1,16 +1,19 @@
 "use client";
 
+import { button } from "@/components/button";
 import { Notice } from "@/components/notice";
-import { Field, inputClass } from "@/components/fields";
+import { Checked, Field, inputClass } from "@/components/fields";
 import { SubmitButton } from "@/components/submit-button";
 import { useProblems } from "@/components/problems";
-import { useActionState, useRef } from "react";
+import { useActionState, useId, useRef, useState } from "react";
 import { signIn, type LoginState } from "./actions";
 
 const initialState: LoginState = { error: null };
 
 export function LoginForm() {
   const form = useRef<HTMLFormElement>(null);
+  const password = useId();
+  const [seen, setSeen] = useState(false);
   const problems = useProblems();
   const [state, formAction] = useActionState(async (previous: LoginState, typed: FormData) => {
     const next = await signIn(previous, typed);
@@ -20,13 +23,28 @@ export function LoginForm() {
   const notice = problems.saying(state.error);
 
   return (
-    <form ref={form} action={formAction} noValidate onSubmit={problems.check} className="flex flex-col gap-4">
+    <form
+      ref={form}
+      action={formAction}
+      noValidate
+      onSubmit={(e) => {
+        setSeen(false);
+        problems.check(e);
+      }}
+      className="flex flex-col gap-4"
+    >
       <Field label="E-mail">
         <input name="email" type="email" autoComplete="email" required className={inputClass} />
       </Field>
-      <Field label="Senha">
-        <input name="password" type="password" autoComplete="current-password" required className={inputClass} />
-      </Field>
+      <Checked>
+        <label htmlFor={password} className="text-label">
+          Senha
+        </label>
+        <input id={password} name="password" type={seen ? "text" : "password"} autoComplete="current-password" autoCapitalize="none" spellCheck={false} required className={inputClass} />
+        <button type="button" onClick={() => setSeen(!seen)} className={`self-start ${button.text}`}>
+          {seen ? "Esconder senha" : "Mostrar senha"}
+        </button>
+      </Checked>
       {notice ? (
         <Notice id={problems.notice} kind="danger" role="alert">
           {notice}

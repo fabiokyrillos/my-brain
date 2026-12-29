@@ -5,36 +5,36 @@ import { button } from "@/components/button";
 import { DoneLine, OFFLINE, useSay } from "@/components/done-line";
 import { IconButton } from "@/components/icon-button";
 import { Icon, Spinner } from "@/components/icons";
-import { Notice } from "@/components/notice";
-import { FoldedPaper, Paper, type PaperWords } from "@/components/paper";
+import { Again, Notice } from "@/components/notice";
+import { FoldedPaper, Paper } from "@/components/paper";
 import { Surface } from "@/components/surface";
 import { formOf } from "@/components/tick";
 import { another } from "@/lib/moments";
 import { counted } from "@/lib/text";
-import { markJar } from "./actions";
+import { markJar, openJar } from "./actions";
 
 /** A moment whose paper is in the jar. `month`: all that the folded paper shows. `at`: when it went in. */
-export type JarPaper = PaperWords & { month: string; at: string };
+type JarPaper = Awaited<ReturnType<typeof openJar>>[number];
 
 const put = (id: string, inJar: boolean, at = "") => markJar(null, formOf({ id, in_jar: inJar ? "1" : "0", at })).catch(() => OFFLINE);
 
-/** "O potinho", a small card of the year: how many papers are in it, and the way to them. */
-export function JarButton({ year, papers }: { year: number; papers: JarPaper[] }) {
+/** "O potinho", a small card of the year: how many papers are in it, which is all that the page knows of them, and the way to them. */
+export function JarButton({ year, count }: { year: number; count: number }) {
   const [open, setOpen] = useState(false);
   const jar = useRef<HTMLButtonElement>(null);
   return (
     <>
       <Surface as="button" room="p-3" ref={jar} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="press flex min-w-0 items-center gap-3 text-left">
-        <Jar papers={papers.length} className="h-10 w-8 shrink-0" />
+        <Jar papers={count} className="h-10 w-8 shrink-0" />
         <span className="flex min-w-0 flex-col wrap-anywhere">
           <span className="font-semibold">O potinho</span>
-          <span className="text-meta text-muted">{papers.length > 0 ? counted(papers.length, "guardado", "guardados") : "vazio"}</span>
+          <span className="text-meta text-muted">{count > 0 ? counted(count, "guardado", "guardados") : "vazio"}</span>
         </span>
       </Surface>
       {open ? (
         <OpenJar
           year={year}
-          papers={papers}
+          count={count}
           closed={() => {
             setOpen(false);
             jar.current?.focus({ preventScroll: true });
@@ -46,10 +46,10 @@ export function JarButton({ year, papers }: { year: number; papers: JarPaper[] }
 }
 
 /**
- * The jar, over the whole app: its papers folded, each showing only its month, until one is opened. What was opened is
+ * The jar, over the whole app, which asks for its papers: they are folded, each showing only its month, until one is opened. What was opened is
  * known only here, so that all of them are folded again when it closes.
  */
-function OpenJar({ year, papers, closed }: { year: number; papers: JarPaper[]; closed: () => void }) {
+function OpenJar({ year, count, closed }: { year: number; count: number; closed: () => void }) {
   const box = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
@@ -60,8 +60,28 @@ function OpenJar({ year, papers, closed }: { year: number; papers: JarPaper[]; c
   const [leaving, setLeaving] = useState<string | null>(null);
   const [moving, start] = useTransition();
   const say = useSay();
+  /** Null until they are here. An empty jar has nothing to ask for. */
+  const [read, setRead] = useState<JarPaper[] | "failed" | null>(count === 0 ? [] : null);
+  const [tries, setTries] = useState(0);
+  const papers = Array.isArray(read) ? read : [];
+  const held = Array.isArray(read) ? read.length : count;
+  /** As it is now, for this member and the other; what cannot be read is `kept` as it was here. */
+  const again = async (kept: JarPaper[]) => setRead(await openJar(year).catch(() => kept));
   const folded = papers.filter((p) => !open.has(p.id));
 
+  useEffect(() => {
+    if (count === 0 && tries === 0) return;
+    let gone = false;
+    const keep = (those: JarPaper[] | "failed") => {
+      if (!gone) setRead(those);
+    };
+    openJar(year).then(keep, () => keep("failed"));
+    return () => {
+      gone = true;
+    };
+    // Once for each opening, and for each time that it is tried again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tries]);
   useLayoutEffect(() => {
     box.current?.showModal();
     heading.current?.focus();
@@ -96,6 +116,7 @@ function OpenJar({ year, papers, closed }: { year: number; papers: JarPaper[]; c
     setOut(null);
     start(async () => {
       const error = await put(p.id, false);
+      if (!error) await again(papers.filter((x) => x !== p));
       setLeaving(null);
       setOut(error ? { error } : p);
       if (error) return;
@@ -107,6 +128,7 @@ function OpenJar({ year, papers, closed }: { year: number; papers: JarPaper[]; c
     if (moving) return;
     start(async () => {
       const error = await put(p.id, true, p.at);
+      if (!error) await again([...papers, p]);
       setOut(error ? { error } : null);
       if (!error) aim.current = p.id;
     });
@@ -134,13 +156,33 @@ function OpenJar({ year, papers, closed }: { year: number; papers: JarPaper[]; c
       <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-6">
         <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-5">
           <div className="flex flex-col items-center gap-1 text-center">
-            <Jar papers={papers.length} inverted />
+            <Jar papers={held} inverted />
             <h2 ref={heading} tabIndex={-1} className="pt-2 text-title-1 outline-none">
               O potinho
             </h2>
             {papers.length > 0 ? <p>{folded.length > 0 ? counted(folded.length, "papel dobrado", "papéis dobrados") : "Nenhum papel dobrado"}</p> : null}
           </div>
-          {papers.length > 0 ? (
+          {read === null ? (
+            <p role="status" className="flex items-center gap-2">
+              <Spinner size={18} />
+              Um momento…
+            </p>
+          ) : read === "failed" ? (
+            <Notice
+              kind="danger"
+              role="alert"
+              action={
+                <Again
+                  onPress={() => {
+                    setRead(null);
+                    setTries(tries + 1);
+                  }}
+                />
+              }
+            >
+              Não consegui abrir o potinho agora.
+            </Notice>
+          ) : papers.length > 0 ? (
             <>
               <div className="flex w-full flex-wrap gap-3 *:flex-1">
                 <button type="button" aria-disabled={folded.length === 0} onClick={draw} className={`${button.secondary} border-on-night!`}>
