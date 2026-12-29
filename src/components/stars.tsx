@@ -80,16 +80,16 @@ export function Stars({ name, label, value = null, small = false, focus = false 
             e.preventDefault();
             setNow(to());
           }}
-          className={`flex min-h-[44px] cursor-pointer touch-pan-y items-center rounded-field select-none ${small ? "" : "-ml-1"}`}
+          className={`flex min-h-[44px] min-w-0 cursor-pointer touch-pan-y items-center rounded-field select-none ${small ? "" : "-ml-1"}`}
         >
           {[0, 1, 2, 3, 4].map((i) => (
             // The room between two stars is of the stars, so that none is without an answer.
-            <span key={i} className={small ? "px-0.5" : "px-1"}>
-              <Star of={filledOf(now, i)} className={small ? "size-7" : "size-9"} />
+            <span key={i} className={`min-w-0 ${small ? "px-0.5" : "px-1"}`}>
+              <Star of={filledOf(now, i)} className={`max-w-full ${small ? "size-7" : "size-9"}`} />
             </span>
           ))}
         </div>
-        <span aria-hidden className={`min-w-8 font-semibold ${small ? "text-label" : "text-title-2"}`}>
+        <span aria-hidden className={`min-w-8 shrink-0 font-semibold ${small ? "text-label" : "text-title-2"}`}>
           {now === null ? "" : typedStars(now)}
         </span>
       </span>
