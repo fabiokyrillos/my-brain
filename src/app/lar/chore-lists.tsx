@@ -10,6 +10,7 @@ import { leavePane } from "@/components/pane";
 import { usePaneList } from "@/components/pane-list";
 import { PutOff } from "@/components/put-off";
 import { useRowAction } from "@/components/row-action";
+import { Opener } from "@/components/sheet";
 import { StillRow } from "@/components/still-row";
 import { Tick } from "@/components/tick";
 import { type DueChore, type Theirs, turnFor } from "@/lib/chores";
@@ -118,20 +119,25 @@ export function DueChores({ yours, theirs, still, house }: { yours: DueChore[]; 
     />
   );
   return (
-    <div ref={box} className="flex min-w-0 flex-col gap-section" {...walk}>
-      <Block title="Sua vez" count={yours.length || null} opens={{ label: "Nova tarefa", form: <NewChore members={house.members} /> }}>
-        {yours.length === 0 ? <Empty>{theirs.length === 0 ? "Nada para agora." : "Nada na sua vez."}</Empty> : null}
-        <Rows close="two">{yours.map((c) => row(c, house.turns.has(c.chore_id) ? null : " · sem vez definida"))}</Rows>
-        {theirs.length === 0 ? <StillRow count={still} /> : null}
-      </Block>
-      {theirs.map((t, i) => (
-        <Block key={t.id} title={`Com ${t.name}`} count={t.chores.length}>
-          <Rows close="two">{t.chores.map((c) => row(c, null))}</Rows>
-          {i === theirs.length - 1 ? <StillRow count={still} /> : null}
+    <>
+      <Opener phone dock="main" label="Nova tarefa">
+        <NewChore members={house.members} />
+      </Opener>
+      <div ref={box} className="flex min-w-0 flex-col gap-section" {...walk}>
+        <Block title="Sua vez" count={yours.length || null}>
+          {yours.length === 0 ? <Empty>{theirs.length === 0 ? "Nada para agora." : "Nada na sua vez."}</Empty> : null}
+          <Rows close="two">{yours.map((c) => row(c, house.turns.has(c.chore_id) ? null : " · sem vez definida"))}</Rows>
+          {theirs.length === 0 ? <StillRow count={still} /> : null}
         </Block>
-      ))}
-      {pane}
-    </div>
+        {theirs.map((t, i) => (
+          <Block key={t.id} title={`Com ${t.name}`} count={t.chores.length}>
+            <Rows close="two">{t.chores.map((c) => row(c, null))}</Rows>
+            {i === theirs.length - 1 ? <StillRow count={still} /> : null}
+          </Block>
+        ))}
+        {pane}
+      </div>
+    </>
   );
 }
 const NONE: never[] = [];
