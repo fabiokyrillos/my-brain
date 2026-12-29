@@ -32,7 +32,7 @@ const FILE_LOOKS = {
   /** One of two or three side by side, in a dashed edge. */
   drop: "press inline-flex min-h-field min-w-0 flex-1 basis-28 items-center justify-center gap-2 rounded-field border-2 border-dashed border-control bg-card px-3 text-center text-label",
   /** The only line of a block with nothing in it. */
-  line: "press flex min-h-row w-full items-center gap-3 rounded-field border-y border-line text-label",
+  line: "press flex min-h-row w-full items-center gap-3 border-y border-line text-label",
 };
 type Chooses = { label: string; accept: string; disabled: boolean; chosen: (files: File[]) => void };
 
