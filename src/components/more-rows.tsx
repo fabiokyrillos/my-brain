@@ -1,0 +1,36 @@
+"use client";
+
+import { useState } from "react";
+import { Rows } from "./block";
+import { button } from "./button";
+
+/** The lists of which all was asked for, for as long as the app is open: the way back from one of them finds it as it was. */
+const opened = new Set<string>();
+
+/** A list of which the `first` lines are seen, and the `rest` once it is asked for by its `more`: "Ver os 15". `id`: what it is remembered by. */
+export function MoreRows({ id, label, first, rest, more, lines = Rows }: { id: string; label: string; first: React.ReactNode; rest: React.ReactNode[]; more: string; lines?: React.ComponentType<{ label?: string; children: React.ReactNode }> }) {
+  const [all, setAll] = useState(() => opened.has(id));
+  const List = lines;
+  return (
+    <>
+      <List label={label}>
+        {first}
+        {all ? rest : null}
+      </List>
+      {rest.length > 0 ? (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => {
+            if (all) opened.delete(id);
+            else opened.add(id);
+            setAll(!all);
+          }}
+          className={`self-start ${button.tonal}`}
+        >
+          {all ? "Ver menos" : more}
+        </button>
+      ) : null}
+    </>
+  );
+}

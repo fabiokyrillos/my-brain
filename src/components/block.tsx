@@ -213,7 +213,7 @@ export function Row({
   href?: string;
   out?: boolean;
   /** What the whole line does, when it does not lead to a page. */
-  onPress?: () => void;
+  onPress?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   /** That opens a dialog. */
   dialog?: boolean;
   /** `name`: what the control is called, "Editar: …". */

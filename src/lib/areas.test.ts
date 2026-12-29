@@ -39,6 +39,7 @@ test("one page is in use at most", () => {
     ["/nos?ver=viagens&lista=paises", ["Viagens"]],
     ["/nos?ver=viagens&visao=custos", ["Viagens"]],
     ["/nos?ver=viagens&lista=cidades", ["Cidades"]],
+    ["/nos?ver=viagens&lista=cidades&fotos=1", ["Cidades"]],
     ["/nos?ver=viagens&cidade=a", ["Cidades"]],
     ["/nos?ver=viagens&dica=a", ["Cidades"]],
     ["/nos?ver=viagens&dica=a&parada=b", ["Viagens"]],
@@ -55,8 +56,8 @@ test("the pages of Finanças lead to how each was left, and Compromissos to the 
 });
 
 test("what is inside an area has it as the first step of its way", () => {
-  const inside = ["/financas/compromissos", "/financas/novo", "/mais/arrumar", "/nos?viagem=a", "/nos?ver=lugares&lugar=a", "/nos?ver=viagens&lista=paises", "/nos?ver=viagens&visao=custos&ordem=recente", "/registros?id=a", "/registros?novo=1"];
-  const not = ["/", "/financas", "/lar?ver=datas", "/nos", "/nos?ver=viagens&visao=feitas", "/nos?ver=viagens&lista=cidades", "/nos?ver=viagens&lista=cidades&visao=custos", "/registros?q=pao", "/mais", "/pendencias"];
+  const inside = ["/financas/compromissos", "/financas/novo", "/mais/arrumar", "/nos?viagem=a", "/nos?ver=lugares&lugar=a", "/nos?ver=viagens&lista=paises", "/nos?ver=viagens&visao=custos&ordem=recente", "/nos?ver=viagens&lista=cidades&fotos=1", "/registros?id=a", "/registros?novo=1"];
+  const not = ["/", "/financas", "/lar?ver=datas", "/nos", "/nos?ver=viagens&visao=feitas", "/nos?ver=viagens&lista=cidades", "/nos?ver=viagens&lista=cidades&fotos=0", "/nos?ver=viagens&lista=cidades&visao=custos", "/registros?q=pao", "/mais", "/pendencias"];
   assert.deepEqual(inside.filter((a) => !isInside(...at(a))), []);
   assert.deepEqual(not.filter((a) => isInside(...at(a))), []);
 });

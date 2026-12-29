@@ -27,11 +27,12 @@ type RowOf<K extends keyof Named> = Named[K][number] & { id: string };
 
 /** Every file that the rows the member may read name. Throws when one of the lists cannot be read. */
 export async function readFiles(db: SupabaseClient) {
-  const [attachments, visit_photos, tip_photos, cities] = await Promise.all([
+  const [attachments, visit_photos, tip_photos, cities, trips] = await Promise.all([
     every<RowOf<"attachments">>(db, "attachments", "id, entry_id, bucket, storage_path, thumb_path, file_name"),
     every<RowOf<"visit_photos">>(db, "visit_photos", "id, visit_id, bucket, path, thumb_path"),
     every<RowOf<"tip_photos">>(db, "tip_photos", "id, tip_id, bucket, path, thumb_path, tip:city_tips(title)"),
     every<RowOf<"cities">>(db, "cities", "id, name, cover_path, cover_thumb_path"),
+    every<RowOf<"trips">>(db, "trips", "id, title, cover_path, cover_thumb_path"),
   ]);
-  return filesOf({ attachments, visit_photos, tip_photos, cities });
+  return filesOf({ attachments, visit_photos, tip_photos, cities, trips });
 }

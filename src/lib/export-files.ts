@@ -16,20 +16,21 @@ export const FILES_FAILED = `${EXPORT}?falhou=anexos`;
 export const filesName = (now: Date, timeZone: string) => `my-brain-arquivos-${localParts(now, timeZone).date}.zip`;
 
 type Path = string | null;
-/** The rows that name files, as they are read. The bucket is that of the row, but for a cover, whose row has none. */
+/** The rows that name files, as they are read. The bucket is that of the row, but for the cover of a city and the photo of a trip, whose rows have none. */
 export type Named = {
   attachments: { entry_id: string; bucket: string; storage_path: string; thumb_path: Path; file_name: string | null }[];
   visit_photos: { visit_id: string; bucket: string; path: string; thumb_path: Path }[];
   tip_photos: { tip_id: string; bucket: string | null; path: Path; thumb_path: Path; tip: { title: string } | null }[];
   cities: { id: string; name: string; cover_path: Path; cover_thumb_path: Path }[];
+  trips: { id: string; title: string; cover_path: Path; cover_thumb_path: Path }[];
 };
 const COVERS = "city-tip-photos";
 
-/** `of` and `id`: the record, the visit, the tip or the city that it is of. */
-export type Stored = { bucket: string; path: string; of: "registro" | "visita" | "dica" | "cidade"; id: string; name: string | null };
+/** `of` and `id`: the record, the visit, the tip, the city or the trip that it is of. */
+export type Stored = { bucket: string; path: string; of: "registro" | "visita" | "dica" | "cidade" | "viagem"; id: string; name: string | null };
 
 /** Every file that the rows name, each once: the file itself, then its small copy. */
-export function filesOf({ attachments, visit_photos, tip_photos, cities }: Named): Stored[] {
+export function filesOf({ attachments, visit_photos, tip_photos, cities, trips }: Named): Stored[] {
   const files = new Map<string, Stored>();
   const add = (bucket: string | null, paths: Path[], about: Pick<Stored, "of" | "id" | "name">) => {
     for (const path of paths) if (bucket && path && !files.has(`${bucket}/${path}`)) files.set(`${bucket}/${path}`, { bucket, path, ...about });
@@ -38,6 +39,7 @@ export function filesOf({ attachments, visit_photos, tip_photos, cities }: Named
   for (const p of visit_photos) add(p.bucket, [p.path, p.thumb_path], { of: "visita", id: p.visit_id, name: null });
   for (const p of tip_photos) add(p.bucket, [p.path, p.thumb_path], { of: "dica", id: p.tip_id, name: p.tip?.title ?? null });
   for (const c of cities) add(COVERS, [c.cover_path, c.cover_thumb_path], { of: "cidade", id: c.id, name: c.name });
+  for (const t of trips) add(COVERS, [t.cover_path, t.cover_thumb_path], { of: "viagem", id: t.id, name: t.title });
   return [...files.values()];
 }
 
@@ -52,7 +54,7 @@ const FOLDERS: Record<string, string> = {
   "entry-files": "os anexos dos registros",
   "place-photos": "as fotos das visitas",
   "experience-photos": "as fotos das visitas que vieram do app antigo",
-  "city-tip-photos": "as fotos das dicas e as capas das cidades",
+  "city-tip-photos": "as fotos das dicas, as capas das cidades e as fotos das viagens",
   "tip-photos": "as fotos das dicas que vieram do app antigo",
 };
 
@@ -70,7 +72,7 @@ export function filesReadMe({ name, now, timeZone }: Who, { folders, asked, came
     "O que tem aqui",
     "",
     "LEIA-ME.txt: este texto.",
-    "arquivos.csv: a lista dos arquivos, um em cada linha: a pasta, o caminho, de que ele é (registro, visita, dica ou cidade), o código e o nome disso, e se ele veio.",
+    "arquivos.csv: a lista dos arquivos, um em cada linha: a pasta, o caminho, de que ele é (registro, visita, dica, cidade ou viagem), o código e o nome disso, e se ele veio.",
     ...folders.map((folder) => `${folder}/: ${FOLDERS[folder] ?? "outros arquivos do My Brain"}.`),
     "",
     "As pastas têm o nome do lugar onde o My Brain guarda cada arquivo, e dentro delas o caminho é o mesmo de lá. Os arquivos estão como estão guardados. Uma foto pode ter ao lado a sua cópia pequena: para guardar tudo de volta são precisas as duas.",

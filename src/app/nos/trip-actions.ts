@@ -2,9 +2,11 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { deleteTripWithFiles } from "@/lib/covers";
 import { whileSaying } from "@/lib/house";
 import { CHANGED_SINCE } from "@/lib/put-off";
 import { requireSession } from "@/lib/session";
+import { isId } from "@/lib/text";
 import {
   cityIdFor,
   copyChecklist,
@@ -48,8 +50,8 @@ export async function writeTrip(_: Notice, form: FormData): Promise<Notice> {
 
 export async function deleteTrip(_: Notice, form: FormData): Promise<Notice> {
   const { supabase } = await requireSession();
-  const { error } = await supabase.from("trips").delete().eq("id", get(form, "id"));
-  if (error) return "Não consegui excluir a viagem. Tente de novo.";
+  const id = get(form, "id");
+  if (!isId(id) || (await deleteTripWithFiles(supabase, id)) === "failed") return "Não consegui excluir a viagem. Tente de novo.";
   refresh();
   redirect("/nos?ver=viagens");
 }

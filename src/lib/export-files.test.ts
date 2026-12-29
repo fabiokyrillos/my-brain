@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { type Named, type Stored, entryOf, filesName, filesOf, filesReadMe, filesZip, listLine } from "./export-files.ts";
 
-const none: Named = { attachments: [], visit_photos: [], tip_photos: [], cities: [] };
+const none: Named = { attachments: [], visit_photos: [], tip_photos: [], cities: [], trips: [] };
 const file = (over: Partial<Stored>): Stored => ({ bucket: "b", path: "p.jpg", of: "visita", id: "1", name: null, ...over });
 
 test("each table names its files, and the small copies", () => {
@@ -15,6 +15,10 @@ test("each table names its files, and the small copies", () => {
     visit_photos: [{ visit_id: "v1", bucket: "experience-photos", path: "x/1.jpg", thumb_path: null }],
     tip_photos: [{ tip_id: "t1", bucket: "tip-photos", path: "y/1.jpg", thumb_path: "y/1-320.jpg", tip: { title: "Uma dica" } }],
     cities: [{ id: "c1", name: "Uma cidade", cover_path: "covers/c1/1.jpg", cover_thumb_path: "covers/c1/1-480.jpg" }],
+    trips: [
+      { id: "g1", title: "Uma viagem", cover_path: "covers/viagens/g1/1.jpg", cover_thumb_path: "covers/viagens/g1/1-480.jpg" },
+      { id: "g2", title: "Sem foto", cover_path: null, cover_thumb_path: null },
+    ],
   });
   assert.deepEqual(files.map((f) => [entryOf(f), f.of, f.id, f.name]), [
     ["entry-files/e1/a", "registro", "e1", "nota.pdf"],
@@ -25,6 +29,8 @@ test("each table names its files, and the small copies", () => {
     ["tip-photos/y/1-320.jpg", "dica", "t1", "Uma dica"],
     ["city-tip-photos/covers/c1/1.jpg", "cidade", "c1", "Uma cidade"],
     ["city-tip-photos/covers/c1/1-480.jpg", "cidade", "c1", "Uma cidade"],
+    ["city-tip-photos/covers/viagens/g1/1.jpg", "viagem", "g1", "Uma viagem"],
+    ["city-tip-photos/covers/viagens/g1/1-480.jpg", "viagem", "g1", "Uma viagem"],
   ]);
 });
 
@@ -58,6 +64,8 @@ const who = { name: "Alguém", now: new Date("2031-05-18T01:30:00Z"), timeZone: 
 
 test("the text says how many were asked for, how many came and how many were not found", () => {
   const all = filesReadMe(who, { folders: ["entry-files", "nova"], asked: 2, came: 2 });
+  assert.match(all, /\(registro, visita, dica, cidade ou viagem\)/);
+  assert.match(filesReadMe(who, { folders: ["city-tip-photos"], asked: 1, came: 1 }), /city-tip-photos\/: as fotos das dicas, as capas das cidades e as fotos das viagens\.\r\n/);
   assert.match(all, /Feita em .*17.* às 22:30 \(America\/Recife\)\.\r\n/);
   assert.match(all, /entry-files\/: os anexos dos registros\.\r\nnova\/: outros arquivos do My Brain\.\r\n/);
   assert.match(all, /Pedidos: 2 arquivos\.\r\nVieram: 2 arquivos\.\r\n\r\n/);

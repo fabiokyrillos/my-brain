@@ -36,7 +36,7 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
       const filter = { status: oneOf(TIP_FILTERS, param("mostrar")) ?? "fazer", category: param("cat"), mustSee: param("imperdiveis") === "1", query: param("q") };
       return <CityView db={db} id={param("cidade")} f={filter} from={from} />;
     }
-    return <TripsView db={db} list={oneOf(TRIP_LISTS, param("lista")) ?? "viagens"} query={param("q")} map={param("mapa") === "brasil" ? "state" : "country"} asked={param("visao")} order={oneOf(COST_ORDER_KEYS, param("ordem")) ?? "cara"} />;
+    return <TripsView db={db} list={oneOf(TRIP_LISTS, param("lista")) ?? "viagens"} query={param("q")} photos={param("fotos") === "1"} map={param("mapa") === "brasil" ? "state" : "country"} asked={param("visao")} order={oneOf(COST_ORDER_KEYS, param("ordem")) ?? "cara"} />;
   };
 
   return (

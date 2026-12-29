@@ -56,6 +56,7 @@ export function UsHead({ unnamed = <NameToCome /> }: { unnamed?: React.ReactNode
   }
   if (trips && has("parada") && (has("cidade") || has("dica"))) return <PageHead title={unnamed} back={<BackLink href={TRIPS}>Viagens</BackLink>} />;
   if (trips && params.get("lista") === "paises") return <PageHead title="Onde já estivemos" back={<BackLink href={partOfTrips("mapa")}>Viagens</BackLink>} />;
+  if (params.get("lista") === "cidades" && params.get("fotos") === "1" && !["cidade", "dica", "viagem"].some(has)) return <PageHead title="Fotos das cidades" back={<BackLink href="/nos?ver=viagens&lista=cidades">Todas as cidades</BackLink>} />;
   if (hasOwnHead((name) => params.get(name)?.trim() ?? "")) return <PageHead title="Custos" back={<BackLink href={TRIPS}>Viagens</BackLink>} />;
   if (["lugar", "cidade", "dica"].some(has)) return <PageHead title={unnamed} back={<BackLink href={has("lugar") ? "/nos?ver=lugares" : "/nos?ver=viagens&lista=cidades"}>Voltar</BackLink>} trailing />;
   return (

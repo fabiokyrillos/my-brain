@@ -169,7 +169,7 @@ export default async function TodayPage() {
           </Block>
         </Place>
 
-        {hasTrip ? <Place at={place.trip}>{trip ? <TripCard trip={trip} today={today} /> : <p className="text-meta text-muted">Não consegui ver se há uma viagem perto.</p>}</Place> : null}
+        {hasTrip ? <Place at={place.trip}>{trip ? <TripCard db={db} trip={trip} today={today} /> : <p className="text-meta text-muted">Não consegui ver se há uma viagem perto.</p>}</Place> : null}
 
         <Place at={place.board}>
           <Part what="Não consegui ler o mural agora." safe="Os recados estão guardados." waiting={<PartShapes><RowsShape rows={2} control /></PartShapes>} read={board}>

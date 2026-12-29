@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { deleteCityWithFiles } from "@/lib/covers";
+import { type Cover, deleteCityWithFiles, deleteTripWithFiles, readCovers, readOwnPhotos } from "@/lib/covers";
 import { dayText, daysLeft, houseToday, rows } from "@/lib/house";
 import type { RegionKind } from "@/lib/regions";
 import { fold } from "@/lib/text";
@@ -60,11 +60,28 @@ export const readStops = (db: Db, trip: string) =>
   rows<Stop>(db.from("trip_stops").select("id, city_id, starts_on, ends_on, notes").eq("trip_id", trip).order("starts_on").order("ends_on"), "stops");
 type StopCity = { trip_id: string; cities: Pick<City, "id" | "country_code" | "state_code"> };
 const stopCities = cache((db: Db) => rows<StopCity>(db.from("trip_stops").select("trip_id, cities(id, country_code, state_code)").order("starts_on").order("ends_on"), "first stops"));
-/** The city of the first stop of each trip, by the trip's id: its picture stands for the trip. */
-export async function firstCities(db: Db) {
+/** The city of the first stop of each trip, by the trip's id. */
+async function firstCities(db: Db) {
   const first = new Map<string, StopCity["cities"]>();
   for (const s of await stopCities(db)) if (!first.has(s.trip_id)) first.set(s.trip_id, s.cities);
   return first;
+}
+/** How many trips begin in each city, by its id: those where some do. */
+export async function tripsBeginning(db: Db) {
+  const begin = new Map<string, number>();
+  for (const { id } of (await firstCities(db)).values()) begin.set(id, (begin.get(id) ?? 0) + 1);
+  return begin;
+}
+/** `cover`: null when there is no photo, and then the outline of its first `city` stands for it (`tripStand`). `own`: it is of the trip itself, whatever that city has (`cityCover`). */
+export type TripPhoto = { cover: Cover | null; own: boolean; city: StopCity["cities"] | null; cityCover: Cover | null };
+/** Whose photo each trip has, asked by its id: its own; without one, that of the city of its first stop; without that, none. */
+export async function readTripPhotos(db: Db) {
+  const [own, firsts, covers] = await Promise.all([readOwnPhotos(db), firstCities(db), readCovers(db)]);
+  return (trip: string): TripPhoto => {
+    const [mine, city] = [own.get(trip), firsts.get(trip) ?? null];
+    const cityCover = (city && covers.get(city.id)) ?? null;
+    return { cover: mine ?? cityCover, own: mine !== undefined, city, cityCover };
+  };
 }
 /** The cities that more than one trip stopped in: nobody knows in which of them a tip was done. */
 export async function sharedCities(db: Db) {
@@ -330,7 +347,8 @@ export async function undoTrip(db: Db, d: TripDone): Promise<string | null> {
     (await db.from(table).delete().eq("id", d.id).select(columns).maybeSingle()).data as unknown as Record<string, string> | null;
   if (d.did === "trip" || d.did === "stop") {
     const stop = d.did === "stop" ? ((await remove("trip_stops", "id, cities(name)")) as unknown as { cities: { name: string } } | null) : null;
-    const trip = d.did === "trip" ? await remove("trips", "title") : null;
+    const gone = d.did === "trip" ? await deleteTripWithFiles(db, d.id) : null;
+    const trip = gone === "failed" ? null : gone;
     await deleteCities(db, d.cities);
     return trip ? `Viagem apagada: ${trip.title}` : stop ? `Parada apagada: ${stop.cities.name}` : null;
   }
