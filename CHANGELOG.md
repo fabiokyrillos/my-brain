@@ -2,7 +2,7 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
-## 4.16.0 · média · 2026-12-28
+## 4.16.0 · média · 2026-12-29
 Casa mais curta, e compras sem abrir janela
 - Tarefas mostra primeiro as da sua vez; as feitas viraram uma linha por dia.
 - Em Compras, escreva um item atrás do outro. "2 kg de tomate" já separa a quantidade.
