@@ -257,11 +257,18 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 77. "Resumo" of a trip changes with the moment.
 78. In a trip, what has nothing is not there.
 79. A paper in the jar never leaves it, in a trip either.
-80. The photo of a trip is that of its first city, and says so.
+80. The photo of a trip is that of its first city, and says so (since phase 62, only when it has none of its own: item 85).
 81. What stands for a photo has the colour and the outline of its place.
 82. One viewer for every large photo.
 83. The field of a list is written in the page in the checklist of a trip too, by the same code as "Compras".
-84. A photo of the trip itself is for later, if the owner wants it: it needs the database.
+84. A photo of the trip itself is for later, if the owner wants it: it needs the database. Made in phase 62.
+85. A trip has its own photo, or that of its first city, or the outline of its place, in this order (section 28).
+86. Wikimedia is asked for one city at a time, the one on the screen, after a press.
+87. "Lugares" is one page, and its map is asked for.
+88. A visit is a place, stars and a photo; the rest is optional, and said to be there.
+89. The stars go in halves, and never round what is saved.
+90. The head with a photo is that of whatever is known by its photo.
+91. A paper is only its words on a phone.
 
 ## 12. Finanças opens with what is left (phase 44)
 
@@ -416,3 +423,14 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 6. **From 1280 px "Resumo" has three columns**, and they are the parts of the tabs, not copies.
 7. **A large photo is seen in one way**: over everything, whole, on near-black. To the side it passes, down it closes, two fingers or a double tap make it larger, up to three times; the keyboard does the same. Only the ones beside it are read ahead.
 8. **A tip or a city with no photo keeps its drawing; a trip with none is a quiet colour with the outline of its place**, and offers "Escolher foto".
+## 28. Cities, places and "Retrospectiva" (phase 62)
+
+1. "Cidades" has three weights: the next city, large; those with tips or a trip, as tiles; the others, one line each. A city with nothing never has the room of one with eleven tips.
+2. The photos of the cities are chosen in a round, a page of its own: one city, one photo, one press, and the next is there while the last is saved. It is offered by a quiet card, which "Agora não" puts away until there are more cities with no photo.
+3. A trip, a city and a place have the same head: the photo, a state in yellow, the name and one line. With no photo it is the outline of the place, or the icon of its kind.
+4. "Lugares" opens on "Quero ir", because it is what is looked for before going out, and each line has "Fomos". The search and the filter work over both lists, and each result says which it is.
+5. The map is beside the lists on a computer of 1280 px or more, and a line and its pin answer each other; on a phone nothing of it is loaded before "Mapa".
+6. "Registrar visita" is seen whole on a phone. What was optional before still is, under "Mais detalhes", which opens by itself when something in it is refused.
+7. In a place, the visits are lines of time and no cards; the line opens its editing.
+8. "Retrospectiva" begins with the year and its moments. "Para lembrar" is only on a computer, and "O potinho" and "Em números" are two small cards at the end.
+9. "Rever o ano" needs three moments out of the jar.
