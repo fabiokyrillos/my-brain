@@ -27,6 +27,7 @@ test("another area or tab, or the way back by a link, only fades", () => {
     ["/nos?ver=viagens&viagem=1", "/nos"],
     ["/nos?ver=viagens&dica=1", "/nos?ver=viagens&cidade=1"],
     ["/nos?ver=viagens&viagem=1&aba=fotos", "/nos?ver=viagens&viagem=1"],
+    ["/nos?ver=viagens&viagem=1&aba=roteiro", "/nos?ver=viagens&viagem=1&aba=custos&cidade=2"],
     ["/financas/compromissos", "/financas"],
   ]) assert.equal(moveOf(from, to), "fade", `${from} ${to}`);
 });
@@ -36,6 +37,8 @@ test("a filter, a month, an order, the same page, a record beside its list and t
     ["/financas?mes=2031-05", "/financas?mes=2031-04"],
     ["/financas/lancamentos", "/financas/lancamentos?categoria=1&visao=meses"],
     ["/nos?ver=viagens&viagem=1", "/nos?ver=viagens&viagem=1"],
+    ["/nos?ver=viagens&viagem=1&aba=custos", "/nos?ver=viagens&viagem=1&aba=custos&cidade=2"],
+    ["/nos?ver=viagens&viagem=1&aba=custos&cidade=2", "/nos?ver=viagens&viagem=1&aba=custos&subcategoria=3"],
     ["/nos?lista=cidades&fotos=1&cidade=1", "/nos?lista=cidades&fotos=1&cidade=2"],
     ["/login", "/"],
   ]) assert.equal(moveOf(from, to), null, `${from} ${to}`);
@@ -48,6 +51,7 @@ test("each thing of Nós is a page of its own; a list, a tab, a filter and the r
   assert.equal(new Set(["", "viagem=1", "viagem=2", "ver=lugares&lugar=3", "cidade=4", "cidade=4&dica=5"].map(of)).size, 6);
   assert.equal(of("ver=viagens&lista=cidades"), of("ver=lugares&q=mar"));
   assert.equal(of("viagem=1&aba=custos"), of("ver=viagens&viagem=1"));
+  assert.equal(of("viagem=1&aba=custos&cidade=2"), of("viagem=1"));
   assert.equal(of("cidade=1&mostrar=feitas&q=a"), of("cidade=1&parada=2"));
   assert.equal(of("lista=cidades&fotos=1&cidade=1"), of("lista=cidades&fotos=1&cidade=2"));
 });

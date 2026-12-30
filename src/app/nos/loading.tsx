@@ -5,6 +5,7 @@ import { PageLoading } from "@/components/loading";
 import { CardsShape, FiguresShape, LineShape, PapersShape, PictureShape, RowsShape, SquaresShape, TextShape } from "@/components/shapes";
 import { ALBUM } from "@/lib/trip-address";
 import { UsHead } from "../heads";
+import { lastInCards } from "./past-trips";
 
 /** What the address asks for, in its shape. */
 function Shape({ params }: { params: URLSearchParams }) {
@@ -17,7 +18,7 @@ function Shape({ params }: { params: URLSearchParams }) {
       </>
     );
   }
-  if (view === "lugares" ? params.get("lugar") : params.get("cidade") && !params.get("dica")) {
+  if (view === "lugares" ? params.get("lugar") : params.get("cidade") && !params.get("dica") && !params.get("viagem")) {
     return (
       <>
         <LineShape look="segments" />
@@ -88,7 +89,7 @@ function Shape({ params }: { params: URLSearchParams }) {
     <>
       <span className="block h-64 rounded-panel bg-well" />
       <RowsShape rows={2} lead="tile" />
-      <RowsShape rows={6} lead="tile" amount />
+      {lastInCards() ? <CardsShape cards={6} tiles /> : <RowsShape rows={6} lead="tile" amount />}
     </>
   );
 }

@@ -54,6 +54,7 @@ test("each page says what it is, and nothing more", async () => {
     ["/nos?ver=lugares", "Nós, Lugares"],
     ["/nos?ver=retrospectiva&ano=2029", "Nós, Retrospectiva, 2029"],
     [`/nos?viagem=${id(1)}`, "Nós, Viagens, Serra em família"],
+    [`/nos?viagem=${id(1)}&aba=custos&cidade=${id(2)}`, "Nós, Viagens, Serra em família"],
     [`/nos?cidade=${id(2)}&parada=${id(9)}`, "Nós, Cidades, Vila Aurora"],
     [`/nos?dica=${id(3)}`, "Nós, Dicas, Mirante do sino"],
     [`/nos?ver=lugares&lugar=${id(4)}`, "Nós, Lugares, Casa do Pão"],

@@ -37,6 +37,7 @@ test("one page is in use at most", () => {
     ["/lar?ver=datas", ["Datas"]],
     ["/nos", ["Viagens"]],
     ["/nos?ver=viagens&viagem=a&aba=custos", ["Viagens"]],
+    ["/nos?ver=viagens&viagem=a&aba=custos&cidade=b", ["Viagens"]],
     ["/nos?ver=viagens&lista=paises", ["Viagens"]],
     ["/nos?ver=viagens&visao=custos", ["Viagens"]],
     ["/nos?ver=viagens&lista=cidades", ["Cidades"]],

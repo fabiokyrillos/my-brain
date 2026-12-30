@@ -4,7 +4,7 @@ import { shortDay } from "@/lib/time";
 import { Badge } from "./badge";
 import { Icon, type IconName } from "./icons";
 import { LinkPending } from "./link-pending";
-import { Surface } from "./surface";
+import { Surface, holdsFocus } from "./surface";
 
 /** A list of things known by their picture: one column on a phone, two or three where the page has the room. `one`: always one, for what is known by its words. */
 export function Cards({ one = false, children }: { one?: boolean; children: React.ReactNode }) {
@@ -68,9 +68,28 @@ export function VersionCard({ version, size, date, name, lines, current }: Relea
   );
 }
 
-/** The same where the picture is most of it: two columns on a phone, three or four where the page has the room; `most`: three, in a column of it. */
-export function Tiles({ most = 4, children }: { most?: 3 | 4; children: React.ReactNode }) {
-  return <ul className={`grid grid-cols-2 gap-x-3 gap-y-5 ${most === 3 ? "@min-[72rem]/page:grid-cols-3" : "@min-[46rem]/page:grid-cols-3 @min-[63rem]/page:grid-cols-4"}`}>{children}</ul>;
+/** The same where the picture is most of it: two columns on a phone, three or four where the page has the room; `most`: three, in a column of it; `close`: they are cards, whose edges part them, and with large text on a phone one column. */
+export function Tiles({ most = 4, close = false, children }: { most?: 3 | 4; close?: boolean; children: React.ReactNode }) {
+  return <ul className={`grid ${close ? "grid-cols-1 gap-3 @min-[17rem]/page:grid-cols-2" : "grid-cols-2 gap-x-3 gap-y-5"} ${most === 3 ? "@min-[72rem]/page:grid-cols-3" : "@min-[46rem]/page:grid-cols-3 @min-[63rem]/page:grid-cols-4"}`}>{children}</ul>;
+}
+
+/** One of them as a card of its own, for `close`: the picture (3:2, `size-full`) from edge to edge, the name in two lines at most, a line and an `amount`. */
+export function PhotoTile({ href, picture, title, line, amount, className = "" }: { href: string; picture: React.ReactNode; title: string; line: string; amount?: string | null; className?: string }) {
+  return (
+    <Surface as="li" on="card" pressable room="" className={`flex min-w-0 flex-col overflow-hidden ${holdsFocus} ${className}`}>
+      <span className="block aspect-3/2 w-full shrink-0">{picture}</span>
+      <div className="flex min-w-0 flex-col gap-0.5 p-3 wrap-anywhere">
+        <h3>
+          <Link href={href} className="stretch outline-none">
+            <span className="line-clamp-2">{title}</span>
+            <LinkPending />
+          </Link>
+        </h3>
+        {line ? <p className="text-meta text-muted">{line}</p> : null}
+        {amount ? <p className="fit-label/6 font-semibold whitespace-nowrap">{amount}</p> : null}
+      </div>
+    </Surface>
+  );
 }
 
 /** One of them, a link as a whole: the picture (4:3), and under it the name and its lines. */

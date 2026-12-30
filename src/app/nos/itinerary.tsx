@@ -33,8 +33,9 @@ export const KindIcon = ({ kind }: { kind: Booked["kind"] }) => (
  * day, a booking that is in none. The line opens the editing, beside the list where there is room. `within`: it is a part
  * of "Resumo", where a phone has it short and only a computer has its two controls; null in its own tab. `first`: the
  * control of a new stop is the first of that page; `tips`: each stop leads to the tips of its city, as the page has them nowhere else.
+ * `spent`: what each city cost, by its id, said under its first stop; `rest`: what is of none of them.
  */
-export function Itinerary({ trip, stops, bookings, cities, countries, today, within = null }: { trip: string; stops: StopLine[]; bookings: Booked[]; cities: Offered[]; countries: Country[]; today: string; within?: { first: boolean; tips: boolean } | null }) {
+export function Itinerary({ trip, stops, bookings, cities, countries, today, within = null, spent = {}, rest = null }: { trip: string; stops: StopLine[]; bookings: Booked[]; cities: Offered[]; countries: Country[]; today: string; within?: { first: boolean; tips: boolean } | null; spent?: Record<string, { amount: string; href: string }>; rest?: { words: string; href: string } | null }) {
   const { line, undated } = useMemo(() => timeline(stops, bookings), [stops, bookings]);
   const form = useMemo(() => ({ trip, cities, countries }), [trip, cities, countries]);
   const rows = useMemo(
@@ -103,6 +104,19 @@ export function Itinerary({ trip, stops, bookings, cities, countries, today, wit
                     </Row>
                   ) : null}
                   {own.map((b) => booking(b, s?.starts_on))}
+                  {s && spent[s.city_id] && stops.find((x) => x.city_id === s.city_id)?.id === s.id ? (
+                    <Row
+                      className={LOW}
+                      lead={<Icon name="money" size={22} />}
+                      href={spent[s.city_id].href}
+                      title={
+                        <>
+                          Gasto na cidade<span className="sr-only">: {s.city}</span>
+                        </>
+                      }
+                      trail={<span className="font-semibold whitespace-nowrap">{spent[s.city_id].amount}</span>}
+                    />
+                  ) : null}
                   {s && (!within || within.tips) ? (
                     <li className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5 pl-9 desk:pl-7 ${more}`}>
                       <Link href={s.tips} className={button.tonal}>
@@ -120,6 +134,14 @@ export function Itinerary({ trip, stops, bookings, cities, countries, today, wit
           <div>
             <h3 className="text-label text-muted">Sem data</h3>
             <Rows label="Reservas sem data">{undated.map((b) => booking(b))}</Rows>
+          </div>
+        ) : null}
+        {rest ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="text-label text-muted">{rest.words}</p>
+            <Link href={rest.href} className={button.tonal}>
+              Ver em Custos
+            </Link>
           </div>
         ) : null}
       </div>

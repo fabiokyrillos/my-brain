@@ -8,6 +8,7 @@ const back = (...addresses: string[]) => wayBack(after(...addresses));
 
 test("a tab, a filter and a page of a list are the same screen", () => {
   assert.equal(screenOf("/nos?ver=viagens&viagem=1&aba=custos"), "/nos?viagem=1");
+  assert.equal(screenOf("/nos?ver=viagens&viagem=1&aba=custos&cidade=2"), "/nos?viagem=1");
   assert.equal(screenOf("/nos"), screenOf("/nos?ver=viagens&visao=feitas"));
   assert.equal(screenOf("/lar?ver=tarefas"), "/lar");
   assert.equal(screenOf("/registros?q=dente&ate=2026-01-01"), "/registros");

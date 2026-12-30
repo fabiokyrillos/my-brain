@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { pill } from "./button";
+import { Icon, type IconName } from "./icons";
 import { LinkPending } from "./link-pending";
 
 export type Tab = { href: string; label: string; active: boolean };
@@ -160,6 +161,21 @@ export function SegmentButtons({ label, options, choose }: { label: string; opti
         <button key={o.label} type="button" aria-pressed={o.active} onClick={() => choose(o.label)} className={segment(o.active, true)}>
           <Thumb />
           {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The same for two ways to see one list, beside its heading: each is only an icon, with its name for who does not see it. */
+export function IconSegments({ label, options, choose, ref }: { label: string; options: (Pick<Tab, "label" | "active"> & { icon: IconName })[]; choose: (label: string) => void; ref: React.RefObject<HTMLDivElement | null> }) {
+  useThumb(ref, label, options);
+  return (
+    <div ref={ref} role="group" aria-label={label} className="relative flex shrink-0 rounded-panel bg-well p-1">
+      {options.map((o) => (
+        <button key={o.label} type="button" aria-label={o.label} title={o.label} aria-pressed={o.active} onClick={() => choose(o.label)} className={`press relative isolate grid h-control w-12 place-items-center rounded-panel outline-offset-[-2px]! desk:w-10 ${o.active ? "bg-night text-on-night" : "text-muted"}`}>
+          <Thumb />
+          <Icon name={o.icon} size={20} />
         </button>
       ))}
     </div>

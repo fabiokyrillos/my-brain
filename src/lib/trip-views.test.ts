@@ -12,7 +12,8 @@ test("the addresses are those of before, and that of Custos has its order only w
   assert.equal(costsHref("recente"), "/nos?ver=viagens&visao=custos&ordem=recente");
   assert.equal(tripPage("a"), "/nos?ver=viagens&viagem=a");
   assert.equal(tripPage("a", "geral"), "/nos?ver=viagens&viagem=a");
-  assert.equal(tripPage("a", "custos", "(nenhuma)"), "/nos?ver=viagens&viagem=a&aba=custos&subcategoria=(nenhuma)");
+  assert.equal(tripPage("a", "custos", { subcategory: "(nenhuma)" }), "/nos?ver=viagens&viagem=a&aba=custos&subcategoria=(nenhuma)");
+  assert.equal(tripPage("a", "custos", { city: "toda" }), "/nos?ver=viagens&viagem=a&aba=custos&cidade=toda");
 });
 
 test("how many trips have purchases", () => {

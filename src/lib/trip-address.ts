@@ -17,10 +17,14 @@ export const TRIP_TABS = ["geral", "roteiro", "checklist", "custos"] as const;
 export type TripTab = (typeof TRIP_TABS)[number];
 export const TAB_LABELS: Record<TripTab, string> = { geral: "Resumo", roteiro: "Roteiro", checklist: "Checklist", custos: "Custos" };
 
-/** `subcategory`: the id of the one whose purchases "Custos" shows. */
-export const tripPage = (id: string, tab?: TripTab, subcategory?: string) =>
-  `${TRIPS}&viagem=${id}${tab && tab !== "geral" ? `&aba=${tab}` : ""}${subcategory ? `&subcategoria=${encodeURIComponent(subcategory)}` : ""}`;
+/** Whose purchases "Custos" shows, one of the two: the id of a subcategory, or that of a city of the trip, "toda" for what is of the whole of it. */
+export type CostFilter = { subcategory: string; city?: undefined } | { city: string; subcategory?: undefined };
+export const tripPage = (id: string, tab?: TripTab, only?: CostFilter) =>
+  `${TRIPS}&viagem=${id}${tab && tab !== "geral" ? `&aba=${tab}` : ""}${only?.city ? `&cidade=${only.city}` : only?.subcategory ? `&subcategoria=${encodeURIComponent(only.subcategory)}` : ""}`;
 
 /** All the photos of a trip: a page of its own, named in the place of a tab. */
 export const ALBUM = "fotos";
 export const albumPage = (id: string) => `${TRIPS}&viagem=${id}&aba=${ALBUM}`;
+
+/** On a device that sees "Já fizemos" in cards. */
+export const CARDS_COOKIE = "viagens-em-cartoes";

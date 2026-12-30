@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { requireSession } from "@/lib/session";
 import { isId } from "@/lib/text";
 import { type Back, addPurchases, addedWords, putBack, takeOut } from "@/lib/trip-costs";
+import { WHOLE } from "@/lib/trip-parts";
 
 /** What was done, in words, and how "Desfazer" leaves each purchase. */
 export type Changed = { error: string } | { text: string; back: Back[] };
@@ -30,10 +31,13 @@ export async function takeFromTrip(trip: string, purchase: string): Promise<Chan
   return "error" in done ? done : { text: done.text, back: done.back ? [done.back] : [] };
 }
 
+/** What had been said of the purchase comes back from the browser: nothing, or a trip and one of its cities, or all of it. */
+const isSaidIn = (said: Back["said"]) => said == null || (isId(String(said.trip)) && (said.part === WHOLE || isId(String(said.part))));
+
 /** "Desfazer" of either: null, or why it could not. */
 export async function undoTrip(trip: string, asked: Back[]): Promise<string | null> {
   const { supabase } = await requireSession();
-  const list = (Array.isArray(asked) ? asked : []).filter((b) => typeof b?.id === "string" && isId(b.id) && ["hand", "none", "dates"].includes(b.to));
+  const list = (Array.isArray(asked) ? asked : []).filter((b) => typeof b?.id === "string" && isId(b.id) && ["hand", "none", "dates"].includes(b.to) && isSaidIn(b.said));
   if (!isId(String(trip)) || list.length === 0) return FAILED;
   const done = await putBack(supabase, trip, list).catch(() => ({ error: FAILED }));
   refresh();
