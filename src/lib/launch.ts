@@ -18,7 +18,7 @@ export const enough = (text: string) => text.trim().length >= LETTERS;
 /** Two ways of writing one name, as `launch_suggestions` tells them. */
 export const oneName = (a: string, b: string) => fold(a) === fold(b);
 
-/** The person chose something: what it leans on is theirs from here on too, as a bank is of a card and a subcategory of its category. */
+/** The person chose something: what it leans on is theirs from here on too, as "which card" is of a card and a subcategory of its category. */
 export function byHand({ filled, said }: Both, change: Partial<Filled>): Both {
   const mine: Said = Object.fromEntries(Object.keys(change).map((key) => [key, "hand"]));
   if ("subcategoryId" in change) mine.categoryId = "hand";
@@ -31,7 +31,7 @@ export function byHand({ filled, said }: Both, change: Partial<Filled>): Both {
   };
 }
 
-/** A name was chosen, or typed whole: custom fills what is empty and what it had filled itself, and nothing that the person chose or that the form began with. `known`: the categories that this kind may have. */
+/** A name was chosen, or typed whole: custom fills what is empty and what it had filled itself, and nothing that the person chose or that the form began with. Never which card, though its last use says one: that varies, and is asked. `known`: the categories that this kind may have. */
 export function byCustom({ filled, said }: Both, name: Suggestion, kind: MoneyKind, known: (category: string) => boolean): Both {
   const next = { filled: { ...filled }, said: { ...said } };
   const put = (key: keyof Filled, value: string | null) => {
@@ -43,7 +43,6 @@ export function byCustom({ filled, said }: Both, name: Suggestion, kind: MoneyKi
   put("categoryId", category);
   put("subcategoryId", category && next.filled.categoryId === category ? name.subcategory_id : null);
   put("method", name.payment_method);
-  put("bank", kind === "expense" && next.filled.method === "credit_card" && name.payment_method === "credit_card" ? name.bank : null);
   put("counterparty", kind === "income" ? name.counterparty : null);
   return next;
 }
@@ -51,7 +50,7 @@ export function byCustom({ filled, said }: Both, name: Suggestion, kind: MoneyKi
 /** The other kind: a category is of one kind only, and what was usual for the first says nothing of this one. `category`, `subcategory`: those that the form began with, when it began with this kind. */
 export function otherKind({ filled, said }: Both, category: string, subcategory: string): Both {
   const next = { filled: { ...filled, categoryId: category, subcategoryId: subcategory }, said: { ...said, categoryId: undefined, subcategoryId: undefined } as Said };
-  for (const key of ["method", "bank", "counterparty"] as const) {
+  for (const key of ["method", "counterparty"] as const) {
     if (said[key] !== "custom") continue;
     next.filled[key] = "";
     next.said[key] = undefined;
@@ -68,11 +67,11 @@ export function categoryRow<C extends { id: string }>(list: C[], used: string[],
   return { row, rest: list.filter((c) => !row.includes(c)) };
 }
 
-/** "Cartão Banco Ipê", "PIX". */
-const paidWith = (method: string | null, bank: string | null) => (method && method in PAYMENT_METHODS ? [PAYMENT_METHODS[method as PaymentMethod], method === "credit_card" && bank].filter(Boolean).join(" ") : null);
+/** "Cartão", "PIX". */
+const paidWith = (method: string | null) => (method && method in PAYMENT_METHODS ? PAYMENT_METHODS[method as PaymentMethod] : null);
 
-/** Under a name that is suggested: what it brings. "Mercado · Cartão Banco Ipê". */
-export const brings = (s: Suggestion, kind: MoneyKind, category: string | undefined) => [category, kind === "income" ? s.counterparty : paidWith(s.payment_method, s.bank)].filter(Boolean).join(" · ");
+/** Under a name that is suggested: what it brings. "Mercado · Cartão". */
+export const brings = (s: Suggestion, kind: MoneyKind, category: string | undefined) => [category, kind === "income" ? s.counterparty : paidWith(s.payment_method)].filter(Boolean).join(" · ");
 
 /** The first place of a name that has what was typed, as [before, it, after]: letters are compared without case and accents, as the search does. */
 export function cutAt(name: string, typed: string): [string, string, string] {
@@ -105,16 +104,14 @@ export const amountIs = (amount: string) => {
 };
 
 /** The line of "Mais detalhes": what is filled in it, or what is there. `subcategory`: its name. */
-export function detailsLine({ kind, method, split, subcategory, bank, repeat }: { kind: MoneyKind; method: string; split: boolean; subcategory: string; bank: string; repeat: string }) {
-  const card = kind === "expense" && method === "credit_card";
+export function detailsLine({ kind, method, split, subcategory, repeat }: { kind: MoneyKind; method: string; split: boolean; subcategory: string; repeat: string }) {
   const filled = [
     subcategory,
-    kind === "income" ? paidWith(method, null) : null,
-    card ? bank : null,
+    kind === "income" ? paidWith(method) : null,
     repeat && !split ? `Todo mês até ${monthLabel(repeat)}` : null,
   ].filter(Boolean);
   if (filled.length > 0) return filled.join(" · ");
-  const there = ["Subcategoria", kind === "income" ? "forma" : null, card ? "banco" : null, split ? null : "repetir"].filter(Boolean);
+  const there = ["Subcategoria", kind === "income" ? "forma" : null, split ? null : "repetir"].filter(Boolean);
   return there.length > 1 ? `${there.slice(0, -1).join(", ")} e ${there.at(-1)}` : there[0]!;
 }
 

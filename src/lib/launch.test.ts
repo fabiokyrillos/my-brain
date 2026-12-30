@@ -12,11 +12,11 @@ const all = () => true;
 const start = (filled: Partial<Filled> = {}, said: Said = {}) => ({ filled: { ...nothing, ...filled }, said });
 const plain = (s: string) => s.replaceAll("\u00a0", " ");
 
-test("a known name fills in all that is empty, and another one changes only what custom had filled", () => {
+test("a known name fills in all that is empty but which card, and another one changes only what custom had filled", () => {
   const one = byCustom(start(), padaria, "expense", all);
-  assert.deepEqual(one.filled, { categoryId: "mercado", subcategoryId: "padaria", method: "credit_card", bank: "Banco Ipê", counterparty: "" });
-  assert.deepEqual(Object.entries(one.said).filter(([, by]) => by).map(([key]) => key), ["categoryId", "subcategoryId", "method", "bank"]);
-  assert.deepEqual(byCustom(one, cinema, "expense", all).filled, { categoryId: "lazer", subcategoryId: "filmes", method: "credit_card", bank: "Banco Aurora", counterparty: "" });
+  assert.deepEqual(one.filled, { categoryId: "mercado", subcategoryId: "padaria", method: "credit_card", bank: "", counterparty: "" });
+  assert.deepEqual(Object.entries(one.said).filter(([, by]) => by).map(([key]) => key), ["categoryId", "subcategoryId", "method"]);
+  assert.deepEqual(byCustom(one, cinema, "expense", all).filled, { categoryId: "lazer", subcategoryId: "filmes", method: "credit_card", bank: "", counterparty: "" });
   // What the second name does not say goes with the first.
   assert.deepEqual(byCustom(one, feira, "expense", all).filled, { ...nothing, categoryId: "mercado", method: "pix" });
   assert.deepEqual(byCustom(one, { ...feira, category_id: null, payment_method: null }, "expense", all).filled, nothing);
@@ -25,7 +25,7 @@ test("a known name fills in all that is empty, and another one changes only what
 test("what the person chose is never changed, before a name or after it", () => {
   const before = byHand(start(), { categoryId: "casa" });
   const named = byCustom(before, padaria, "expense", all);
-  assert.deepEqual(named.filled, { categoryId: "casa", subcategoryId: "", method: "credit_card", bank: "Banco Ipê", counterparty: "" });
+  assert.deepEqual(named.filled, { categoryId: "casa", subcategoryId: "", method: "credit_card", bank: "", counterparty: "" });
   const after = byHand(byCustom(start(), padaria, "expense", all), { method: "pix" });
   assert.equal(byCustom(after, cinema, "expense", all).filled.method, "pix");
   assert.equal(byCustom(after, cinema, "expense", all).filled.categoryId, "lazer");
@@ -35,8 +35,10 @@ test("what the person chose is never changed, before a name or after it", () => 
 });
 
 test("a choice to leave it empty is a choice, and what a choice leans on is the person's too", () => {
-  const none = byHand(byCustom(start(), padaria, "expense", all), { bank: "" });
-  assert.deepEqual([byCustom(none, cinema, "expense", all).filled.bank, byCustom(none, feira, "expense", all).filled.method], ["", "credit_card"]);
+  for (const bank of ["", "Banco Ipê"]) {
+    const card = byHand(byCustom(start(), padaria, "expense", all), { bank });
+    assert.deepEqual([byCustom(card, cinema, "expense", all).filled.bank, byCustom(card, feira, "expense", all).filled.method], [bank, "credit_card"]);
+  }
   const sub = byHand(byCustom(start(), padaria, "expense", all), { subcategoryId: "" });
   assert.deepEqual([byCustom(sub, cinema, "expense", all).filled.categoryId, byCustom(sub, cinema, "expense", all).filled.subcategoryId], ["mercado", ""]);
 });
@@ -50,13 +52,14 @@ test("another category lets go of the subcategory, and the same one keeps it", (
 test("what the form began with stays, as in a copy, and a category that the form does not have is not filled", () => {
   const copy = start({ categoryId: "casa", method: "pix" });
   assert.deepEqual(byCustom(copy, padaria, "expense", all).filled, { ...nothing, categoryId: "casa", method: "pix" });
-  assert.deepEqual(byCustom(start(), padaria, "expense", () => false).filled, { ...nothing, method: "credit_card", bank: "Banco Ipê" });
+  assert.deepEqual(byCustom(start(), padaria, "expense", () => false).filled, { ...nothing, method: "credit_card" });
+  // Which card, from a copy or an address, stays whatever name comes after.
+  assert.equal(byCustom(start({ method: "credit_card", bank: "Banco Ipê" }), cinema, "expense", all).filled.bank, "Banco Ipê");
 });
 
-test("an income has a payer and no bank, an expense no payer", () => {
+test("an income has a payer, an expense none", () => {
   assert.deepEqual(byCustom(start(), projeto, "income", all).filled, { ...nothing, categoryId: "trabalho", counterparty: "Instituto Aurora" });
   assert.equal(byCustom(start(), projeto, "expense", all).filled.counterparty, "");
-  assert.equal(byCustom(start(), padaria, "income", all).filled.bank, "");
 });
 
 test("the other kind takes away what custom had filled, and leaves what the person chose", () => {
@@ -79,8 +82,7 @@ test("the row of categories: the five most used, the chosen one first, and the r
 });
 
 test("what a name brings, in words", () => {
-  assert.equal(brings(padaria, "expense", "Mercado"), "Mercado · Cartão Banco Ipê");
-  assert.equal(brings({ ...padaria, bank: null }, "expense", "Mercado"), "Mercado · Cartão");
+  assert.equal(brings(padaria, "expense", "Mercado"), "Mercado · Cartão");
   assert.equal(brings(feira, "expense", undefined), "PIX");
   assert.equal(brings(projeto, "income", "Trabalho"), "Trabalho · Instituto Aurora");
   assert.equal(brings({ ...projeto, counterparty: null }, "income", undefined), "");
@@ -104,16 +106,15 @@ test("what the button does", () => {
 });
 
 test("the line of the details: what is filled in, or what is there", () => {
-  const none = { kind: "expense" as const, method: "", split: false, subcategory: "", bank: "", repeat: "" };
+  const none = { kind: "expense" as const, method: "", split: false, subcategory: "", repeat: "" };
   assert.equal(detailsLine(none), "Subcategoria e repetir");
-  assert.equal(detailsLine({ ...none, method: "credit_card" }), "Subcategoria, banco e repetir");
-  assert.equal(detailsLine({ ...none, method: "credit_card", split: true }), "Subcategoria e banco");
+  assert.equal(detailsLine({ ...none, method: "credit_card" }), "Subcategoria e repetir");
+  assert.equal(detailsLine({ ...none, method: "credit_card", split: true }), "Subcategoria");
   assert.equal(detailsLine({ ...none, kind: "income" }), "Subcategoria, forma e repetir");
-  assert.equal(detailsLine({ ...none, method: "credit_card", bank: "Banco Ipê", subcategory: "Padaria" }), "Padaria · Banco Ipê");
-  // A bank is of a card, and nothing is repeated in instalments.
-  assert.equal(detailsLine({ ...none, method: "pix", bank: "Banco Ipê" }), "Subcategoria e repetir");
+  assert.equal(detailsLine({ ...none, method: "credit_card", subcategory: "Padaria" }), "Padaria");
+  // Nothing is repeated in instalments.
   assert.equal(detailsLine({ ...none, repeat: "2031-07" }), "Todo mês até julho de 2031");
-  assert.equal(detailsLine({ ...none, method: "credit_card", split: true, repeat: "2031-07" }), "Subcategoria e banco");
+  assert.equal(detailsLine({ ...none, method: "credit_card", split: true, repeat: "2031-07" }), "Subcategoria");
   assert.equal(detailsLine({ ...none, kind: "income", method: "pix" }), "PIX");
 });
 

@@ -20,3 +20,7 @@ export const TAB_LABELS: Record<TripTab, string> = { geral: "Resumo", roteiro: "
 /** `subcategory`: the id of the one whose purchases "Custos" shows. */
 export const tripPage = (id: string, tab?: TripTab, subcategory?: string) =>
   `${TRIPS}&viagem=${id}${tab && tab !== "geral" ? `&aba=${tab}` : ""}${subcategory ? `&subcategoria=${encodeURIComponent(subcategory)}` : ""}`;
+
+/** All the photos of a trip: a page of its own, named in the place of a tab. */
+export const ALBUM = "fotos";
+export const albumPage = (id: string) => `${TRIPS}&viagem=${id}&aba=${ALBUM}`;

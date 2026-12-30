@@ -9,8 +9,8 @@ import { sourceOf } from "@/lib/wikimedia";
 /**
  * The cover of a city: one of the photos of its own tips (`cover_photo_id`, which counts first), or a file under
  * `covers/<city id>/` in `city-tip-photos`, sent by a member or found at Wikimedia, and then with its credit. And the photo
- * of a trip, which only a member sends, under `covers/viagens/<trip id>/`; whose photo a trip shows is said by
- * `readTripPhotos` (trips.ts). Never log a path or a credit.
+ * of a trip, which only a member sends or copies from its album (`copyToCover`), under `covers/viagens/<trip id>/`; whose
+ * photo a trip shows is said by `readTripPhotos` (trips.ts). Never log a path or a credit.
  */
 
 type Db = SupabaseClient;
@@ -175,6 +175,24 @@ export async function saveCover(db: Db, owner: Owner, copies: { photo: Blob; thu
   return told(owner, answer);
 }
 
+/** A photo of the album of a trip as the photo of the trip: a copy of its two files, then the row, so that neither of the two goes with the other. */
+export async function copyToCover(db: Db, trip: string, from: { path: string; thumb_path: string }): Promise<Changed | string> {
+  const owner: Owner = { of: "trip", id: trip };
+  const { folder, failed } = OWNERS.trip;
+  const name = `${folder(trip)}${crypto.randomUUID()}`;
+  const said = { cover_path: `${name}.jpg`, cover_thumb_path: `${name}-320.jpg` };
+  for (const [file, to] of [[from.path, said.cover_path], [from.thumb_path, said.cover_thumb_path]]) {
+    const { error } = await db.storage.from(BUCKET).copy(file, to);
+    if (!error) continue;
+    console.error("photo copy failed", error.name);
+    await removeFiles(db, filesOf(said));
+    return failed;
+  }
+  const answer = await change(db, owner, said);
+  if (answer === "gone" || answer === "failed") await removeFiles(db, filesOf(said));
+  return told(owner, answer);
+}
+
 /** "Tirar a capa", "Tirar a foto da viagem": only the row. */
 export async function clearCover(db: Db, owner: Owner): Promise<Changed | string> {
   return told(owner, await change(db, owner, OWNERS[owner.of].none), `Não consegui tirar a ${owner.of === "city" ? "capa" : "foto"}. Tente de novo.`);
@@ -235,17 +253,32 @@ export async function deleteCityWithFiles(db: Db, city: string) {
   return !(await db.from("cities").delete().eq("id", city)).error;
 }
 
+/** Where the files of the album of a trip are (trip-album.ts). */
+const ALBUM = (trip: string) => `viagens/${trip}/`;
+
+/** The files of the two folders of a trip, that of its cover and that of its album; null when one cannot be read. */
+async function filesOfTrip(db: Db, trip: string): Promise<Stored[] | null> {
+  const lists = await Promise.all(
+    [OWNERS.trip.folder(trip), ALBUM(trip)].map(async (folder) => {
+      const { data } = await db.storage.from(BUCKET).list(folder.slice(0, -1), { limit: 1000 });
+      return data?.map((f) => ({ bucket: BUCKET, path: `${folder}${f.name}` })) ?? null;
+    }),
+  );
+  return lists.some((list) => list === null) ? null : lists.flatMap((list) => list!);
+}
+
 /**
- * Deletes a trip and every file of its folder, also one that a page closed too soon left there. The folder is read first,
- * and nothing is deleted when it cannot be; the files go once the row is gone, so that none is deleted that a trip still
- * names. Its title; null when it was not there, "failed" when it still is.
+ * Deletes a trip and every file of its folders, also one that a page closed too soon left there. The folders are read
+ * first, and nothing is deleted when they cannot be; the files go once the row is gone, so that none is deleted that a
+ * trip still names, and the folders are read again for them, as a photo may have come in between. Its title; null when it
+ * was not there, "failed" when it still is.
  */
 export async function deleteTripWithFiles(db: Db, trip: string): Promise<{ title: string } | null | "failed"> {
-  const folder = OWNERS.trip.folder(trip);
-  const { data: files, error: unread } = await db.storage.from(BUCKET).list(folder.slice(0, -1), { limit: 1000 });
-  if (unread) return "failed";
+  const before = await filesOfTrip(db, trip);
+  if (!before) return "failed";
   const { data, error } = await db.from("trips").delete().eq("id", trip).select("title").maybeSingle();
   if (error) return "failed";
-  if (files.length > 0 && data) await removeFiles(db, files.map((f) => ({ bucket: BUCKET, path: `${folder}${f.name}` })));
+  const files = data ? ((await filesOfTrip(db, trip)) ?? before) : [];
+  if (files.length > 0) await removeFiles(db, files);
   return data as { title: string } | null;
 }

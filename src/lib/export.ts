@@ -284,6 +284,7 @@ const SHEETS: Record<string, string> = {
   transactions: "os lançamentos, com as parcelas",
   trip_bookings: "as reservas das viagens",
   trip_checklist_items: "o checklist das viagens",
+  trip_photos: "a lista das fotos do álbum de cada viagem",
   trip_stops: "as paradas de cada viagem",
   trips: "as viagens",
   visit_items: "o que foi pedido em cada visita",

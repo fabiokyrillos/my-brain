@@ -2,7 +2,8 @@
 
 import { useSearchParams } from "next/navigation";
 import { PageLoading } from "@/components/loading";
-import { CardsShape, FiguresShape, LineShape, PapersShape, PictureShape, RowsShape, TextShape } from "@/components/shapes";
+import { CardsShape, FiguresShape, LineShape, PapersShape, PictureShape, RowsShape, SquaresShape, TextShape } from "@/components/shapes";
+import { ALBUM } from "@/lib/trip-address";
 import { UsHead } from "../heads";
 
 /** What the address asks for, in its shape. */
@@ -55,6 +56,7 @@ function Shape({ params }: { params: URLSearchParams }) {
         </>
       );
     }
+    if (params.get("aba") === ALBUM) return <SquaresShape squares={12} />;
     if (params.get("aba")) return <RowsShape rows={6} control />;
     return (
       <>

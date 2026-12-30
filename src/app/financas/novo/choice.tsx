@@ -16,7 +16,7 @@ const look = (on: boolean) => `${pill(on)} max-w-full rounded-panel! py-1.5 text
 /**
  * A question of the form with its likely answers as buttons. `name`: the field that is sent, unless what `other` opens has
  * it. `other`: the last button, which opens `children`, a field that then holds the answer (`takes`), or `more`, the answers
- * that are seldom given. `missing`: what is said here when it is sent with none; `optional`: the chosen one, pressed again, is let go.
+ * that are seldom given. `missing`: what is said here when it is sent with none; `optional`: the chosen one, pressed again, is let go. `aside`: one quiet word at the right of the question.
  */
 export function Choice({
   question,
@@ -29,6 +29,7 @@ export function Choice({
   custom = false,
   missing,
   optional = false,
+  aside,
   children,
 }: {
   question: string;
@@ -41,6 +42,7 @@ export function Choice({
   custom?: boolean;
   missing?: string;
   optional?: boolean;
+  aside?: string;
   children?: React.ReactNode;
 }) {
   const id = useId();
@@ -54,12 +56,12 @@ export function Choice({
     );
   };
   return (
-    <div role="group" data-choice aria-labelledby={id} aria-describedby={custom ? `${id}-custom` : undefined} className="flex min-w-0 flex-col gap-1.5">
+    <div role="group" data-choice aria-labelledby={id} aria-describedby={custom ? `${id}-custom` : aside ? `${id}-aside` : undefined} className="flex min-w-0 flex-col gap-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span id={id} data-question className="text-label">
           {question}
         </span>
-        {custom ? <ByCustom id={`${id}-custom`} /> : null}
+        {custom ? <ByCustom id={`${id}-custom`} /> : aside ? <span id={`${id}-aside`} className="text-meta font-normal text-muted">{aside}</span> : null}
       </div>
       <Checked>
         <div className="flex flex-wrap gap-2">

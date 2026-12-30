@@ -7,16 +7,16 @@ import { overWords } from "@/lib/tip-form";
 
 type Send = (copies: Copies) => Promise<string | null>;
 
-/** One photo, made small here and sent by `send`, which answers with a problem or null. */
-const sendSmall = async (file: File, send: Send): Promise<Sent> => {
+/** One photo, made small here and sent by `send`, which answers with a problem or null. `lost`: what stands for one with no answer. */
+const sendSmall = async (file: File, send: Send, lost = "Uma foto não foi enviada. Confira a conexão e tente de novo."): Promise<Sent> => {
   const copies = await shrink(file);
   if (!copies) return "unreadable";
-  return send(copies).catch(() => "Uma foto não foi enviada. Confira a conexão e tente de novo.");
+  return send(copies).catch(() => lost);
 };
 
-/** The same as `AddPhotos` for controls that the page places by itself: `choose`, what one of them is by its name, `notice`, what went wrong, whether there is `room` for more, and whether some are on their way (`busy`). */
-export function useAddPhotos({ count, max, of, send }: { count: number; max: number; of: string; send: Send }) {
-  const { sending, notice, sendAll } = useSending({ one: "Enviando a foto…", room: max - count, over: (left) => overWords(left, max, of), send: (file) => sendSmall(file, send) });
+/** The same as `AddPhotos` for controls that the page places by itself: `choose`, what one of them is by its name, `notice`, what went wrong, whether there is `room` for more, and whether some are on their way (`busy`). `over`, `words` and `all`: as in `useSending`. */
+export function useAddPhotos({ count, max, of = "", over = (left) => overWords(left, max, of), words, lost, all, send }: { count: number; max: number; of?: string; over?: (left: number) => string; words?: (answer: string, n: number) => string; lost?: string; all?: (n: number) => void; send: Send }) {
+  const { sending, notice, sendAll } = useSending({ one: "Enviando a foto…", room: max - count, over, words, all, send: (file) => sendSmall(file, send, lost) });
   return {
     room: max > count,
     busy: sending !== null,

@@ -139,9 +139,9 @@ export async function addThumb(db: Db, id: string, thumb: Blob): Promise<boolean
   return !now || Boolean(now.thumb_path);
 }
 
-// The files of a photo, of a visit or of a tip.
+// The files of a photo, of a visit, of a tip or of a trip.
 
-type Table = "visit_photos" | "tip_photos";
+type Table = "visit_photos" | "tip_photos" | "trip_photos";
 type Where = { bucket: string | null; path: string | null; thumb_path?: string | null };
 export type NewFile = Stored & { thumb_path?: string; mime_type: string; size_bytes: number };
 

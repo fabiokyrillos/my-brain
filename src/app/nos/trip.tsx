@@ -9,7 +9,9 @@ import type { Session } from "@/lib/session";
 import { counted, isId } from "@/lib/text";
 import { addDays, shortDay } from "@/lib/time";
 import { type Tip, readCityRows, readTips, tipsLeft } from "@/lib/tips";
-import { TAB_LABELS, TRIPS, type TripTab, tripPage } from "@/lib/trip-address";
+import { howMany } from "@/lib/album";
+import { ALBUM, TAB_LABELS, TRIPS, type TripTab, tripPage } from "@/lib/trip-address";
+import { albumFiles, albumPhotos, readAlbum } from "@/lib/trip-album";
 import { type Spend, purchaseCount, readSpend, toCome } from "@/lib/trip-costs";
 import { bookingsOn, codeInSight, farWords, momentDay, mustSeeFirst, nextBookings, nextWhen, nightsText, onePerCity, plainRange, stopsOn, timeline } from "@/lib/trip-days";
 import { type Trip, byGroup, readBookings, readChecklist, readCities, readCountries, readStops, readTripPhotos, readTrips, sharedCities, tripDates, tripLabel, tripLength } from "@/lib/trips";
@@ -30,7 +32,9 @@ import { Picture } from "@/components/picture";
 import { Opener } from "@/components/sheet";
 import { PHOTO_STAND, cityStand } from "@/components/stand";
 import { Tick } from "@/components/tick";
+import { AlbumHead } from "../heads";
 import { TripTabs } from "../views";
+import { AddToAlbum, Album, WholeAlbum } from "./album";
 import { Checklist, CopyChecklist } from "./checklist";
 import { cityOfStop, tipFacts, tipPage } from "./cities";
 import { Costs } from "./costs";
@@ -47,7 +51,7 @@ import { TripPhoto, type TripPhotoNow } from "./trip-photo";
 const [TIPS, PAPERS] = [5, 4];
 
 /** One trip, with its own head and tabs in the place of those of Nós. `subcategory`: the one that the address names, for "Custos". */
-export async function TripView({ session, id, tab, subcategory }: { session: Session; id: string; tab: TripTab; subcategory: string }) {
+export async function TripView({ session, id, tab, subcategory }: { session: Session; id: string; tab: TripTab | typeof ALBUM; subcategory: string }) {
   const db = session.supabase;
   const trips = isId(id) ? await readTrips(db) : [];
   const t = trips.find((x) => x.trip_id === id);
@@ -60,6 +64,16 @@ export async function TripView({ session, id, tab, subcategory }: { session: Ses
       </>
     );
   }
+  if (tab === ALBUM) {
+    const album = await readAlbum(db, id);
+    const photos = albumPhotos(album, await photoLinks(db, albumFiles(album)));
+    return (
+      <>
+        <AlbumHead trip={id} title={t.title} line={`${t.title} · ${howMany(photos.length)}`} />
+        <WholeAlbum trip={id} of={t.title} photos={photos} />
+      </>
+    );
+  }
   const edit = (
     <EditDialog
       key={id}
@@ -69,7 +83,7 @@ export async function TripView({ session, id, tab, subcategory }: { session: Ses
       title="Editar viagem"
       action={writeTrip}
       fields={<TripFields t={t} />}
-      remove={{ action: deleteTrip, id, also: "Apaga também as paradas, as reservas e o checklist. As compras continuam em Finanças." }}
+      remove={{ action: deleteTrip, id, also: "Apaga também as paradas, as reservas, o checklist e as fotos desta viagem. As compras continuam em Finanças." }}
     />
   );
   if (tab === "geral") return <Overview session={session} t={t} back={back} edit={edit} />;
@@ -142,7 +156,7 @@ async function Overview({ session, t, back, edit }: { session: Session; t: Trip;
   const plan = itineraryOf(db, t, "geral");
   /** The cities whose tips are told: those of today, and once it is over all of them. */
   const told = plan.then(({ stops }) => onePerCity(ongoing ? stopsOn(stops, today) : past ? stops : []));
-  const [{ stops, bookings, ...form }, items, spent, photoOf, shared, here, tips, photos, moments, visits, members] = await Promise.all([
+  const [{ stops, bookings, ...form }, items, spent, photoOf, shared, here, tips, photos, moments, visits, members, album] = await Promise.all([
     plan,
     past ? [] : readChecklist(db, id),
     readSpend(db),
@@ -154,6 +168,7 @@ async function Overview({ session, t, back, edit }: { session: Session; t: Trip;
     days ? momentsBetween(db, days.from, days.to) : [],
     past && days ? visitsBetween(db, days.from, days.to) : [],
     days ? readMembers(db) : [],
+    readAlbum(db, id),
   ]);
   const { cover, own: ours, city, cityCover } = photoOf(id);
   const wanted = mustSeeFirst(tips.filter((x) => x.status === "want")).slice(0, TIPS);
@@ -161,7 +176,7 @@ async function Overview({ session, t, back, edit }: { session: Session; t: Trip;
   const own = done.filter((x) => !shared.has(x.stop.city_id)).slice(0, TIPS);
   const others = here.filter((s) => shared.has(s.city_id)).map((s) => ({ s, tips: done.filter((x) => x.stop.city_id === s.city_id).slice(0, TIPS) })).filter((x) => x.tips.length > 0);
   const shown = [...wanted, ...own, ...others.flatMap((x) => x.tips)].map((x) => photos.get(x.tip_id));
-  const link = await photoLinks(db, [cover?.photo, cover?.thumb, ...shown].filter((p) => p !== undefined));
+  const link = await photoLinks(db, [cover?.photo, cover?.thumb, ...shown, ...albumFiles(album)].filter((p) => p !== undefined));
 
   const cityName = stops[0]?.city ?? "";
   const src = cover ? link(cover.photo) : null;
@@ -175,6 +190,7 @@ async function Overview({ session, t, back, edit }: { session: Session; t: Trip;
         <>
           {edit}
           <TripPhoto now={now} />
+          {ongoing || past ? null : <AddToAlbum trip={id} count={album.length} />}
         </>
       }
       photo={src && cover ? { src, opens: <CoverPhoto src={src} of={ours ? t.title : `${cityName} · capa da cidade`} credit={cover.credit} />, credit: cover.credit ? <PhotoCredit credit={cover.credit} /> : null } : null}
@@ -192,6 +208,7 @@ async function Overview({ session, t, back, edit }: { session: Session; t: Trip;
     />
   );
 
+  const photosOf = <Album trip={id} of={t.title} photos={albumPhotos(album, link)} />;
   const cost = Cost({ t, spent: spent.get(id) });
   const notes = t.notes ? (
     <Block on="paper" title="Notas">
@@ -250,7 +267,16 @@ async function Overview({ session, t, back, edit }: { session: Session; t: Trip;
   let parts: Part[];
   if (past) {
     parts = [
-      { key: "papers", tall: 1, is: papers },
+      {
+        key: "papers",
+        tall: 1,
+        is: (
+          <>
+            {photosOf}
+            {papers}
+          </>
+        ),
+      },
       { key: "cost", is: cost },
       { key: "passed", tall: 2, is: Passed({ t, stops, bookings }) },
       {
@@ -323,15 +349,24 @@ async function Overview({ session, t, back, edit }: { session: Session; t: Trip;
         </>
       ) : null;
     parts = [
-      { key: "now", tall: 1, is: now },
-      { ...list, tall: now ? undefined : 2 },
+      {
+        key: "now",
+        tall: 1,
+        is: (
+          <>
+            {now}
+            {photosOf}
+          </>
+        ),
+      },
+      list,
       { key: "papers", is: papers },
       { key: "cost", is: cost },
       { key: "notes", is: notes },
-      { key: "plan", tall: now ? 2 : 1, only: "desk", is: itinerary },
+      { key: "plan", tall: 2, only: "desk", is: itinerary },
     ];
   } else {
-    parts = [{ ...list, tall: 2 }, { key: "plan", tall: 1, is: itinerary }, { key: "cost", is: cost }, { key: "todo", is: ToDo({ stops }) }, { key: "notes", is: notes }];
+    parts = [{ ...list, tall: 2 }, { key: "plan", tall: 1, is: itinerary }, { key: "photos", is: album.length > 0 ? photosOf : null }, { key: "cost", is: cost }, { key: "todo", is: ToDo({ stops }) }, { key: "notes", is: notes }];
   }
 
   return (

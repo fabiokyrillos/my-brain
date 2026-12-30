@@ -146,7 +146,7 @@ export function Frame({ className, children }: { className: string; children: Re
     });
 
   const foot = (
-    <div className={`pointer-events-none sticky bottom-(--bar) z-strip -mx-(--gutter) ${shown || news ? "mt-auto" : main ? "phone:mt-auto desk:-mt-section" : "-mt-section"}`}>
+    <div data-still="foot" className={`pointer-events-none sticky bottom-(--bar) z-strip -mx-(--gutter) ${shown || news ? "mt-auto" : main ? "phone:mt-auto desk:-mt-section" : "-mt-section"}`}>
       {main ? (
         <div className={pillRoom}>
           <Pill key={main.label} act={main} />

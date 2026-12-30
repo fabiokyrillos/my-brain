@@ -18,6 +18,8 @@ export function screenOf(address: string): string {
     const value = searchParams.get(name)?.trim();
     return value && !(name === "ver" && (value === "viagens" || value === "tarefas")) ? [`${name}=${value}`] : [];
   });
+  // All the photos of a trip are a page of their own, and no tab of it.
+  if (searchParams.get("aba")?.trim() === "fotos" && says.some((name) => name.startsWith("viagem="))) says.push("aba=fotos");
   return says.length > 0 ? `${pathname}?${says.join("&")}` : pathname;
 }
 

@@ -11,10 +11,11 @@ import { PhotoSquare } from "./photo-square";
 /** What became of one file: null when it was sent, a line for the person when it was not, or a photo that this browser cannot read. */
 export type Sent = string | null | "unreadable";
 
-/** What is said of several files at once, each reason once; `over`: of those beyond the limit. Null when nothing went wrong. */
-export function problemsOf(answers: Sent[], over: string | null) {
+/** What is said of several files at once, each reason once; `over`: of those beyond the limit; `words`: what is said of a reason that so many of them had. Null when nothing went wrong. */
+export function problemsOf(answers: Sent[], over: string | null, words: (answer: string, n: number) => string = (answer) => answer) {
   const unreadable = answers.filter((a) => a === "unreadable").length;
-  const said = new Set(answers.filter((a) => a !== null && a !== "unreadable"));
+  const reasons = answers.filter((a): a is string => a !== null && a !== "unreadable");
+  const said = new Set([...new Set(reasons)].map((reason) => words(reason, reasons.filter((r) => r === reason).length)));
   if (unreadable > 0) {
     said.add(
       unreadable === 1
@@ -36,12 +37,22 @@ const FILE_LOOKS = {
 };
 type Chooses = { label: string; accept: string; disabled: boolean; chosen: (files: File[]) => void };
 
-/** One control that chooses files on the device, without sending them. `capture`: it opens the camera, for one photo. */
-export function FileChoice({ label, accept, disabled, chosen, look = "button", icon, capture = false, className = "" }: Chooses & { look?: keyof typeof FILE_LOOKS; icon?: IconName; capture?: boolean; className?: string }) {
+/** One control that chooses files on the device, without sending them. `capture`: it opens the camera, for one photo. `under`: a quiet line under its word, which then stands under its icon. */
+export function FileChoice({ label, accept, disabled, chosen, look = "button", icon, under, capture = false, className = "" }: Chooses & { look?: keyof typeof FILE_LOOKS; icon?: IconName; under?: string; capture?: boolean; className?: string }) {
   return (
     <label className={`${FILE_LOOKS[look]} has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${disabled ? "opacity-60" : "cursor-pointer"} ${className}`}>
-      {icon ? <Icon name={icon} size={18} /> : null}
-      {label}
+      {under ? (
+        <span className="flex min-w-0 flex-col items-center gap-1">
+          {icon ? <Icon name={icon} size={22} /> : null}
+          {label}
+          <span className="text-meta font-normal text-muted">{under}</span>
+        </span>
+      ) : (
+        <>
+          {icon ? <Icon name={icon} size={18} /> : null}
+          {label}
+        </>
+      )}
       <input
         type="file"
         accept={accept}
@@ -77,8 +88,8 @@ export function FileButtons({ camera, ...all }: Chooses & { camera?: "phone" | b
   );
 }
 
-/** Sends the files chosen one after the other, `room` of them at most, and keeps what is to be said: `sending`, how far it is, and `notice`, which of them did not go and why. */
-export function useSending({ one, room, over, short = false, send }: { one: string; room: number; over: (left: number) => string; /** Only the figures of how far it is. */ short?: boolean; send: (file: File) => Promise<Sent> }) {
+/** Sends the files chosen one after the other, `room` of them at most, and keeps what is to be said: `sending`, how far it is, and `notice`, which of them did not go and why (`words`, as in `problemsOf`). `all`: told how many went, when nothing went wrong. */
+export function useSending({ one, room, over, words, all, short = false, send }: { one: string; room: number; over: (left: number) => string; words?: (answer: string, n: number) => string; all?: (n: number) => void; /** Only the figures of how far it is. */ short?: boolean; send: (file: File) => Promise<Sent> }) {
   const router = useRouter();
   const say = useSay();
   const [sending, setSending] = useState<string | null>(null);
@@ -94,8 +105,12 @@ export function useSending({ one, room, over, short = false, send }: { one: stri
       answers.push(await send(file));
     }
     setSending(null);
-    setNotice(problemsOf(answers, files.length > room ? over(files.length - room) : null));
-    router.refresh();
+    const wrong = problemsOf(answers, files.length > room ? over(files.length - room) : null, words);
+    setNotice(wrong);
+    if (!wrong) all?.(chosen.length);
+    // With no connection the browser would leave the page for one of its own: it is read again once there is one.
+    if (navigator.onLine) router.refresh();
+    else addEventListener("online", () => router.refresh(), { once: true });
   }
   return { sending, notice, sendAll };
 }

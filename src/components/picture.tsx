@@ -7,9 +7,9 @@ import { Stand, type StandIn } from "./stand";
  * A picture of a list, or the hero of a page, in a box that has its size before anything loads (`className`: a width and
  * a height, or an aspect ratio, and the corners). Without an address, or when the file does not come, its stand-in takes
  * the same box. `src` is a thumbnail everywhere but in a hero. `eager`:
- * it is in the first screen. Its name is always in words beside it, so `alt` is empty.
+ * it is in the first screen. Its name is always in words beside it, so `alt` is empty. `loaded`: told when it is there.
  */
-export function Picture({ src, stand, className, eager = false }: { src: string | null; stand: StandIn; className: string; eager?: boolean }) {
+export function Picture({ src, stand, className, eager = false, loaded }: { src: string | null; stand: StandIn; className: string; eager?: boolean; loaded?: () => void }) {
   const [failed, setFailed] = useState<string | null>(null);
   return (
     <span className={`relative block overflow-hidden bg-sunken ${className}`}>
@@ -26,6 +26,8 @@ export function Picture({ src, stand, className, eager = false }: { src: string 
           loading={eager ? "eager" : "lazy"}
           decoding="async"
           onError={() => setFailed(src)}
+          // Always given: React would else hold a page that moves until the file is there.
+          onLoad={() => loaded?.()}
           className="absolute inset-0 size-full object-cover"
         />
       ) : (

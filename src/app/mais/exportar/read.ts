@@ -32,7 +32,7 @@ export async function readFiles(db: SupabaseClient) {
     every<RowOf<"visit_photos">>(db, "visit_photos", "id, visit_id, bucket, path, thumb_path"),
     every<RowOf<"tip_photos">>(db, "tip_photos", "id, tip_id, bucket, path, thumb_path, tip:city_tips(title)"),
     every<RowOf<"cities">>(db, "cities", "id, name, cover_path, cover_thumb_path"),
-    every<RowOf<"trips">>(db, "trips", "id, title, cover_path, cover_thumb_path"),
+    every<RowOf<"trips">>(db, "trips", "id, title, cover_path, cover_thumb_path, trip_photos(bucket, path, thumb_path)"),
   ]);
   return filesOf({ attachments, visit_photos, tip_photos, cities, trips });
 }
