@@ -5,9 +5,9 @@ import { useEffect, useRef } from "react";
 /**
  * Around the costs of a trip, whose rows filter its purchases, the block `list`: after a press on a row that block comes
  * into view, with the focus on its heading; when the filter goes, the page stays, and the heading takes the focus only from
- * what left with it. `chosen`: the row, or null for every purchase; `words`: what is shown, said to a screen reader.
+ * what left with it. `chosen`: the row, a subcategory or a city, or null for every purchase; `words`: what is shown, said to a screen reader.
  */
-export function OneSubcategory({ list, chosen, words, children }: { list: string; chosen: string | null; words: string; children: React.ReactNode }) {
+export function OneFilter({ list, chosen, words, children }: { list: string; chosen: string | null; words: string; children: React.ReactNode }) {
   const pressed = useRef(false);
   const before = useRef(chosen);
   useEffect(() => {

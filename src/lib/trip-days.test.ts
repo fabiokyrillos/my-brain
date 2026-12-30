@@ -1,7 +1,7 @@
 // The days of the pages of the trips, on invented ones. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aheadOf, bookingWhen, bookingsOn, byYear, codeInSight, farWords, firstGroup, groundOf, momentDay, mustSeeFirst, nextBookings, nextWhen, nightsText, onePerCity, plainRange, shortRange, shownOf, stopsOn, timeline } from "./trip-days.ts";
+import { aheadOf, bookingWhen, bookingsOn, byYear, codeInSight, farWords, firstGroup, groundOf, momentDay, mustSeeFirst, nextBookings, nextWhen, nightsText, onePerCity, plainRange, rangeOfYear, shortRange, shownOf, stopsOn, timeline } from "./trip-days.ts";
 import type { BookingKind } from "./vocab.ts";
 
 const trip = (id: string, status: "ongoing" | "upcoming" | "past" | "undated", starts_on: string | null = null, ends_on = starts_on, days_until: number | null = null) => ({ id, status, starts_on, ends_on, days_until, checklist_total: 0, checklist_done: 0 });
@@ -39,6 +39,9 @@ test("ranges of days", () => {
   assert.equal(shortRange("2031-11-21", "2031-11-25"), "21 a 25 nov");
   assert.equal(shortRange("2031-10-31", "2031-11-04"), "31 out a 4 nov");
   assert.equal(shortRange("2031-11-21", "2031-11-21"), "21 nov");
+  assert.equal(rangeOfYear("2031-10-31", "2031-11-04"), "31 out a 4 nov 2031");
+  assert.equal(rangeOfYear("2031-11-21", "2031-11-21"), "21 nov 2031");
+  assert.equal(rangeOfYear("2031-12-28", "2032-01-03"), "28 dez 2031 a 3 jan 2032");
   assert.equal(plainRange("2031-11-21", "2031-11-25"), "21 a 25 de novembro");
   assert.equal(plainRange("2031-10-31", "2031-11-04"), "31 de outubro a 4 de novembro");
   assert.equal(plainRange("2030-12-30", "2031-01-02"), "30 de dezembro de 2030 a 2 de janeiro de 2031");

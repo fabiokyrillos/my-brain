@@ -16,6 +16,8 @@ export function screenOf(address: string): string {
   const { pathname, searchParams } = new URL(address, "http://app");
   const says = SAYS.flatMap((name) => {
     const value = searchParams.get(name)?.trim();
+    // Inside a trip, a city is a filter of its costs.
+    if (name === "cidade" && searchParams.get("viagem")?.trim()) return [];
     return value && !(name === "ver" && (value === "viagens" || value === "tarefas")) ? [`${name}=${value}`] : [];
   });
   // All the photos of a trip are a page of their own, and no tab of it.

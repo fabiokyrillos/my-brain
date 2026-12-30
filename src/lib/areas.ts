@@ -51,8 +51,8 @@ const inCosts = (asks: Asks) => inTrips(asks) && asks("visao") === "custos" && !
 const inRound = (asks: Asks) => inTrips(asks) && asks("lista") === "cidades" && asks("fotos") === "1" && !["viagem", "cidade", "dica"].some((name) => asks(name));
 const us = (asks: Asks): AreaPage[] => {
   const [view, trips] = [asks("ver"), inTrips(asks)];
-  // One that was opened from a trip is still of the trip.
-  const cities = asks("lista") === "cidades" || (!asks("parada") && Boolean(asks("cidade") || asks("dica")));
+  // One that was opened from a trip is still of the trip, and inside a trip a city is a filter of its costs.
+  const cities = asks("lista") === "cidades" || (!asks("parada") && !asks("viagem") && Boolean(asks("cidade") || asks("dica")));
   return [
     { href: "/nos", label: "Viagens", active: trips && !cities },
     { href: "/nos?ver=viagens&lista=cidades", label: "Cidades", active: trips && cities },

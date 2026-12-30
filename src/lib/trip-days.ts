@@ -52,6 +52,9 @@ export function byYear<T extends Pick<Days, "starts_on">>(trips: T[]) {
 
 /** "21 a 25 nov", "31 out a 4 nov", under the heading of its year. */
 export const shortRange = (from: string, to: string) => (from === to ? shortDay(from) : `${from.slice(0, 7) === to.slice(0, 7) ? Number(from.slice(8)) : shortDay(from)} a ${shortDay(to)}`);
+/** The same where no year stands over it: "31 out a 4 nov 2026", "28 dez 2025 a 3 jan 2026". */
+export const rangeOfYear = (from: string, to: string) =>
+  from.slice(0, 4) === to.slice(0, 4) ? `${shortRange(from, to)} ${to.slice(0, 4)}` : `${shortDay(from, "-")} a ${shortDay(to, "-")}`;
 /** "21 a 25 de novembro", beside the year that says when, which only a trip across the turn of one says again. */
 export function plainRange(from: string, to: string) {
   if (from === to) return longDay(from);

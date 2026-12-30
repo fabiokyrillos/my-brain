@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { firstTipPhotos } from "@/lib/covers";
-import { formatMoney } from "@/lib/finance";
+import { formatMoney, uncut } from "@/lib/finance";
 import { houseToday, readMembers } from "@/lib/house";
 import { dayInFull, dayInShort, signature } from "@/lib/moments";
 import { photoLinks } from "@/lib/photos";
@@ -13,6 +13,7 @@ import { howMany } from "@/lib/album";
 import { ALBUM, TAB_LABELS, TRIPS, type TripTab, tripPage } from "@/lib/trip-address";
 import { albumFiles, albumPhotos, readAlbum } from "@/lib/trip-album";
 import { type Spend, purchaseCount, readSpend, toCome } from "@/lib/trip-costs";
+import { isByCity, readCitySpend, restWords } from "@/lib/trip-parts";
 import { bookingsOn, codeInSight, farWords, momentDay, mustSeeFirst, nextBookings, nextWhen, nightsText, onePerCity, plainRange, stopsOn, timeline } from "@/lib/trip-days";
 import { type Trip, byGroup, readBookings, readChecklist, readCities, readCountries, readStops, readTripPhotos, readTrips, sharedCities, tripDates, tripLabel, tripLength } from "@/lib/trips";
 import { formatRating, linkOf, momentsBetween, placeLabel, visitsBetween } from "@/lib/us";
@@ -50,8 +51,8 @@ import { TripPhoto, type TripPhotoNow } from "./trip-photo";
 /** How many tips, and how many papers, a part of "Resumo" shows. */
 const [TIPS, PAPERS] = [5, 4];
 
-/** One trip, with its own head and tabs in the place of those of Nós. `subcategory`: the one that the address names, for "Custos". */
-export async function TripView({ session, id, tab, subcategory }: { session: Session; id: string; tab: TripTab | typeof ALBUM; subcategory: string }) {
+/** One trip, with its own head and tabs in the place of those of Nós. `only`: the subcategory and the city that the address names, for "Custos". */
+export async function TripView({ session, id, tab, only }: { session: Session; id: string; tab: TripTab | typeof ALBUM; only: { subcategory: string; city: string } }) {
   const db = session.supabase;
   const trips = isId(id) ? await readTrips(db) : [];
   const t = trips.find((x) => x.trip_id === id);
@@ -91,9 +92,9 @@ export async function TripView({ session, id, tab, subcategory }: { session: Ses
     <>
       <PageHead title={t.title} back={back} part={{ label: TAB_LABELS[tab], href: tripPage(id) }} edit={edit} />
       <TripTabs />
-      {tab === "roteiro" ? <Itinerary {...await itineraryOf(db, t)} /> : null}
+      {tab === "roteiro" ? <Itinerary {...await itineraryOf(db, t)} {...await citiesCost(db, t)} /> : null}
       {tab === "checklist" ? <Items db={db} t={t} others={trips.filter((x) => x.trip_id !== id && x.checklist_total > 0)} /> : null}
-      {tab === "custos" ? <Costs db={db} t={t} trips={trips} asked={subcategory} page={(one) => tripPage(id, "custos", one)} /> : null}
+      {tab === "custos" ? <Costs db={db} t={t} trips={trips} asked={only} page={(one) => tripPage(id, "custos", one)} /> : null}
     </>
   );
 }
@@ -121,6 +122,16 @@ async function itineraryOf(db: SupabaseClient, t: Trip, tab = "") {
     countries,
     today: houseToday(),
   };
+}
+
+/** What "Roteiro" says of the cost of each city, in its own tab and only of a trip of two or more. */
+async function citiesCost(db: SupabaseClient, t: Trip) {
+  if (!isByCity(t)) return {};
+  const spend = await readCitySpend(db, t.trip_id);
+  const costs = (city?: string) => tripPage(t.trip_id, "custos", city ? { city } : undefined);
+  const spent = Object.fromEntries(spend.flatMap((s) => (s.city_id ? [[s.city_id, { amount: formatMoney(s.total), href: costs(s.city_id) }]] : [])));
+  const rest = restWords(spend, uncut);
+  return { spent, rest: rest ? { words: rest, href: costs() } : null };
 }
 
 /** "Checklist", and the copy from another trip. */

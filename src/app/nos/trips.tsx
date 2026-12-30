@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ratio } from "@/lib/chart";
 import { formatMoney } from "@/lib/finance";
@@ -5,9 +6,9 @@ import { houseToday } from "@/lib/house";
 import { photoLinks } from "@/lib/photos";
 import type { RegionKind } from "@/lib/regions";
 import { counted } from "@/lib/text";
-import { TRIPS } from "@/lib/trip-address";
+import { CARDS_COOKIE, TRIPS } from "@/lib/trip-address";
 import { type Spend, countLoose, readSpend } from "@/lib/trip-costs";
-import { aheadOf, farWords, shortRange, shownOf } from "@/lib/trip-days";
+import { aheadOf, farWords, rangeOfYear, shortRange, shownOf } from "@/lib/trip-days";
 import { type CostOrder, costsHref, linkedWords, tripPage } from "@/lib/trip-views";
 import { type Trip, type Visited, readTripPhotos, readTrips, readVisited, tripCities, tripDates, visitedPage } from "@/lib/trips";
 import { BackLink } from "@/components/back-link";
@@ -23,7 +24,7 @@ import { Opener } from "@/components/sheet";
 import { AllCosts } from "./all-costs";
 import { CitiesView, RoundView } from "./cities";
 import { tripStand } from "./cover";
-import { type PastTrip, PastTrips } from "./past-trips";
+import { PastLook, type PastTrip, PastTrips } from "./past-trips";
 import { writeTrip } from "./trip-actions";
 import { NewRow, TripFields, join } from "./trip-forms";
 import { VisitedView } from "./visited";
@@ -59,16 +60,24 @@ async function TripsPage({ db, asked }: { db: SupabaseClient; asked?: string }) 
   const today = houseToday();
   const { next, later } = aheadOf(trips);
   const past = trips.filter((t) => t.status === "past");
-  const [photoOf, spent] = await Promise.all([readTripPhotos(db), readSpend(db)]);
+  const [photoOf, spent, kept] = await Promise.all([readTripPhotos(db), readSpend(db), cookies()]);
+  const cards = kept.get(CARDS_COOKIE)?.value === "1";
   const coverOf = (t: Trip) => photoOf(t.trip_id).cover;
-  // In one call: the one photo that is large, and the small ones of the lines.
+  // In one call: the one photo that is large, the small ones of the lines, and for a card both: its screen says which.
   const link = await photoLinks(
     db,
-    trips.flatMap((t) => coverOf(t)?.[t === next ? "photo" : "thumb"] ?? []),
+    trips.flatMap((t) => {
+      const cover = coverOf(t);
+      return !cover ? [] : t === next ? cover.photo : cards && t.status === "past" ? [cover.thumb, cover.photo] : cover.thumb;
+    }),
   );
   const picture = (t: Trip, className: string, eager = false) => {
     const cover = coverOf(t);
     return <Picture src={cover ? link(cover[t === next ? "photo" : "thumb"]) : null} stand={tripStand(t.trip_id, photoOf(t.trip_id).city ?? undefined)} eager={eager} className={className} />;
+  };
+  const onCard = (t: Trip) => {
+    const cover = coverOf(t);
+    return <Picture src={cover ? link(cover.thumb) : null} large={cover ? link(cover.photo) : null} stand={tripStand(t.trip_id, photoOf(t.trip_id).city ?? undefined)} className="size-full" />;
   };
   const small = (t: Trip) => picture(t, "size-12 rounded-field desk:size-10");
   const rows: PastTrip[] = past.map((t) => {
@@ -78,9 +87,9 @@ async function TripsPage({ db, asked }: { db: SupabaseClient; asked?: string }) 
       href: tripPage(t.trip_id),
       starts_on: t.starts_on,
       title: t.title,
-      meta: join(t.starts_on && t.ends_on && shortRange(t.starts_on, t.ends_on), tripCities(t)),
+      meta: cards ? (t.starts_on && t.ends_on ? rangeOfYear(t.starts_on, t.ends_on) : "") : join(t.starts_on && t.ends_on && shortRange(t.starts_on, t.ends_on), tripCities(t)),
       amount: cost ? formatMoney(cost.total) : null,
-      picture: small(t),
+      picture: cards ? onCard(t) : small(t),
     };
   });
 
@@ -96,52 +105,73 @@ async function TripsPage({ db, asked }: { db: SupabaseClient; asked?: string }) 
       </div>
     </div>
   );
+  const after =
+    later.length > 0 ? (
+      <div className="narrow:order-2">
+        <Block title="Depois">
+          <Rows label="Depois">
+            {later.map((t) => (
+              <Row
+                key={t.trip_id}
+                href={tripPage(t.trip_id)}
+                picture={small(t)}
+                title={<span className="font-semibold">{t.title}</span>}
+                meta={t.status === "undated" ? "ainda sem datas" : tripDates(t)}
+                trail={t.status === "undated" ? null : <span className="text-meta text-muted">{farWords(t, today)}</span>}
+              />
+            ))}
+          </Rows>
+        </Block>
+      </div>
+    ) : null;
+  const ways = (
+    <div className={`grid gap-3 narrow:order-4 ${cards ? "narrow:min-[36rem]:grid-cols-2" : "min-[36rem]:grid-cols-2"}`}>
+      <LinkBlock close title="Quanto custou cada uma" href={costsHref()}>
+        <p className="text-label font-normal text-muted">{linkedWords(trips.filter((t) => spent.has(t.trip_id)).length)}</p>
+      </LinkBlock>
+      <Been visited={visited} />
+    </div>
+  );
+  const done =
+    past.length > 0 ? (
+      <div className="narrow:order-3">
+        <Block id={PARTS.feitas} title="Já fizemos" count={counted(past.length, "viagem", "viagens")} close action={<PastLook cards={cards} />}>
+          <PastTrips key={String(cards)} cards={cards} trips={rows} phone={cards ? 6 : shownOf(past, 6)} desk={cards ? 8 : shownOf(past, 9)} />
+        </Block>
+      </div>
+    ) : null;
   return (
     <>
       <Opener phone dock="main" {...newTrip}>
         {newTrip.form}
       </Opener>
-      <Columns
-        mixed
-        left={
-          <>
-            {ahead}
-            {later.length > 0 ? (
-              <div className="narrow:order-2">
-                <Block title="Depois">
-                  <Rows label="Depois">
-                    {later.map((t) => (
-                      <Row
-                        key={t.trip_id}
-                        href={tripPage(t.trip_id)}
-                        picture={small(t)}
-                        title={<span className="font-semibold">{t.title}</span>}
-                        meta={t.status === "undated" ? "ainda sem datas" : tripDates(t)}
-                        trail={t.status === "undated" ? null : <span className="text-meta text-muted">{farWords(t, today)}</span>}
-                      />
-                    ))}
-                  </Rows>
-                </Block>
-              </div>
-            ) : null}
-            <div className="grid gap-3 narrow:order-4 min-[36rem]:grid-cols-2">
-              <LinkBlock close title="Quanto custou cada uma" href={costsHref()}>
-                <p className="text-label font-normal text-muted">{linkedWords(trips.filter((t) => spent.has(t.trip_id)).length)}</p>
-              </LinkBlock>
-              <Been visited={visited} />
-            </div>
-          </>
-        }
-        right={
-          past.length > 0 ? (
-            <div className="narrow:order-3">
-              <Block id={PARTS.feitas} title="Já fizemos" count={counted(past.length, "viagem", "viagens")}>
-                <PastTrips trips={rows} phone={shownOf(past, 6)} desk={shownOf(past, 9)} />
-              </Block>
-            </div>
-          ) : null
-        }
-      />
+      {cards && done ? (
+        // The cards take the width of the page, under what is ahead and all that stands beside it.
+        <Columns
+          mixed
+          wide="left"
+          left={ahead}
+          right={
+            <>
+              {after}
+              {ways}
+            </>
+          }
+          below={done}
+        />
+      ) : (
+        <Columns
+          mixed
+          left={
+            <>
+              {ahead}
+              {after}
+              {ways}
+            </>
+          }
+          right={done}
+        />
+      )}
       {asked ? <Reach key={asked} id={asked} asked /> : null}
     </>
   );

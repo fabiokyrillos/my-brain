@@ -1,14 +1,16 @@
 /**
  * Two columns where the page has the room of a computer, else one after the other, far enough apart for lists that stand on the page itself. `wide`: the one that needs more room; `side`: the right one is what stands beside the page, 340 px of it, and stays in view while the left one scrolls.
  * `stays`: the left one stays in view while the right one scrolls. `mixed`: in one column the parts of both stand in the order of their own `narrow:order-*`.
+ * `below`: what takes the width of both, under them.
  */
-export function Columns({ left, right, wide, side, stays, mixed }: { left: React.ReactNode; right: React.ReactNode; wide?: "right"; side?: boolean; stays?: boolean; mixed?: boolean }) {
-  if (!right) return left;
+export function Columns({ left, right, below, wide, side, stays, mixed }: { left: React.ReactNode; right: React.ReactNode; below?: React.ReactNode; wide?: "left" | "right"; side?: boolean; stays?: boolean; mixed?: boolean }) {
+  if (!right && !below) return left;
   const column = `flex min-w-0 flex-col gap-section ${mixed ? "narrow:contents" : ""}`;
   return (
-    <div className={`flex flex-col gap-section wide:grid wide:items-start wide:gap-x-6 ${mixed ? "narrow:[reading-flow:flex-visual]" : ""} ${side ? "wide:grid-cols-[minmax(0,1fr)_21.25rem]" : wide ? "wide:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "wide:grid-cols-2"}`}>
+    <div className={`flex flex-col gap-section wide:grid wide:items-start wide:gap-x-6 ${mixed ? "narrow:[reading-flow:flex-visual]" : ""} ${side ? "wide:grid-cols-[minmax(0,1fr)_21.25rem]" : wide === "left" ? "wide:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : wide ? "wide:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "wide:grid-cols-2"}`}>
       <div className={`${column} ${stays ? "wide:sticky wide:top-[calc(var(--top)+1rem)]" : ""}`}>{left}</div>
       <div className={`${column} ${side ? "wide:sticky wide:top-[calc(var(--top)+1rem)]" : ""}`}>{right}</div>
+      {below ? <div className={`${column} wide:col-span-2`}>{below}</div> : null}
     </div>
   );
 }

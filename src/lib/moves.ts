@@ -18,12 +18,14 @@ export function sameAddress(a: string, b: string) {
 
 /** The things of Nós whose page opens with their photo, the outer ones first. */
 const THINGS = ["lugar", "viagem", "cidade", "dica"];
+/** A city inside a trip is only what filters its costs. */
+const isCity = (says: (name: string) => string) => Boolean(says("cidade") && !says("viagem"));
 /** How far inside its area an address is. */
 function depthOf({ pathname, searchParams }: URL) {
   const says = saysOf(searchParams);
   if (!isInside(pathname, says) || Object.values(TABS).some((tab) => tab === pathname)) return 0;
   if (pathname !== "/nos") return 1;
-  return says("dica") ? 3 : says("cidade") || says("aba") === "fotos" ? 2 : 1;
+  return says("dica") ? 3 : isCity(says) || says("aba") === "fotos" ? 2 : 1;
 }
 
 /** The screen and the tab in it; anything else that an address says is a filter, a month or a page of a list. */
@@ -42,7 +44,7 @@ export function moveOf(from: string, to: string, beside = false): Move {
 /** Which thing of Nós an address opens; "" for the lists, and for the round of the photos, which is one task. */
 export function thingOf(params: Pick<URLSearchParams, "get">) {
   const says = saysOf(params);
-  return says("fotos") ? "" : THINGS.map(says).join(" ").trim();
+  return says("fotos") ? "" : THINGS.map((name) => (name === "cidade" && !isCity(says) ? "" : says(name))).join(" ").trim();
 }
 
 /** Whether the page of an address opens with the photo of what it is of. */

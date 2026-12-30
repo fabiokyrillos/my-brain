@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.22.0 · média · 2026-12-30
+Quanto foi em cada cidade da viagem
+- Em viagens com mais de uma cidade, Custos mostra quanto foi em cada uma, e o Roteiro também.
+- Compras do dia de troca de cidade ficam em "Para definir": escolha várias e diga a cidade.
+- As viagens que já fizemos podem ser vistas em lista ou em cartões.
+
 ## 4.21.3 · pequena · 2026-12-30
 As fotos crescem ao abrir
 - Tocar em uma foto faz ela crescer até a tela inteira; ao fechar, ela volta para o lugar.

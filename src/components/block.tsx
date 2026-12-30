@@ -15,6 +15,7 @@ export function Block({
   title,
   icon,
   count,
+  close = false,
   figure,
   under,
   none,
@@ -30,6 +31,8 @@ export function Block({
   icon?: IconName;
   /** How many things it holds, "5 lugares", at the right of the heading, or right after it when a control stands there. */
   count?: React.ReactNode;
+  /** The count stands right after the heading beside an `action` too. */
+  close?: boolean;
   /** Over a table: what it adds up to, right after its name, as the server gave it. */
   figure?: React.ReactNode;
   /** One line under the two: what that figure is, and what else is to be known of all of it. */
@@ -65,7 +68,7 @@ export function Block({
         <p className="font-display text-title-2 whitespace-nowrap untabled:hidden">{figure}</p>
       </div>
     ) : name && count ? (
-      <div className={`flex flex-wrap items-baseline gap-x-3 ${controls.length > 0 ? "" : "justify-between"}`}>
+      <div className={`flex flex-wrap items-baseline gap-x-3 ${controls.length > 0 || close ? "" : "justify-between"}`}>
         {name}
         <span className="text-label text-muted">{count}</span>
       </div>
