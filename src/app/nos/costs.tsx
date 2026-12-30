@@ -10,11 +10,12 @@ import { AmountRow, lineAmount } from "@/components/amount-row";
 import { Meter } from "@/components/meter";
 import { ratio, twoPieces } from "@/lib/chart";
 import { Badge } from "@/components/badge";
-import { Block, Empty, Row, Rows } from "@/components/block";
+import { Block, Empty, Row } from "@/components/block";
 import { Columns } from "@/components/columns";
 import { Figure } from "@/components/figure";
 import { FilterChip } from "@/components/filter-chip";
 import { AddPurchases, TakeOut } from "./add-purchases";
+import { InOrder } from "./in-order";
 import { OneFilter } from "./one-filter";
 import { PartOf } from "./parts";
 import { WhichCity } from "./which-city";
@@ -92,11 +93,17 @@ export async function Costs({ db, t, trips, asked, page }: { db: SupabaseClient;
       {purchases.length === 0 ? (
         <Empty title="Nenhuma compra nesta viagem ainda.">As compras de “Viagens” feitas nos dias da viagem entram sozinhas. As outras, você adiciona.</Empty>
       ) : (
-        <Rows label="Compras da viagem">
-          {shown.map((p) => (
-            <Line key={p.transaction_id} p={p} t={t} subcategory={row ? undefined : subcategories.get(p.transaction_id)?.name} part={byCity ? partFor(p, t, byCity) : null} />
-          ))}
-        </Rows>
+        <InOrder
+          kept={`compras ${t.trip_id}`}
+          label="Compras da viagem"
+          lines={shown.map((p) => ({
+            id: p.transaction_id,
+            on: p.first_on,
+            name: p.description,
+            value: p.total,
+            line: <Line p={p} t={t} subcategory={row ? undefined : subcategories.get(p.transaction_id)?.name} part={byCity ? partFor(p, t, byCity) : null} />,
+          }))}
+        />
       )}
       <AddPurchases
         trip={t.trip_id}
@@ -141,7 +148,7 @@ function Cities({ trip: t, whole, of, chosen, purchases, subcategories, page }: 
   const open = purchases.flatMap((p) => {
     const part = of.parts.get(p.transaction_id);
     if (part?.part !== "open") return [];
-    return [{ id: p.transaction_id, on: p.first_on, day: longDay(p.first_on, t.starts_on?.slice(0, 4)), title: p.description, line: [subcategories.get(p.transaction_id)?.name, eachText(p)].filter(Boolean).join(" · "), total: p.total, cities: part.cities }];
+    return [{ id: p.transaction_id, on: p.first_on, day: longDay(p.first_on, t.starts_on?.slice(0, 4)), short: purchaseDay(p.first_on, t), title: p.description, line: [subcategories.get(p.transaction_id)?.name, eachText(p)].filter(Boolean).join(" · "), total: p.total, cities: part.cities }];
   });
   return (
     <Block id={CITIES} title="Por cidade">

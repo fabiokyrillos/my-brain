@@ -776,6 +776,9 @@ export async function readForCopy(db: SupabaseClient, id: string) {
   return data && { ...data, kind: data.kind as MoneyKind, amount: Number(data.amount) };
 }
 
+/** What a total is for each of some `days`, rounded to cents; null with no days to share it by. */
+export const perDay = (total: number, days: number | null) => (days !== null && days > 0 ? Math.round(cents(total) / days) / 100 : null);
+
 /** The sum of some amounts, in cents. */
 export const sum = (values: number[]) => values.reduce((s, v) => s + cents(v), 0) / 100;
 

@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.23.0 · média · 2026-12-30
+Viagens na ordem que você quiser
+- Ordene as compras de uma viagem e as viagens que já fizemos por data, nome ou valor.
+- "Quanto custou cada uma" mostra fotos, o total ou o valor por dia, em lista ou em cartões.
+- Voltar de "Quanto custou cada uma" leva para Viagens, onde você estava.
+
 ## 4.22.0 · média · 2026-12-30
 Quanto foi em cada cidade da viagem
 - Em viagens com mais de uma cidade, Custos mostra quanto foi em cada uma, e o Roteiro também.

@@ -5,7 +5,7 @@ import { PageLoading } from "@/components/loading";
 import { CardsShape, FiguresShape, LineShape, PapersShape, PictureShape, RowsShape, SquaresShape, TextShape } from "@/components/shapes";
 import { ALBUM } from "@/lib/trip-address";
 import { UsHead } from "../heads";
-import { lastInCards } from "./past-trips";
+import { lastInCards } from "./trip-looks";
 
 /** What the address asks for, in its shape. */
 function Shape({ params }: { params: URLSearchParams }) {
@@ -84,12 +84,19 @@ function Shape({ params }: { params: URLSearchParams }) {
       </>
     );
   }
-  if (params.get("visao") === "custos") return <RowsShape rows={5} amount bars />;
+  if (params.get("visao") === "custos") {
+    return (
+      <>
+        <LineShape look="segments" />
+        {lastInCards("custos") ? <CardsShape cards={6} tiles head={false} /> : <RowsShape rows={6} lead="tile" amount bars head={false} />}
+      </>
+    );
+  }
   return (
     <>
       <span className="block h-64 rounded-panel bg-well" />
       <RowsShape rows={2} lead="tile" />
-      {lastInCards() ? <CardsShape cards={6} tiles /> : <RowsShape rows={6} lead="tile" amount />}
+      {lastInCards("feitas") ? <CardsShape cards={6} tiles /> : <RowsShape rows={6} lead="tile" amount />}
     </>
   );
 }

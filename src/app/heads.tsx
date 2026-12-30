@@ -56,7 +56,7 @@ const stateToCome = (
   </span>
 );
 
-/** Nós and its tabs; or a trip, with its own; or "Onde já estivemos", or "Custos"; or a city or a tip opened from a trip. A city, a tip or a place has its own name in the place of both. */
+/** Nós and its tabs; or a trip, with its own; or "Onde já estivemos", or "Quanto custou cada uma"; or a city or a tip opened from a trip. A city, a tip or a place has its own name in the place of both. */
 export function UsHead({ unnamed = <NameToCome /> }: { unnamed?: React.ReactNode }) {
   const params = useSearchParams();
   const has = (name: string) => Boolean(params.get(name)?.trim());
@@ -77,7 +77,7 @@ export function UsHead({ unnamed = <NameToCome /> }: { unnamed?: React.ReactNode
   if (trips && has("parada") && (has("dica") || has("cidade"))) return ofPhoto(TRIPS);
   if (trips && params.get("lista") === "paises") return <PageHead title="Onde já estivemos" back={<BackLink href={partOfTrips("mapa")}>Viagens</BackLink>} />;
   if (params.get("lista") === "cidades" && params.get("fotos") === "1" && !["cidade", "dica", "viagem"].some(has)) return <PageHead title="Fotos das cidades" back={<BackLink href="/nos?ver=viagens&lista=cidades">Todas as cidades</BackLink>} />;
-  if (hasOwnHead((name) => params.get(name)?.trim() ?? "")) return <PageHead title="Custos" back={<BackLink href={TRIPS}>Viagens</BackLink>} />;
+  if (hasOwnHead((name) => params.get(name)?.trim() ?? "")) return <PageHead title="Quanto custou cada uma" back={<BackLink href={TRIPS}>Viagens</BackLink>} />;
   if (has("lugar") || has("cidade") || has("dica")) return ofPhoto(has("lugar") ? "/nos?ver=lugares" : "/nos?ver=viagens&lista=cidades");
   return (
     <>

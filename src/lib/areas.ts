@@ -45,8 +45,8 @@ const house = (asks: Asks): AreaPage[] => {
 
 /** Whether "Nós" shows its trips or its cities, and not one of the other two views. */
 const inTrips = (asks: Asks) => asks("ver") !== "lugares" && asks("ver") !== "retrospectiva";
-/** What every trip cost, a page that "Viagens" leads to. */
-const inCosts = (asks: Asks) => inTrips(asks) && asks("visao") === "custos" && !["viagem", "cidade", "dica"].some((name) => asks(name)) && asks("lista") !== "cidades" && asks("lista") !== "paises";
+/** "Quanto custou cada uma", a page that "Viagens" leads to. */
+export const inCosts = (asks: Asks) => inTrips(asks) && asks("visao") === "custos" && !["viagem", "cidade", "dica"].some((name) => asks(name)) && asks("lista") !== "cidades" && asks("lista") !== "paises";
 /** The round of the photos of the cities, a page that "Cidades" leads to. */
 const inRound = (asks: Asks) => inTrips(asks) && asks("lista") === "cidades" && asks("fotos") === "1" && !["viagem", "cidade", "dica"].some((name) => asks(name));
 const us = (asks: Asks): AreaPage[] => {
@@ -71,7 +71,7 @@ export function pagesOf(path: string, asks: Asks, left: Left = {}): AreaPage[] {
   return [...tabs, { href: tabs[0].href.replace(TABS.resumo, COMMITMENTS), label: "Compromissos", active: path === COMMITMENTS }];
 }
 
-/** Whether a page of "Nós" has, in the place of the tabs of the area, those of a trip or none: a trip, "Onde já estivemos", "Custos", the round of the photos, and a city or a tip opened from a trip. */
+/** Whether a page of "Nós" has, in the place of the tabs of the area, those of a trip or none: a trip, "Onde já estivemos", "Quanto custou cada uma", the round of the photos, and a city or a tip opened from a trip. */
 export const hasOwnHead = (asks: Asks) => inCosts(asks) || inRound(asks) || (inTrips(asks) && Boolean(asks("viagem") || asks("lista") === "paises" || (asks("parada") && (asks("cidade") || asks("dica")))));
 
 /** Whether an address is of one thing inside its area, which is then the first step of the way to it. */

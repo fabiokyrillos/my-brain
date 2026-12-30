@@ -1,5 +1,5 @@
 import { type Plan, type PlanOrder, bareMoney, cents, monthName, orderPlans, paidOf } from "./finance.ts";
-import { DOWN, UP, saysSort } from "./money-views.ts";
+import { DOWN, UP, saysSort } from "./list-order.ts";
 import { type PriceChange, type Recurring, changedFirst, costOf, monthOfRow } from "./recurring.ts";
 
 // "Compromissos" on a computer: two tables that are whole on the page, each put in another order by its heads. The order of

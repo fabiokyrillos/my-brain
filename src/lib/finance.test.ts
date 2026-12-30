@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  perDay,
   NOBODY,
   type Plan,
   aheadWords,
@@ -48,6 +49,11 @@ import {
   spanWords,
   yearRange,
 } from "./finance.ts";
+
+test("a total for each day, rounded to cents, and none with no days", () => {
+  assert.deepEqual([perDay(3607.24, 5), perDay(100, 7), perDay(0.05, 2), perDay(70.09, 1), perDay(8816.2, 12)], [721.45, 14.29, 0.03, 70.09, 734.68]);
+  assert.deepEqual([perDay(100, null), perDay(100, 0)], [null, null]);
+});
 
 test("a period in words", () => {
   assert.equal(periodWords(monthRange("2031-12")), "dezembro de 2031");

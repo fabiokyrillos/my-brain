@@ -73,8 +73,8 @@ export function Tiles({ most = 4, close = false, children }: { most?: 3 | 4; clo
   return <ul className={`grid ${close ? "grid-cols-1 gap-3 @min-[17rem]/page:grid-cols-2" : "grid-cols-2 gap-x-3 gap-y-5"} ${most === 3 ? "@min-[72rem]/page:grid-cols-3" : "@min-[46rem]/page:grid-cols-3 @min-[63rem]/page:grid-cols-4"}`}>{children}</ul>;
 }
 
-/** One of them as a card of its own, for `close`: the picture (3:2, `size-full`) from edge to edge, the name in two lines at most, a line and an `amount`. */
-export function PhotoTile({ href, picture, title, line, amount, className = "" }: { href: string; picture: React.ReactNode; title: string; line: string; amount?: string | null; className?: string }) {
+/** One of them as a card of its own, for `close`: the picture (3:2, `size-full`) from edge to edge, the name in two lines at most, a line and an `amount`, then a `badge`. */
+export function PhotoTile({ href, picture, title, line, amount, badge, className = "" }: { href: string; picture: React.ReactNode; title: string; line: string; amount?: string | null; badge?: React.ReactNode; className?: string }) {
   return (
     <Surface as="li" on="card" pressable room="" className={`flex min-w-0 flex-col overflow-hidden ${holdsFocus} ${className}`}>
       <span className="block aspect-3/2 w-full shrink-0">{picture}</span>
@@ -87,6 +87,7 @@ export function PhotoTile({ href, picture, title, line, amount, className = "" }
         </h3>
         {line ? <p className="text-meta text-muted">{line}</p> : null}
         {amount ? <p className="fit-label/6 font-semibold whitespace-nowrap">{amount}</p> : null}
+        {badge ? <p className="pt-0.5">{badge}</p> : null}
       </div>
     </Surface>
   );

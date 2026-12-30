@@ -486,6 +486,13 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 3. The city of a purchase is a word of its line that is pressed, small to the eye and 44 px to the finger.
 4. "Já fizemos" is a list or cards, by two icons beside its title. The cards are one grid, the latest first, with no year over them; on a computer they take the width of the page. A small copy that would blur gives way to the large one.
 
+## 33. The trips in the order that is asked for (phase 66.1)
+
+1. "Compras da viagem", "De qual cidade?", "Já fizemos" and "Quanto custou cada uma" have one line of three heads over their rows, "Data" and "Nome" at the left and "Valor" at the right, over the amounts, with the arrows of the tables. The first press gives the latest, the letter A or the largest; the next one turns it. A list of one line has none.
+2. What goes by day has its days or its years over it; by name or by value it is one list, and each line says its own.
+3. "Quanto custou cada uma" has the photo of each trip, its total or its cost of a day by two segments, a bar over the largest on the page, and may be cards, which have no bar. On a computer the list is as wide as is read at once, and the cards take the page.
+4. It is a screen of its own, so its way back is "Viagens", as far down as it was.
+
 ### Every page of the app, and the phase in which it was redone
 
 | Page | Phase |
@@ -501,11 +508,11 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 | "Finanças": "Importar fatura" | 55 |
 | "Finanças": "Novo lançamento" | 64 |
 | "Casa": "Tarefas", "Compras", "Datas" | 60 |
-| "Nós": "Viagens", a trip | 61; its album, 65; its costs by city and the past trips in cards, 66 |
+| "Nós": "Viagens", a trip | 61; its album, 65; its costs by city and the past trips in cards, 66; "Quanto custou cada uma", and the order of the lists, 66.1 |
 | "Nós": a tip | 64 |
 | "Nós": "Cidades", a city, "Lugares", a place, "Retrospectiva" | 62; the jar, 63 |
 | "Registros", "Guardar", a record | 63 |
 | "Lembretes" | 63 |
 | "Conta" | 63 |
 
-Not redone, page by page: "Para arrumar", "Subcategorias", "Calendário no celular", "Exportar meus dados", "Novidades", "Onde já estivemos", "Quanto custou cada uma", and the pages of an error and of an address that does not exist: they stay as they are, by the coordinator. They have the frame, the colours, the type and the controls of the redesign, which came to every page at once, and the content and the order of before.
+Not redone, page by page: "Para arrumar", "Subcategorias", "Calendário no celular", "Exportar meus dados", "Novidades", "Onde já estivemos", and the pages of an error and of an address that does not exist: they stay as they are, by the coordinator. They have the frame, the colours, the type and the controls of the redesign, which came to every page at once, and the content and the order of before.
