@@ -26,8 +26,7 @@ export function Picture({ src, stand, className, eager = false, loaded }: { src:
           loading={eager ? "eager" : "lazy"}
           decoding="async"
           onError={() => setFailed(src)}
-          // Always given: React would else hold a page that moves until the file is there.
-          onLoad={() => loaded?.()}
+          onLoad={loaded}
           className="absolute inset-0 size-full object-cover"
         />
       ) : (

@@ -19,7 +19,7 @@ export function ActionStrip({ of = "page", children }: { of?: keyof typeof FEET;
   // The same form opened in a sheet has the foot of that.
   if (useWholeSheet()) return <div className={sheetFoot}>{children}</div>;
   return (
-    <div data-strip className={`${base} ${FEET[of]}`}>
+    <div data-strip data-still className={`${base} ${FEET[of]}`}>
       {children}
     </div>
   );

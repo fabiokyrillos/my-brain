@@ -1,38 +1,37 @@
 import { COMPUTER } from "@/lib/computer";
-import { hasPhotoHead, moveOf, sameAddress } from "@/lib/moves";
+import { type Move, hasPhotoHead, moveOf, sameAddress } from "@/lib/moves";
 
-/** How one page becomes another (docs/REDESIGN.md, phase 65). False turns all of it off: every page then comes as it did before. */
+/**
+ * How one page becomes another (docs/REDESIGN.md, section 31): the page that leaves goes at once, and only what comes
+ * moves, by `opacity`, `transform` and `clip-path` alone. No picture of a page is ever taken: on an iPhone each one stays
+ * in the memory of the app. False turns all of it off.
+ */
 export const MOVES = true;
 
-/** What React asks for at the moment when a page takes the place of another: the look of that move in globals.css. "none" at any other moment, as after a save. */
-export const moving: { default: string } = { default: "none" };
+const ENTER = "cubic-bezier(0.05, 0.7, 0.1, 1)"; // --ease-enter
+const STANDARD = "cubic-bezier(0.2, 0, 0, 1)"; // --ease-standard
+const UP = 280;
+const FADE = 160;
+const GROW = 320;
+/** A head that comes later than this after the press does not grow out of a picture that the person has left behind. */
+const LATE = 400;
 
 /** Where the browser's own "Voltar" or "Avançar" led, until the page is there: nothing of ours moves then. */
 let popped: string | null = null;
-/** Whether the browser drew that by itself, as with the finger on an iPhone. */
-let drawn = false;
-/** The picture that was pressed: where it leads, its address, and its box, which has the name of the one that grows. */
-let pressed: { to: string; src: string; box: HTMLElement } | null = null;
-/** How far down the page that leaves was. */
-let down = 0;
+/** The last press was in what lies over the page. */
+let covered = false;
+/** The picture that was pressed: where it leads, its address, its box and corners, when it was pressed, and whether it has moved. */
+let pressed: { to: string; src: string; box: DOMRect; round: number; at: number; moved?: boolean } | null = null;
+/** How the page of the address in use comes, until it is there. */
+let due: Move = null;
 
 const here = () => location.pathname + location.search;
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const isCovered = () => document.querySelector("dialog:modal") !== null;
 
-const letGo = () => {
-  if (pressed) pressed.box.style.viewTransitionName = "";
-  pressed = null;
-};
-
-const pop = (e: PopStateEvent) => {
+const pop = () => {
   popped = here();
-  drawn = e.hasUAVisualTransition === true;
-  letGo();
-};
-
-/** What is under way ends at once when the person goes on: nothing waits for a motion. */
-const go = () => {
-  for (const motion of document.getAnimations()) if (motion.effect instanceof KeyframeEffect && motion.effect.pseudoElement?.startsWith("::view-transition")) motion.finish();
+  pressed = null;
 };
 
 /** The picture that goes with a link: the one of its line or card. */
@@ -45,69 +44,104 @@ function pictureOf(link: Element) {
   return null;
 }
 
-/** While a page moves the browser gives a press to no part of it, only to the whole: it is given to what was pressed. */
-const pass = ({ clientX: x, clientY: y }: Pick<MouseEvent, "clientX" | "clientY">, tries = 30) => {
-  const at = document.elementFromPoint(x, y);
-  if (at === document.documentElement && tries > 0) {
-    // It may have begun after the press did.
-    go();
-    requestAnimationFrame(() => pass({ clientX: x, clientY: y }, tries - 1));
-    return;
-  }
-  const what = at?.closest<HTMLElement>("a, button, summary, label, input, select, textarea");
-  what?.focus({ preventScroll: true });
-  what?.click();
-};
-
 const press = (e: MouseEvent) => {
-  const plain = e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
-  if (plain && e.isTrusted && e.target === document.documentElement) return pass(e);
-  letGo();
-  drawn = false;
   popped = null;
-  if (!plain || still()) return;
+  pressed = null;
+  covered = isCovered();
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || still()) return;
   const link = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>("#conteudo a[href]") : null;
   if (!link || location.pathname !== "/nos" || !hasPhotoHead(link.href) || moveOf(here(), link.href) !== "up") return;
   const picture = pictureOf(link);
   const box = picture?.parentElement;
   if (!picture || !box || !picture.complete || picture.naturalWidth === 0) return;
-  box.style.viewTransitionName = "photo";
-  pressed = { to: link.href, src: picture.currentSrc || picture.src, box };
+  pressed = { to: link.href, src: picture.currentSrc || picture.src, box: box.getBoundingClientRect(), round: parseFloat(getComputedStyle(box).borderTopLeftRadius) || 0, at: performance.now() };
 };
 
 export function watchMoves() {
   if (!MOVES) return;
   addEventListener("popstate", pop);
   addEventListener("click", press, { capture: true });
-  addEventListener("pointerdown", go, { capture: true });
-  addEventListener("keydown", go, { capture: true });
   return () => {
     removeEventListener("popstate", pop);
     removeEventListener("click", press, { capture: true });
-    removeEventListener("pointerdown", go, { capture: true });
-    removeEventListener("keydown", go, { capture: true });
   };
 }
 
-/** The page of `to` is about to take the place of that of `from`. Nothing moves under what lies over the page; the conversation at the side of a computer is beside it. */
-export function begin(from: string, to: string) {
-  if (!MOVES || typeof document === "undefined") return;
-  const back = drawn || (popped !== null && sameAddress(popped, to));
-  moving.default = back || still() || document.querySelector("dialog:modal") ? "none" : (moveOf(from, to, matchMedia(COMPUTER).matches) ?? "none");
-  down = scrollY;
+/** The app has another address, whose page may still be on its way. */
+export function turn(from: string, to: string) {
+  if (!MOVES) return;
+  const back = popped !== null && sameAddress(popped, to);
+  due = back || covered || still() ? null : moveOf(from, to, matchMedia(COMPUTER).matches);
+  popped = null;
 }
 
-/** The new page has its place: the one that leaves is drawn where it was, however far down that is. */
-export const placed = () => document.documentElement.style.setProperty("--was", `${scrollY - down}px`);
+/**
+ * Moves something. A page that comes takes the browser a moment to
+ * draw, which WebKit would count as part of the motion: it stands at its beginning until that is done, two frames later.
+ */
+function play(what: Element, frames: PropertyIndexedKeyframes, timing: KeyframeAnimationOptions) {
+  const motion = what.animate(frames, timing);
+  motion.pause();
+  requestAnimationFrame(() => requestAnimationFrame(() => motion.play()));
+}
 
-/** It is there, and what it moved with is over. */
-export function arrived() {
-  moving.default = "none";
-  popped = null;
-  drawn = false;
+/** What stays as it is: the bars, the name, the tabs and the foot of a page, and a picture that grows, with what stands on it (`grow`). */
+const STILL = "[data-still], [data-grows], [data-grows] ~ *";
+/** The photo of a head and the words over it: they only fade, in their places. */
+const OVER = "[data-photo], [data-over-photo] > *";
+
+/** The parts of a page that come, each as large as it can be with nothing in it that stays. */
+function partsOf(el: Element): HTMLElement[] {
+  if (el.matches(STILL) || !(el instanceof HTMLElement)) return [];
+  const display = getComputedStyle(el).display;
+  if (display === "none") return [];
+  return display === "contents" || el.id === "conteudo" || el.querySelector(`${STILL}, ${OVER}`) ? [...el.children].flatMap(partsOf) : [el];
+}
+
+/** The page itself is there, and no longer its shapes. */
+export function arrived(page: HTMLElement | null) {
+  // After the shell has told of the address and the router has put the page at its top, and before anything is drawn.
+  queueMicrotask(() => {
+    const move = due;
+    due = null;
+    if (!move || !page?.isConnected || isCovered()) return;
+    for (const part of partsOf(page)) {
+      if (move === "fade") play(part, { opacity: [0.4, 1] }, { duration: FADE });
+      else if (part.matches(OVER)) play(part, { opacity: [0, 1] }, { duration: UP });
+      else play(part, { opacity: [0, 1], transform: ["translateY(12px)", "none"] }, { duration: UP, easing: ENTER });
+    }
+  });
 }
 
 /** The picture that was pressed to come to an address, which stands in the place of the large one until that is there. */
 export const smallOf = (address: string) => (pressed && sameAddress(pressed.to, address) ? pressed.src : null);
 /** The large one is there. */
-export const grown = letGo;
+export const grown = () => {
+  pressed = null;
+};
+
+/** The head of the new page is laid out: its picture goes, once, from the box that was pressed to its place, and the words over it come at the end. */
+export function grow(picture: HTMLElement | null) {
+  const from = pressed;
+  if (!MOVES || !picture || !from || from.moved) return;
+  from.moved = true;
+  queueMicrotask(() => {
+    const to = picture.getBoundingClientRect();
+    if (still() || to.width === 0 || to.height === 0) return;
+    const words = picture.parentElement?.querySelector("[data-over-photo]");
+    if (performance.now() - from.at > LATE) {
+      for (const part of [picture, words]) if (part) play(part, { opacity: [0, 1] }, { duration: FADE });
+      return;
+    }
+    // The whole picture, made as small as still covers the box, and cut to it.
+    const scale = Math.max(from.box.width / to.width, from.box.height / to.height);
+    const [x, y] = [from.box.x + from.box.width / 2 - to.x - to.width / 2, from.box.y + from.box.height / 2 - to.y - to.height / 2];
+    const [across, down] = [(to.width - from.box.width / scale) / 2, (to.height - from.box.height / scale) / 2];
+    const frames = {
+      transform: [`translate(${x}px, ${y}px) scale(${scale})`, "none"],
+      clipPath: [`inset(${down}px ${across}px round ${from.round / scale}px)`, `inset(0px 0px round ${getComputedStyle(picture).borderTopLeftRadius})`],
+    };
+    play(picture, frames, { duration: GROW, easing: STANDARD });
+    if (words) play(words, { opacity: [0, 0, 1], offset: [0, 0.5, 1] }, { duration: GROW });
+  });
+}
