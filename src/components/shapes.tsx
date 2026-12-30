@@ -66,6 +66,21 @@ export function RowsShape({ rows, lead = "none", amount = false, bars = false, c
   );
 }
 
+/** All the photos of a trip: the line over them, with its control, then their squares. */
+export const SquaresShape = ({ squares }: { squares: number }) => (
+  <div className="flex min-w-0 flex-col gap-3">
+    <div className="flex min-h-control items-center justify-between gap-3">
+      <Bar className="h-3 w-28" />
+      <Bar className="h-control w-28" />
+    </div>
+    <div className="grid grid-cols-3 gap-2 @min-[46rem]/page:grid-cols-5 @min-[63rem]/page:grid-cols-6">
+      {each(squares).map((i) => (
+        <span key={i} className="block aspect-square rounded-field bg-well" />
+      ))}
+    </div>
+  </div>
+);
+
 /** The list of a phone by day: the name of a day and what it adds up to, then its rows. */
 export const DaysShape = ({ rows }: { rows: number }) => (
   <div className="flex flex-col desk:hidden">

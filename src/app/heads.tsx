@@ -8,7 +8,7 @@ import { PhotoHead } from "@/components/photo-head";
 import { useMemberName } from "@/components/shell";
 import { TopBar } from "@/components/top-bar";
 import { hasOwnHead } from "@/lib/areas";
-import { TRIPS, partOfTrips } from "@/lib/trip-address";
+import { ALBUM, TRIPS, partOfTrips, tripPage } from "@/lib/trip-address";
 import { TripTabs, UsTabs } from "./views";
 
 /**
@@ -35,11 +35,25 @@ export function TodayHead({ day = "\u00a0", name, children }: { day?: string; na
   );
 }
 
+/** That of the page of all the photos of a trip, whose name and count (`line`) only the page knows. */
+export const AlbumHead = ({ trip, title = "Viagem", line = "\u00a0" }: { trip: string; title?: string; line?: string }) => (
+  <PageHead
+    title="Fotos"
+    back={
+      <BackLink of href={tripPage(trip)}>
+        {title}
+      </BackLink>
+    }
+    under={<p className="text-label font-normal wrap-anywhere text-muted phone:pl-[calc(var(--top)-0.5rem)]">{line}</p>}
+  />
+);
+
 /** Nós and its tabs; or a trip, with its own; or "Onde já estivemos", or "Custos"; or a city or a tip opened from a trip. A city, a tip or a place has its own name in the place of both. */
 export function UsHead({ unnamed = <NameToCome /> }: { unnamed?: React.ReactNode }) {
   const params = useSearchParams();
   const has = (name: string) => Boolean(params.get(name)?.trim());
   const trips = !["lugares", "retrospectiva"].includes(params.get("ver") ?? "");
+  if (trips && has("viagem") && params.get("aba")?.trim() === ALBUM) return <AlbumHead trip={params.get("viagem")!.trim()} />;
   if (trips && has("viagem")) {
     const back = <BackLink href={TRIPS}>Viagens</BackLink>;
     // Only "Resumo" has the photo of the trip.

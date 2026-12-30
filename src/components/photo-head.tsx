@@ -1,4 +1,4 @@
-import { Picture } from "./picture";
+import { HeadPicture } from "./moves-frame";
 import type { StandIn } from "./stand";
 import { TopBar } from "./top-bar";
 
@@ -16,9 +16,9 @@ export function PhotoHead({ title, back, edit, photo, stand, state, lines, under
       <TopBar name={title} back={back} over titled />
       <header className="flex flex-col gap-1 phone:-mx-(--gutter) phone:-mt-[calc(var(--safe-top)+0.5rem)]">
         <div className="relative isolate flex min-h-[min(40svh,20rem)] flex-col justify-end overflow-hidden desk:min-h-55 desk:rounded-panel">
-          {stand ? <Picture src={photo?.src ?? null} stand={stand} eager className="absolute! inset-0 -z-1" /> : <span className="absolute inset-0 -z-1 bg-well" />}
+          <HeadPicture src={photo?.src ?? null} stand={stand} />
           {photo?.opens}
-          <div className={`pointer-events-none relative over-photo px-(--gutter) pt-10 pb-4 text-on-night ${state ? "[--ramp:4rem]" : ""}`}>
+          <div data-over-photo className={`pointer-events-none relative over-photo px-(--gutter) pt-10 pb-4 text-on-night ${state ? "[--ramp:4rem]" : ""}`}>
             <div className="flex flex-col gap-1">
               {state ? <div className="flex">{state}</div> : null}
               <h1 className="line-clamp-2 fit-title-1/9 leading-tight wrap-anywhere [@media(max-height:30rem)]:line-clamp-1">{title}</h1>

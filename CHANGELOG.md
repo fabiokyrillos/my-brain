@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.21.0 · média · 2026-12-30
+Álbum de fotos em cada viagem
+- Cada viagem guarda até 30 fotos: envie várias de uma vez e escolha a capa entre elas.
+- Ao lançar, o app não sugere mais qual cartão: ele pergunta, e é opcional.
+- Abrir uma viagem, cidade, lugar ou dica faz a foto crescer até a capa.
+
 ## 4.20.0 · média · 2026-12-30
 Lançar com o valor e o nome
 - Comece a escrever o nome e o app sugere categoria, forma de pagamento e banco, pelo costume de vocês.

@@ -26,6 +26,8 @@ type Acts = {
   bytes?: (id: string) => Promise<Blob | null>;
   rename?: (id: string, caption: string) => Promise<string | null>;
   buy?: (id: string, bought: boolean) => Promise<string | null>;
+  /** Makes it the photo of what it is of, and says so on the page: the viewer is left. */
+  cover?: (id: string) => Promise<string | null>;
   remove?: (id: string) => Promise<string | null>;
 };
 
@@ -44,7 +46,7 @@ const round = "bg-night/75 text-on-night";
  * nothing of a photo is in the address. `photos`: as the page has them, in their order; `first`: the one that was pressed,
  * by `opener`, which has the focus again; `of`: what they are of; `closed`: told what was changed.
  */
-export function PhotoViewer({ photos: given, first, of, credit, opener, closed, original, bytes, rename, buy, remove }: { photos: ViewedPhoto[]; first: string; of: string; credit?: { text: string; href: string } | null; opener?: React.RefObject<HTMLElement | null>; closed: (changes: PhotoChanges) => void } & Acts) {
+export function PhotoViewer({ photos: given, first, of, credit, opener, closed, original, bytes, rename, buy, cover, remove }: { photos: ViewedPhoto[]; first: string; of: string; credit?: { text: string; href: string } | null; opener?: React.RefObject<HTMLElement | null>; closed: (changes: PhotoChanges) => void } & Acts) {
   const router = useRouter();
   const [, start] = useTransition();
   // As they were when it opened: a page that is read again behind it has other links to the same files.
@@ -425,7 +427,8 @@ export function PhotoViewer({ photos: given, first, of, credit, opener, closed, 
       {menu.open ? (
         <Sheet title="Foto" size="fit" closed={menu.closed} opener={menu.opener}>
           <div className={sheetBody}>
-            {rename ? <Do act={edit}>Editar legenda</Do> : null}
+            {cover ? <Do act={() => run(() => cover(photo.id), "Fiquei sem resposta. Confira a conexão e veja se a capa mudou.", close)}>Usar como capa</Do> : null}
+            {rename ? <Do act={edit}>{photo.caption ? "Editar legenda" : "Escrever legenda"}</Do> : null}
             {buy ? (
               <Do act={() => run(() => buy(photo.id, !photo.bought), "Não consegui salvar. Tente de novo.", () => change(photo.id, { bought: !photo.bought }))}>{photo.bought ? "Tirar de comprados" : "Marcar como comprado"}</Do>
             ) : null}

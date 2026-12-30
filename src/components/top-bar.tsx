@@ -53,6 +53,7 @@ function PhoneBar({ name, back, root, more = [], over = false }: Head) {
     <div
       ref={bar}
       data-top
+      data-still="top"
       data-ground={ground ? "" : undefined}
       className="pointer-events-none sticky top-0 z-strip -mx-(--gutter) -mt-(--safe-top) mb-[calc(-1*(var(--top)+var(--gap,1.5rem)))] flex h-[calc(var(--top)+var(--safe-top))] shrink-0 items-center gap-1 px-(--gutter) pt-(--safe-top) *:pointer-events-auto data-ground:pointer-events-auto data-ground:bg-paper desk:hidden"
     >

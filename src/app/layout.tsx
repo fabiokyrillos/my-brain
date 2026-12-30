@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 import { FocusRing } from "@/components/focus-ring";
+import { Moves } from "@/components/moves-frame";
 import { Nav } from "@/components/nav";
 import { PendingCount } from "@/components/pending-count";
 import { Awake } from "@/components/reread";
@@ -58,8 +59,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               </Suspense>
             }
           />
-          {/* A page is laid out by the room it has, which the panel of the conversation takes from it: `wide:`, `narrow:`. */}
-          <div className="@container/page">{children}</div>
+          <Moves>{children}</Moves>
           <Suspense>
             <Conversation />
           </Suspense>

@@ -155,8 +155,8 @@ function Form({
   const otherDay = own.day || (date !== today && date !== yesterday);
   const { row, rest } = categoryRow(inKind, used, filled.categoryId);
   const answer = (c: Option) => ({ value: c.id, label: c.name });
-  // A bank that is none of the list stays, in the copy of its transaction and where custom says so.
-  const banks = [...BANKS, ...[...new Set([v.bank, filled.bank])].filter((b) => b && !(BANKS as readonly string[]).includes(b))];
+  // A bank that is none of the list has its button in the copy of its transaction.
+  const banks = [...BANKS, ...(v.bank && !(BANKS as readonly string[]).includes(v.bank) ? [v.bank] : [])];
 
   const turn = (k: MoneyKind) => {
     if (k === kind) return;
@@ -254,6 +254,7 @@ function Form({
 
           <div className={column}>
             {kind === "expense" ? <Choice question="Como pagou?" name="payment_method" value={filled.method} answers={WAYS} choose={(method) => hand({ method })} missing="Escolha a forma de pagamento." custom={said.method === "custom"} /> : null}
+            {card ? <Choice question="Qual cartão?" name="bank" value={filled.bank} answers={banks.map((b) => ({ value: b, label: b }))} choose={(bank) => hand({ bank })} optional aside="opcional" /> : null}
             {card ? (
               <Times
                 value={times}
@@ -296,7 +297,7 @@ function Form({
                 <input type="date" name="date" aria-label="Data" autoFocus={own.day} value={date} onChange={(e) => setDate(e.target.value)} required className={lineClass} />
               </Checked>
             </Choice>
-            <MoreDetails now={detailsLine({ kind, method: filled.method, split, subcategory, bank: filled.bank, repeat: until })}>
+            <MoreDetails now={detailsLine({ kind, method: filled.method, split, subcategory, repeat: until })}>
               {category ? null : <p className="text-meta text-muted">A subcategoria vem depois da categoria.</p>}
               <SubcategoryField
                 key={filled.categoryId}
@@ -315,18 +316,6 @@ function Form({
                     {WAYS.map((w) => (
                       <option key={w.value} value={w.value}>
                         {w.label}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              ) : null}
-              {card ? (
-                <Field label={<Asked words="Banco do cartão (opcional)" custom={said.bank === "custom"} />}>
-                  <select name="bank" value={filled.bank} onChange={(e) => hand({ bank: e.target.value })} className={lineClass}>
-                    <option value="">—</option>
-                    {banks.map((b) => (
-                      <option key={b} value={b}>
-                        {b}
                       </option>
                     ))}
                   </select>

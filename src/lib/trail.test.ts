@@ -15,6 +15,12 @@ test("a tab, a filter and a page of a list are the same screen", () => {
   assert.notEqual(screenOf("/lar?ver=compras"), screenOf("/lar?ver=datas"));
 });
 
+test("all the photos of a trip are a screen of their own, which goes back to the trip", () => {
+  assert.deepEqual(back("/nos", "/nos?viagem=1", "/nos?viagem=1&aba=fotos"), { address: "/nos?viagem=1", direct: true });
+  assert.deepEqual(back("/nos", "/nos?viagem=1", "/nos?viagem=1&aba=fotos", "</nos?viagem=1"), { address: "/nos", direct: true });
+  assert.equal(screenOf("/nos?cidade=1&parada=2&aba=fotos"), "/nos?cidade=1");
+});
+
 test("the way back leads to where the person came from, as it was left", () => {
   assert.deepEqual(back("/", "/registros?id=a"), { address: "/", direct: true });
   assert.deepEqual(back("/registros", "/registros?q=dente", "/registros?id=a&q=dente"), { address: "/registros?q=dente", direct: true });

@@ -277,6 +277,9 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 97. The papers of the jar are asked for when it opens.
 98. A new transaction asks its questions with their likely answers as buttons, and what custom fills says so beside it until it is touched (section 30).
 99. A tip has the head of what is known by its photo.
+100. Which card is asked, and never guessed.
+101. A trip has an album, and its cover may be one of it (section 31).
+102. One page becomes another with one short motion, and none on the way back (section 31).
 
 ## 12. Finanças opens with what is left (phase 44)
 
@@ -462,6 +465,17 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 5. A tip is its first photo with its name over it, "Feita" or "Imperdível", and the facts; then "Já fizemos". With one photo there is no list of them; with none there is a place to add the first.
 6. An answer to a suggestion has "Desfazer", in "Pendências" and in the conversation.
 
+## 31. The album of a trip, and how one page becomes another (phase 65)
+
+1. "Fotos" of a trip: the first thing after the tabs in one done, after what there is today in one under way, and in one to come only when it has some. Three squares in a row on a phone, up to six; four on a computer, up to eight. The last one says how many more there are and opens all of them, with "14 de 30".
+2. With none, one large place to add, "várias de uma vez, até 30". The room left is said before, and what is over it is not sent, and is counted.
+3. A photo opens in the viewer of the app, with "Usar como capa" first among what can be done.
+4. "Qual cartão?" stands under "Como pagou?", "(opcional)", with a button for each card.
+5. Into a detail: the page comes up 8 px and fades in, 240 ms. The picture that was pressed grows into the head, and only that one; the small one stands, stretched, until the large one is there.
+6. To another area or tab, and by a link back: a fade of 120 ms. The bar of a phone, the rail and the top stay still.
+7. Through the history, on a refresh, under a sheet or a dialog, and with reduced motion: nothing moves.
+8. A press during a motion ends it and is obeyed. `MOVES`, in `src/components/moves.ts`, turns all of it off.
+
 ### Every page of the app, and the phase in which it was redone
 
 | Page | Phase |
@@ -477,7 +491,7 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 | "Finanças": "Importar fatura" | 55 |
 | "Finanças": "Novo lançamento" | 64 |
 | "Casa": "Tarefas", "Compras", "Datas" | 60 |
-| "Nós": "Viagens", a trip | 61 |
+| "Nós": "Viagens", a trip | 61; its album, 65 |
 | "Nós": a tip | 64 |
 | "Nós": "Cidades", a city, "Lugares", a place, "Retrospectiva" | 62; the jar, 63 |
 | "Registros", "Guardar", a record | 63 |

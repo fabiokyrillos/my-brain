@@ -22,7 +22,7 @@ export type Named = {
   visit_photos: { visit_id: string; bucket: string; path: string; thumb_path: Path }[];
   tip_photos: { tip_id: string; bucket: string | null; path: Path; thumb_path: Path; tip: { title: string } | null }[];
   cities: { id: string; name: string; cover_path: Path; cover_thumb_path: Path }[];
-  trips: { id: string; title: string; cover_path: Path; cover_thumb_path: Path }[];
+  trips: { id: string; title: string; cover_path: Path; cover_thumb_path: Path; trip_photos: { bucket: string; path: string; thumb_path: string }[] }[];
 };
 const COVERS = "city-tip-photos";
 
@@ -39,7 +39,11 @@ export function filesOf({ attachments, visit_photos, tip_photos, cities, trips }
   for (const p of visit_photos) add(p.bucket, [p.path, p.thumb_path], { of: "visita", id: p.visit_id, name: null });
   for (const p of tip_photos) add(p.bucket, [p.path, p.thumb_path], { of: "dica", id: p.tip_id, name: p.tip?.title ?? null });
   for (const c of cities) add(COVERS, [c.cover_path, c.cover_thumb_path], { of: "cidade", id: c.id, name: c.name });
-  for (const t of trips) add(COVERS, [t.cover_path, t.cover_thumb_path], { of: "viagem", id: t.id, name: t.title });
+  for (const t of trips) {
+    const about = { of: "viagem", id: t.id, name: t.title } as const;
+    add(COVERS, [t.cover_path, t.cover_thumb_path], about);
+    for (const p of t.trip_photos) add(p.bucket, [p.path, p.thumb_path], about);
+  }
   return [...files.values()];
 }
 
@@ -54,7 +58,7 @@ const FOLDERS: Record<string, string> = {
   "entry-files": "os anexos dos registros",
   "place-photos": "as fotos das visitas",
   "experience-photos": "as fotos das visitas que vieram do app antigo",
-  "city-tip-photos": "as fotos das dicas, as capas das cidades e as fotos das viagens",
+  "city-tip-photos": "as fotos das dicas, as capas das cidades, e as capas e os álbuns das viagens",
   "tip-photos": "as fotos das dicas que vieram do app antigo",
 };
 

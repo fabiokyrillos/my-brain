@@ -891,3 +891,9 @@ One line per decision, newest last.
 - 2026-12-30: "Desfazer" of an answered suggestion makes it wait again, and takes away the reminder it made only while that still says what was made.
 - 2026-12-30: What a refused field says goes when the person changes it, heard at the window: heard at the field itself, before React, it took back the first letter typed.
 - 2026-12-30: Phase 64's only SQL, `20261230024556_phase64_launch_suggestions.sql`, was applied to the hosted project by the owner before the phase; the file is committed as it was given.
+- 2026-12-30: Custom never fills which card of a new transaction: "Qual cartão?" is always asked, and is optional, by the owner. This takes the bank out of the line on what is usual for a name.
+- 2026-12-30: The album of a trip and its cover are apart: "Usar como capa" makes a copy of the two files, so deleting the photo leaves the cover and changing the cover leaves the photo, by the coordinator.
+- 2026-12-30: A photo of an album is deleted with its files and has no "Desfazer"; it is asked first, by the coordinator.
+- 2026-12-30: One page becomes another by the view transitions of the browser, with one constant that turns them off (`MOVES`); nothing of ours moves on the way back through the history, by the coordinator.
+- 2026-12-30: While a page moves, the browser gives a press to no part of it: the app ends the motion and hands the press to what is under the finger.
+- 2026-12-30: Phase 65's only SQL, `20261230054039_phase65_trip_photos.sql`, was applied to the hosted project by the owner before the phase; the file is committed as it was given.
