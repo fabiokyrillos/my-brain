@@ -1,6 +1,8 @@
 import { COMPUTER } from "@/lib/computer";
 import { type Move, hasPhotoHead, moveOf, sameAddress } from "@/lib/moves";
 import { cssOf, cutTo } from "@/lib/photo-moves";
+import { STANDARD, isCovered, play, still } from "./play";
+import { comes } from "./scene";
 
 /**
  * How one page becomes another (docs/REDESIGN.md, section 31): the page that leaves goes at once, and only what comes
@@ -10,7 +12,6 @@ import { cssOf, cutTo } from "@/lib/photo-moves";
 export const MOVES = true;
 
 const ENTER = "cubic-bezier(0.05, 0.7, 0.1, 1)"; // --ease-enter
-export const STANDARD = "cubic-bezier(0.2, 0, 0, 1)"; // --ease-standard
 const UP = 280;
 const FADE = 160;
 const GROW = 320;
@@ -25,8 +26,6 @@ let pressed: { to: string; img: HTMLImageElement; box: DOMRect; round: number; m
 let due: Move = null;
 
 const here = () => location.pathname + location.search;
-export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const isCovered = () => document.querySelector("dialog:modal") !== null;
 
 const pop = () => {
   popped = here();
@@ -76,17 +75,6 @@ export function turn(from: string, to: string) {
   popped = null;
 }
 
-/**
- * Moves something. A page that comes takes the browser a moment to
- * draw, which WebKit would count as part of the motion: it stands at its beginning until that is done, two frames later.
- */
-function play(what: Element, frames: PropertyIndexedKeyframes, timing: KeyframeAnimationOptions) {
-  const motion = what.animate(frames, timing);
-  motion.pause();
-  requestAnimationFrame(() => requestAnimationFrame(() => motion.play()));
-  return motion;
-}
-
 /** What stays as it is: the bars, the name, the tabs and the foot of a page, and a picture that grows (`grow`). */
 const STILL = "[data-still], [data-grows]";
 /** The photo of a head and the words over it: they only fade, in their places. */
@@ -106,7 +94,8 @@ export function arrived(page: HTMLElement | null) {
   queueMicrotask(() => {
     const move = due;
     due = null;
-    if (!move || !page?.isConnected || isCovered()) return;
+    // The circle of its scene opens to show it, in the place of this motion.
+    if (comes() || !move || !page?.isConnected || isCovered()) return;
     letGo(page);
     for (const part of partsOf(page)) {
       if (move === "fade") play(part, { opacity: [0.4, 1] }, { duration: FADE });

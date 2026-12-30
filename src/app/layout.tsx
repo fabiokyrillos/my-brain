@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { FocusRing } from "@/components/focus-ring";
 import { Moves } from "@/components/moves-frame";
 import { Nav } from "@/components/nav";
+import { Opening } from "@/components/opening";
 import { PendingCount } from "@/components/pending-count";
 import { Awake } from "@/components/reread";
 import { ShellProvider, TakeName, TakeTalk } from "@/components/shell";
@@ -49,8 +50,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // Whether this computer keeps the conversation open beside the page.
   const docked = (await cookies()).get("conversa")?.value === "1";
   return (
-    <html lang="pt-BR" className={[display, text, displayMore, textMore].map((f) => f.variable).join(" ")}>
+    // What the opening writes on it, before the app is there (`Opening`).
+    <html lang="pt-BR" suppressHydrationWarning className={[display, text, displayMore, textMore].map((f) => f.variable).join(" ")}>
       <body className="min-h-dvh antialiased">
+        <Opening />
         <ShellProvider docked={docked}>
           <Nav
             member={

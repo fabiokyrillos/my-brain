@@ -975,6 +975,53 @@
   }
 }
 
+/* The opening of the app (`Opening`): its first moment on the Home Screen, a second at the most, by CSS alone. The mark comes, its check is drawn and the yellow closes; the page under it can be pressed from the start. */
+[data-launch] {
+  display: none;
+}
+@media (display-mode: standalone) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-launched]) [data-launch] {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: grid;
+    place-items: center;
+    background-color: var(--color-sun);
+    pointer-events: none;
+    animation: opening-out 420ms cubic-bezier(0.6, 0, 0.3, 1) 560ms both;
+  }
+  [data-launch] svg {
+    grid-area: 1 / 1;
+    animation: opening-mark 360ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  }
+  [data-launch] svg + svg {
+    animation: opening-check 280ms ease-out 240ms both;
+  }
+}
+@keyframes opening-mark {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+}
+@keyframes opening-check {
+  from {
+    clip-path: inset(0 78% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes opening-out {
+  from {
+    clip-path: circle(72%);
+  }
+  to {
+    clip-path: circle(0);
+    visibility: hidden;
+  }
+}
+
 /* Leaflet brings a font and sizes of its own. */
 .leaflet-container {
   font-family: var(--font-dm-sans), system-ui, sans-serif !important;

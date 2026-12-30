@@ -906,3 +906,6 @@ One line per decision, newest last.
 - 2026-12-30: A list of trips or of their purchases is put in order by three heads over it, "Data", "Nome" and "Valor", on a phone as on a computer, by the coordinator. The page does it by itself with what it has; the order is kept while the app is open and is not in the address, so the way back stays one step.
 - 2026-12-30: "Quanto custou cada uma" is a screen of its own in the way back, and may say the cost of a day of each trip: its total over its days, the first and the last included, by the coordinator. This replaces "no cost per day" of phase 61; there is still no sum and no average of trips. A trip with no dates has none, and stands last.
 - 2026-12-30: "Já fizemos" by name or by value has no years over it, and a trip that cost nothing known stands last both ways, as nothing is not the least.
+- 2026-12-30: An animation never makes a page wait, but for the 400 ms of a scene that is already seen (phase 67).
+- 2026-12-30: The scenes are of the change of area alone, between Hoje, Finanças, Casa and Nós, and only when the page takes more than 200 ms; inside an area the shapes, the photo that grows and the tabs stay as they are.
+- 2026-12-30: The ground of the manifest is the yellow of the mark, for the first moment of the app on a phone; there are no start images for it.

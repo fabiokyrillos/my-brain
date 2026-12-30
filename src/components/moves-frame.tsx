@@ -4,6 +4,10 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { grow, hasPressed, turn, watchMoves } from "./moves";
 import { Picture } from "./picture";
+import { reached } from "./pressed-area";
+import { ScenePlace } from "./scene-place";
+import { turned } from "./scene";
+import { placed, watchSecondPress } from "./second-press";
 import type { StandIn } from "./stand";
 
 const useAddress = () => {
@@ -16,12 +20,24 @@ export function Moves({ children }: { children: React.ReactNode }) {
   const address = useAddress();
   const at = useRef(address);
   useEffect(watchMoves, []);
+  useEffect(watchSecondPress, []);
   useLayoutEffect(() => {
-    if (at.current !== address) turn(at.current, address);
+    if (at.current !== address) {
+      turn(at.current, address);
+      const path = address.split("?")[0];
+      turned(path);
+      reached(path);
+      placed(at.current, address);
+    }
     at.current = address;
   }, [address]);
   // A page is laid out by the room it has, which the panel of the conversation takes from it: `wide:`, `narrow:`.
-  return <div className="@container/page">{children}</div>;
+  return (
+    <div className="@container/page">
+      <ScenePlace />
+      {children}
+    </div>
+  );
 }
 
 const place = "absolute inset-0 -z-1 desk:rounded-panel";

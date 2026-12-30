@@ -1,0 +1,331 @@
+/* The scene of an area while its page is on its way (docs/REDESIGN.md, section 34): where it stands, and how what
+   `scene-drawings.ts` draws moves. Only `transform`, `opacity` and `clip-path`, and every cycle ends where it begins. */
+
+/* The ground of the page, over what is on its way: under its top bar and its tabs, or over all of the page of before. The bar of a phone and the rail are over it. */
+[data-scene="over"] [data-scene-place] {
+  z-index: 19;
+}
+/* While its page is on its way nothing of it is seen but its name, its tabs and its controls, over the scene. */
+:is([data-scene="wait"], [data-scene="over"], [data-scene="on"]) #conteudo > [role="status"]:has(> [data-waiting]),
+:is([data-scene="wait"], [data-scene="over"], [data-scene="on"]) #conteudo header [data-late] {
+  visibility: hidden;
+}
+:is([data-scene="on"], [data-scene="open"]) #conteudo :is(header[data-still], [data-loose]) {
+  position: relative;
+  z-index: 10;
+}
+[data-scene-ground] {
+  --tabs: 0px;
+  --orb: min(156px, 34dvh, 100dvh - var(--tabs) - var(--bar) - 5.5rem);
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  height: 100dvh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: min(1rem, 2dvh);
+  padding: max(var(--safe-top) + 6.5rem, var(--tabs)) var(--gutter) calc(var(--bar) + clamp(2.5rem, 100dvh - var(--tabs) - var(--bar) - 156px - 7rem, 12dvh));
+  background-color: var(--color-paper);
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+[data-scene-ground][data-opening] {
+  pointer-events: none;
+}
+[data-scene-ground][data-opening] [data-orb] {
+  visibility: hidden;
+}
+[data-orb] {
+  position: relative;
+  flex: none;
+  width: var(--orb);
+  height: var(--orb);
+  overflow: hidden;
+  border-radius: 50%;
+  transform: translateZ(0);
+  animation: scene-drop 0.42s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+[data-scene-name] {
+  animation: scene-name 0.35s ease-out 0.1s backwards;
+}
+[data-scene-long] {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: max-content;
+  max-width: 80vw;
+  translate: -50% 0;
+  animation: show 0.35s ease-out var(--late) backwards;
+}
+@media (width >= 64rem) and (pointer: fine) {
+  [data-scene-ground] {
+    --orb: min(200px, 34dvh);
+    padding-top: calc(var(--top) + 1rem);
+  }
+}
+/* A phone on its side. */
+@media (height < 30rem) and (width < 64rem) {
+  [data-scene-ground] {
+    --orb: 28dvh;
+    padding-block: 7.75rem calc(var(--bar) + 1.75rem);
+  }
+}
+
+[data-orb] :is(i, svg) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+[data-orb] svg {
+  overflow: visible;
+}
+
+/* Hoje */
+[data-orb] .dawn {
+  opacity: 0;
+  animation: scene-out 0.8s ease-out both;
+}
+[data-orb] .halo {
+  transform-origin: 50% 49%;
+  animation: scene-halo 2.4s ease-out infinite;
+}
+[data-orb] .up {
+  animation: scene-up 0.75s cubic-bezier(0.2, 1.35, 0.4, 1) both;
+}
+[data-orb] .ray {
+  transform-origin: 50% 49%;
+  animation: scene-turn 14s linear infinite;
+}
+[data-orb] .cloud {
+  animation: scene-cloud 9s linear infinite;
+}
+[data-orb] .fly {
+  animation: scene-fly 7.4s linear infinite;
+}
+[data-orb] .flap {
+  animation: scene-flap 0.5s ease-in-out infinite alternate;
+}
+
+/* Finanças */
+[data-orb] .gulp {
+  transform-origin: 50% 81%;
+  animation: scene-gulp 1.5s ease-out 0.35s infinite;
+}
+[data-orb] .slip {
+  animation: scene-slip 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+[data-orb] .coin {
+  animation: scene-coin 1.5s cubic-bezier(0.5, 0, 0.8, 0.6) 0.35s infinite both;
+}
+[data-orb] .spin {
+  animation: scene-spin 0.5s linear infinite;
+}
+
+/* Casa */
+[data-orb] .star {
+  animation: scene-star 1.8s ease-in-out infinite;
+}
+[data-orb] .pop {
+  animation: scene-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+[data-orb] .lit {
+  opacity: 0;
+  animation: scene-out 0.25s ease-out both;
+}
+[data-orb] .glow {
+  opacity: 0.6;
+  animation: scene-glow 2.2s ease-in-out 0.6s infinite alternate both;
+}
+[data-orb] .puff {
+  animation: scene-puff 2.4s ease-out infinite both;
+}
+[data-orb] .sway {
+  animation: scene-sway 2.6s ease-in-out infinite alternate;
+}
+
+/* Nós */
+[data-orb] .rise {
+  animation: scene-rise 0.8s cubic-bezier(0.2, 1.25, 0.4, 1) both;
+}
+[data-orb] .bob {
+  transform-origin: 50% 15.5%;
+  animation: scene-bob 2.6s ease-in-out infinite alternate;
+}
+[data-orb] .hill {
+  animation: scene-hill 9s linear infinite;
+}
+[data-orb] .wave {
+  transform-origin: 41.25% 72.5%;
+  animation: scene-wave 0.6s ease-in-out infinite alternate;
+}
+
+/* A length of the drawing is half of it in "%", as it is 200 wide. */
+@keyframes scene-drop {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+}
+@keyframes scene-name {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+@keyframes scene-out {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes scene-up {
+  from {
+    transform: translateY(41%);
+  }
+}
+@keyframes scene-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes scene-halo {
+  from {
+    transform: scale(0.7);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+@keyframes scene-cloud {
+  from {
+    transform: translateX(75%);
+  }
+  to {
+    transform: translateX(-115%);
+  }
+}
+@keyframes scene-fly {
+  from {
+    transform: translate(-42%, 8%);
+  }
+  to {
+    transform: translate(85%, -11%);
+  }
+}
+@keyframes scene-flap {
+  to {
+    transform: scaleY(0.35);
+  }
+}
+@keyframes scene-slip {
+  from {
+    transform: translateY(15%);
+  }
+}
+@keyframes scene-coin {
+  0% {
+    transform: translateY(-60%);
+  }
+  55%,
+  100% {
+    transform: translateY(17%);
+  }
+}
+@keyframes scene-spin {
+  50% {
+    transform: scaleX(0.18);
+  }
+}
+@keyframes scene-gulp {
+  0%,
+  50% {
+    transform: none;
+  }
+  58% {
+    transform: scale(1.05, 0.92);
+  }
+  70% {
+    transform: scale(0.98, 1.04);
+  }
+  82%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes scene-star {
+  50% {
+    transform: scale(0.5);
+    opacity: 0.2;
+  }
+}
+@keyframes scene-pop {
+  from {
+    transform: scale(0.7, 0);
+  }
+}
+@keyframes scene-glow {
+  from {
+    opacity: 0.25;
+  }
+}
+@keyframes scene-puff {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(162.5%, -325%) scale(1.7);
+    opacity: 0;
+  }
+}
+@keyframes scene-sway {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+@keyframes scene-rise {
+  from {
+    transform: translateY(70%);
+  }
+}
+@keyframes scene-bob {
+  from {
+    transform: translateY(-2%) rotate(-3deg);
+  }
+  to {
+    transform: translateY(2.5%) rotate(3deg);
+  }
+}
+@keyframes scene-hill {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes scene-wave {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+
+/* The scene stands still, whole (globals.css); only the line of a long wait still comes. In that layer, as what is there wins over what is outside. */
+@layer base {
+  @media (prefers-reduced-motion: reduce) {
+    [data-scene-ground] [data-scene-long] {
+      animation: show 1ms var(--late) backwards !important;
+    }
+  }
+}
