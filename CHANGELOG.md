@@ -2,6 +2,10 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.21.1 · pequena · 2026-12-30
+Passagem entre telas também no iPhone
+- A foto cresce ao abrir uma viagem, cidade, lugar ou dica, e as outras telas entram de leve.
+
 ## 4.21.0 · média · 2026-12-30
 Álbum de fotos em cada viagem
 - Cada viagem guarda até 30 fotos: envie várias de uma vez e escolha a capa entre elas.

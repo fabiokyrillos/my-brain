@@ -79,7 +79,7 @@ export function DeskBar({ name, back, more = [], period, part, titled = false, n
     <div
       ref={bar}
       data-desk
-      data-still="top"
+      data-still
       className={`group/bar sticky top-0 z-strip -mx-(--gutter) hidden h-(--top) shrink-0 items-center gap-2 overflow-x-clip border-b bg-paper px-(--gutter) whitespace-nowrap desk:flex ${narrow ? "wide:hidden" : ""} ${scrolled ? "border-line" : "border-transparent"}`}
     >
       <div className="flex min-w-0 items-center gap-1.5 group-data-measure/bar:shrink-0">

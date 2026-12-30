@@ -24,7 +24,7 @@ export function TodayHead({ day = "\u00a0", name, children }: { day?: string; na
   const known = useMemberName();
   const who = name ?? known;
   return (
-    <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+    <header data-still className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
       <div className="min-w-min flex-1 basis-40">
         <p className="text-muted phone:-mt-1">{day}</p>
         <h1 className="text-title-1 wrap-break-word">{who ? `Olá, ${who}` : <NameToCome />}</h1>

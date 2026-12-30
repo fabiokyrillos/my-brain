@@ -23,7 +23,7 @@ export function PageHead({ title, name = title, passed, back, root = false, edit
   return (
     <>
       <TopBar name={name} passed={passed} back={back} root={root} more={more} {...desk} />
-      <header className={`flex flex-col ${under ? "" : "desk:hidden"}`}>
+      <header data-still className={`flex flex-col ${under ? "" : "desk:hidden"}`}>
         <div className={`flex min-h-(--top) flex-wrap items-center justify-between gap-x-4 gap-y-2 desk:hidden ${clears(Boolean(back), trailing)}`}>
           <h1 className={`min-w-0 ${edit ? "flex-1 wrap-anywhere" : ""}`}>{title}</h1>
           {root ? <RootButtons /> : null}

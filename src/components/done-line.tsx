@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { createContext, useContext, startTransition, useEffect, useRef, useState, useTransition } from "react";
+import { createContext, useContext, startTransition, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { useActs } from "./acts";
 import { Icon, Spinner } from "./icons";
+import { arrived } from "./moves";
 import { Again, Notice } from "./notice";
 import { Pill, pillRoom } from "./pill";
 import { useTalk } from "./shell";
@@ -91,6 +92,8 @@ export function Frame({ className, children }: { className: string; children: Re
   const [undoing, start] = useTransition();
   const back = useRef<string | null>(null);
   const router = useRouter();
+  const page = useRef<HTMLElement>(null);
+  useLayoutEffect(() => arrived(page.current), [address]);
   const say = (said: Said) => {
     keep(null);
     setLast({ said, address });
@@ -146,7 +149,7 @@ export function Frame({ className, children }: { className: string; children: Re
     });
 
   const foot = (
-    <div data-still="foot" className={`pointer-events-none sticky bottom-(--bar) z-strip -mx-(--gutter) ${shown || news ? "mt-auto" : main ? "phone:mt-auto desk:-mt-section" : "-mt-section"}`}>
+    <div data-still className={`pointer-events-none sticky bottom-(--bar) z-strip -mx-(--gutter) ${shown || news ? "mt-auto" : main ? "phone:mt-auto desk:-mt-section" : "-mt-section"}`}>
       {main ? (
         <div className={pillRoom}>
           <Pill key={main.label} act={main} />
@@ -181,7 +184,7 @@ export function Frame({ className, children }: { className: string; children: Re
 
   return (
     <Say.Provider value={say}>
-      <main id="conteudo" tabIndex={-1} onSubmit={() => say(null)} className={className}>
+      <main ref={page} id="conteudo" tabIndex={-1} onSubmit={() => say(null)} className={className}>
         {children}
         {foot}
       </main>
