@@ -12,8 +12,6 @@ export const inputClass = `min-h-field w-full min-w-0 rounded-field border borde
 
 /** The one amount of a form, as large as a figure. */
 export const amountClass = `min-w-0 flex-1 basis-[4.5em] rounded-field border border-control bg-card px-[min(0.75rem,3vw)] py-1 font-display text-figure-l text-[length:inherit]! ${refused}`;
-/** A file to choose, with the button of the browser drawn as one of ours. */
-export const fileClass = `min-h-field w-full min-w-0 rounded-field border border-control bg-card p-1.5 text-meta file:mr-3 file:min-h-9 file:rounded-full file:bg-sunken file:px-4 file:font-semibold desk:p-1 desk:file:min-h-7 ${refused}`;
 
 /** The same, for a select or a date: their words cannot wrap, so large text stops growing where "setembro de 2026" would be cut. */
 export const lineClass = `${inputClass} text-ellipsis fit-body/5.5`;

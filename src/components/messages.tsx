@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, useTransition } from "react";
-import { confirmProposal, dismissProposal, restoreItem, undoEntry, undoHouseChip, undoPlan, undoReminder, undoTransaction, undoUsChip } from "@/app/actions";
+import { confirmProposal, dismissProposal, restoreItem, undoEntry, undoHouseChip, undoPlan, undoProposal, undoReminder, undoTransaction, undoUsChip } from "@/app/actions";
 import { type Opened, openTransaction } from "@/app/financas/actions";
 import { editTransaction } from "@/app/financas/edit-transaction";
 import { type Card, type Shown, type Undo, boldParts, headsOf, piecesOf, saidAbout, waitingWords, wholeAmounts } from "@/lib/talk";
@@ -10,6 +10,7 @@ import { formatDate, localParts, relativeDay, todayLocal } from "@/lib/time";
 import { amountSize } from "./amount-row";
 import { FileCount } from "./badge";
 import { button, pill } from "./button";
+import { sending } from "./delete-form";
 import { Beyond } from "./dialog";
 import { OFFLINE, type Said as Done } from "./done-line";
 import { Dots } from "./dots";
@@ -26,6 +27,7 @@ const UNDO: Record<Undo, NoticeAction> = {
   house: undoHouseChip,
   us: undoUsChip,
   removed: restoreItem,
+  suggestion: undoProposal,
 };
 
 /** `leave`: what a link does to the conversation it is in. `replace`: the page takes the place of the sheet's entry. */
@@ -115,7 +117,7 @@ export function Messages({ messages, sent, asked, timezone, way, say }: { messag
                 </Link>
               ) : null}
               {m.cards.map((c, at) => (
-                <CardOf key={`${at}-${c.is}`} c={c} way={way} edit={edit} />
+                <CardOf key={`${at}-${c.is}`} c={c} way={way} edit={edit} say={say} />
               ))}
               {m.sources.length > 0 ? (
                 <div className="flex flex-col text-meta">
@@ -191,19 +193,27 @@ function UnderWay({ since }: { since: number }) {
   );
 }
 
-function CardOf({ c, way, edit }: { c: Card; way: Way; edit: Open }) {
+function CardOf({ c, way, edit, say }: { c: Card; way: Way; edit: Open; say: (done: Done) => void }) {
   if (c.is === "gone") return <p className="w-full px-1 text-meta text-muted">{wholeAmounts(c.text)}</p>;
   if (c.is === "ask") {
+    /** The answer, and then what was done, with its way back, at the foot of the panel: the question has gone. */
+    const answer =
+      (action: typeof confirmProposal, text: string): NoticeAction =>
+      async (previous, typed) => {
+        const error = await action(null, typed);
+        if (!error) say({ text, undo: sending(undoProposal, { id: c.id }) });
+        return error;
+      };
     return (
       <div data-card className="flex w-full max-w-full! flex-col gap-3 rounded-card edge border-ink bg-card p-4">
         <p>
           Criar lembrete? <strong className="font-semibold">{c.title}</strong> · {c.when}
         </p>
         <div className="flex flex-wrap gap-2">
-          <NoticeForm action={confirmProposal} submit={<SubmitButton kind="primary">Confirmar</SubmitButton>}>
+          <NoticeForm action={answer(confirmProposal, "Lembrete criado")} submit={<SubmitButton kind="primary">Confirmar</SubmitButton>}>
             <input type="hidden" name="id" value={c.id} />
           </NoticeForm>
-          <NoticeForm action={dismissProposal} submit={<SubmitButton>Agora não</SubmitButton>}>
+          <NoticeForm action={answer(dismissProposal, "Sugestão descartada")} submit={<SubmitButton>Agora não</SubmitButton>}>
             <input type="hidden" name="id" value={c.id} />
           </NoticeForm>
         </div>

@@ -885,3 +885,9 @@ One line per decision, newest last.
 - 2026-12-29: The papers of the jar are read only when the jar is opened, by a member; the page knows how many there are and nothing else of them, by the coordinator.
 - 2026-12-29: A visit whose answer was lost, and is sent again, is the same visit in the database too: its form chooses its id. The first words are kept.
 - 2026-12-29: "Hoje" and its frame of waiting are in a folder of their own in the code, `(hoje)`, with the same address: the frame was of every page with none of its own, and "Entrar" showed it first.
+- 2026-12-30: What is usual for a name (category, subcategory, way of paying, bank, who paid) fills what is empty in a new transaction, or what custom had filled, and never what the person chose, by the coordinator.
+- 2026-12-30: A suggested name is a read of the household's own transactions (`launch_suggestions`), with no part of the model; when it does not come, nothing is said and the form is as it was without it, by the coordinator.
+- 2026-12-30: A phase is checked in proportion to what it changes, by the eight rules of "Checks of a phase" in `CLAUDE.md`, by the owner.
+- 2026-12-30: "Desfazer" of an answered suggestion makes it wait again, and takes away the reminder it made only while that still says what was made.
+- 2026-12-30: What a refused field says goes when the person changes it, heard at the window: heard at the field itself, before React, it took back the first letter typed.
+- 2026-12-30: Phase 64's only SQL, `20261230024556_phase64_launch_suggestions.sql`, was applied to the hosted project by the owner before the phase; the file is committed as it was given.

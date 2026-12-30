@@ -322,9 +322,10 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
   const transactionById = new Map(transactions.map((t) => [t.id, t]));
   const planById = new Map(plans.map((p) => [p.id, p]));
 
-  const reminderCard = (id: string): Card => {
+  /** `suggestion`: the one that it came from, which waits again when it is undone. */
+  const reminderCard = (id: string, suggestion?: string): Card => {
     const r = reminderById.get(id);
-    return r ? { is: "done", text: `Lembrete: ${r.title} · ${formatDateTime(r.due_at, tz)}`, undo: "reminder", fields: { id } } : { is: "gone", text: "Lembrete desfeito." };
+    return r ? { is: "done", text: `Lembrete: ${r.title} · ${formatDateTime(r.due_at, tz)}`, ...(suggestion ? { undo: "suggestion", fields: { id: suggestion } } : { undo: "reminder", fields: { id } }) } : { is: "gone", text: "Lembrete desfeito." };
   };
 
   /** "Restaurantes, Almoço · Cartão · Aurora". */
@@ -351,7 +352,7 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
         ? { is: "done", text: `Salvo: ${e.summary ?? "registro"} · ${formatDate(e.occurred_at, tz)}`, href: `/registros?id=${id}`, undo: filesOf(id) > 0 ? null : "entry", fields: { id }, files: filesOf(id) }
         : { is: "gone", text: "Registro desfeito." };
     }),
-    ...(m.data?.reminders ?? []).map(reminderCard),
+    ...(m.data?.reminders ?? []).map((id) => reminderCard(id)),
     ...(m.data?.transactions ?? []).map((id): Card => {
       const t = transactionById.get(id);
       if (!t) return { is: "gone", text: "Lançamento desfeito." };
@@ -386,7 +387,7 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
       if (!p) return [];
       const { payload } = p;
       const created = p.result?.reminder_id;
-      if (p.status === "confirmed" && created) return [reminderCard(created)];
+      if (p.status === "confirmed" && created) return [reminderCard(created, id)];
       if (p.status !== "proposed") return [{ is: "gone", text: `Sugestão dispensada: ${payload.title}` }];
       return [{ is: "ask", id, title: payload.title, when: formatDateTime(payload.due_at, tz) }];
     }),

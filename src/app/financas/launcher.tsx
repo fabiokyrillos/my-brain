@@ -44,6 +44,7 @@ export function Launcher() {
     <Sheet
       key={asked.turn}
       title="Novo lançamento"
+      wide
       // A computer has it beside "Lançar".
       aside={
         <Link href={IMPORT.href} className={`relative desk:hidden ${button.tonal}`}>

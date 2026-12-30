@@ -275,6 +275,8 @@ The coordinator's answers to what the reports of phases 35 to 42 asked. Where a 
 95. An old reminder is in "Pendências", and only there.
 96. In "Pendências" each thing has one button, the likeliest answer, and a "⋯" for the others.
 97. The papers of the jar are asked for when it opens.
+98. A new transaction asks its questions with their likely answers as buttons, and what custom fills says so beside it until it is touched (section 30).
+99. A tip has the head of what is known by its photo.
 
 ## 12. Finanças opens with what is left (phase 44)
 
@@ -451,6 +453,15 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 6. "Ferramentas" of "Finanças" has the import, "Para arrumar", "Subcategorias" and until when the records are complete, from its three tabs.
 7. "Entrar" has a picture of its own, drawn in the page, and nothing of another page comes before it.
 
+## 30. A new transaction, and a tip (phase 64)
+
+1. "Novo lançamento" is an amount, a name and three questions: "Categoria", "Como pagou?" ("De quem veio?" of an income) and "Quando?". Each has its likely answers as buttons, and "Outra" for the others. What is seldom given is in "Mais detalhes", whose line says what is in it.
+2. Under "O que foi?" come the names that the household has already launched, with what each brings. One that is chosen, or typed whole, fills what is empty with what is usual for it, and "Pelo costume de vocês" stands beside each until it is touched.
+3. The card asks "Em quantas vezes?" at once, and whether the amount is the total or each part. The button says what it does: "Lançar R$ 38,90", "Lançar em 10x".
+4. On a computer the sheet has two columns, and all of it is in sight at 1440 x 900.
+5. A tip is its first photo with its name over it, "Feita" or "Imperdível", and the facts; then "Já fizemos". With one photo there is no list of them; with none there is a place to add the first.
+6. An answer to a suggestion has "Desfazer", in "Pendências" and in the conversation.
+
 ### Every page of the app, and the phase in which it was redone
 
 | Page | Phase |
@@ -464,11 +475,13 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 | "Finanças": "Análise" | 54 |
 | "Finanças": "Compromissos" | 57 |
 | "Finanças": "Importar fatura" | 55 |
+| "Finanças": "Novo lançamento" | 64 |
 | "Casa": "Tarefas", "Compras", "Datas" | 60 |
 | "Nós": "Viagens", a trip | 61 |
+| "Nós": a tip | 64 |
 | "Nós": "Cidades", a city, "Lugares", a place, "Retrospectiva" | 62; the jar, 63 |
 | "Registros", "Guardar", a record | 63 |
 | "Lembretes" | 63 |
 | "Conta" | 63 |
 
-Not redone, page by page: "Para arrumar", "Subcategorias", "Calendário no celular", "Exportar meus dados", "Novidades", "Onde já estivemos", "Quanto custou cada uma", a tip, the form of a new transaction, and the pages of an error and of an address that does not exist. They have the frame, the colours, the type and the controls of the redesign, which came to every page at once, and the content and the order of before.
+Not redone, page by page: "Para arrumar", "Subcategorias", "Calendário no celular", "Exportar meus dados", "Novidades", "Onde já estivemos", "Quanto custou cada uma", and the pages of an error and of an address that does not exist: they stay as they are, by the coordinator. They have the frame, the colours, the type and the controls of the redesign, which came to every page at once, and the content and the order of before.

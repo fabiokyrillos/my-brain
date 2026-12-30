@@ -6,7 +6,7 @@ import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
 import { deleteNote, saveNote, tickNote } from "@/lib/board";
-import { confirmSuggestion, dismissSuggestion } from "@/lib/data";
+import { confirmSuggestion, dismissSuggestion, reopenSuggestion } from "@/lib/data";
 import { undoRecord } from "@/lib/entry-files";
 import { HAS_FILES } from "@/lib/files";
 import { HOUSE_KEYS, addItem, undoHouse } from "@/lib/house";
@@ -110,6 +110,14 @@ export async function dismissProposal(_: string | null, formData: FormData): Pro
   const dismissed = await dismissSuggestion(supabase, idOf(formData));
   refresh();
   return dismissed ? null : "Não consegui dispensar. Tente de novo.";
+}
+
+/** "Desfazer" on either of the two, and on the card of a reminder that a suggestion made. */
+export async function undoProposal(_: string | null, formData: FormData): Promise<string | null> {
+  const { supabase } = await requireSession();
+  const error = await reopenSuggestion(supabase, idOf(formData));
+  refresh();
+  return error;
 }
 
 /**

@@ -52,13 +52,11 @@ export function UsHead({ unnamed = <NameToCome /> }: { unnamed?: React.ReactNode
     );
   }
   const ofPhoto = (href: string) => <PhotoHead title={unnamed} back={<BackLink href={href}>Voltar</BackLink>} photo={null} stand={null} lines={["\u00a0"]} />;
-  if (trips && has("parada") && has("dica")) return <PageHead title={unnamed} back={<BackLink href={TRIPS}>Viagens</BackLink>} />;
-  if (trips && has("parada") && has("cidade")) return ofPhoto(TRIPS);
+  if (trips && has("parada") && (has("dica") || has("cidade"))) return ofPhoto(TRIPS);
   if (trips && params.get("lista") === "paises") return <PageHead title="Onde já estivemos" back={<BackLink href={partOfTrips("mapa")}>Viagens</BackLink>} />;
   if (params.get("lista") === "cidades" && params.get("fotos") === "1" && !["cidade", "dica", "viagem"].some(has)) return <PageHead title="Fotos das cidades" back={<BackLink href="/nos?ver=viagens&lista=cidades">Todas as cidades</BackLink>} />;
   if (hasOwnHead((name) => params.get(name)?.trim() ?? "")) return <PageHead title="Custos" back={<BackLink href={TRIPS}>Viagens</BackLink>} />;
-  if (has("lugar") || (has("cidade") && !has("dica"))) return ofPhoto(has("lugar") ? "/nos?ver=lugares" : "/nos?ver=viagens&lista=cidades");
-  if (has("dica")) return <PageHead title={unnamed} back={<BackLink href="/nos?ver=viagens&lista=cidades">Voltar</BackLink>} trailing />;
+  if (has("lugar") || has("cidade") || has("dica")) return ofPhoto(has("lugar") ? "/nos?ver=lugares" : "/nos?ver=viagens&lista=cidades");
   return (
     <>
       <PageHead title="Nós" root />

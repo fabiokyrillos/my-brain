@@ -1,6 +1,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { embed, entryEmbeddingText, toVector } from "@/lib/ai/openai";
+import { whileSaying, type Row } from "@/lib/house";
+import { CHANGED_SINCE } from "@/lib/put-off";
 import type { ReminderRow } from "@/lib/reminders";
 
 /** Writes shared by the agent's tools and the screens. Every call runs as the caller, so RLS applies. */
@@ -72,6 +74,10 @@ export async function backfillEmbeddings(db: Db, ownerId: string, exceptIds: str
   return data.length;
 }
 
+/** What a reminder says. One made from a suggestion is kept with the answer (`result.said`): "Desfazer" takes it away only while it still says this. */
+const SAID = "title, notes, due_at, recurrence, visibility";
+const madeOf = ({ id, ...said }: { id: string }) => ({ reminder_id: id, said });
+
 /** "Criar" on a suggested reminder (the app's card or a "sim" on WhatsApp): creates it, marks the suggestion confirmed. */
 export async function confirmSuggestion(db: Db, ownerId: string, id: string) {
   const { data: action } = await db
@@ -93,12 +99,12 @@ export async function confirmSuggestion(db: Db, ownerId: string, id: string) {
       recurrence: typeof p.recurrence === "string" ? p.recurrence : "none",
       entry_id: typeof p.entry_id === "string" ? p.entry_id : null,
     })
-    .select("id, title, due_at")
+    .select(`id, ${SAID}`)
     .single();
   if (!reminder) return null;
   await db
     .from("pending_actions")
-    .update({ status: "confirmed", result: { reminder_id: reminder.id }, resolved_at: new Date().toISOString() })
+    .update({ status: "confirmed", result: madeOf(reminder), resolved_at: new Date().toISOString() })
     .eq("id", action.id);
   return reminder as { id: string; title: string; due_at: string };
 }
@@ -121,11 +127,11 @@ export async function confirmChanged(db: Db, ownerId: string, id: string, row: R
   const { data: reminder } = await db
     .from("reminders")
     .insert({ ...row, owner_id: ownerId, entry_id: typeof entry_id === "string" ? entry_id : null })
-    .select("id")
+    .select(`id, ${SAID}`)
     .single();
   await db
     .from("pending_actions")
-    .update(reminder ? { result: { reminder_id: reminder.id } } : { status: "proposed", resolved_at: null })
+    .update(reminder ? { result: madeOf(reminder) } : { status: "proposed", resolved_at: null })
     .eq("id", id);
   return reminder as { id: string } | null;
 }
@@ -139,4 +145,35 @@ export async function dismissSuggestion(db: Db, id: string) {
     .eq("status", "proposed")
     .select("id, payload");
   return data?.[0] ?? null;
+}
+
+/**
+ * "Desfazer" on the answer to a suggestion: it waits again, and the reminder that it made goes, unless that one says
+ * something else since: then nothing changes. The suggestion goes back first, so that a failure halfway leaves both, and
+ * the same press again ends it. A line for the person when it could not be done.
+ */
+export async function reopenSuggestion(db: Db, id: string): Promise<string | null> {
+  const FAILED = "Não consegui desfazer. Tente de novo.";
+  const { data: was, error: unread } = await db.from("pending_actions").select("status, result, resolved_at").eq("id", id).maybeSingle();
+  if (unread) return FAILED;
+  if (!was || was.status === "undone") return CHANGED_SINCE;
+  const turn = async (from: string, to: object) => {
+    const { data, error } = await db.from("pending_actions").update(to).eq("id", id).eq("status", from).select("id");
+    return error ? FAILED : data.length === 0 ? CHANGED_SINCE : null;
+  };
+  if (was.status !== "proposed") {
+    const refused = await turn(was.status, { status: "proposed", resolved_at: null });
+    if (refused) return refused;
+  }
+  const made = was.result as { reminder_id?: string; said?: Row } | null;
+  if (!made?.reminder_id) return null;
+
+  const { data: gone, error } = await whileSaying(db.from("reminders").delete().eq("id", made.reminder_id), made.said ? { ...made.said, done_at: null } : {}).select("id");
+  // Not deleted: it says something else now, or it had gone already, and then there is nothing left to take away.
+  const { data: left, error: unknown } = error || gone.length > 0 ? { data: null, error } : await db.from("reminders").select("id").eq("id", made.reminder_id).maybeSingle();
+  if (unknown || left) {
+    await turn("proposed", { status: "confirmed", resolved_at: was.resolved_at ?? new Date().toISOString() });
+    return unknown ? FAILED : CHANGED_SINCE;
+  }
+  return turn("proposed", { result: null });
 }

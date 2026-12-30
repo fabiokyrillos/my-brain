@@ -1,6 +1,6 @@
 "use client";
 
-import { confirmProposal, dismissProposal } from "@/app/actions";
+import { confirmProposal, dismissProposal, undoProposal } from "@/app/actions";
 import { updateChore } from "@/app/lar/actions";
 import { createSuggested } from "@/app/lembretes/actions";
 import { type Begun, NewReminder } from "@/app/lembretes/new-reminder";
@@ -38,7 +38,7 @@ export const ReminderDone = ({ id, title }: { id: string; title: string }) => <W
 
 const answer = async (action: typeof confirmProposal, id: string): Promise<Outcome> => {
   const error = await action(null, formOf({ id }));
-  return error ? { error } : {};
+  return error ? { error } : { undo: sending(undoProposal, { id }) };
 };
 
 /** `again`: its moment has passed, and what it says is where the new one begins. */
@@ -46,7 +46,10 @@ export function ProposalDone({ id, title, again }: { id: string; title: string; 
   if (!again) return <WayOut id={id} title={title} label="Criar" said="Lembrete criado" run={() => answer(confirmProposal, id)} />;
   return (
     <Opener look="tonal" label="Escolher outro dia" of={title} title="Novo lembrete">
-      <NewReminder {...again} action={createSuggested.bind(null, id)} />
+      <NewReminder
+        {...again}
+        action={async (previous, typed) => (await createSuggested(id, previous, typed)) ?? { done: { text: "Lembrete criado", undo: sending(undoProposal, { id }), removed: true } }}
+      />
     </Opener>
   );
 }

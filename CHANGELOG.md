@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.20.0 · média · 2026-12-30
+Lançar com o valor e o nome
+- Comece a escrever o nome e o app sugere categoria, forma de pagamento e banco, pelo costume de vocês.
+- Data, parcelas e categoria viraram botões; o resto fica em Mais detalhes.
+- A dica de uma cidade abre com a foto grande.
+- Criar ou descartar uma sugestão agora tem Desfazer.
+
 ## 4.19.0 · média · 2026-12-29
 Guardar em segundos, e lembretes por dia
 - Um registro novo pede só o texto; o resto fica em Mais detalhes.
