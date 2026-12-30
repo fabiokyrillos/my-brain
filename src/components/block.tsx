@@ -119,7 +119,7 @@ export function LinkBlock({ title, href, id, close = false, children }: { title:
 
 const CLOSE = { two: "-mt-1 *:min-h-12 *:py-0.5 desk:mt-0 desk:*:min-h-row desk:*:py-1", one: "-mt-1 *:min-h-11 *:py-0 desk:mt-0 desk:*:min-h-row desk:*:py-1" };
 /** The line that is open beside its list: its ground goes a little past its words. */
-const OPEN = "-mx-2 rounded-field bg-sun-tint px-2";
+export const OPEN = "-mx-2 rounded-field bg-sun-tint px-2";
 
 /** `close`: on a page of many short lists, each line only as high as a finger and its words ask for, `two` lines of them or `one`. */
 export function Rows({ label, close, children }: { label?: string; close?: keyof typeof CLOSE; children: React.ReactNode }) {
@@ -209,7 +209,7 @@ export function Row({
   const pressed = leads || !!href || !!onPress || edit?.look === "line";
   const Line = pick ? "label" : "div";
   // What stands at its end in the first line, a pencil or "⋯", has the other control beside it, and not lower.
-  const level = control && !trail && (menu || (edit && edit.look !== "line"));
+  const level = control && (menu || (!trail && edit && edit.look !== "line"));
   const under = foot ? <div className="w-full min-w-0 wrap-anywhere">{foot}</div> : null;
   const line = (
     <Line className={`flex flex-wrap items-center gap-1 ${roomy ? "min-h-10 desk:min-h-8" : "min-h-line"}`}>

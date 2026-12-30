@@ -15,6 +15,10 @@ export function signature(members: { id: string; display_name: string }[], by: s
   return name ? `— ${name}` : null;
 }
 
+type Told = { id: string; title: string; body: string | null; happened_on: string; marked_by: string | null };
+/** What a paper says of a moment. */
+export const wordsOf = (m: Told, members: { id: string; display_name: string }[]) => ({ id: m.id, title: m.title, body: m.body, full: dayInFull(m.happened_on), short: dayInShort(m.happened_on), by: signature(members, m.marked_by) });
+
 /** The moments by month, in the order they come in. `month`: "YYYY-MM". */
 export function byMonth<T extends { happened_on: string }>(moments: T[]) {
   const months = new Map<string, T[]>();
@@ -27,8 +31,8 @@ export function byMonth<T extends { happened_on: string }>(moments: T[]) {
 
 /**
  * What each part of "Retrospectiva" shows of the moments of a year, which come newest first. A paper in the jar is only
- * there: it is not among the months, in "Para lembrar" or in "Rever o ano". `inviting`: the month of `today` has no
- * moment at all, in the jar or out of it.
+ * there, and the page has only how many there are (`jar`): it is not among the months, in "Para lembrar" or in "Rever o
+ * ano". `inviting`: the month of `today` has no moment at all, in the jar or out of it.
  */
 export function partsOf<T extends { happened_on: string; in_pot_at: string | null }>(moments: T[], today: string) {
   const out = moments.filter((m) => m.in_pot_at === null);
@@ -36,7 +40,7 @@ export function partsOf<T extends { happened_on: string; in_pot_at: string | nul
     months: byMonth(out),
     /** Of "Para lembrar" and "Rever o ano", from the oldest to the newest. */
     papers: out.toReversed(),
-    jar: moments.filter((m): m is T & { in_pot_at: string } => m.in_pot_at !== null).toReversed(),
+    jar: moments.length - out.length,
     inviting: !moments.some((m) => m.happened_on.startsWith(today.slice(0, 7))),
   };
 }

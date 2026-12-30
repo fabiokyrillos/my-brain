@@ -1,16 +1,17 @@
 // The words of the records, on invented days. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aboutOf, areasOf, cardDay, entryTitle, groupOf, groups, happened, listed, namesOf, nearDay, peopleOf, said, textProblem, typedText } from "./entries.ts";
+import { aboutOf, areasOf, dayMark, entryTitle, filledIn, groupOf, groups, happened, listed, namesOf, nearDay, pageTitle, peopleOf, said, textProblem, typedText, wholeDay } from "./entries.ts";
 import { addDays } from "./time.ts";
 
 const RECIFE = "America/Recife";
 
 test("when it happened, in the person's own time zone", () => {
-  assert.equal(happened("2031-05-06T01:15:00Z", RECIFE), "segunda, 5 de maio de 2031 · 22:15");
-  assert.equal(happened("2031-05-10T18:00:00Z", RECIFE), "sábado, 10 de maio de 2031 · 15:00");
+  assert.equal(happened("2031-05-06T01:15:00Z", RECIFE, "2031-06-01"), "seg, 5 de maio, 22:15");
+  assert.equal(happened("2031-05-10T18:00:00Z", RECIFE, "2032-01-01"), "sáb, 10 de maio de 2031, 15:00");
   // Noon is what a record without a time is given.
-  assert.equal(happened("2031-05-07T15:00:00Z", RECIFE), "quarta, 7 de maio de 2031");
+  assert.equal(happened("2031-05-07T15:00:00Z", RECIFE, "2031-06-01"), "qua, 7 de maio");
+  assert.equal(wholeDay("2031-05-10"), "sábado, 10 de maio de 2031");
 });
 
 test("where and when it was said", () => {
@@ -70,8 +71,13 @@ test("every day of a year is in one group, and no group comes back", () => {
 });
 
 test("the day on a card", () => {
-  assert.equal(cardDay("2031-05-05", "2031-05-09"), "seg, 5 mai");
-  assert.equal(cardDay("2030-12-28", "2031-05-09"), "sáb, 28 dez 2030");
+  assert.deepEqual(dayMark("2031-05-05", "2031-05-09"), { day: "5", under: "seg", year: null });
+  assert.deepEqual(dayMark("2031-04-26", "2031-05-09"), { day: "26", under: "sáb", year: null });
+  assert.deepEqual(dayMark("2031-03-31", "2031-05-09"), { day: "31", under: "mar", year: null });
+  assert.deepEqual(dayMark("2031-06-01", "2031-05-09"), { day: "1", under: "jun", year: null });
+  assert.deepEqual(dayMark("2030-10-28", "2031-05-09"), { day: "28", under: "out", year: "2030" });
+  // The month before, also when it was of the other year.
+  assert.deepEqual(dayMark("2030-12-28", "2031-01-02"), { day: "28", under: "sáb", year: null });
 });
 
 test("areas by use, people once, and the line above the list", () => {
@@ -127,4 +133,22 @@ test("the people are the names between the commas", () => {
 test("a record with no summary is named by its text", () => {
   assert.equal(entryTitle({ summary: "Resumo", raw_text: "Texto" }), "Resumo");
   assert.equal(entryTitle({ summary: null, raw_text: "\n\n  Texto" }), "Texto");
+});
+
+test("the name of a record on its page: its own, or what it is and its day when the title is the text itself", () => {
+  const e = { summary: null as string | null, raw_text: "Trocar a borracha", kind: "note" as const, occurred_at: "2031-05-06T01:15:00Z" };
+  assert.equal(pageTitle(e, RECIFE, "2031-06-01"), "Nota de 5 de maio");
+  assert.equal(pageTitle({ ...e, summary: "Trocar a borracha " }, RECIFE, "2032-06-01"), "Nota de 5 de maio de 2031");
+  assert.equal(pageTitle({ ...e, summary: "Borracha da porta" }, RECIFE, "2031-06-01"), "Borracha da porta");
+});
+
+test("what \"Mais detalhes\" says once something in it was filled in", () => {
+  const began = { kind: "note" as const, area: null, at: "2031-05-06T10:00", warn: 30 };
+  const form = (values: Record<string, string>) => ({ get: (name: string) => values[name] ?? null });
+  const say = (values: Record<string, string>) => filledIn(form({ summary: "", kind: "note", area: "", occurred_at: began.at, expires_on: "", warn_days: "30", people: "", ...values }), began, "2031-05-06");
+  assert.deepEqual(say({}), []);
+  assert.deepEqual(say({ kind: "fact", area: "home", expires_on: "2031-06-11" }), ["Fato", "Casa", "vence em 11 de junho"]);
+  assert.deepEqual(say({ expires_on: "2032-06-11", warn_days: "0", people: "Bia, Téo", occurred_at: "2031-05-01T08:30", summary: " Um nome " }), ["“Um nome”", "1 de maio, 08:30", "vence em 11 de junho de 2032", "aviso no dia", "com Bia, Téo"]);
+  // The day it expires is in sight, and not in there.
+  assert.deepEqual(filledIn(form({ kind: "fact" }), { ...began, kind: "fact", area: "home" }, "2031-05-06"), []);
 });

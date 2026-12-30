@@ -15,7 +15,7 @@ export default async function CalendarPage() {
   const member = await isMember();
   return (
     <Page>
-      <PageHead title="Calendário" back={<BackLink href="/mais">Conta e mais</BackLink>} />
+      <PageHead title="Calendário" back={<BackLink href="/mais">Conta</BackLink>} />
       {member ? <CalendarLink link={await linkOf()} /> : <Empty>Esta conta não é de um membro da casa, então não tem um calendário.</Empty>}
     </Page>
   );

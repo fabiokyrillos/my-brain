@@ -28,7 +28,7 @@ export default async function SubcategoriesPage() {
 
   return (
     <Page>
-      <PageHead title="Subcategorias" back={<BackLink href="/mais">Conta e mais</BackLink>} />
+      <PageHead title="Subcategorias" back={<BackLink origin href="/financas">Finanças</BackLink>} />
       {some.length > 0 ? (
         <div className="grid grid-cols-1 items-start gap-section wide:grid-cols-2">
           {some.map((c, i) => (

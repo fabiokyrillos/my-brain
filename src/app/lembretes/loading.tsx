@@ -4,8 +4,9 @@ import { RowsShape } from "@/components/shapes";
 
 export default function Loading() {
   return (
-    <PageLoading title="Lembretes" back={<BackLink phone href="/mais">Conta e mais</BackLink>} page="os lembretes">
-      <RowsShape rows={8} lead="disc" />
+    <PageLoading title="Lembretes" back={<BackLink phone href="/mais">Conta</BackLink>} page="os lembretes">
+      <RowsShape rows={3} lead="disc" />
+      <RowsShape rows={3} lead="disc" />
     </PageLoading>
   );
 }

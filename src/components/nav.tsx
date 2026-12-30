@@ -13,7 +13,7 @@ import { LinkPending } from "./link-pending";
 import { useTalk } from "./shell";
 import { SubmitButton } from "./submit-button";
 import { VersionLink } from "./version";
-import { AREAS, type AreaHref, isInside, isUnder } from "@/lib/areas";
+import { AREAS, type AreaHref, isInside, isOf, isUnder } from "@/lib/areas";
 import { buttonName } from "@/lib/talk";
 
 const ICONS: Record<AreaHref, IconName> = { "/": "today", "/financas": "money", "/lar": "house", "/nos": "us", "/registros": "entries", "/lembretes": "clock", "/mais": "person" };
@@ -28,8 +28,6 @@ export function Nav({ member }: { member: React.ReactNode }) {
   const { open, working, news, unseen, pending } = useTalk();
   if (path === "/login") return null;
 
-  const here = (href: string) => (isUnder(href, path) ? "page" : undefined);
-
   return (
     <>
       <a href="#conteudo" className="sr-only z-skip rounded-full bg-night px-5 py-3 text-label text-on-night focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
@@ -38,10 +36,10 @@ export function Nav({ member }: { member: React.ReactNode }) {
       <nav aria-label="Páginas" data-bar data-rail>
         <ul className="fixed inset-x-0 bottom-0 z-bar flex justify-around border-t border-line bg-card px-1 pb-(--safe-bottom) desk:hidden">
           {BAR.map((area, at) => {
-            const active = isUnder(area.href, path);
+            const active = isOf(area.href, path);
             const item = (
               <li key={area.href} className="min-w-0 flex-1">
-                <Link href={area.href} aria-current={here(area.href)} className={`press relative flex min-h-row flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 text-nav ${active ? "font-bold text-ink" : "text-muted"}`}>
+                <Link href={area.href} aria-current={active ? "page" : undefined} className={`press relative flex min-h-row flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 text-nav ${active ? "font-bold text-ink" : "text-muted"}`}>
                   <span className={`grid h-7.5 w-full max-w-14 place-items-center rounded-full ${active ? "bg-sun" : ""}`}>
                     <Icon name={ICONS[area.href]} stroke={active ? 2.4 : 1.8} />
                   </span>
@@ -76,27 +74,27 @@ export function Nav({ member }: { member: React.ReactNode }) {
           <ul className="flex flex-col gap-0.5">
             {RAIL.map((area) => (
               <li key={area.href}>
-                <Suspense fallback={<RailLink area={area} active={isUnder(area.href, path)} />}>
+                <Suspense fallback={<RailLink area={area} active={isOf(area.href, path)} />}>
                   <Area area={area} />
                 </Suspense>
               </li>
             ))}
           </ul>
           <div className="mt-auto flex flex-col gap-0.5">
-            <Link href="/pendencias" aria-label={pendingName(pending)} aria-current={here("/pendencias")} className={railLook(isUnder("/pendencias", path))}>
+            <Link href="/pendencias" aria-label={pendingName(pending)} aria-current={isUnder("/pendencias", path) ? "page" : undefined} className={railLook(isUnder("/pendencias", path))}>
               <Icon name="bell" size={20} />
               <span className="flex-1">Pendências</span>
               <Tally n={pending} night={!isUnder("/pendencias", path)} />
               <LinkPending />
             </Link>
-            <RailLink area={AREAS[AREAS.length - 1]} active={isUnder("/mais", path)} current={path === "/mais"} />
+            <RailLink area={AREAS[AREAS.length - 1]} active={isOf("/mais", path)} current={path === "/mais"} />
             <form action={signOut} className="flex items-center justify-between gap-2 py-1 pl-3 text-on-night-muted">
               {member}
               <SubmitButton kind="text" waiting="Saindo…" className="px-3">
                 Sair
               </SubmitButton>
             </form>
-            <VersionLink night className="px-3" />
+            <VersionLink />
           </div>
         </div>
       </nav>
@@ -118,7 +116,7 @@ const RailLink = ({ area, active, current = active }: { area: (typeof AREAS)[num
 /** An area of the rail and, while the person is in it, its pages. */
 function Area({ area }: { area: (typeof AREAS)[number] }) {
   const { path, asks, pages } = useAreaPages();
-  const active = isUnder(area.href, path);
+  const active = isOf(area.href, path);
   return (
     <>
       <RailLink area={area} active={active} current={active && !isInside(path, asks) && pages.length === 0} />

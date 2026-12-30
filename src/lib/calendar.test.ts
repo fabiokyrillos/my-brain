@@ -162,6 +162,6 @@ test("when it was read and when it was made, in words", () => {
 });
 
 test("an answer that says where the link is made", () => {
-  for (const reply of ["Em “Conta e mais”, “Calendário”, crie seu link.", "Abra Conta e mais, Calendário."]) assert.ok(saysWhere(reply));
-  for (const reply of ["Está no Calendário.", "Abra Conta e mais. O Calendário fica para depois.", ""]) assert.ok(!saysWhere(reply));
+  for (const reply of ["Em “Conta”, “Calendário no celular”, crie seu link.", "Abra Conta, Calendário no celular."]) assert.ok(saysWhere(reply));
+  for (const reply of ["Está no Calendário.", "Abra Conta. O Calendário fica para depois.", ""]) assert.ok(!saysWhere(reply));
 });

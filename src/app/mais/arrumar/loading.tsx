@@ -4,7 +4,7 @@ import { RowsShape, TextShape } from "@/components/shapes";
 
 export default function Loading() {
   return (
-    <PageLoading title="Para arrumar" back={<BackLink href="/mais">Conta e mais</BackLink>} page="o que arrumar">
+    <PageLoading title="Para arrumar" back={<BackLink origin href="/financas">Finanças</BackLink>} page="o que arrumar">
       <TextShape />
       <RowsShape rows={3} />
       <RowsShape rows={2} />

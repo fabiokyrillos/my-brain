@@ -1,92 +1,63 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import Link from "next/link";
 import { CALENDAR } from "@/lib/calendar";
 import { EXPORT } from "@/lib/export";
-import { lastInvoice, monthLabel, readCompleteUntil } from "@/lib/finance";
+import { readMembers } from "@/lib/house";
 import { isMember, requireSession } from "@/lib/session";
-import { TIDY, countWords } from "@/lib/tidy";
-import { todayLocal } from "@/lib/time";
 import { signOut } from "../actions";
-import { CompleteUntil } from "../financas/complete-until";
 import { BackLink } from "@/components/back-link";
-import { Block, Row, Rows } from "@/components/block";
+import { Row, Rows } from "@/components/block";
 import { Icon, type IconName } from "@/components/icons";
+import { LinkPending } from "@/components/link-pending";
 import { Page, PageHead } from "@/components/page";
 import { SubmitButton } from "@/components/submit-button";
-import { Unread } from "@/components/unread";
-import { VersionLink } from "@/components/version";
+import { Surface } from "@/components/surface";
 
 export const metadata: Metadata = { title: "Conta · My Brain" };
 
-/** The member's account, and what the bar of a phone has no room for. On a computer the rail leads here too. */
-export default async function MorePage() {
-  const { supabase: db, displayName, timezone } = await requireSession();
-  // Not waited for: the page is there before the count is.
-  const tidy = tidyWords(db);
-  const [member, { count, error }, until, invoice] = await Promise.all([
-    isMember(),
-    db.from("reminders").select("id", { count: "exact", head: true }).is("done_at", null),
-    readCompleteUntil(db),
-    lastInvoice(db),
-  ]);
-  const open = error ? "não consegui contar" : count === 0 ? "nenhum em aberto" : `${count} em aberto`;
+/** The account of the member, and on a phone the two areas that its bar has no room for. What is of another area is in it. */
+export default async function AccountPage() {
+  const { supabase: db, userId, displayName } = await requireSession();
+  const [member, members, { count, error }] = await Promise.all([isMember(), readMembers(db), db.from("reminders").select("id", { count: "exact", head: true }).is("done_at", null)]);
+  const others = member ? members.filter((m) => m.id !== userId).map((m) => m.display_name) : [];
 
   return (
     <Page>
-      <PageHead title={displayName} back={<BackLink href="/">Hoje</BackLink>} />
-      <Block>
-        <Rows>
-          <Go href="/registros" icon="entries" title="Registros" />
-          <Go href="/lembretes" icon="clock" title="Lembretes" meta={open} />
-          {!member ? null : <Go href={CALENDAR} icon="calendar" title="Calendário" />}
+      <PageHead title="Conta" back={<BackLink href="/">Hoje</BackLink>} />
+      <div className="flex items-center gap-3">
+        <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full bg-sun font-display text-title-1 font-extrabold text-ink">
+          {displayName.trim().charAt(0).toUpperCase()}
+        </span>
+        <div className="min-w-0 wrap-anywhere">
+          <h2 className="text-title-2">{displayName}</h2>
+          {others.length > 0 ? <p className="text-meta text-muted">Casa com {new Intl.ListFormat("pt-BR").format(others)}</p> : null}
+        </div>
+      </div>
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3 desk:hidden">
+        <Way href="/registros" icon="entries" title="Registros" />
+        <Way href="/lembretes" icon="clock" title="Lembretes" meta={error ? "não consegui contar" : count === 0 ? "nenhum em aberto" : `${count} em aberto`} />
+      </ul>
+      <div className="desk:max-w-2xl">
+        <Rows label="Conta">
+          {member ? <Row href={CALENDAR} lead={<Icon name="calendar" />} title="Calendário no celular" meta="Datas e lembretes no app Calendário" /> : null}
+          {member ? <Row href={EXPORT} lead={<Icon name="copy" />} title="Exportar meus dados" /> : null}
+          <Row href="/novidades" lead={<Icon name="star" />} title="Novidades" meta={`Versão ${process.env.APP_VERSION}`} />
         </Rows>
-      </Block>
-      <Block title="Atalhos">
-        <Rows>
-          <Go href="/financas/importar" icon="file" title="Importar fatura" />
-          {until === null ? (
-            <Row title={<Unread>Não consegui ler até que mês os registros estão completos.</Unread>} />
-          ) : (
-            <Row
-              leads
-              lead={<Icon name="calendar" />}
-              title={
-                <CompleteUntil look="line" until={until} today={todayLocal(timezone)} invoice={invoice}>
-                  Registros completos
-                </CompleteUntil>
-              }
-              meta={`até ${monthLabel(until.slice(0, 7))}`}
-            />
-          )}
-          {!member ? null : <Go href={TIDY} icon="check" title="Para arrumar" meta={<Later words={tidy} />} />}
-          <Go href="/mais/subcategorias" icon="list" title="Subcategorias" />
-          <Go href="/nos?ver=viagens&lista=cidades" icon="city" title="Cidades e dicas" />
-          <Go href="/nos?ver=lugares&lista=mapa" icon="pin" title="Mapa de lugares" />
-          {!member ? null : <Go href={EXPORT} icon="copy" title="Exportar meus dados" />}
-        </Rows>
-      </Block>
+      </div>
       <form action={signOut}>
         <SubmitButton waiting="Saindo…">Sair</SubmitButton>
       </form>
-      <VersionLink className="self-start desk:hidden" />
     </Page>
   );
 }
 
-/** What "Para arrumar" says under its name, or that it could not be counted. */
-async function tidyWords(db: SupabaseClient) {
-  const { data, error } = await db.rpc("finance_tidy_count");
-  return error ? "não consegui contar" : countWords(data);
-}
-
-/** Words that come in after the page. Their line is there from the start, and stays when there are none, so that nothing moves. */
-const Later = ({ words }: { words: Promise<string> }) => (
-  <Suspense fallback={BLANK}>
-    <Arrived words={words} />
-  </Suspense>
+const Way = ({ href, icon, title, meta }: { href: string; icon: IconName; title: string; meta?: string }) => (
+  <Surface as="li" pressable className="flex min-w-0 flex-col gap-1">
+    <Icon name={icon} />
+    <Link href={href} className="font-semibold stretch">
+      {title}
+      <LinkPending />
+    </Link>
+    {meta ? <p className="text-meta text-muted">{meta}</p> : null}
+  </Surface>
 );
-const Arrived = async ({ words }: { words: Promise<string> }) => (await words) || BLANK;
-const BLANK = "\u00a0";
-
-const Go = ({ href, icon, title, meta }: { href: string; icon: IconName; title: string; meta?: React.ReactNode }) => <Row href={href} lead={<Icon name={icon} />} title={title} meta={meta} />;

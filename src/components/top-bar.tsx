@@ -12,7 +12,8 @@ import { IconButton } from "./icon-button";
 import { LinkPending } from "./link-pending";
 import { inPlace } from "./over";
 import { useScrolled } from "./scrolled";
-import { Sheet, sheetBody, useSheet } from "./sheet";
+import { useSay } from "./done-line";
+import { Closing, Sheet, sheetBody, useSheet } from "./sheet";
 
 type Head = { name: React.ReactNode; passed?: React.ReactNode; back?: React.ReactNode; root?: boolean; more?: Act[]; over?: boolean };
 
@@ -81,18 +82,20 @@ function PhoneBar({ name, back, root, more = [], over = false }: Head) {
   );
 }
 
-/** One control: what there is to do, when it is one thing with an icon of its own, or "⋯" and all of it in a sheet. */
+/** One control: what there is to do, when it is one thing with an icon of its own, or "⋯" and all of it in a sheet, what holds more than one thing (`panel`) after the others. */
 export function Trailing({ acts, look = "bare", edge = false, photo = false }: { acts: Act[]; look?: "bare" | "raised" | "over"; edge?: boolean; /** On a page whose head is a photo: one place, over it and after it. */ photo?: boolean }) {
   const { open, opener, show, closed } = useSheet();
+  const say = useSay();
   const [only] = acts;
+  const name = acts.length === 1 && only.panel ? only.label : "Mais ações";
   // On a root page it is in line with the round buttons beside it.
   const place = edge ? "" : photo ? "-mr-1" : "-mr-2";
   if (acts.length === 1 && only.icon && only.show) return <IconButton look={look} icon={only.icon} name={only.label} aria-haspopup="dialog" onClick={(e) => only.show(e.currentTarget)} className={place} />;
   return (
     <>
-      <IconButton look={look} icon="more" name="Mais ações" aria-haspopup="dialog" onClick={(e) => show(e.currentTarget)} className={place} />
+      <IconButton look={look} icon="more" name={name} aria-haspopup="dialog" onClick={(e) => show(e.currentTarget)} className={place} />
       {open ? (
-        <Sheet title="Mais ações" size="fit" closed={closed} opener={opener}>
+        <Sheet title={name} size="fit" closed={closed} opener={opener}>
           <div className={sheetBody}>
             {acts.map((act) =>
               act.href !== undefined ? (
@@ -100,11 +103,19 @@ export function Trailing({ acts, look = "bare", edge = false, photo = false }: {
                   {act.label}
                   <LinkPending />
                 </Link>
-              ) : (
-                <button key={act.label} type="button" aria-haspopup="dialog" onClick={() => inPlace((from) => act.show(from ?? document.body))} className={button.secondary}>
+              ) : act.panel ? null : (
+                <button key={act.label} type="button" aria-haspopup="dialog" onClick={() => inPlace((from) => act.show?.(from ?? document.body))} className={button.secondary}>
                   {act.label}
                 </button>
               ),
+            )}
+            {acts.map((act) =>
+              act.panel ? (
+                <section key={act.label} aria-label={act.label}>
+                  {acts.length > 1 ? <h3>{act.label}</h3> : null}
+                  <Closing said={say}>{act.panel}</Closing>
+                </section>
+              ) : null,
             )}
           </div>
         </Sheet>

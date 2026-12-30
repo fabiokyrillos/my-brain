@@ -2,6 +2,15 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.19.0 · média · 2026-12-29
+Guardar em segundos, e lembretes por dia
+- Um registro novo pede só o texto; o resto fica em Mais detalhes.
+- Lembretes separados em Atrasados, Hoje, Esta semana e Mais adiante.
+- Um lembrete novo tem atalhos para o dia e a hora.
+- Pendências com um botão para cada coisa.
+- Importar fatura, Para arrumar e Subcategorias agora ficam em Finanças, em Ferramentas.
+- A tela de entrar ganhou a cara do app.
+
 ## 4.18.0 · média · 2026-12-29
 Fotos das cidades em um toque, e visitas em segundos
 - Escolha a foto de cada cidade, uma por vez, com sugestões da Wikipédia.

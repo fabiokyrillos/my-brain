@@ -15,9 +15,6 @@ import { TripTabs, UsTabs } from "./views";
  * The heads of the pages whose name depends on who is signed in or on the address, for what they show while they are on
  * their way or when they fail. A name that only the page knows is `unnamed`, never another one that then changes.
  */
-export function AccountHead({ unnamed = <NameToCome /> }: { unnamed?: React.ReactNode }) {
-  return <PageHead title={useMemberName() ?? unnamed} back={<BackLink href="/">Hoje</BackLink>} />;
-}
 
 /** The bars of Hoje, which has its head in its grid. */
 export const TodayBar = () => <TopBar titled name="Hoje" root />;
@@ -73,11 +70,11 @@ export function UsHead({ unnamed = <NameToCome /> }: { unnamed?: React.ReactNode
 /** The list; where there is no room for both, the record that is open or the form of a new one is the page. */
 export function EntriesHead({ unnamed = <NameToCome /> }: { unnamed?: React.ReactNode }) {
   const params = useSearchParams();
-  const one = params.get("id") ? unnamed : params.get("novo") ? "Novo registro" : null;
+  const one = params.get("id") ? unnamed : params.get("novo") ? "Guardar" : null;
   return (
     <>
       <div className={one ? "narrow:hidden" : "contents"}>
-        <PageHead title="Registros" back={<BackLink phone href="/mais">Conta e mais</BackLink>} />
+        <PageHead title="Registros" back={<BackLink phone href="/mais">Conta</BackLink>} />
       </div>
       {one ? (
         <div className="contents wide:hidden">

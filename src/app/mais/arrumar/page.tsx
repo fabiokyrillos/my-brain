@@ -40,7 +40,7 @@ export default async function TidyPage() {
 
   return (
     <Page>
-      <PageHead title="Para arrumar" back={<BackLink href="/mais">Conta e mais</BackLink>} />
+      <PageHead title="Para arrumar" back={<BackLink origin href="/financas">Finanças</BackLink>} />
       {!member ? (
         <Empty>Esta conta não é de um membro da casa, então não tem o que arrumar.</Empty>
       ) : (

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { everyMonth } from "@/lib/finance";
 import { houseToday, readMembers } from "@/lib/house";
-import { another, dayInFull, dayInShort, monthName, partsOf, signature } from "@/lib/moments";
+import { another, monthName, partsOf, wordsOf } from "@/lib/moments";
 import type { Session } from "@/lib/session";
 import { analysisHref } from "@/lib/money-views";
 import { counted } from "@/lib/text";
@@ -14,7 +14,7 @@ import { EditDialog } from "@/components/edit-dialog";
 import { NoticeForm } from "@/components/notice-form";
 import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
-import { Paper, type PaperWords } from "@/components/paper";
+import { Paper } from "@/components/paper";
 import { SubmitButton } from "@/components/submit-button";
 import { Opener } from "@/components/sheet";
 import { Surface } from "@/components/surface";
@@ -43,14 +43,13 @@ export async function YearView({ session, year }: { session: Session; year: numb
   const parts = partsOf(moments, today);
   /** The year is under way, and its month has no moment. */
   const inviting = year === Number(today.slice(0, 4)) && parts.inviting;
-  const wordsOf = (m: Moment): PaperWords => ({ id: m.id, title: m.title, body: m.body, full: dayInFull(m.happened_on), short: dayInShort(m.happened_on), by: signature(members, m.marked_by) });
   const first = another(parts.papers.map((m) => m.id));
-  const papers = parts.papers.map(wordsOf);
+  const papers = parts.papers.map((m) => wordsOf(m, members));
   /** Something was bought or received in the year. */
   const money = months.some((m) => m.month.startsWith(`${year}-`) && m.month <= today.slice(0, 7));
   const cards = (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3">
-      <JarButton key={year} year={year} papers={parts.jar.map((m) => ({ ...wordsOf(m), month: monthName(m.happened_on).toLowerCase(), at: m.in_pot_at }))} />
+      <JarButton key={year} year={year} count={parts.jar} />
       {money ? (
         <Surface pressable room="p-3" className="flex min-w-0 items-center gap-3">
           <span className="grid h-10 w-8 shrink-0 place-items-center">
@@ -145,7 +144,7 @@ export async function YearView({ session, year }: { session: Session; year: numb
                         <li key={m.id} className="min-w-0">
                           <Paper
                             size="small"
-                            words={wordsOf(m)}
+                            words={wordsOf(m, members)}
                             position={i}
                             menu={
                               <PaperMenu id={m.id} title={m.title}>
@@ -167,7 +166,7 @@ export async function YearView({ session, year }: { session: Session; year: numb
                 </section>
               ))}
               <p className="text-meta text-muted">
-                {parts.jar.length > 0 ? "Os papéis que já foram para o potinho não aparecem aqui. Eles esperam lá dentro." : "O potinho é o pote de casa: o papel de cada momento vai para lá."}
+                {parts.jar > 0 ? "Os papéis que já foram para o potinho não aparecem aqui. Eles esperam lá dentro." : "O potinho é o pote de casa: o papel de cada momento vai para lá."}
               </p>
             </>
           ) : null

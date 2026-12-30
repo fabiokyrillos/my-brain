@@ -23,7 +23,7 @@ export default async function ExportPage({ searchParams }: { searchParams: Promi
   const [{ falhou }, has, files] = await Promise.all([searchParams, hasExportReminder(db, userId), readFiles(db).then((all) => all.length, () => null)]);
   return (
     <Page>
-      <PageHead title="Exportar meus dados" back={<BackLink href="/mais">Conta e mais</BackLink>} />
+      <PageHead title="Exportar meus dados" back={<BackLink href="/mais">Conta</BackLink>} />
       <p>Baixe uma cópia do que você tem aqui, para guardar fora do My Brain.</p>
       <Columns
         left={

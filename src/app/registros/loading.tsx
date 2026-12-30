@@ -20,14 +20,14 @@ export default function Loading() {
               <RowsShape rows={2} lead="tile" />
             </>
           ) : (
-            <FormShape fields={4} tall />
+            <FormShape fields={0} tall />
           )}
         </div>
       ) : null}
       <div className={`flex flex-col gap-section ${one || form ? "narrow:hidden" : ""}`}>
         <LineShape look="search" />
-        <RowsShape rows={3} lead="tile" />
-        <RowsShape rows={4} lead="tile" />
+        <RowsShape rows={3} lead="day" />
+        <RowsShape rows={4} lead="day" />
       </div>
     </PageLoading>
   );

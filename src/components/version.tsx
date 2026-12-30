@@ -12,11 +12,11 @@ import { Surface } from "./surface";
 /** The version of this build (next.config.ts). */
 const VERSION = process.env.APP_VERSION ?? "";
 
-/** At the end of the account and of the rail: which version this is, and the way to what changed. */
-export function VersionLink({ night = false, className = "" }: { night?: boolean; className?: string }) {
+/** At the end of the rail: which version this is, and the way to what changed. The account of a phone has a line of its own for it. */
+export function VersionLink() {
   const here = usePathname() === "/novidades";
   return (
-    <Link href="/novidades" aria-current={here ? "page" : undefined} className={`press relative inline-flex min-h-control shrink-0 items-center text-meta ${night ? "text-on-night-muted" : "text-muted"} ${className}`}>
+    <Link href="/novidades" aria-current={here ? "page" : undefined} className="press relative inline-flex min-h-control shrink-0 items-center px-3 text-meta text-on-night-muted">
       <span>
         My Brain {VERSION} · <span className="underline underline-offset-4">Novidades</span>
       </span>

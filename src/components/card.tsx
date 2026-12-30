@@ -4,7 +4,7 @@ import { shortDay } from "@/lib/time";
 import { Badge } from "./badge";
 import { Icon, type IconName } from "./icons";
 import { LinkPending } from "./link-pending";
-import { Surface, chosenEdge, holdsFocus } from "./surface";
+import { Surface } from "./surface";
 
 /** A list of things known by their picture: one column on a phone, two or three where the page has the room. `one`: always one, for what is known by its words. */
 export function Cards({ one = false, children }: { one?: boolean; children: React.ReactNode }) {
@@ -47,32 +47,6 @@ export const IconTile = ({ icon, on }: { icon: IconName; on?: "well" | "card" })
     <Icon name={icon} />
   </Stamp>
 );
-
-/**
- * What is known by its words (a record), a row of a list: the icon of its kind (`icon`) in a tile, the
- * title in two lines at most, a line of facts, `foot` when there is more to say, and a chevron. `here`: it is the one open
- * beside the list.
- */
-export function WordRow({ href, icon, title, line, foot, here = false }: { href: string; icon: IconName; title: string; line: string; foot?: React.ReactNode; here?: boolean }) {
-  return (
-    <li
-      className={`answers relative flex min-w-0 flex-wrap items-center gap-3 py-2.5 ${holdsFocus} ${here ? `-mx-3 rounded-card border bg-card px-3 ${chosenEdge}` : ""}`}
-    >
-      <IconTile icon={icon} />
-      <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1 wrap-anywhere">
-        <h3 className="line-clamp-2 text-body font-semibold text-ink">
-          <Link href={href} scroll={false} aria-current={here ? "true" : undefined} className="outline-none stretch">
-            {title}
-            <LinkPending />
-          </Link>
-        </h3>
-        <p className="text-meta text-muted">{line}</p>
-        {foot ? <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-muted">{foot}</div> : null}
-      </div>
-      <Icon name="right" size={18} className="ml-auto shrink-0 text-muted" />
-    </li>
-  );
-}
 
 /** A version of the app, to read: its number, how big it is and its day, then its name and what changed. `current`: the one in use. */
 export function VersionCard({ version, size, date, name, lines, current }: Release & { current: boolean }) {

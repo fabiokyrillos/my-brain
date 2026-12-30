@@ -109,13 +109,13 @@ export function Tick({ kind, id, title, name }: { kind: keyof typeof KINDS; id: 
 /** What a Tick of this kind does, for a control with words. */
 export const doneWith = (kind: keyof typeof KINDS, id: string) => ({ said: KINDS[kind].text, run: () => KINDS[kind].run(id) });
 
-/** A Tick in words, where a thing has more than one way out of its list. `title`: the thing's, for a screen reader. */
-export function WayOut({ id, title, label, said, run }: { id?: string; title: string; label: string; said: string; run: () => Promise<Outcome> }) {
+/** A Tick in words, where a thing has more than one way out of its list. `title`: the thing's, for a screen reader. `inside`: in the "⋯" of its line. */
+export function WayOut({ id, title, label, said, inside, run }: { id?: string; title: string; label: string; said: string; inside?: boolean; run: () => Promise<Outcome> }) {
   const button = useRef<HTMLButtonElement>(null);
-  const { pending, press, problem } = useRowAction(button, { id, said, run });
+  const { pending, press, problem } = useRowAction(button, { id, said, inside, run });
   return (
     <>
-      <button ref={button} type="button" data-tick={id} aria-label={`${label}: ${title}`} aria-disabled={pending} aria-busy={pending} onClick={press} className={`${looks.tonal}`}>
+      <button ref={button} type="button" data-tick={inside ? undefined : id} aria-label={`${label}: ${title}`} aria-disabled={pending} aria-busy={pending} onClick={press} className={looks.tonal}>
         {label}
       </button>
       {problem}

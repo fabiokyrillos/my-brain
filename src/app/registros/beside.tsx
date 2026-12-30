@@ -31,7 +31,7 @@ export function Beside({ open, list, record }: { open: string | null; list: Reac
       return;
     }
     if (left.current !== null) window.scrollTo(0, left.current);
-    // The cards change their height with the width of the list: the one pressed stays under the hand.
+    // The head of the list may change its height with its width: the line pressed stays under the hand.
     else if (card && at.current && Math.abs(window.scrollY - at.current.scroll) < 2) window.scrollBy(0, card.getBoundingClientRect().top - at.current.top);
     left.current = null;
     if (open !== NEW && before !== NEW) {
@@ -50,7 +50,7 @@ export function Beside({ open, list, record }: { open: string | null; list: Reac
         const card = (e.target as Element).closest<HTMLElement>("li h3 a") ?? at.current?.card;
         if (card && left.current === null) at.current = { card, top: card.getBoundingClientRect().top, scroll: window.scrollY };
       }}
-      className={`${open ? "wide:grid wide:grid-cols-[minmax(0,min(23.75rem,45%))_minmax(0,1fr)] wide:items-start wide:gap-6" : "contents"} ${open === NEW ? "narrow:flex narrow:grow narrow:flex-col" : ""}`}
+      className={`${open ? "wide:grid wide:grid-cols-[clamp(24rem,36%,28rem)_minmax(0,1fr)] wide:items-start wide:gap-6" : "contents"} ${open === NEW ? "narrow:flex narrow:grow narrow:flex-col" : ""}`}
     >
       <div
         ref={side}

@@ -43,7 +43,7 @@ export function Pill({ act }: { act: Act }) {
       <LinkPending />
     </Link>
   ) : (
-    <button type="button" aria-haspopup="dialog" onClick={(e) => act.show(e.currentTarget)} {...own}>
+    <button type="button" aria-haspopup="dialog" onClick={(e) => act.show?.(e.currentTarget)} {...own}>
       {face}
     </button>
   );

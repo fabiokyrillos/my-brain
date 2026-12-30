@@ -1,4 +1,5 @@
 import { counted } from "@/lib/text";
+import { VISIBILITIES } from "@/lib/vocab";
 import { Icon } from "./icons";
 
 const LOOKS = {
@@ -41,6 +42,14 @@ export const Tally = ({ n, night = false, className = "" }: { n: number; night?:
       {n > 9 ? "9+" : n}
     </span>
   ) : null;
+
+/** What is of the two, at the end of a line of a list where most is of one: two people, "Nosso" to a screen reader. */
+export const Ours = () => (
+  <span className="inline-flex shrink-0 text-muted">
+    <Icon name="pair" size={16} />
+    <span className="sr-only">{VISIBILITIES.household}</span>
+  </span>
+);
 
 /** How many files a record has: a paperclip and the number. Nothing for none. */
 export const FileCount = ({ n }: { n: number }) =>

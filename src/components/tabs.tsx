@@ -9,7 +9,7 @@ import { LinkPending } from "./link-pending";
 export type Tab = { href: string; label: string; active: boolean };
 
 /** The one in use is in view, even when it is the last of a line that does not fit. */
-function useInView(tabs: Pick<Tab, "label" | "active">[]) {
+export function useInView(tabs: Pick<Tab, "label" | "active">[]) {
   const line = useRef<HTMLElement>(null);
   const active = tabs.find((t) => t.active)?.label;
   useEffect(() => {
@@ -169,32 +169,20 @@ export function SegmentButtons({ label, options, choose }: { label: string; opti
 /**
  * The groups of what a page shows, as a legend and a filter at once: pills with the colour of each (`mark`), its name and
  * how many it holds. A press changes only the address, which the page reads by itself: nothing is asked of the server,
- * and "Voltar" undoes it. In one line that scrolls sideways, or in as many as it takes on a computer. `ask`: a list that
- * only the server has whole: each is a link, and they stay in one line everywhere.
+ * and "Voltar" undoes it. In one line that scrolls sideways, or in as many as it takes on a computer.
  */
-export function Chips({ label, chips, ask = false }: { label: string; chips: (Tab & { count?: number; mark?: React.ReactNode })[]; ask?: boolean }) {
+export function Chips({ label, chips }: { label: string; chips: (Tab & { count?: number; mark?: React.ReactNode })[] }) {
   return (
-    <nav
-      ref={useInView(chips)}
-      aria-label={label}
-      className={`relative -mx-(--gutter) flex shrink-0 gap-2 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none] ${ask ? "wide:-mx-1 wide:px-1 pointer-fine:[scrollbar-width:thin]" : "wide:mx-0 wide:flex-wrap wide:px-0"}`}
-    >
+    <nav ref={useInView(chips)} aria-label={label} className={`${chipLine} wide:mx-0 wide:flex-wrap wide:px-0`}>
       {chips.map((c) => (
-        <Link
-          key={c.label}
-          href={c.href}
-          prefetch={false}
-          scroll={ask ? false : undefined}
-          aria-current={c.active ? "true" : undefined}
-          onClick={(e) => (ask ? undefined : toHere(e, c))}
-          className={`${pill(c.active)} gap-2 whitespace-nowrap`}
-        >
+        <Link key={c.label} href={c.href} prefetch={false} aria-current={c.active ? "true" : undefined} onClick={(e) => toHere(e, c)} className={`${pill(c.active)} gap-2 whitespace-nowrap`}>
           {c.mark}
           {c.label}
           {c.count ? <span className={c.active ? "" : "text-muted"}>{c.count}</span> : null}
-          {ask ? <LinkPending /> : null}
         </Link>
       ))}
     </nav>
   );
 }
+/** A line of pills that goes past both margins of a phone. */
+export const chipLine = "relative -mx-(--gutter) flex shrink-0 gap-2 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none]";

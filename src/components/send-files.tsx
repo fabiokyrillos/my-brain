@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { button } from "./button";
 import { useSay } from "./done-line";
+import { Icon, type IconName } from "./icons";
 import { Notice } from "./notice";
 import { PhotoSquare } from "./photo-square";
 
@@ -25,14 +26,26 @@ export function problemsOf(answers: Sent[], over: string | null) {
   return [...said].join(" ") || null;
 }
 
-/** The buttons that choose files on the device, without sending them. `camera`: as in `SendFiles`. */
-export function FileButtons({ label, accept, camera, disabled, chosen }: { label: string; accept: string; camera?: "phone" | boolean; disabled: boolean; chosen: (files: File[]) => void }) {
-  const source = (name: string, from: { accept: string; multiple: true } | { accept: string; capture: "environment" }, className = "") => (
-    <label className={`${button.secondary} has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${disabled ? "opacity-60" : "cursor-pointer"} ${className}`}>
-      {name}
+const FILE_LOOKS = {
+  button: button.secondary,
+  small: button.tonal,
+  /** One of two or three side by side, in a dashed edge. */
+  drop: "press inline-flex min-h-field min-w-0 flex-1 basis-28 items-center justify-center gap-2 rounded-field border-2 border-dashed border-control bg-card px-3 text-center text-label",
+  /** The only line of a block with nothing in it. */
+  line: "press flex min-h-row w-full items-center gap-3 border-y border-line text-label",
+};
+type Chooses = { label: string; accept: string; disabled: boolean; chosen: (files: File[]) => void };
+
+/** One control that chooses files on the device, without sending them. `capture`: it opens the camera, for one photo. */
+export function FileChoice({ label, accept, disabled, chosen, look = "button", icon, capture = false, className = "" }: Chooses & { look?: keyof typeof FILE_LOOKS; icon?: IconName; capture?: boolean; className?: string }) {
+  return (
+    <label className={`${FILE_LOOKS[look]} has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${disabled ? "opacity-60" : "cursor-pointer"} ${className}`}>
+      {icon ? <Icon name={icon} size={18} /> : null}
+      {label}
       <input
         type="file"
-        {...from}
+        accept={accept}
+        {...(capture ? { capture: "environment" as const } : { multiple: true })}
         disabled={disabled}
         className="sr-only"
         onChange={(e) => {
@@ -43,12 +56,48 @@ export function FileButtons({ label, accept, camera, disabled, chosen }: { label
       />
     </label>
   );
+}
+
+const never = () => () => {};
+/** The choice of photos of an iPhone has the camera in it. That of Android has none when several may be chosen, so there the camera is a control of its own. */
+export const useAndroid = () =>
+  useSyncExternalStore(
+    never,
+    () => /Android/.test(navigator.userAgent),
+    () => false,
+  );
+
+/** The buttons that choose files on the device, without sending them. `camera`: as in `SendFiles`. */
+export function FileButtons({ camera, ...all }: Chooses & { camera?: "phone" | boolean }) {
   return (
     <>
-      {source(label, { accept, multiple: true })}
-      {camera ? source("Tirar foto", { accept: "image/*", capture: "environment" }, camera === "phone" ? "desk:hidden" : "") : null}
+      <FileChoice {...all} />
+      {camera ? <FileChoice {...all} label="Tirar foto" accept="image/*" capture className={camera === "phone" ? "desk:hidden" : ""} /> : null}
     </>
   );
+}
+
+/** Sends the files chosen one after the other, `room` of them at most, and keeps what is to be said: `sending`, how far it is, and `notice`, which of them did not go and why. */
+export function useSending({ one, room, over, short = false, send }: { one: string; room: number; over: (left: number) => string; /** Only the figures of how far it is. */ short?: boolean; send: (file: File) => Promise<Sent> }) {
+  const router = useRouter();
+  const say = useSay();
+  const [sending, setSending] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function sendAll(files: File[]) {
+    const chosen = files.slice(0, room);
+    const answers: Sent[] = [];
+    setNotice(null);
+    say(null);
+    for (const [i, file] of chosen.entries()) {
+      setSending(short ? `${i + 1} de ${chosen.length}` : chosen.length === 1 ? one : `Enviando ${i + 1} de ${chosen.length}…`);
+      answers.push(await send(file));
+    }
+    setSending(null);
+    setNotice(problemsOf(answers, files.length > room ? over(files.length - room) : null));
+    router.refresh();
+  }
+  return { sending, notice, sendAll };
 }
 
 /**
@@ -80,24 +129,7 @@ export function SendFiles({
   square?: string;
   send: (file: File) => Promise<Sent>;
 }) {
-  const router = useRouter();
-  const say = useSay();
-  const [sending, setSending] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-
-  async function sendAll(files: File[]) {
-    const chosen = files.slice(0, room);
-    const answers: Sent[] = [];
-    setNotice(null);
-    say(null);
-    for (const [i, file] of chosen.entries()) {
-      setSending(square ? `${i + 1} de ${chosen.length}` : chosen.length === 1 ? one : `Enviando ${i + 1} de ${chosen.length}…`);
-      answers.push(await send(file));
-    }
-    setSending(null);
-    setNotice(problemsOf(answers, files.length > room ? over(files.length - room) : null));
-    router.refresh();
-  }
+  const { sending, notice, sendAll } = useSending({ one, room, over, short: Boolean(square), send });
 
   return (
     <>

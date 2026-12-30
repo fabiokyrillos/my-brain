@@ -327,7 +327,7 @@ export function PlaceLists({ lines, dishes, filtered, none, wanted: asked, map, 
       {visit.open ? (
         <Sheet title="Registrar visita" closed={visit.closed} opener={visit.opener}>
           <Closing said={(done: Done) => say(done)}>
-            <WholeSheet value>{went ? <NewVisit place={{ id: went.place_id, name: went.name, neighborhood: went.neighborhood }} today={today} /> : <NewVisit places={places} today={today} />}</WholeSheet>
+            <WholeSheet value>{went ? <NewVisit place={{ id: went.place_id, name: went.name, neighborhood: went.neighborhood, wanted: went.wants_to_go }} today={today} /> : <NewVisit places={places} today={today} />}</WholeSheet>
           </Closing>
         </Sheet>
       ) : null}

@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { embed, entryEmbeddingText, toVector } from "@/lib/ai/openai";
+import type { ReminderRow } from "@/lib/reminders";
 
 /** Writes shared by the agent's tools and the screens. Every call runs as the caller, so RLS applies. */
 
@@ -100,6 +101,33 @@ export async function confirmSuggestion(db: Db, ownerId: string, id: string) {
     .update({ status: "confirmed", result: { reminder_id: reminder.id }, resolved_at: new Date().toISOString() })
     .eq("id", action.id);
   return reminder as { id: string; title: string; due_at: string };
+}
+
+/**
+ * "Escolher outro dia" on a suggested reminder: creates what was filled in, in the place of what was suggested. The
+ * suggestion is answered first, so that two presses never make two reminders; one that could not be made leaves it as it was.
+ */
+export async function confirmChanged(db: Db, ownerId: string, id: string, row: ReminderRow) {
+  const { data: taken } = await db
+    .from("pending_actions")
+    .update({ status: "confirmed", resolved_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("kind", "reminder")
+    .eq("status", "proposed")
+    .select("payload")
+    .maybeSingle();
+  if (!taken) return null;
+  const { entry_id } = taken.payload as Record<string, unknown>;
+  const { data: reminder } = await db
+    .from("reminders")
+    .insert({ ...row, owner_id: ownerId, entry_id: typeof entry_id === "string" ? entry_id : null })
+    .select("id")
+    .single();
+  await db
+    .from("pending_actions")
+    .update(reminder ? { result: { reminder_id: reminder.id } } : { status: "proposed", resolved_at: null })
+    .eq("id", id);
+  return reminder as { id: string } | null;
 }
 
 /** "Dispensar" on a suggested reminder. */

@@ -30,7 +30,7 @@ const PAGES: Record<string, readonly string[]> = {
 };
 const isPage = (path: string) => Object.hasOwn(PAGES, path);
 
-/** What the browser sends of an address, or null for a page that is no subject: Hoje, Conta e mais, Pendências, and a form that is a page of its own. */
+/** What the browser sends of an address, or null for a page that is no subject: Hoje, Conta, Pendências, and a form that is a page of its own. */
 export function whereOf(path: string, asks: Asks): Where | null {
   if (!isPage(path)) return null;
   return { path, asks: Object.fromEntries(PAGES[path].map((name) => [name, asks(name).trim()]).filter(([, value]) => value)) };
