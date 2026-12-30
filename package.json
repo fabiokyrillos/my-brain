@@ -1,6 +1,6 @@
 {
   "name": "my-brain",
-  "version": "4.21.2",
+  "version": "4.21.3",
   "private": true,
   "scripts": {
     "dev": "next dev",

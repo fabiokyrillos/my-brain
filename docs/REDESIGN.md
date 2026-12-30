@@ -477,6 +477,7 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 8. A press during a motion is obeyed, as nothing lies over the page. `MOVES`, in `src/components/moves.ts`, turns all of it off.
 9. Since phase 65.1 the page that leaves goes at once, and no picture of it is taken: only the page that comes is animated, once it is on the screen and no longer its shapes, in every browser alike.
 10. Since phase 65.2 the photo grows at the press and does not wait for the server: into the head of the page that is on its way, which comes to the screen at once, with its night under the words. When the page comes, the photo stays where it is, or goes on from where it was, the words fade in, and the large photo fades in over the small one. With no photo in the end, it fades to the stand-in, or away. This takes the place of the 400 ms of item 5.
+11. Since phase 65.3 a photo that is opened grows out of its square into the viewer, 300 ms, while the ground darkens, with the buttons and the caption at the end; it goes back, 240 ms, from where the finger left it into the square of the photo that is then on the screen, which is empty until then. With that square out of the page, or more than half out of sight or under a bar, it goes down a little and fades: the page is never scrolled for it. The fingers are obeyed from the first moment.
 
 ### Every page of the app, and the phase in which it was redone
 

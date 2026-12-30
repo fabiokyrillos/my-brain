@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, useTransition } from "react";
-import { LARGEST, SLACK, TAPPED, WHOLE, type Zoom, around, closes, fitted, held, kindOf, passes, reach, within } from "@/lib/photo-moves";
+import { LARGEST, SLACK, TAPPED, WHOLE, type Zoom, around, closes, cssOf, cutTo, fitted, held, kindOf, passes, reach, within } from "@/lib/photo-moves";
 import { download } from "@/lib/shrink";
 import { button } from "./button";
 import { Discard, Question, useCloseSheet } from "./dialog";
@@ -10,6 +10,7 @@ import { useInView } from "./drag";
 import { inputClass } from "./fields";
 import { IconButton } from "./icon-button";
 import { Icon } from "./icons";
+import { MOVES, STANDARD, still } from "./moves";
 import { Again, Notice } from "./notice";
 import { type Layer, lay, lift } from "./over";
 import { Sheet, sheetBody, useSheet } from "./sheet";
@@ -31,19 +32,43 @@ type Acts = {
   remove?: (id: string) => Promise<string | null>;
 };
 
-const MOVE = "transform 240ms cubic-bezier(0.2, 0, 0, 1)";
+const MOVE = `transform 240ms ${STANDARD}`;
+/** Out of its square, back into it, and what is over it, which goes before it. */
+const [GROW, SHRINK, FADE] = [300, 240, 160];
+/** How long the copy that grows is waited for, in ms. */
+const LATE = 300;
+const UNMOVED = "translate(0px, 0px) scale(1)";
 /** Between two photos that stand side by side. */
 const GAP = 16;
 /** Two taps closer than this, in ms and px, are one double tap. */
 const TWICE = { ms: 300, px: 32 };
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Where a photo is on the page: `data-shows`, on the button that opens it, says which one it is, and its picture is in the button or under it. */
+function squareOf(id: string, opener?: HTMLElement | null) {
+  const all = [...document.querySelectorAll<HTMLElement>(`[data-shows="${CSS.escape(id)}"]`)].filter((e) => e.getClientRects().length > 0);
+  for (const at of all.sort((a, b) => Number(b === opener) - Number(a === opener))) {
+    const img = [...((at.querySelector("img") ? at : at.parentElement)?.querySelectorAll("img") ?? [])].findLast((i) => i.complete && i.naturalWidth > 0 && !i.closest("dialog[data-whole]"));
+    const box = img?.closest<HTMLElement>("[data-grows], [data-photo]") ?? img?.parentElement;
+    if (img && box) return { img, box, round: Math.max(...[box, at].map((e) => parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0)) };
+  }
+  return null;
+}
+/** Whether at least half of it is in sight, and not under a bar of the page. */
+function isInSight(el: HTMLElement) {
+  const r = el.getBoundingClientRect();
+  const shared = (b: { left: number; right: number; top: number; bottom: number }) => Math.max(0, Math.min(r.right, b.right) - Math.max(r.left, b.left)) * Math.max(0, Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top));
+  const bars = [...document.querySelectorAll("[data-top], [data-tabs], [data-desk], [data-bar] > *")].reduce((sum, bar) => sum + shared(bar.getBoundingClientRect()), 0);
+  return shared({ left: 0, top: 0, right: innerWidth, bottom: innerHeight }) - bars >= (r.width * r.height) / 2;
+}
+
 const round = "bg-night/75 text-on-night";
 
 /**
  * The one way that the app shows a photo large: over everything, whole, on near-black, in a phone and in a computer. By
  * the finger, to the side for the next and the one before, down to close, two fingers or a double tap to make it larger;
  * by the keyboard, the arrows, Home, End and Escape. Only the photos beside the one on the screen are read ahead, and
- * nothing of a photo is in the address. `photos`: as the page has them, in their order; `first`: the one that was pressed,
+ * nothing of a photo is in the address. It grows out of the square of the page that shows it (`data-shows`), and goes back
+ * into that of the photo that is then on the screen, when it is in sight; else it fades. `photos`: as the page has them, in their order; `first`: the one that was pressed,
  * by `opener`, which has the focus again; `of`: what they are of; `closed`: told what was changed.
  */
 export function PhotoViewer({ photos: given, first, of, credit, opener, closed, original, bytes, rename, buy, cover, remove }: { photos: ViewedPhoto[]; first: string; of: string; credit?: { text: string; href: string } | null; opener?: React.RefObject<HTMLElement | null>; closed: (changes: PhotoChanges) => void } & Acts) {
@@ -69,6 +94,15 @@ export function PhotoViewer({ photos: given, first, of, credit, opener, closed, 
   const shown = useRef<HTMLDivElement>(null);
   const layer = useRef<Layer | null>(null);
   const told = useRef(false);
+  /** What the photo grows in, inside of what the fingers move: neither waits for the other. */
+  const grown = useRef<HTMLDivElement>(null);
+  const opening = useRef<Animation[]>([]);
+  /** The picture of the page that is out of sight, as it is here. */
+  const hole = useRef<HTMLElement | null>(null);
+  /** It is over the page, whose square of the photo on the screen is then left empty. */
+  const over = useRef(false);
+  /** The copy that the page shows of the first one, which is loaded. */
+  const [seen] = useState(() => squareOf(first)?.img.src ?? null);
   const words = useId();
 
   const [editing, setEditing] = useState(false);
@@ -79,36 +113,135 @@ export function PhotoViewer({ photos: given, first, of, credit, opener, closed, 
   const [busy, setBusy] = useState(false);
   const menu = useSheet();
 
-  // Ways out.
+  const zoom = useRef<Zoom>(WHOLE);
+  const sizes = useRef(new Map<string, { width: number; height: number }>());
+  const room = () => stage.current!.getBoundingClientRect();
+  const whole = () => fitted(sizes.current.get(photo.id) ?? { width: 0, height: 0 }, room());
+  /** Where the whole photo stands, and the room that is left around it. */
+  const framed = () => {
+    const [r, size] = [room(), whole()];
+    const margin = { across: (r.width - size.width) / 2, down: (r.height - size.height) / 2 };
+    return { margin, at: { x: r.x + margin.across, y: r.y + margin.down, ...size }, clipPath: `inset(${margin.down}px ${margin.across}px round 0px)` };
+  };
 
-  const close = () => {
+  // Out of its square, and back.
+
+  const dig = (to: HTMLElement | null) => {
+    hole.current?.style.removeProperty("visibility");
+    hole.current = to;
+    to?.style.setProperty("visibility", "hidden");
+  };
+  /** What lies around the photo: the ground, and what is over it. */
+  const about = () => [...(box.current?.querySelectorAll<HTMLElement>("[data-about]") ?? [])];
+  /** From how it is seen now to `to`, which it then keeps: nothing is seen of before between the end of the motion and the end of the viewer. */
+  const leaveTo = (el: HTMLElement, to: { opacity?: string; transform?: string; clipPath?: string }, duration: number) => {
+    const now = getComputedStyle(el);
+    const frames = Object.fromEntries(Object.entries(to).map(([k, v]) => [k, [now[k as "opacity"], v]]));
+    Object.assign(el.style, to);
+    return el.animate(frames, { duration, easing: "opacity" in to ? "linear" : STANDARD });
+  };
+  /** `fades`: what it was opened for is done, and it goes nowhere. */
+  const close = (fades = false) => {
     const dialog = box.current;
     if (!dialog?.open || told.current) return;
     told.current = true;
     lift(layer.current);
-    const end = () => dialog.isConnected && dialog.close();
-    dialog.animate({ opacity: 0 }, { duration: still() ? 80 : 160, fill: "forwards" }).finished.then(end, end);
+    const moves = MOVES && !still() && !fades && photo && grown.current && strip.current && shown.current;
+    const to = moves ? squareOf(photo.id, opener?.current) : null;
+    const is = moves ? [...grown.current!.querySelectorAll("img")].some((i) => i.complete && i.naturalWidth > 0 && getComputedStyle(i).opacity === "1") : false;
+    let last: Animation;
+    if (to && is && isInSight(to.box)) {
+      // Where the fingers left it, or what they set going has brought it to.
+      const at = [strip.current!, shown.current!].map((el) => {
+        const m = new DOMMatrix(getComputedStyle(el).transform);
+        Object.assign(el.style, { transition: "none", transform: m.toString() });
+        return { s: m.a, x: m.e, y: m.f };
+      });
+      const { margin, at: place, clipPath } = framed();
+      const el = grown.current!;
+      if (getComputedStyle(el).clipPath === "none") Object.assign(el.style, { transform: UNMOVED, clipPath });
+      const cut = cutTo(to.box.getBoundingClientRect(), place, to.round);
+      last = leaveTo(el, cssOf(cut, margin, { s: at[1].s, x: at[0].x + at[1].x, y: at[0].y + at[1].y }), SHRINK);
+      for (const e of about()) leaveTo(e, { opacity: "0" }, e.dataset.about !== "ground" ? FADE / 2 : SHRINK);
+      for (const e of strip.current!.children) if (!e.contains(el)) leaveTo(e as HTMLElement, { opacity: "0" }, FADE / 2);
+      dig(to.box);
+      for (const a of opening.current) a.cancel();
+    } else {
+      // One that still grows goes on as it goes away.
+      dig(null);
+      if (moves) leaveTo(stage.current!, { transform: "translateY(24px)" }, FADE);
+      last = leaveTo(dialog, { opacity: "0" }, still() ? 80 : FADE);
+    }
+    const end = () => {
+      dig(null);
+      if (dialog.isConnected) dialog.close();
+    };
+    last.finished.then(end, end);
   };
   /** Does it, after the question when a caption was typed and not saved. */
   const leave = (then: () => void) => (hasUnsaved(box.current) ? setAsked(() => then) : then());
   const left = useEffectEvent((then?: () => void) => leave(then ?? close));
   const shut = useEffectEvent(close);
+  const empties = useEffectEvent(() => {
+    if (over.current && !told.current) dig(squareOf(photo.id, opener?.current)?.box ?? null);
+  });
+  const open = useEffectEvent(() => {
+    const [dialog, el] = [box.current!, grown.current];
+    const from = MOVES && !still() ? squareOf(first, opener?.current) : null;
+    const copy = from && seen ? el?.querySelector("img") : null;
+    const free = () => {
+      for (const a of opening.current) a.cancel();
+      dig(null);
+    };
+    const fades = () => {
+      for (const a of opening.current) a.cancel();
+      const fade = dialog.animate({ opacity: [0, 1] }, { duration: still() ? 80 : FADE });
+      opening.current = [fade];
+      const there = () => {
+        over.current = MOVES && !still();
+        empties();
+      };
+      fade.finished.then(there, () => {});
+      return free;
+    };
+    if (!from || !el || !copy) return fades();
+    sizes.current.set(first, { width: from.img.naturalWidth, height: from.img.naturalHeight });
+    const { margin, at: place, clipPath } = framed();
+    const cut = cssOf(cutTo(from.box.getBoundingClientRect(), place, from.round), margin);
+    opening.current = [
+      el.animate({ transform: [cut.transform, UNMOVED], clipPath: [cut.clipPath, clipPath] }, { duration: GROW, easing: STANDARD }),
+      // To what each is by then, which a finger may be changing.
+      ...about().map((e) => e.animate(e.dataset.about !== "ground" ? [{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.6 }] : [{ opacity: 0, offset: 0 }], GROW)),
+    ];
+    for (const a of opening.current) a.pause();
+    // It stands over its square until it can be drawn, and only then is the square left empty; one that cannot be is not waited for.
+    const begin = (drawn: boolean) => {
+      if (told.current || !dialog.isConnected) return;
+      if (!drawn) return void fades();
+      for (const a of opening.current) if (a.playState === "paused") a.startTime = document.timeline.currentTime;
+      over.current = true;
+      empties();
+    };
+    const late = new Promise<boolean>((done) => setTimeout(() => done(false), LATE));
+    void Promise.race([copy.decode().then(() => true, () => false), late]).then(begin);
+    return free;
+  });
   useLayoutEffect(() => {
     told.current = false;
     box.current?.showModal();
     box.current?.querySelector<HTMLElement>("[data-close]")?.focus();
+    const stop = open();
     layer.current = { leave: (then) => left(then), shut: () => shut(), opener: () => opener?.current };
     lay(layer.current);
-    return () => lift(layer.current);
+    return () => {
+      stop();
+      lift(layer.current);
+    };
   }, [opener]);
   useInView(box, true);
 
   // Where the photo is.
 
-  const zoom = useRef<Zoom>(WHOLE);
-  const sizes = useRef(new Map<string, { width: number; height: number }>());
-  const room = () => stage.current!.getBoundingClientRect();
-  const whole = () => fitted(sizes.current.get(photo.id) ?? { width: 0, height: 0 }, room());
   const slide = (x: number, y: number, move = false) => {
     if (!strip.current) return;
     strip.current.style.transition = move && !still() ? MOVE : "none";
@@ -124,6 +257,7 @@ export function PhotoViewer({ photos: given, first, of, credit, opener, closed, 
   /** From where the strip begins when another photo takes the place of this one. */
   const from = useRef(0);
   const go = (to: number, dx = 0) => {
+    if (told.current) return;
     const place = Math.min(Math.max(to, 0), photos.length - 1);
     if (place === at) return slide(0, 0, true);
     enlarge(WHOLE);
@@ -140,8 +274,11 @@ export function PhotoViewer({ photos: given, first, of, credit, opener, closed, 
     slide(0, 0, true);
   });
   useLayoutEffect(() => settled(), [id]);
+  useEffect(() => empties(), [id]);
   useEffect(() => {
     const turned = () => {
+      if (told.current) return;
+      for (const a of opening.current) a.finish();
       enlarge(WHOLE);
       slide(0, 0);
     };
@@ -165,7 +302,7 @@ export function PhotoViewer({ photos: given, first, of, credit, opener, closed, 
     return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, apart: Math.max(Math.hypot(a.x - b.x, a.y - b.y), 1) };
   };
   const down = (e: React.PointerEvent) => {
-    if (editing || e.button > 0 || fingers.current.size > 1) return;
+    if (editing || told.current || e.button > 0 || fingers.current.size > 1) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const here = point(e);
     fingers.current.set(e.pointerId, here);
@@ -177,7 +314,7 @@ export function PhotoViewer({ photos: given, first, of, credit, opener, closed, 
   };
   const drag = (e: React.PointerEvent) => {
     const m = move.current;
-    if (!m || !fingers.current.has(e.pointerId)) return;
+    if (!m || told.current || !fingers.current.has(e.pointerId)) return;
     const here = point(e);
     fingers.current.set(e.pointerId, here);
     if (m.kind === "pinch") {
@@ -290,7 +427,7 @@ export function PhotoViewer({ photos: given, first, of, credit, opener, closed, 
       const beside = photos[at + 1] ?? photos[at - 1];
       change(photo.id, { gone: true });
       if (beside) setId(beside.id);
-      else close();
+      else close(true);
     });
 
   if (!photo) {
@@ -315,9 +452,9 @@ export function PhotoViewer({ photos: given, first, of, credit, opener, closed, 
         closed(changes);
         if (opener?.current?.isConnected) opener.current.focus({ preventScroll: true });
       }}
-      className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent text-on-night transition-opacity duration-fast backdrop:bg-transparent motion-reduce:duration-instant starting:opacity-0"
+      className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent text-on-night backdrop:bg-transparent"
     >
-      <div aria-hidden className="absolute inset-0 bg-dark opacity-[calc(1-var(--gone,0))]" />
+      <div aria-hidden data-about="ground" className="absolute inset-0 bg-dark opacity-[calc(1-var(--gone,0))]" />
       <div
         ref={stage}
         onPointerDown={down}
@@ -334,6 +471,8 @@ export function PhotoViewer({ photos: given, first, of, credit, opener, closed, 
                 photo={photos[i]}
                 here={i === at}
                 shown={i === at ? shown : undefined}
+                grown={i === at ? grown : undefined}
+                small={(photos[i].id === first && seen) || photos[i].thumb}
                 x={i - at}
                 again={tries[photos[i].id] ?? 0}
                 fresh={given.find((p) => p.id === photos[i].id)?.url ?? null}
@@ -350,7 +489,7 @@ export function PhotoViewer({ photos: given, first, of, credit, opener, closed, 
         </div>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 px-3 pt-[calc(var(--safe-top)+0.5rem)] opacity-[calc(1-var(--gone,0)*3)] *:pointer-events-auto">
+      <div data-about className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 px-3 pt-[calc(var(--safe-top)+0.5rem)] opacity-[calc(1-var(--gone,0)*3)] *:pointer-events-auto">
         <IconButton look="over" name="Fechar" icon="close" data-close="" onClick={() => leave(close)} />
         {photos.length > 1 ? (
           <p aria-hidden className={`rounded-full px-3 py-1 text-label ${round}`}>
@@ -371,7 +510,7 @@ export function PhotoViewer({ photos: given, first, of, credit, opener, closed, 
         </div>
       ) : null}
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-[calc(100%-var(--view-top,0px)-var(--view-height,100%))] max-h-[60%] overflow-y-auto over-photo px-4 pt-10 pb-[calc(var(--safe-bottom)+1rem)] opacity-[calc(1-var(--gone,0)*3)] [--under:var(--color-dark)] [&_:is(a,button,input)]:pointer-events-auto">
+      <div data-about className="pointer-events-none absolute inset-x-0 bottom-[calc(100%-var(--view-top,0px)-var(--view-height,100%))] max-h-[60%] overflow-y-auto over-photo px-4 pt-10 pb-[calc(var(--safe-bottom)+1rem)] opacity-[calc(1-var(--gone,0)*3)] [--under:var(--color-dark)] [&_:is(a,button,input)]:pointer-events-auto">
         <div className="mx-auto flex max-w-2xl flex-col gap-1 wrap-anywhere">
           {problem ? (
             <Notice kind="danger" role="alert">
@@ -427,7 +566,7 @@ export function PhotoViewer({ photos: given, first, of, credit, opener, closed, 
       {menu.open ? (
         <Sheet title="Foto" size="fit" closed={menu.closed} opener={menu.opener}>
           <div className={sheetBody}>
-            {cover ? <Do act={() => run(() => cover(photo.id), "Fiquei sem resposta. Confira a conexão e veja se a capa mudou.", close)}>Usar como capa</Do> : null}
+            {cover ? <Do act={() => run(() => cover(photo.id), "Fiquei sem resposta. Confira a conexão e veja se a capa mudou.", () => close(true))}>Usar como capa</Do> : null}
             {rename ? <Do act={edit}>{photo.caption ? "Editar legenda" : "Escrever legenda"}</Do> : null}
             {buy ? (
               <Do act={() => run(() => buy(photo.id, !photo.bought), "Não consegui salvar. Tente de novo.", () => change(photo.id, { bought: !photo.bought }))}>{photo.bought ? "Tirar de comprados" : "Marcar como comprado"}</Do>
@@ -481,11 +620,11 @@ function Do({ act, danger = false, children }: { act: () => void; danger?: boole
 
 /** To the one before or after, for a mouse. At an end it stays, and does nothing: what had the focus keeps it. */
 const Side = ({ off, className, ...rest }: { name: string; icon: "left" | "right"; off: boolean; onClick: () => void; className: string }) => (
-  <IconButton look="over" aria-disabled={off} {...rest} className={`absolute! top-1/2 -translate-y-1/2 aria-disabled:opacity-30 ${className}`} />
+  <IconButton data-about="" look="over" aria-disabled={off} {...rest} className={`absolute! top-1/2 -translate-y-1/2 aria-disabled:opacity-30 ${className}`} />
 );
 
-/** One photo, whole in the window, beside the others. */
-function Slide({ photo, here, shown, x, again, fresh, original, found, known, retry }: { photo: ViewedPhoto; here: boolean; shown?: React.Ref<HTMLDivElement>; x: number; again: number; fresh: string | null; original: Acts["original"]; found: (url: string) => void; known: (size: { width: number; height: number }) => void; retry: () => void }) {
+/** One photo, whole in the window, beside the others. `small`: its small copy, or the one that the page shows. */
+function Slide({ photo, here, shown, grown, small, x, again, fresh, original, found, known, retry }: { photo: ViewedPhoto; here: boolean; shown?: React.Ref<HTMLDivElement>; grown?: React.Ref<HTMLDivElement>; small: string | null; x: number; again: number; fresh: string | null; original: Acts["original"]; found: (url: string) => void; known: (size: { width: number; height: number }) => void; retry: () => void }) {
   const [link, setLink] = useState<string | null>(null);
   /** What came, or did not, and at which try. */
   const [state, setState] = useState<{ again: number; there: boolean } | null>(null);
@@ -513,28 +652,35 @@ function Slide({ photo, here, shown, x, again, fresh, original, found, known, re
   return (
     <div aria-hidden={!here} inert={!here} className="absolute inset-0 grid place-items-center" style={{ transform: x ? `translateX(calc(${x * 100}% + ${x * GAP}px))` : undefined }}>
       <div ref={shown} className="absolute inset-0">
-        {photo.thumb && !there ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo.thumb} alt="" draggable={false} onLoad={(e) => size(e.currentTarget)} className={`absolute inset-0 size-full object-contain ${wrong ? "opacity-30" : ""}`} />
-        ) : null}
-        {url && !wrong ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={`${url} ${again}`}
-            src={url}
-            alt={photo.caption ?? "Foto"}
-            draggable={false}
-            decoding="async"
-            referrerPolicy="no-referrer"
-            fetchPriority={here ? "high" : "low"}
-            onLoad={(e) => {
-              size(e.currentTarget);
-              setState({ again, there: true });
-            }}
-            onError={failed}
-            className="absolute inset-0 size-full object-contain"
-          />
-        ) : null}
+        <div ref={grown} className="absolute inset-0">
+          {small && !there ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={small} alt="" draggable={false} decoding="sync" onLoad={(e) => size(e.currentTarget)} className={`absolute inset-0 size-full object-contain ${wrong ? "opacity-30" : ""}`} />
+          ) : null}
+          {url && !wrong ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={`${url} ${again}`}
+              src={url}
+              alt={photo.caption ?? "Foto"}
+              draggable={false}
+              decoding="async"
+              referrerPolicy="no-referrer"
+              fetchPriority={here ? "high" : "low"}
+              onLoad={(e) => {
+                const img = e.currentTarget;
+                // Only once it can be drawn does it take the place of the small one.
+                const comes = () => {
+                  size(img);
+                  setState({ again, there: true });
+                };
+                img.decode().then(comes, comes);
+              }}
+              onError={failed}
+              className="absolute inset-0 size-full object-contain"
+            />
+          ) : null}
+        </div>
       </div>
       {wrong ? (
         <div className="relative max-w-80 px-4" onPointerDown={(e) => e.stopPropagation()}>
@@ -542,7 +688,7 @@ function Slide({ photo, here, shown, x, again, fresh, original, found, known, re
             Não consegui abrir essa foto.
           </Notice>
         </div>
-      ) : !there && !photo.thumb ? (
+      ) : !there && !small ? (
         <p className="relative">{photo.old ? "Abrindo a foto original…" : "Abrindo a foto…"}</p>
       ) : null}
     </div>
