@@ -78,6 +78,7 @@ export function TipHeadPhoto({ first, of, photos }: { first: string } & Pick<Of,
     <>
       <button
         type="button"
+        data-shows={first}
         aria-haspopup="dialog"
         aria-label={`Abrir a foto: ${of}`}
         onClick={(e) => show(first, e.currentTarget)}
@@ -130,7 +131,7 @@ export function TipPhotos({ tipId, of, photos, max, said }: Of & { said: string 
             <ul className="grid grid-cols-3 gap-2">
               {g.list.map((p) => (
                 <li key={p.id}>
-                  <button type="button" onClick={(e) => show(p.id, e.currentTarget)} aria-label={`Abrir a foto${p.caption ? `: ${p.caption}` : ` ${order.indexOf(p) + 1}`}`} className="block w-full rounded-field">
+                  <button type="button" data-shows={p.id} onClick={(e) => show(p.id, e.currentTarget)} aria-label={`Abrir a foto${p.caption ? `: ${p.caption}` : ` ${order.indexOf(p) + 1}`}`} className="block w-full rounded-field">
                     <Picture src={p.thumb} stand={PHOTO_STAND} className="aspect-square rounded-field" />
                   </button>
                 </li>

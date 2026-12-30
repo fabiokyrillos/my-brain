@@ -11,7 +11,7 @@ export function CoverPhoto({ src, of, credit }: { src: string; of: string; credi
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button ref={opener} type="button" aria-haspopup="dialog" aria-label={`Abrir a foto: ${of}`} onClick={() => setOpen(true)} className="absolute inset-0 rounded-[inherit] focus-visible:-outline-offset-4 focus-visible:outline-sun" />
+      <button ref={opener} type="button" data-shows="capa" aria-haspopup="dialog" aria-label={`Abrir a foto: ${of}`} onClick={() => setOpen(true)} className="absolute inset-0 rounded-[inherit] focus-visible:-outline-offset-4 focus-visible:outline-sun" />
       {open ? <PhotoViewer photos={[{ id: "capa", caption: null, url: src, thumb: null }]} first="capa" of={of} credit={credit} opener={opener} closed={() => setOpen(false)} /> : null}
     </>
   );

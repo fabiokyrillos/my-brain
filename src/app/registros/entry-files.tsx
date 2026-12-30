@@ -67,7 +67,7 @@ export function EntryFiles({ entryId, of, files }: { entryId: string; of: string
         <ul aria-label="Fotos" className="grid max-w-100 grid-cols-3 gap-2 pb-1">
           {photos.map((p, i) => (
             <li key={p.id}>
-              <button type="button" aria-haspopup="dialog" aria-label={`Abrir a foto ${i + 1}: ${p.file_name ?? "Foto"}`} onPointerEnter={() => void viewer().catch(() => null)} onClick={(e) => void show(p.id, e.currentTarget)} className="block w-full rounded-field">
+              <button type="button" data-shows={p.id} aria-haspopup="dialog" aria-label={`Abrir a foto ${i + 1}: ${p.file_name ?? "Foto"}`} onPointerEnter={() => void viewer().catch(() => null)} onClick={(e) => void show(p.id, e.currentTarget)} className="block w-full rounded-field">
                 <Picture src={p.thumb} stand={PHOTO_STAND} className="aspect-square w-full rounded-field" />
               </button>
             </li>

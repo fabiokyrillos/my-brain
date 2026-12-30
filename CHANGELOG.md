@@ -2,6 +2,10 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.21.3 · pequena · 2026-12-30
+As fotos crescem ao abrir
+- Tocar em uma foto faz ela crescer até a tela inteira; ao fechar, ela volta para o lugar.
+
 ## 4.21.2 · pequena · 2026-12-30
 A foto cresce assim que você toca
 - Ao abrir uma viagem, cidade, lugar ou dica, a foto cresce na hora, sem esperar a página carregar.

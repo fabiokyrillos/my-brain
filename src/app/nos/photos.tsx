@@ -57,6 +57,7 @@ export function Photos({ visitId, of, photos }: { visitId: string; of: string; p
             <li key={p.id}>
               <button
                 type="button"
+                data-shows={p.id}
                 onClick={(e) => {
                   opener.current = e.currentTarget;
                   setOpen(p.id);

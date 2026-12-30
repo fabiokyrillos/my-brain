@@ -45,6 +45,29 @@ export const closes = (dy: number, speed: number) => (Math.abs(speed) >= FAST &&
 /** With nothing beyond, the photo goes only a part of the way that the finger goes. */
 export const held = (dx: number, first: boolean, last: boolean) => ((dx > 0 && first) || (dx < 0 && last) ? dx * 0.3 : dx);
 
+/** A picture made as small as still covers a box, and cut to it: how small, how far its middle goes, and what is cut of it at the sides and above and below, before it is made small. */
+export type Cut = Zoom & { across: number; down: number; round: number };
+type Box = Size & { x: number; y: number };
+
+/** The picture that stands whole at `to`, as `box` shows it, whose corners are `round`. */
+export function cutTo(box: Box, to: Box, round: number): Cut {
+  const s = Math.max(box.width / to.width, box.height / to.height);
+  return {
+    s,
+    x: box.x + box.width / 2 - to.x - to.width / 2,
+    y: box.y + box.height / 2 - to.y - to.height / 2,
+    across: (to.width - box.width / s) / 2,
+    down: (to.height - box.height / s) / 2,
+    round: round / s,
+  };
+}
+
+/** The same in CSS. `room`: what the element has around the picture, on each side; `by`: what already moves the element, from outside. */
+export const cssOf = (cut: Cut, room = { across: 0, down: 0 }, by: Zoom = WHOLE) => ({
+  transform: `translate(${(cut.x - by.x) / by.s}px, ${(cut.y - by.y) / by.s}px) scale(${cut.s / by.s})`,
+  clipPath: `inset(${cut.down + room.down}px ${cut.across + room.across}px round ${cut.round}px)`,
+});
+
 /** The size at which a photo is whole in the window, as large as fits. */
 export function fitted(photo: Size, box: Size): Size {
   if (!(photo.width > 0 && photo.height > 0)) return box;

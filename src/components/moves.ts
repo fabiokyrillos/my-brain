@@ -1,5 +1,6 @@
 import { COMPUTER } from "@/lib/computer";
 import { type Move, hasPhotoHead, moveOf, sameAddress } from "@/lib/moves";
+import { cssOf, cutTo } from "@/lib/photo-moves";
 
 /**
  * How one page becomes another (docs/REDESIGN.md, section 31): the page that leaves goes at once, and only what comes
@@ -9,7 +10,7 @@ import { type Move, hasPhotoHead, moveOf, sameAddress } from "@/lib/moves";
 export const MOVES = true;
 
 const ENTER = "cubic-bezier(0.05, 0.7, 0.1, 1)"; // --ease-enter
-const STANDARD = "cubic-bezier(0.2, 0, 0, 1)"; // --ease-standard
+export const STANDARD = "cubic-bezier(0.2, 0, 0, 1)"; // --ease-standard
 const UP = 280;
 const FADE = 160;
 const GROW = 320;
@@ -24,7 +25,7 @@ let pressed: { to: string; img: HTMLImageElement; box: DOMRect; round: number; m
 let due: Move = null;
 
 const here = () => location.pathname + location.search;
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const isCovered = () => document.querySelector("dialog:modal") !== null;
 
 const pop = () => {
@@ -136,14 +137,8 @@ export function grow(place: HTMLElement | null, whole = true) {
     const before = from.motion;
     from.end = to;
     if (!place.isConnected || to.width === 0 || to.height === 0 || before?.playState === "finished") return;
-    // The whole picture, made as small as still covers the box, and cut to it.
-    const scale = Math.max(from.box.width / to.width, from.box.height / to.height);
-    const [x, y] = [from.box.x + from.box.width / 2 - to.x - to.width / 2, from.box.y + from.box.height / 2 - to.y - to.height / 2];
-    const [across, down] = [(to.width - from.box.width / scale) / 2, (to.height - from.box.height / scale) / 2];
-    const frames = {
-      transform: [`translate(${x}px, ${y}px) scale(${scale})`, "none"],
-      clipPath: [`inset(${down}px ${across}px round ${from.round / scale}px)`, `inset(0px 0px round ${getComputedStyle(place).borderTopLeftRadius})`],
-    };
+    const { transform, clipPath } = cssOf(cutTo(from.box, to, from.round));
+    const frames = { transform: [transform, "none"], clipPath: [clipPath, `inset(0px 0px round ${getComputedStyle(place).borderTopLeftRadius})`] };
     const timing = { duration: GROW, easing: STANDARD };
     from.motion = whole && !before ? play(place, frames, timing) : place.animate(frames, timing);
     if (before?.startTime != null) from.motion.startTime = before.startTime;

@@ -98,7 +98,7 @@ const More = ({ choose, busy, room }: Adding) =>
 
 const square = "relative block aspect-square w-full overflow-hidden rounded-field";
 const Thumb = ({ photo, place, show, className = "" }: { photo: AlbumPhoto; place: number; show: (id: string, from: HTMLElement) => void; className?: string }) => (
-  <button type="button" aria-haspopup="dialog" onClick={(e) => show(photo.id, e.currentTarget)} aria-label={`Abrir a foto${photo.caption ? `: ${photo.caption}` : ` ${place + 1}`}`} className={`${square} ${className}`}>
+  <button type="button" data-shows={photo.id} aria-haspopup="dialog" onClick={(e) => show(photo.id, e.currentTarget)} aria-label={`Abrir a foto${photo.caption ? `: ${photo.caption}` : ` ${place + 1}`}`} className={`${square} ${className}`}>
     <Picture src={photo.thumb} stand={PHOTO_STAND} className="size-full" />
   </button>
 );
