@@ -2,6 +2,10 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.21.2 · pequena · 2026-12-30
+A foto cresce assim que você toca
+- Ao abrir uma viagem, cidade, lugar ou dica, a foto cresce na hora, sem esperar a página carregar.
+
 ## 4.21.1 · pequena · 2026-12-30
 Passagem entre telas também no iPhone
 - A foto cresce ao abrir uma viagem, cidade, lugar ou dica, e as outras telas entram de leve.

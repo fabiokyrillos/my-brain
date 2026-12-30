@@ -8,7 +8,7 @@ import { screenOf } from "./trail.ts";
 export type Move = "up" | "fade" | null;
 
 const parsed = (address: string) => new URL(address, "http://app");
-const saysOf = (params: URLSearchParams) => (name: string) => params.get(name)?.trim() ?? "";
+const saysOf = (params: Pick<URLSearchParams, "get">) => (name: string) => params.get(name)?.trim() ?? "";
 
 /** The same address, however it is written. */
 export function sameAddress(a: string, b: string) {
@@ -37,6 +37,12 @@ export function moveOf(from: string, to: string, beside = false): Move {
   // A step of the round of the photos, which is one task.
   if (saysOf(a.searchParams)("fotos") && saysOf(b.searchParams)("fotos")) return null;
   return depthOf(b) > depthOf(a) ? "up" : "fade";
+}
+
+/** Which thing of Nós an address opens; "" for the lists, and for the round of the photos, which is one task. */
+export function thingOf(params: Pick<URLSearchParams, "get">) {
+  const says = saysOf(params);
+  return says("fotos") ? "" : THINGS.map(says).join(" ").trim();
 }
 
 /** Whether the page of an address opens with the photo of what it is of. */

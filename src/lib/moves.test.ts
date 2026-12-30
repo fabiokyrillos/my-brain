@@ -1,7 +1,7 @@
 // How one page becomes another. Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hasPhotoHead, moveOf, sameAddress } from "./moves.ts";
+import { hasPhotoHead, moveOf, sameAddress, thingOf } from "./moves.ts";
 
 test("into a thing its page comes up", () => {
   for (const [from, to] of [
@@ -41,6 +41,15 @@ test("a filter, a month, an order, the same page, a record beside its list and t
   ]) assert.equal(moveOf(from, to), null, `${from} ${to}`);
   assert.equal(moveOf("/registros", "/registros?id=1", true), null);
   assert.equal(moveOf("/registros?id=1", "/", true), "fade");
+});
+
+test("each thing of Nós is a page of its own; a list, a tab, a filter and the round of the photos are not", () => {
+  const of = (query: string) => thingOf(new URLSearchParams(query));
+  assert.equal(new Set(["", "viagem=1", "viagem=2", "ver=lugares&lugar=3", "cidade=4", "cidade=4&dica=5"].map(of)).size, 6);
+  assert.equal(of("ver=viagens&lista=cidades"), of("ver=lugares&q=mar"));
+  assert.equal(of("viagem=1&aba=custos"), of("ver=viagens&viagem=1"));
+  assert.equal(of("cidade=1&mostrar=feitas&q=a"), of("cidade=1&parada=2"));
+  assert.equal(of("lista=cidades&fotos=1&cidade=1"), of("lista=cidades&fotos=1&cidade=2"));
 });
 
 test("which pages open with a photo, and one address written in two ways", () => {
