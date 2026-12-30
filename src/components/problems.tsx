@@ -7,16 +7,23 @@ import { Icon } from "./icons";
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 /** `slot`: where it is said, under the field; without one the field is described by the notice of the form. */
-type Mark = { field: Control; text: string; id: string; slot: Element | null };
+type Mark = { field: Control | HTMLButtonElement; text: string; id: string; slot: Element | null };
 
 const isControl = (e: Element): e is Control => e instanceof HTMLInputElement || e instanceof HTMLSelectElement || e instanceof HTMLTextAreaElement;
-/** What the person sees of a field: a hidden one stands for the first beside it. */
-const seen = (field: Control) => (field.type === "hidden" ? [...((field.closest("fieldset") ?? field.parentElement)?.querySelectorAll("input, select, textarea") ?? [])].filter(isControl).find((f) => f.type !== "hidden") : field);
+/** A question answered with buttons (`Choice`): its hidden field says with `data-missing` what is wrong while nothing is chosen. */
+const choiceOf = (field: Element) => field.closest<HTMLElement>("[data-choice]");
+/** What the person sees of a field: a hidden one stands for the first beside it, or for the buttons it is chosen with. */
+const seen = (field: Control) =>
+  field.type === "hidden"
+    ? ([...((field.closest("fieldset") ?? field.parentElement)?.querySelectorAll("input, select, textarea") ?? [])].filter(isControl).find((f) => f.type !== "hidden") ?? choiceOf(field)?.querySelector("button") ?? undefined)
+    : field;
+const isWrong = (field: Control) => (field.type === "hidden" ? Boolean(field.dataset.missing) && !field.value : field.willValidate && !field.validity.valid);
 
 /** The words that name a field, without what is in it: the first ones of its label. */
 function nameOf(field: Control) {
   const own = field.getAttribute("aria-label");
   const label = field.labels?.[0];
+  if (field.type === "hidden") return choiceOf(field)?.querySelector("[data-question]")?.textContent ?? "";
   if (own || !label) return own ?? "";
   const words = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
   while (words.nextNode()) if (words.currentNode.textContent?.trim()) return words.currentNode.textContent.trim();
@@ -33,10 +40,10 @@ function nameOf(field: Control) {
 export function useProblems() {
   const id = useId();
   const [{ marks, summary, unsent }, set] = useState<{ marks: Mark[]; summary: string | null; unsent: boolean }>({ marks: [], summary: null, unsent: false });
-  const first = useRef<Control | null>(null);
+  const first = useRef<Mark["field"] | null>(null);
   const notice = `${id}-notice`;
 
-  const mark = (found: { field: Control; text: string }[], summary: string | null, unsent = false) => {
+  const mark = (found: Pick<Mark, "field" | "text">[], summary: string | null, unsent = false) => {
     first.current = found[0]?.field ?? null;
     set({ marks: found.map((f, i) => ({ ...f, id: `${id}-${i}`, slot: f.field.closest("[data-field]")?.querySelector("[data-problem]") ?? null })), summary, unsent });
   };
@@ -50,11 +57,13 @@ export function useProblems() {
         const left = now.marks.filter((m) => m.field !== field);
         return { ...now, marks: left, summary: left.length > 0 ? now.summary : null };
       });
-      field.addEventListener("input", fixed);
-      field.addEventListener("change", fixed);
+      // Of a choice, any of its buttons settles it.
+      const [from, on] = field instanceof HTMLButtonElement ? [choiceOf(field) ?? field, ["click"]] : [field, ["input", "change"]];
+      // Heard at the window, after React has: a field that React fills would be drawn again as it was, and lose the first letter.
+      const heard = (e: Event) => e.composedPath().includes(from) && fixed();
+      on.forEach((event) => window.addEventListener(event, heard));
       return () => {
-        field.removeEventListener("input", fixed);
-        field.removeEventListener("change", fixed);
+        on.forEach((event) => window.removeEventListener(event, heard));
         field.removeAttribute("aria-invalid");
         if (before) field.setAttribute("aria-describedby", before);
         else field.removeAttribute("aria-describedby");
@@ -73,9 +82,9 @@ export function useProblems() {
     /** What stands above the button: what was found here, or what the last answer said, until the form is tried again. */
     saying: (answer: string | null) => (unsent ? summary : answer),
     check: (e: React.FormEvent<HTMLFormElement>) => {
-      const wrong = [...e.currentTarget.elements].filter(isControl).filter((f) => f.willValidate && !f.validity.valid);
+      const wrong = [...e.currentTarget.elements].filter(isControl).filter(isWrong);
       if (wrong.length > 0) e.preventDefault();
-      mark(wrong.map((field) => ({ field, text: fieldProblem(field) })), wrong.length > 0 ? summaryOf(wrong.map(nameOf)) : null, true);
+      mark(wrong.map((field) => ({ field: seen(field) ?? field, text: field.dataset.missing ?? fieldProblem(field) })), wrong.length > 0 ? summaryOf(wrong.map(nameOf)) : null, true);
       return wrong.length === 0;
     },
     answered: (refusal: string | null, form: HTMLFormElement | null) => {

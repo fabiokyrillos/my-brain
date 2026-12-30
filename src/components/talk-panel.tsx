@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, us
 import type { Height } from "@/lib/sheet-heights";
 import type { About } from "@/lib/talk-about";
 import { EXAMPLES, FOUND_SHOWN, type FoundTalks, type LastTalk, type Talk, type TalkLine, type TalkPage, askTalk, deletedWords, foundWords, searches, titleOf, titleProblem, saidAbout, withoutBold, wordParts } from "@/lib/talk";
+import { CHANGED_SINCE } from "@/lib/put-off";
 import { counted } from "@/lib/text";
 import { Badge } from "./badge";
 import { Row, Rows } from "./block";
@@ -91,7 +92,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
   const undone = (was: Done) =>
     undo(async () => {
       const error = await (was.undo?.() ?? Promise.resolve(null)).catch(() => OFFLINE);
-      setDone(error ? { error, retry: () => undone(was) } : { text: "Desfeito." });
+      setDone(error ? { error, retry: error === CHANGED_SINCE ? undefined : () => undone(was) } : { text: "Desfeito." });
     });
 
   // A phone has it at one of the two heights of a sheet: at half when it opens, with the page still in sight.

@@ -1,7 +1,7 @@
 /** The conversation as the browser gets it: words already written, and what each "Desfazer" needs. No imports: the tests run it alone. */
 
 /** Which action takes back what the assistant did: `UNDO`, in `src/components/messages.tsx`. */
-export type Undo = "entry" | "reminder" | "transaction" | "plan" | "house" | "us" | "removed";
+export type Undo = "entry" | "reminder" | "transaction" | "plan" | "house" | "us" | "removed" | "suggestion";
 
 export type Card =
   /** What the assistant did, with "Desfazer", unless `undo` is null. `fields`: what the action needs to find it; `lines`: what else is said of it, under `text`; `amount`: of a purchase or an income; `edit`: the transaction that "Editar" opens. */

@@ -36,9 +36,9 @@ export const WholeSheet = Whole.Provider;
  * the height at which it opens on a phone, half of it for a choice or a few actions, nearly all of it for what has a text
  * field; it is dragged from one to the other, and its bar, pressed, does the same. One that holds only buttons (`fit`) is as
  * high as they are, up to the half, and is only dragged away. `aside`: a control in its head, under its name where there is
- * no room beside it. `under`: on a computer, the point of the page that it opens at, under its control, with nothing dimmed; `small`: a few choices, 18rem wide; `up`: over the control, which has no room under it. How it is left is of `Dialog`.
+ * no room beside it. `under`: on a computer, the point of the page that it opens at, under its control, with nothing dimmed; `small`: a few choices, 18rem wide; `up`: over the control, which has no room under it. `wide`: on a computer, a form in two columns. How it is left is of `Dialog`.
  */
-export function Sheet({ title, aside, size = "large", field = size === "large", under, children, ...opened }: { title: React.ReactNode; aside?: React.ReactNode; size?: Height | typeof FIT; field?: boolean; under?: Under | null; children: React.ReactNode } & Pick<React.ComponentProps<typeof Dialog>, "closed" | "opener" | "open" | "stays">) {
+export function Sheet({ title, aside, size = "large", field = size === "large", under, wide, children, ...opened }: { title: React.ReactNode; aside?: React.ReactNode; size?: Height | typeof FIT; field?: boolean; under?: Under | null; wide?: boolean; children: React.ReactNode } & Pick<React.ComponentProps<typeof Dialog>, "closed" | "opener" | "open" | "stays">) {
   const id = useId();
   const [height, setHeight] = useState(size);
   return (
@@ -48,6 +48,7 @@ export function Sheet({ title, aside, size = "large", field = size === "large", 
       turn={height === FIT ? undefined : setHeight}
       data-size={height}
       data-under={under ? `${under.small ? "small" : ""} ${under.up ? "up" : ""}`.trim() : undefined}
+      data-wide={wide || undefined}
       style={under ? ({ "--x": `${under.x}px`, "--y": `${under.y}px` } as React.CSSProperties) : undefined}
       className="flex-col overflow-hidden bg-card text-left text-body font-normal whitespace-normal text-ink open:flex data-ghost:flex"
       {...opened}

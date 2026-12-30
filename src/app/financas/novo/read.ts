@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { categoriesOf, monthsAfter, payerNames, readCategories, readForCopy } from "@/lib/finance";
+import { categoriesOf, lastPayers, launchCategories, monthsAfter, payerNames, readCategories, readForCopy } from "@/lib/finance";
 import { readForLaunch } from "@/lib/recurring";
 import { isDate, longDay, todayLocal } from "@/lib/time";
 import { BANKS, MONEY_KIND_KEYS, PAYMENT_METHOD_KEYS, oneOf } from "@/lib/vocab";
@@ -13,7 +13,14 @@ import type { Blank, Values } from "./new-form";
  */
 export async function readBlank(db: SupabaseClient, timezone: string, param: (name: string) => string): Promise<Blank> {
   const today = todayLocal(timezone);
-  const [every, original, cost, payers] = await Promise.all([readCategories(db), readForCopy(db, param("copia")), readForLaunch(db, param("custo")), payerNames(db)]);
+  const [every, original, cost, payers, used, last] = await Promise.all([
+    readCategories(db),
+    readForCopy(db, param("copia")),
+    readForLaunch(db, param("custo")),
+    payerNames(db),
+    launchCategories(db),
+    lastPayers(db, today),
+  ]);
   const category = cost?.categoryId ?? param("categoria");
   // An inactive category may only stay where it already is, and in a copy of it.
   const categories = MONEY_KIND_KEYS.flatMap((k) => categoriesOf(every, k, (c) => c.id === original?.category_id));
@@ -48,6 +55,10 @@ export async function readBlank(db: SupabaseClient, timezone: string, param: (na
     values,
     categories: categories.map((c) => ({ id: c.id, kind: c.kind, name: c.is_active ? c.name : `${c.name} (inativa)`, subcategories: c.subcategories })),
     payers,
+    used,
+    last,
+    today,
+    timezone,
     copied: original ? `Cópia de ${original.description}, de ${longDay(original.occurred_on, today.slice(0, 4))}. Mude o que for diferente.` : null,
   };
 }

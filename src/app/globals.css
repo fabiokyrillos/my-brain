@@ -714,6 +714,10 @@
       border-radius: var(--radius-panel);
       animation: box-in var(--transition-duration-base) var(--ease-enter);
     }
+    /* A form in two columns. */
+    [data-over][data-wide] {
+      max-width: 55rem;
+    }
     [data-over][data-leaving] {
       animation: box-out var(--transition-duration-fast) var(--ease-exit) forwards;
     }

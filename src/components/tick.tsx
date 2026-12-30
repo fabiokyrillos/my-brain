@@ -10,6 +10,7 @@ import { button as looks } from "./button";
 import { OFFLINE, useSay } from "./done-line";
 import { Icon } from "./icons";
 import { rowOf } from "./motion";
+import { Notice } from "./notice";
 import { Beside, type Outcome, useRowAction } from "./row-action";
 
 /** What an action reads, from plain values. */
@@ -120,6 +121,40 @@ export function WayOut({ id, title, label, said, inside, run }: { id?: string; t
       </button>
       {problem}
     </>
+  );
+}
+
+/** The same on the page of a tip, in words: one large button, and once it is done a quiet one that puts it back. Each says what was done, with "Desfazer". */
+export function TipDone({ id, title, done }: { id: string; title: string; done: boolean }) {
+  const say = useSay();
+  const [now, show] = useOptimistic(done);
+  const [pending, start] = useTransition();
+  const [failed, setFailed] = useState<string | null>(null);
+  const mark = (to: boolean) => setTipStatus(null, formOf({ id, status: to ? "done" : "want" }));
+  const press = () => {
+    if (pending) return;
+    const to = !done;
+    say(null);
+    setFailed(null);
+    start(async () => {
+      show(to);
+      const error = await mark(to).catch(() => OFFLINE);
+      if (error) setFailed(error);
+      else say({ text: to ? KINDS.tip.text : "Dica por fazer", undo: () => mark(!to) });
+    });
+  };
+  return (
+    <div className="flex flex-col gap-2">
+      <button type="button" aria-label={`${now ? "Ainda não fizemos" : "Já fizemos"}: ${title}`} aria-disabled={pending} aria-busy={pending} onClick={press} className={now ? `${looks.tonal} self-start` : `${looks.primary} min-h-field desk:self-start`}>
+        {now ? null : <Icon name="check" size={20} stroke={2.6} className="text-sun" />}
+        {now ? "Ainda não fizemos" : "Já fizemos"}
+      </button>
+      {failed ? (
+        <Notice kind="danger" role="alert">
+          {failed}
+        </Notice>
+      ) : null}
+    </div>
   );
 }
 

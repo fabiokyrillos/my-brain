@@ -20,7 +20,7 @@ import { Tile, Tiles } from "@/components/card";
 import { CoverPhoto, PhotoCredit } from "@/components/cover-photo";
 import { DockedLink } from "@/components/acts";
 import { Badge } from "@/components/badge";
-import { Icon } from "@/components/icons";
+import { Icon, type IconName } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import { MoreRows } from "@/components/more-rows";
 import { PageHead } from "@/components/page";
@@ -39,7 +39,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Opener } from "@/components/sheet";
 import { Surface } from "@/components/surface";
 import { Segments } from "@/components/tabs";
-import { TipTick, Tick } from "@/components/tick";
+import { TipDone, TipTick, Tick } from "@/components/tick";
 import { CategoryChoice } from "./category-choice";
 import { ChooseCover } from "./choose-cover";
 import { cityOnGround } from "./cover";
@@ -48,7 +48,7 @@ import { OldPhotos } from "./old-photos";
 import { PhotosOff } from "./photos-off";
 import { Round } from "./round";
 import { deleteCity, deleteTip, writeTip } from "./tip-actions";
-import { TipPhotos } from "./tip-photos";
+import { FirstPhotos, TipHeadPhoto, TipPhotos } from "./tip-photos";
 import { writeCity } from "./trip-actions";
 import { CityFields } from "./trip-fields";
 import { Notes, join } from "./trip-forms";
@@ -409,55 +409,70 @@ export async function TipView({ db, id, from }: { db: SupabaseClient; id: string
   if (!found) return gone;
   const { tip: t, city } = found;
   const cityName = cities.find((c) => c.city_id === city)?.name;
-  const link = (value: string | null, label: string) => {
+  const link = (value: string | null, label: string, icon?: IconName) => {
     const href = linkOf(value);
     return href ? (
       <a href={href} target="_blank" rel="noopener noreferrer" className={button.tonal}>
+        {icon ? <Icon name={icon} size={18} /> : null}
         {label}
       </a>
     ) : null;
   };
+  const back = <BackLink of href={from.stop ? cityOfStop(city, from.stop, from.tab) : cityPage(city)}>{cityName ?? "Voltar"}</BackLink>;
+  const edit = (
+    <div className="contents">
+      <EditDialog
+        look="tonal"
+        dock="more"
+        title="Editar dica"
+        action={writeTip}
+        fields={<TipFields city={city} cities={cities} used={used} t={t} />}
+        remove={{ action: deleteTip.bind(null, { cidade: city, ...kept(from) }), id, also: "Apaga também as fotos dela." }}
+      >
+        Editar a dica
+      </EditDialog>
+    </div>
+  );
+  const done = t.status === "done";
+  const state = done ? <Badge look="sun">Feita</Badge> : t.must_see ? <Badge look="sun">Imperdível</Badge> : null;
+  // What stands over the name is not said again under it.
+  const facts = join(cityName, tipFacts({ ...t, status: "want", must_see: t.must_see && done }));
+  const of = join(t.title, cityName);
+  // One that is still of the old app has no link until it is opened.
+  const first = photos.find((p) => p.url);
+  const alone = photos.length === 0 || (photos.length === 1 && Boolean(first));
 
   return (
     <>
-      <PageHead title={t.title} back={<BackLink of href={from.stop ? cityOfStop(city, from.stop, from.tab) : cityPage(city)}>{cityName ?? "Voltar"}</BackLink>} trailing />
+      {first?.url ? (
+        <PhotoHead title={t.title} back={back} edit={edit} photo={{ src: first.url, opens: <TipHeadPhoto first={first.id} of={of} photos={photos} />, credit: null }} stand={PHOTO_STAND} state={state} lines={[facts]} />
+      ) : (
+        <PageHead
+          title={t.title}
+          back={back}
+          edit={edit}
+          under={
+            <div className="flex flex-col gap-1">
+              {state ? <div className="flex">{state}</div> : null}
+              <p className="text-label wrap-anywhere text-muted first-letter:uppercase">{facts}</p>
+            </div>
+          }
+        />
+      )}
       <Columns
         left={
-          <Surface as="section" className="flex flex-col gap-2">
-            <div className="flex items-start gap-1">
-              <div className="-ml-2">
-                <TipTick id={id} title={t.title} done={t.status === "done"} />
-              </div>
-              <div className="min-w-0 flex-1 pt-2">
-                <p className="text-meta wrap-anywhere text-muted">{tipFacts(t)}</p>
-              </div>
-            </div>
+          <div className="flex flex-col gap-4">
             {t.body ? <p className="whitespace-pre-wrap wrap-anywhere">{t.body}</p> : null}
             {t.notes ? <p className="text-meta whitespace-pre-wrap wrap-anywhere text-muted">Notas: {t.notes}</p> : null}
-            <div className="flex flex-wrap gap-2">
+            <TipDone id={id} title={t.title} done={done} />
+            <div className="flex flex-wrap gap-2 empty:hidden">
+              {link(t.maps_url, "Ver no mapa", "pin")}
               {link(t.source_url, "De onde veio")}
-              {link(t.maps_url, "Ver no mapa")}
             </div>
-            <div className="contents">
-              <EditDialog
-                look="tonal"
-                dock="more"
-                title="Editar dica"
-                action={writeTip}
-                fields={<TipFields city={city} cities={cities} used={used} t={t} />}
-                remove={{ action: deleteTip.bind(null, { cidade: city, ...kept(from) }), id, also: "Apaga também as fotos dela." }}
-              >
-                Editar a dica
-              </EditDialog>
-            </div>
-          </Surface>
+            {alone ? <FirstPhotos tipId={id} count={photos.length} max={PHOTOS_PER_TIP} /> : null}
+          </div>
         }
-        right={
-          <Block title="Fotos">
-            {photosText(t) ? <p className="text-meta text-muted">{photosText(t)}</p> : null}
-            <TipPhotos tipId={id} of={join(t.title, cityName)} photos={photos} max={PHOTOS_PER_TIP} />
-          </Block>
-        }
+        right={alone ? null : <TipPhotos tipId={id} of={of} photos={photos} max={PHOTOS_PER_TIP} said={photosText(t)} />}
       />
     </>
   );

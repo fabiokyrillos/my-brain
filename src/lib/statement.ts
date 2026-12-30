@@ -294,9 +294,3 @@ export function otherInvoice(bank: string, others: string[][], cards: string[]) 
   const imported = others.length === 1 ? `Outra fatura do ${bank} com este vencimento já foi importada` : `Outras ${others.length} faturas do ${bank} com este vencimento já foram importadas`;
   return `${imported}, ${theirs.length === 1 ? "do cartão" : "dos cartões"} de final ${listed(theirs)}. Esta é ${cards.length === 1 ? "do" : "dos"} ${finals(cards)}.`;
 }
-
-/** The `YYYY-MM` month `n` months after the month of a `YYYY-MM-DD` date. */
-export function monthAfter(date: string, n: number) {
-  const [y, m] = date.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
-}

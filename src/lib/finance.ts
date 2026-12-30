@@ -739,6 +739,28 @@ export async function setSubcategory(db: SupabaseClient, ids: string[], subcateg
   return !error;
 }
 
+/** The categories in the order in which they are used, by their ids (`launch_categories`); none when it could not be read, as they are only put in order by it. */
+export async function launchCategories(db: SupabaseClient): Promise<string[]> {
+  const { data, error } = await db.rpc("launch_categories");
+  if (error) console.error("launch_categories failed", error.code);
+  return ((data ?? []) as { category_id: string }[]).map((c) => c.category_id);
+}
+
+/** Who paid the last incomes, each once, the latest first: at most four. None when it could not be read, as they are only suggested. */
+export async function lastPayers(db: SupabaseClient, today: string): Promise<string[]> {
+  const { data, error } = await db
+    .from("transactions")
+    .select("counterparty")
+    .eq("kind", "income")
+    .lte("occurred_on", today)
+    .neq("counterparty", "")
+    .order("occurred_on", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(40);
+  if (error) console.error("last payers failed", error.code);
+  return [...new Map((data ?? []).map((r) => [fold(r.counterparty as string), r.counterparty as string] as const).reverse()).values()].reverse().slice(0, 4);
+}
+
 /** What a copy takes from a transaction, "Duplicar"; null when there is nothing to copy: gone, an instalment or a refund. */
 export async function readForCopy(db: SupabaseClient, id: string) {
   if (!isId(id)) return null;

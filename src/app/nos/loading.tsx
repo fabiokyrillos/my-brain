@@ -27,9 +27,7 @@ function Shape({ params }: { params: URLSearchParams }) {
   if (view !== "lugares" && params.get("dica")) {
     return (
       <>
-        <PictureShape />
-        <TextShape lines={3} />
-        <RowsShape rows={3} control />
+        <TextShape lines={4} />
       </>
     );
   }
