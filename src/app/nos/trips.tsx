@@ -6,10 +6,11 @@ import { houseToday } from "@/lib/house";
 import { photoLinks } from "@/lib/photos";
 import type { RegionKind } from "@/lib/regions";
 import { counted } from "@/lib/text";
-import { CARDS_COOKIE, TRIPS } from "@/lib/trip-address";
-import { type Spend, countLoose, readSpend } from "@/lib/trip-costs";
-import { aheadOf, farWords, rangeOfYear, shortRange, shownOf } from "@/lib/trip-days";
-import { type CostOrder, costsHref, linkedWords, tripPage } from "@/lib/trip-views";
+import type { Order } from "@/lib/list-order";
+import { CARDS_COOKIES, COSTS, type Looked, TRIPS } from "@/lib/trip-address";
+import { countLoose, readSpend } from "@/lib/trip-costs";
+import { aheadOf, farWords, rangeOfYear, shortRange } from "@/lib/trip-days";
+import { costRows, linkedWords, tripPage } from "@/lib/trip-views";
 import { type Trip, type Visited, readTripPhotos, readTrips, readVisited, tripCities, tripDates, visitedPage } from "@/lib/trips";
 import { BackLink } from "@/components/back-link";
 import { Badge } from "@/components/badge";
@@ -24,9 +25,10 @@ import { Opener } from "@/components/sheet";
 import { AllCosts } from "./all-costs";
 import { CitiesView, RoundView } from "./cities";
 import { tripStand } from "./cover";
-import { PastLook, type PastTrip, PastTrips } from "./past-trips";
+import { type PastTrip, PastTrips } from "./past-trips";
 import { writeTrip } from "./trip-actions";
 import { NewRow, TripFields, join } from "./trip-forms";
+import { ListOrCards } from "./trip-looks";
 import { VisitedView } from "./visited";
 
 export const TRIP_LISTS = ["viagens", "cidades", "paises"] as const;
@@ -36,12 +38,41 @@ export type TripList = (typeof TRIP_LISTS)[number];
 const PARTS: Record<string, string> = { feitas: "ja-fizemos", mapa: "onde-ja-estivemos" };
 const newTrip = { label: "Nova viagem", form: <NewRow action={writeTrip} label="Criar" fields={<TripFields />} /> };
 
-/** "Viagens", or, by its own address, the cities, "Onde já estivemos" or what every trip cost. `asked`: the part of the page that the address names. */
-export async function TripsView({ db, list, query, photos, map, asked, order }: { db: SupabaseClient; list: TripList; query: string; photos: boolean; map: RegionKind; asked: string; order: CostOrder }) {
+/** "Viagens", or, by its own address, the cities, "Onde já estivemos" or what every trip cost. `asked`: the part of the page that the address names; `order`: the one that "Quanto custou cada uma" opens in. */
+export async function TripsView({ db, list, query, photos, map, asked, order }: { db: SupabaseClient; list: TripList; query: string; photos: boolean; map: RegionKind; asked: string; order: Order }) {
   if (list === "cidades") return photos ? <RoundView db={db} /> : <CitiesView db={db} query={query} />;
   if (list === "paises") return <VisitedView db={db} kind={map} />;
   if (asked === "custos") return <CostsView db={db} order={order} />;
   return <TripsPage db={db} asked={PARTS[asked]} />;
+}
+
+/** Whether this device sees a list of trips in cards. */
+const inCards = async (of: Looked) => (await cookies()).get(CARDS_COOKIES[of])?.value === "1";
+
+/** How large a photo of a trip is: that of the one trip that stands out, that of a card, whose screen says which copy, or the small one of a line. */
+type Size = "hero" | "card" | "small";
+/** The pictures of some trips, by what `readTripPhotos` says, with every link signed in one call. */
+async function tripPictures(db: SupabaseClient, trips: Trip[], photoOf: Awaited<ReturnType<typeof readTripPhotos>>, sizeOf: (t: Trip) => Size) {
+  const link = await photoLinks(
+    db,
+    trips.flatMap((t) => {
+      const [{ cover }, size] = [photoOf(t.trip_id), sizeOf(t)];
+      return !cover ? [] : size === "hero" ? cover.photo : size === "card" ? [cover.thumb, cover.photo] : cover.thumb;
+    }),
+  );
+  return function pictureOf(t: Trip) {
+    const [{ cover, city }, size] = [photoOf(t.trip_id), sizeOf(t)];
+    const small = size === "small";
+    return (
+      <Picture
+        src={cover ? link(size === "hero" ? cover.photo : cover.thumb) : null}
+        large={cover && size === "card" ? link(cover.photo) : null}
+        stand={tripStand(t.trip_id, city ?? undefined)}
+        eager={size === "hero"}
+        className={small ? "size-12 rounded-field desk:size-10" : "size-full"}
+      />
+    );
+  };
 }
 
 /** The trip that is on or comes next, those after it, those that are over, and the ways to what they cost and to where the two have been. */
@@ -60,41 +91,26 @@ async function TripsPage({ db, asked }: { db: SupabaseClient; asked?: string }) 
   const today = houseToday();
   const { next, later } = aheadOf(trips);
   const past = trips.filter((t) => t.status === "past");
-  const [photoOf, spent, kept] = await Promise.all([readTripPhotos(db), readSpend(db), cookies()]);
-  const cards = kept.get(CARDS_COOKIE)?.value === "1";
-  const coverOf = (t: Trip) => photoOf(t.trip_id).cover;
-  // In one call: the one photo that is large, the small ones of the lines, and for a card both: its screen says which.
-  const link = await photoLinks(
-    db,
-    trips.flatMap((t) => {
-      const cover = coverOf(t);
-      return !cover ? [] : t === next ? cover.photo : cards && t.status === "past" ? [cover.thumb, cover.photo] : cover.thumb;
-    }),
-  );
-  const picture = (t: Trip, className: string, eager = false) => {
-    const cover = coverOf(t);
-    return <Picture src={cover ? link(cover[t === next ? "photo" : "thumb"]) : null} stand={tripStand(t.trip_id, photoOf(t.trip_id).city ?? undefined)} eager={eager} className={className} />;
-  };
-  const onCard = (t: Trip) => {
-    const cover = coverOf(t);
-    return <Picture src={cover ? link(cover.thumb) : null} large={cover ? link(cover.photo) : null} stand={tripStand(t.trip_id, photoOf(t.trip_id).city ?? undefined)} className="size-full" />;
-  };
-  const small = (t: Trip) => picture(t, "size-12 rounded-field desk:size-10");
+  const [photoOf, spent, cards] = await Promise.all([readTripPhotos(db), readSpend(db), inCards("feitas")]);
+  const picture = await tripPictures(db, trips, photoOf, (t) => (t === next ? "hero" : cards && t.status === "past" ? "card" : "small"));
   const rows: PastTrip[] = past.map((t) => {
     const cost = spent.get(t.trip_id);
+    const [cities, dated] = [tripCities(t), t.starts_on !== null && t.ends_on !== null && rangeOfYear(t.starts_on, t.ends_on)];
     return {
       id: t.trip_id,
       href: tripPage(t.trip_id),
       starts_on: t.starts_on,
       title: t.title,
-      meta: cards ? (t.starts_on && t.ends_on ? rangeOfYear(t.starts_on, t.ends_on) : "") : join(t.starts_on && t.ends_on && shortRange(t.starts_on, t.ends_on), tripCities(t)),
+      meta: join(t.starts_on && t.ends_on && shortRange(t.starts_on, t.ends_on), cities),
+      dated: cards ? dated || "" : join(dated, cities),
+      cost: cost?.total ?? null,
       amount: cost ? formatMoney(cost.total) : null,
-      picture: cards ? onCard(t) : small(t),
+      picture: picture(t),
     };
   });
 
   const ahead = next ? (
-    <NextTrip t={next} today={today} picture={picture(next, "size-full", true)} />
+    <NextTrip t={next} today={today} picture={picture(next)} />
   ) : (
     <div className="flex flex-wrap items-center justify-between gap-3 narrow:order-1">
       <p className="text-muted">Nenhuma viagem pela frente.</p>
@@ -114,7 +130,7 @@ async function TripsPage({ db, asked }: { db: SupabaseClient; asked?: string }) 
               <Row
                 key={t.trip_id}
                 href={tripPage(t.trip_id)}
-                picture={small(t)}
+                picture={picture(t)}
                 title={<span className="font-semibold">{t.title}</span>}
                 meta={t.status === "undated" ? "ainda sem datas" : tripDates(t)}
                 trail={t.status === "undated" ? null : <span className="text-meta text-muted">{farWords(t, today)}</span>}
@@ -126,7 +142,7 @@ async function TripsPage({ db, asked }: { db: SupabaseClient; asked?: string }) 
     ) : null;
   const ways = (
     <div className={`grid gap-3 narrow:order-4 ${cards ? "narrow:min-[36rem]:grid-cols-2" : "min-[36rem]:grid-cols-2"}`}>
-      <LinkBlock close title="Quanto custou cada uma" href={costsHref()}>
+      <LinkBlock close title="Quanto custou cada uma" href={COSTS}>
         <p className="text-label font-normal text-muted">{linkedWords(trips.filter((t) => spent.has(t.trip_id)).length)}</p>
       </LinkBlock>
       <Been visited={visited} />
@@ -135,8 +151,8 @@ async function TripsPage({ db, asked }: { db: SupabaseClient; asked?: string }) 
   const done =
     past.length > 0 ? (
       <div className="narrow:order-3">
-        <Block id={PARTS.feitas} title="Já fizemos" count={counted(past.length, "viagem", "viagens")} close action={<PastLook cards={cards} />}>
-          <PastTrips key={String(cards)} cards={cards} trips={rows} phone={cards ? 6 : shownOf(past, 6)} desk={cards ? 8 : shownOf(past, 9)} />
+        <Block id={PARTS.feitas} title="Já fizemos" count={counted(past.length, "viagem", "viagens")} close action={<ListOrCards of="feitas" cards={cards} />}>
+          <PastTrips cards={cards} trips={rows} />
         </Block>
       </div>
     ) : null;
@@ -208,13 +224,23 @@ function Been({ visited }: { visited: Visited[] }) {
   );
 }
 
-/** "Custos", a page that "Viagens" leads to: every trip that has purchases, side by side. */
-async function CostsView({ db, order }: { db: SupabaseClient; order: CostOrder }) {
-  const [trips, spent, loose]: [Trip[], Map<string, Spend>, number] = await Promise.all([readTrips(db), readSpend(db), countLoose(db)]);
+/** "Quanto custou cada uma", a page that "Viagens" leads to: every trip that has purchases, side by side. */
+async function CostsView({ db, order }: { db: SupabaseClient; order: Order }) {
+  const [trips, spent, loose, photoOf, cards] = await Promise.all([readTrips(db), readSpend(db), countLoose(db), readTripPhotos(db), inCards("custos")]);
+  const of = new Map(trips.map((t) => [t.trip_id, t]));
+  const page = (id: string) => tripPage(id, "custos");
+  const rows = costRows(trips, spent);
+  const picture = await tripPictures(db, rows.map((r) => of.get(r.trip.trip_id)!), photoOf, () => (cards ? "card" : "small"));
   return (
     <>
-      <PageHead title="Custos" back={<BackLink href={TRIPS}>Viagens</BackLink>} />
-      <AllCosts trips={trips} spent={spent} loose={loose} order={order} page={(id) => tripPage(id, "custos")} />
+      <PageHead title="Quanto custou cada uma" back={<BackLink href={TRIPS}>Viagens</BackLink>} />
+      <AllCosts
+        rows={rows.map((r) => ({ ...r, href: page(r.trip.trip_id), picture: picture(of.get(r.trip.trip_id)!) }))}
+        without={trips.flatMap((t) => (spent.has(t.trip_id) ? [] : { id: t.trip_id, title: t.title, href: page(t.trip_id) }))}
+        loose={loose}
+        cards={cards}
+        first={order}
+      />
     </>
   );
 }

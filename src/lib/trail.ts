@@ -1,3 +1,5 @@
+import { inCosts } from "./areas.ts";
+
 /**
  * The screens that the person came through, for the way back of a phone: a deeper screen goes back to the one it was
  * opened from, as it was left, and not always to the same place. Kept in the memory of the page only; with nothing kept
@@ -22,6 +24,8 @@ export function screenOf(address: string): string {
   });
   // All the photos of a trip are a page of their own, and no tab of it.
   if (searchParams.get("aba")?.trim() === "fotos" && says.some((name) => name.startsWith("viagem="))) says.push("aba=fotos");
+  // What every trip cost is a page of its own; the other parts that `visao` names are places in "Viagens".
+  if (pathname === "/nos" && inCosts((name) => searchParams.get(name)?.trim() ?? "")) says.push("visao=custos");
   return says.length > 0 ? `${pathname}?${says.join("&")}` : pathname;
 }
 

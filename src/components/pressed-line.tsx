@@ -27,8 +27,8 @@ const press = (e: MouseEvent) => {
 };
 
 /**
- * On the way back, the line that was pressed is in sight again. The browser puts a page back by itself as far down as it
- * was, but only when all of the page is there at that moment, which is not always so; this does it when it did not.
+ * On the way back, the line that was pressed is where it was in the window. The browser puts a page back by itself as far
+ * down as it was, but only when all of the page is there at that moment: while it is shorter, it stops at its end. This does the rest.
  */
 export function PressedLine() {
   const address = `${usePathname()}?${useSearchParams()}`;
@@ -55,7 +55,7 @@ export function PressedLine() {
       }
       stop();
       const box = line?.getBoundingClientRect();
-      if (was && box && (box.top < 0 || box.bottom > innerHeight)) scrollBy({ top: box.top - was.top, behavior: "instant" });
+      if (was && box && Math.abs(box.top - was.top) > 1) scrollBy({ top: box.top - was.top, behavior: "instant" });
     };
     for (const move of MOVES) addEventListener(move, stop, { capture: true, passive: true });
     return stop;

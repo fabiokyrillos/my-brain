@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/session";
 import { houseToday } from "@/lib/house";
-import { ALBUM } from "@/lib/trip-address";
-import { TRIP_TABS, COST_ORDER_KEYS } from "@/lib/trip-views";
+import { ALBUM, TRIP_TABS } from "@/lib/trip-address";
 import { isInside } from "@/lib/areas";
 import { oneOf } from "@/lib/vocab";
 import { readYear } from "@/lib/year-review";
@@ -38,7 +37,7 @@ export default async function UsPage({ searchParams }: { searchParams: Promise<R
       const filter = { status: oneOf(TIP_FILTERS, param("mostrar")) ?? "fazer", category: param("cat"), mustSee: param("imperdiveis") === "1", query: param("q") };
       return <CityView key={param("cidade")} db={db} id={param("cidade")} f={filter} from={from} />;
     }
-    return <TripsView db={db} list={oneOf(TRIP_LISTS, param("lista")) ?? "viagens"} query={param("q")} photos={param("fotos") === "1"} map={param("mapa") === "brasil" ? "state" : "country"} asked={param("visao")} order={oneOf(COST_ORDER_KEYS, param("ordem")) ?? "cara"} />;
+    return <TripsView db={db} list={oneOf(TRIP_LISTS, param("lista")) ?? "viagens"} query={param("q")} photos={param("fotos") === "1"} map={param("mapa") === "brasil" ? "state" : "country"} asked={param("visao")} order={param("ordem") === "recente" ? "recente" : "maior"} />;
   };
 
   return (

@@ -15,11 +15,11 @@ const here = `-mx-3 rounded-card border bg-card px-[calc(0.75rem-1px)] py-[calc(
 /**
  * A line of a list of amounts, which leads somewhere when it has an `href`: a name, its `amount` in words, and under them a bar: how much its
  * `value` is of the `whole` that the lines are parts of; where they make no whole, its length against the `largest` of them, with no track;
- * or a `bar` of its own. `of`: what the amount is a part of, "de R$ …", after it; `beside`: after the name; `meta`: a line under it; `under`: the last line, how many it is made of;
+ * or a `bar` of its own, `false` for none. `picture`: a square before all of it. `of`: what the amount is a part of, "de R$ …", after it; `beside`: after the name; `meta`: a line under it; `under`: the last line, how many it is made of;
  * `stay`: a press changes this page, which does not move; `chosen`: it is the one that the page shows, marked as the record that
  * is open beside its list, and a press lets it go. A line that is pressed ends in a chevron, or in the "x" of what is let go.
  */
-export function AmountRow({ name, href, amount, of, tone = "", value = 0, whole, largest = 0, bar, beside, meta, under, stay = false, chosen = false }: {
+export function AmountRow({ name, href, amount, of, tone = "", value = 0, whole, largest = 0, bar, beside, meta, under, stay = false, chosen = false, picture, className = "" }: {
   name: string;
   href?: string;
   amount: string;
@@ -30,11 +30,14 @@ export function AmountRow({ name, href, amount, of, tone = "", value = 0, whole,
   under?: React.ReactNode;
   stay?: boolean;
   chosen?: boolean;
+  picture?: React.ReactNode;
+  /** Where it is not shown. */
+  className?: string;
 } & ({ value: number; whole: number; largest?: undefined; bar?: undefined } | { value: number; whole?: undefined; largest: number; bar?: undefined } | { value?: undefined; whole?: undefined; largest?: undefined; bar: React.ReactNode })) {
   // Of the two, the longer one says how large they are: the other may be of any length.
   const longest = of && of.length - 3 > amount.length ? of.slice(3) : amount;
-  return (
-    <li className={`answers relative ${chosen ? here : "py-1.5 desk:py-1"}`}>
+  const line = (
+    <>
       <div className="flex min-h-8 flex-wrap items-center gap-x-3 py-1 desk:min-h-6">
         <span className="min-w-0 flex-1 basis-24 wrap-anywhere">
           {href ? (
@@ -62,6 +65,18 @@ export function AmountRow({ name, href, amount, of, tone = "", value = 0, whole,
       </div>
       {bar ?? <Meter done={value} total={whole ?? largest} open={whole === undefined} />}
       {under ? <p className="pt-1 text-meta text-muted">{under}</p> : null}
+    </>
+  );
+  return (
+    <li className={`answers relative ${chosen ? here : "py-1.5 desk:py-1"} ${className}`}>
+      {picture ? (
+        <div className="flex items-center gap-3">
+          <span className="shrink-0">{picture}</span>
+          <div className="min-w-0 flex-1">{line}</div>
+        </div>
+      ) : (
+        line
+      )}
     </li>
   );
 }

@@ -34,7 +34,7 @@ export function farWords(t: Trip, today: string) {
 }
 
 export const yearOfTrip = (t: Pick<Days, "starts_on">) => (t.starts_on ?? "").slice(0, 4);
-/** How many of "Já fizemos" stand before the fold: `at least`, but never less than the whole of the latest year, up to ten. `past`: the latest first. */
+/** How many of "Já fizemos" stand before the fold: `at least`, but never less than the whole of the latest year, up to ten. `past`: by date, whichever end comes first. */
 export function shownOf(past: Pick<Days, "starts_on">[], least: number) {
   const latest = past.filter((t) => yearOfTrip(t) === yearOfTrip(past[0])).length;
   return Math.min(past.length, Math.max(least, Math.min(latest, 10)));
