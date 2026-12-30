@@ -4,7 +4,7 @@ import { Icon } from "./icons";
 /** Of whom a thing is, "Só meu" or "Nosso": two halves of one track, each always in sight. They are the radio buttons of the browser, so the arrows go from one to the other and a form sends and keeps them as any field. */
 export function WhoseField({ value }: { value: Visibility }) {
   return (
-    <fieldset key={value} className="min-w-0">
+    <fieldset key={value} className="col-span-full min-w-0">
       <legend className="sr-only">De quem</legend>
       <div className="flex flex-wrap rounded-panel bg-well p-1">
         {(Object.keys(VISIBILITIES) as Visibility[]).map((one) => (

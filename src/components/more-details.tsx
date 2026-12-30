@@ -33,7 +33,7 @@ export function MoreDetails({ of, filled, open = false, children }: { of: string
         const form = e.currentTarget.closest("form");
         if (filled && form && !e.currentTarget.open) setTold(filled(new FormData(form)).join(", ") || null);
       }}
-      className={`group/more border-line ${filled ? "border-y" : "border-t"}`}
+      className={`group/more col-span-full border-line ${filled ? "border-y" : "border-t"}`}
     >
       <summary className="press flex min-h-row cursor-pointer list-none items-center gap-3 rounded-field py-1 [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 flex-1 flex-col">
