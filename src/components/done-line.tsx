@@ -8,6 +8,8 @@ import { Icon, Spinner } from "./icons";
 import { arrived } from "./moves";
 import { Again, Notice } from "./notice";
 import { Pill, pillRoom } from "./pill";
+import { ready } from "./scene";
+import { placed } from "./second-press";
 import { useTalk } from "./shell";
 import { CHANGED_SINCE } from "@/lib/put-off";
 import { firstLine } from "@/lib/talk";
@@ -93,7 +95,11 @@ export function Frame({ className, children }: { className: string; children: Re
   const back = useRef<string | null>(null);
   const router = useRouter();
   const page = useRef<HTMLElement>(null);
-  useLayoutEffect(() => arrived(page.current), [address]);
+  useState(ready);
+  useLayoutEffect(() => {
+    placed();
+    arrived(page.current);
+  }, [address]);
   const say = (said: Said) => {
     keep(null);
     setLast({ said, address });

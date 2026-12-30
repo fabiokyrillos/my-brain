@@ -148,7 +148,7 @@ One primitive: geometry in a tested `src/lib/chart.ts` (ratios only, no arithmet
 - **Done:** the tick fills (`fast`, may overshoot), the title is struck, the row holds 400 ms and collapses (`base`); the night line comes up with "Desfazer".
 - **Saved:** the sheet leaves; the changed row's ground flashes `note` and fades in 600 ms; a new row is scrolled to.
 - **Could not:** the control returns to its state and one danger line stays beside the thing that failed, with "Tentar de novo".
-- **Waiting:** the frame, the title and the tabs do not move and are the page's own. A skeleton has the shape of its page and appears only after 150 ms. A screen seen a moment ago shows what it had and refreshes behind, where the framework allows it without a new dependency.
+- **Waiting:** the frame, the title and the tabs do not move and are the page's own. A skeleton has the shape of its page and appears only after 150 ms. A screen seen a moment ago shows what it had and refreshes behind, where the framework allows it without a new dependency. From one of the four areas to another, a wait of more than 200 ms has the scene of the area in the place of the skeleton (section 34).
 - **Empty:** one short sentence in the app's voice, one line of what the place is for, and the action itself as a button; controls with nothing to act on are not shown. The empty state of "Registros" is the model.
 - **Failed:** the shell never goes. The part that failed shows a card that says what did not come, what is safe, and "Tentar de novo", in the first person ("Não consegui somar dezembro agora. Seus lançamentos estão guardados.").
 
@@ -492,6 +492,17 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 2. What goes by day has its days or its years over it; by name or by value it is one list, and each line says its own.
 3. "Quanto custou cada uma" has the photo of each trip, its total or its cost of a day by two segments, a bar over the largest on the page, and may be cards, which have no bar. On a computer the list is as wide as is read at once, and the cards take the page.
 4. It is a screen of its own, so its way back is "Viagens", as far down as it was.
+
+## 34. A scene for each area, and the opening of the app (phase 67)
+
+1. **The icon answers the press**, in the bar and in the rail: the sun turns, the wallet rocks, the house jumps, the heart beats, once and in half a second, and the yellow opens from the middle. It waits for nothing. The area in use does not move.
+2. **A scene only where there is a wait**, from one of the four areas to another, by any link of a page, the bar or the rail. Never inside an area, through the history, in Registros, Lembretes or Conta, from a link of the conversation, or under a sheet that stays open.
+3. **From the press:** a page that comes within 200 ms has none and fades in, as in section 31. After that, the scene of the area in its circle, its name under it, on the plain ground, under the top and the tabs of the page, which stay in reach. Seen, it stays 400 ms: the only time that a page waits for us. After 8 seconds, "Está demorando um pouco mais…".
+4. **The page is there:** the circle opens in 420 ms and the page is seen through it; it can be pressed from the first moment. This takes the place of the fade of section 31; the two are never together. Another area pressed changes the scene at once, and the 400 ms count from the first one that was seen; "Voltar", a failure or something open over the page takes it away with no motion.
+5. **The drawings** are code (`scene-drawings.ts`, `scenes.css`), fetched when the app is idle: until then a press has the shapes of before. Only `transform`, `opacity` and `clip-path` move, each part an element of its own, so that the scripts of the page do not stop them; a cycle ends where it begins.
+6. **The opening**, only from the Home Screen and only when the app was closed: yellow, the mark, its check, and the yellow closes, in a second at the most, by CSS in the first HTML. The page loads under it, and when it is there sooner the yellow closes sooner.
+7. **A second press in the same place** (24 px) within 350 ms of a page that a press brought does nothing, but in the bars and the tops, where two presses may be meant.
+8. **Reduced motion:** the scene stands still, whole; no circle, no icon, no opening. `SCENES` in `src/lib/scenes.ts` turns all of this section off, apart from `MOVES`.
 
 ### Every page of the app, and the phase in which it was redone
 

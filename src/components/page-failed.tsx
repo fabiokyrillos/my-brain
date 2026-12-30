@@ -1,10 +1,11 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useTransition } from "react";
+import { useEffect, useLayoutEffect, useRef, useTransition } from "react";
 import type { Act } from "./acts";
 import { Lost } from "./lost";
 import { layout, PageHead } from "./page-head";
+import { dropScene } from "./scene";
 
 /** What Next gives to an `error.tsx`. */
 export type Failure = { error: Error & { digest?: string }; reset: () => void; retry: () => void };
@@ -16,6 +17,8 @@ export type Failure = { error: Error & { digest?: string }; reset: () => void; r
 export function PageFailed({ title = "", head, back, root, more, tabs, what, safe, error, reset, retry }: Failure & { title?: string; head?: React.ReactNode; back?: React.ReactNode; root?: boolean; more?: Act[]; tabs?: React.ReactNode; what: string; safe: string }) {
   const [pending, start] = useTransition();
   useEffect(() => console.error(error), [error]);
+  // What failed is seen at once, with no scene over it.
+  useLayoutEffect(dropScene, []);
   // Next leaves a failure behind when the path changes; the tabs of one path change only what is after the "?".
   const address = `${usePathname()}?${useSearchParams()}`;
   const failed = useRef(address);

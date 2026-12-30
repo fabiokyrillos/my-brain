@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.24.0 · média · 2026-12-30
+Cada área com a sua cena
+- Ao trocar de área, se a página demorar, aparece uma animação dela: o sol, a carteira, a casa ou o balão.
+- Os ícones da barra respondem ao toque.
+- O app tem uma abertura quando estava fechado.
+
 ## 4.23.0 · média · 2026-12-30
 Viagens na ordem que você quiser
 - Ordene as compras de uma viagem e as viagens que já fizemos por data, nome ou valor.

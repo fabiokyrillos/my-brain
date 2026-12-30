@@ -86,7 +86,7 @@ export function Tabs({ label, tabs, rail = false, loose = false }: { label: stri
   // In more than one row, with large text, they would take the page.
   const up = loose || rows > 1;
   return (
-    <div ref={box} data-still data-tabs={up ? undefined : ""} className={`flex phone:-mx-(--gutter) phone:-mt-5 phone:-mb-1.5 phone:border-b phone:border-transparent phone:bg-paper phone:px-(--gutter) phone:py-1.5 ${rail ? "desk:hidden" : "desk:contents"} ${up ? "" : "z-strip phone:sticky phone:top-[calc(var(--top)+var(--safe-top))]"}`}>
+    <div ref={box} data-still data-tabs={up ? undefined : ""} data-loose={up ? "" : undefined} className={`flex phone:-mx-(--gutter) phone:-mt-5 phone:-mb-1.5 phone:border-b phone:border-transparent phone:bg-paper phone:px-(--gutter) phone:py-1.5 ${rail ? "desk:hidden" : "desk:contents"} ${up ? "" : "z-strip phone:sticky phone:top-[calc(var(--top)+var(--safe-top))]"}`}>
       <Line label={label} tabs={tabs} current="page" />
     </div>
   );
