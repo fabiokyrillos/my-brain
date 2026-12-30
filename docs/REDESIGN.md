@@ -471,11 +471,12 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 2. With none, one large place to add, "várias de uma vez, até 30". The room left is said before, and what is over it is not sent, and is counted.
 3. A photo opens in the viewer of the app, with "Usar como capa" first among what can be done.
 4. "Qual cartão?" stands under "Como pagou?", "(opcional)", with a button for each card.
-5. Into a detail: the content that comes goes up 12 px and fades in, 280 ms. The picture that was pressed grows into the head, 320 ms, and only that one, with the words over it at the end; the small one stands, stretched, until the large one is there. When the head comes more than 400 ms after the press, it fades in and does not grow.
+5. Into a detail: the content that comes goes up 12 px and fades in, 280 ms. The picture that was pressed grows into the head, 320 ms, and only that one, with the words over it at the end; the small one stands, stretched, until the large one is there.
 6. To another area or tab, and by a link back: a fade from 40%, 160 ms. In every motion the bar of a phone, the rail, the top, the name of the page, its tabs, the pill and the line at the foot stay still.
 7. Through the history, on a refresh, under a sheet or a dialog, and with reduced motion: nothing moves.
 8. A press during a motion is obeyed, as nothing lies over the page. `MOVES`, in `src/components/moves.ts`, turns all of it off.
 9. Since phase 65.1 the page that leaves goes at once, and no picture of it is taken: only the page that comes is animated, once it is on the screen and no longer its shapes, in every browser alike.
+10. Since phase 65.2 the photo grows at the press and does not wait for the server: into the head of the page that is on its way, which comes to the screen at once, with its night under the words. When the page comes, the photo stays where it is, or goes on from where it was, the words fade in, and the large photo fades in over the small one. With no photo in the end, it fades to the stand-in, or away. This takes the place of the 400 ms of item 5.
 
 ### Every page of the app, and the phase in which it was redone
 

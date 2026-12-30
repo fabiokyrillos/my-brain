@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { NameToCome } from "@/components/loading";
 import { PageHead, RootButtons } from "@/components/page-head";
+import { Badge } from "@/components/badge";
 import { PhotoHead } from "@/components/photo-head";
 import { useMemberName } from "@/components/shell";
 import { TopBar } from "@/components/top-bar";
@@ -48,6 +49,13 @@ export const AlbumHead = ({ trip, title = "Viagem", line = "\u00a0" }: { trip: s
   />
 );
 
+/** The room of what stands over the name, so that the night under the words is as high from the start as it will be. */
+const stateToCome = (
+  <span aria-hidden className="invisible">
+    <Badge look="sun">{"\u00a0"}</Badge>
+  </span>
+);
+
 /** Nós and its tabs; or a trip, with its own; or "Onde já estivemos", or "Custos"; or a city or a tip opened from a trip. A city, a tip or a place has its own name in the place of both. */
 export function UsHead({ unnamed = <NameToCome /> }: { unnamed?: React.ReactNode }) {
   const params = useSearchParams();
@@ -60,12 +68,12 @@ export function UsHead({ unnamed = <NameToCome /> }: { unnamed?: React.ReactNode
     const whole = !["roteiro", "checklist", "custos"].includes(params.get("aba")?.trim() ?? "");
     return (
       <>
-        {whole ? <PhotoHead title={unnamed} back={back} photo={null} stand={null} lines={["\u00a0"]} /> : <PageHead title={unnamed} back={back} trailing />}
+        {whole ? <PhotoHead title={unnamed} back={back} photo={null} stand={null} state={stateToCome} lines={["\u00a0"]} /> : <PageHead title={unnamed} back={back} trailing />}
         <TripTabs />
       </>
     );
   }
-  const ofPhoto = (href: string) => <PhotoHead title={unnamed} back={<BackLink href={href}>Voltar</BackLink>} photo={null} stand={null} lines={["\u00a0"]} />;
+  const ofPhoto = (href: string) => <PhotoHead title={unnamed} back={<BackLink href={href}>Voltar</BackLink>} photo={null} stand={null} state={has("dica") ? undefined : stateToCome} lines={["\u00a0"]} />;
   if (trips && has("parada") && (has("dica") || has("cidade"))) return ofPhoto(TRIPS);
   if (trips && params.get("lista") === "paises") return <PageHead title="Onde já estivemos" back={<BackLink href={partOfTrips("mapa")}>Viagens</BackLink>} />;
   if (params.get("lista") === "cidades" && params.get("fotos") === "1" && !["cidade", "dica", "viagem"].some(has)) return <PageHead title="Fotos das cidades" back={<BackLink href="/nos?ver=viagens&lista=cidades">Todas as cidades</BackLink>} />;

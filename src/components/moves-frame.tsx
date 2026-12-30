@@ -1,8 +1,8 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef } from "react";
-import { grow, grown, smallOf, turn, watchMoves } from "./moves";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { grow, hasPressed, turn, watchMoves } from "./moves";
 import { Picture } from "./picture";
 import type { StandIn } from "./stand";
 
@@ -25,24 +25,30 @@ export function Moves({ children }: { children: React.ReactNode }) {
 }
 
 const place = "absolute inset-0 -z-1 desk:rounded-panel";
-/** The photo of a head: the one that was pressed to come here stands under it, stretched, until it is there. `stand`: null while the page is on its way, which has none yet. */
+/**
+ * The photo of a head. The one that was pressed to come here stands under it, stretched, from the press on (`grow` puts it
+ * there), and the large one, or its stand-in, fades in over it. `stand`: null while the page is on its way, which has none yet.
+ */
 export function HeadPicture({ src, stand }: { src: string | null; stand: StandIn | null }) {
   const box = useRef<HTMLSpanElement>(null);
-  const pressed = smallOf(useAddress());
-  const small = stand && src ? pressed : null;
+  const address = useAddress();
+  const [grows] = useState(() => hasPressed(address));
+  const [there, setThere] = useState(false);
+  const settled = useCallback(() => setThere(true), []);
+  const isPage = stand !== null;
   useLayoutEffect(() => {
-    if (small) grow(box.current);
-  }, [small]);
-  if (!stand) return null;
-  return small ? (
+    if (grows) grow(box.current, isPage);
+  }, [grows, isPage]);
+  if (!grows) {
+    return stand ? (
+      <span data-photo className={place}>
+        <Picture src={src} stand={stand} eager className="absolute! inset-0 desk:rounded-panel" />
+      </span>
+    ) : null;
+  }
+  return (
     <span ref={box} data-grows className={`${place} overflow-hidden bg-sunken`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={small} alt="" decoding="sync" className="absolute inset-0 size-full object-cover" />
-      <Picture src={src} stand={stand} eager loaded={grown} className="absolute! inset-0 bg-transparent!" />
-    </span>
-  ) : (
-    <span data-photo className={place}>
-      <Picture src={src} stand={stand} eager className="absolute! inset-0 desk:rounded-panel" />
+      {stand ? <Picture src={src} stand={stand} eager settled={settled} className={`absolute! inset-0 transition-opacity duration-fast ${there ? "" : "opacity-0"}`} /> : null}
     </span>
   );
 }
