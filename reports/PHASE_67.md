@@ -15,7 +15,7 @@
 | 5. A second press in the same place | done | `second-press.ts` |
 | Records | done | `CHANGELOG.md`, `DECISIONS.md`, `CLAUDE.md` (79 lines), `docs/REDESIGN.md` section 34 and a line in 7 |
 
-**When a page is there, in ms from the press.** Production build on this machine, local database, the answer of the server held back; both versions mixed in one run. Median (120 moves of the new version in each cell, 48 or 24 of the old).
+**When a page is there, in ms from the press.** Production build on this machine, local database, the answer of the server held back; both versions mixed in one run. Median (120 moves of the new version in each cell, 48 or 24 of the old). The round is of the build before the last small corrections (what counts as the 400 ms, the room under the tabs, a name of the opening); after the first two, the moves were done again twice at 0, 210 and 1,500 ms, and all passed.
 
 | Held | Chrome: 4.23.0 → 4.24.0 | with a scene | WebKit: 4.23.0 → 4.24.0 | with a scene |
 | --- | --- | --- | --- | --- |
@@ -38,14 +38,19 @@ What comes later is what section 2 allows: a page not on the screen at 200 ms ha
 | Links of a page; Registros, Lembretes, a tab, the history (no scene); the conversation open, its chip; a sheet with a link | 3 | pass |
 | The opening: closed and opened, loaded again, brought back, in a tab, signed out, straight at a trip, scripts blocked, server at 3 s, reduced motion | 3 | pass, 1 s at the most |
 | Reduced motion; the line of 8 s | 3 | pass |
-| 320, 390, 768, 1280, 1440 px, 390 with 200% text, 844 × 390 | 1 | pass |
+| 320, 390, 768, 1280, 1440 px, 390 with 200% text, 844 × 390: the places of a scene | 1 | pass |
 | Two presses in one place, 40 to 300 ms apart, on a trip; a meant press after them | 30 | pass |
 | Frames with the processor four times slower (Chrome) | 5 of each scene | at most 1 of some 155 lost in a cycle, 2 of some 48 as the circle opens |
-| Motions of 65 to 66.1 inside an area: the photo that grows, the viewer, the place on the way back | 3 | pass, but for the four lines below |
+| Motions of 65 to 66.1 inside an area: the photo that grows, the viewer, the place on the way back | 3 | pass, but for the four points below |
 | `SCENES = false` beside 4.23.0: 16 pages in both engines, the shapes and the fade of a move, no opening. The same pages with it on | 1 | the same picture in 31 of 32, both ways; the other is the scaling of one photo |
 | Lint, types, `npm test` (661), build; pgTAP | | pass, 40 files of pgTAP |
 
-Those four: a photo of the viewer that WebKit began from a later frame (1 of 3, in one of its ways when run again with less at a time); one that began to grow 207 ms after the press, in WebKit, and one run that timed out; and two quick presses in two places of a trip, 3 of 30 beside 2 of 30 in 4.23.0. There the second press used to open a tab by accident; now the trip comes, 30 of 30, and only the last fade of its photo is lost.
+Those four, none of them compared with 4.23.0 but the last:
+
+- The viewer: in the first run 6 of 1,297 checks failed, each 1 time in 3 (five ways back whose first frame seen was a later one, three in WebKit on a phone and one in each engine on a computer; one that began after 110 ms, for a limit of 100). Run again with less at a time, 1 of 827, one of the same.
+- A photo of WebKit that began to grow some 207 ms after the press, for a limit of 100: 2 of 9.
+- One run of WebKit that timed out waiting for the list.
+- Two quick presses, 20 to 120 ms apart, on a trip: a frame without its photo in 3 of 30, beside 2 of 30 in 4.23.0. In 4.23.0 the second press had opened a tab of the trip by accident; now the trip comes, 30 of 30, and the photo goes before its motion ends.
 
 **Weight.** The four drawings: 4.1 KB compressed (2.6 of script, 1.5 of style), fetched when idle and named in no first HTML. First part of Hoje 317.8 → 322.8 KB, of Finanças 346.8 → 351.8 KB (+5 KB, 1.5%): the state of the scene, the icons, the opening. First paint 144 → 120 ms and 148 → 128 ms, which is noise.
 
@@ -55,7 +60,7 @@ Those four: a photo of the viewer that WebKit began from a later frame (1 of 3, 
 - The circle once opened over an empty screen: for a moment the framework may show neither the shapes nor the page. Put right, and the check now knows that moment.
 - With tabs that are not kept in view ("Lançamentos", and any tabs at 200% text) the scene lay over them. It now stands under them.
 - Going back, in the middle of a scene, to a page that is ready held it for 400 ms more. The 400 ms count now from the first scene seen.
-- **In the first long round, 167 of 840 moves in WebKit showed the page some 5 s late, in two stretches of time; none in Chrome.** It did not come back in 780 mixed moves made to find it, nor in the 1,000 or more of the later rounds, and no cause was found. 4.23.0 did not run in those stretches, so the machine cannot be told from the version there.
+- **In the first long round, 167 of 840 moves in WebKit showed the page some 5 s late, in three stretches; none in Chrome.** It did not come back in the 1,356 later moves in WebKit, and no cause was found. None of the 264 moves of 4.23.0 was late, but none of them fell in those stretches, so the machine cannot be told from the version.
 - One move in Chrome, held 9 s, became a whole load of the page, by the framework, and so had no scene to the end.
 - In 6 of 123 moves in WebKit whose answer came within 110 ms a scene was seen, as the page itself was not drawn at 200 ms.
 
@@ -75,7 +80,7 @@ A real iPhone: the yellow of the manifest before the first HTML, the opening fro
 
 Hosted database: nothing applied, nothing read. No dependency, no migration.
 
-Time: about two hours and ten minutes, from 16:58 to some 19:08, of which some 20 minutes were building and the rest checking and putting right.
+Time: about two hours and ten minutes, from 16:58 to some 19:10, with the building, the checking and what was put right mixed; they were not timed apart.
 
 ## Questions for the coordinator
 
