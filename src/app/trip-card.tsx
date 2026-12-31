@@ -1,44 +1,35 @@
 import Link from "next/link";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { photoLinks } from "@/lib/photos";
-import { tripWords } from "@/lib/today";
+import { tripTile } from "@/lib/today";
 import { tripPage } from "@/lib/trip-address";
-import { type Trip, readTripPhotos, tripDates } from "@/lib/trips";
-import { Icon } from "@/components/icons";
+import { shortRange } from "@/lib/trip-days";
+import type { Trip } from "@/lib/trips";
 import { LinkPending } from "@/components/link-pending";
-import { Picture } from "@/components/picture";
 import { Surface } from "@/components/surface";
-import { tripStand } from "./nos/cover";
+import { tile } from "./tile";
 
-/** The trip that is near, or under way: how far it is, its name, its dates, what is left of its list and its photo, small. The one large yellow of Hoje. */
-export async function TripCard({ db, trip, today }: { db: SupabaseClient; trip: Trip; today: string }) {
-  // Without its photo the trip is told all the same.
-  const { cover, city } = await readTripPhotos(db).then((of) => of(trip.trip_id), () => ({ cover: null, city: null }));
-  const link = cover ? await photoLinks(db, [cover.thumb]).catch(() => null) : null;
-  const { days, when, left } = tripWords(trip, today);
+/** The trip that is near, or under way: how far it is, its name and its dates. The one yellow tile of Hoje. */
+export function TripCard({ trip, today }: { trip: Trip; today: string }) {
+  const { figure, unit, said } = tripTile(trip, today);
   return (
-    <Surface as="section" on="sun" pressable aria-label="Viagem" room="py-3 px-4 desk:py-2" className="flex items-center gap-4 desk:min-h-21">
-      {days === undefined ? null : (
-        <p className="flex shrink-0 flex-col items-center leading-none">
-          <span className="sr-only">Faltam </span>
-          <span className="font-display text-figure-l leading-none">{days}</span>
-          <span className="text-label font-semibold">dias</span>
-        </p>
-      )}
-      <div className="min-w-0 flex-1 wrap-anywhere">
-        <h2 className="text-title-2">
-          <Link href={tripPage(trip.trip_id)} className="stretch">
-            {trip.title}
-            <LinkPending />
-          </Link>
-        </h2>
-        <p className="text-label font-normal">
-          {when ? <span className="block font-semibold first-letter:uppercase">{when}</span> : null}
-          {[tripDates(trip), left].filter(Boolean).join(" · ")}
-        </p>
-      </div>
-      <Picture src={(cover && link?.(cover.thumb)) || null} stand={tripStand(trip.trip_id, city ?? undefined)} className="size-14 shrink-0 rounded-field" />
-      <Icon name="right" size={18} />
+    <Surface as="section" on="sun" pressable aria-label="Viagem" room={tile.room} className={tile.look}>
+      <p className="leading-none">
+        <span aria-hidden className={`font-display font-extrabold text-title-1 ${unit ? "desk:text-figure-l" : ""}`}>
+          {figure}
+        </span>
+        {unit ? (
+          <span aria-hidden className="ml-1 text-label font-semibold">
+            {unit}
+          </span>
+        ) : null}
+        <span className="sr-only">{said}</span>
+      </p>
+      <h2 className="mt-1 text-label font-bold">
+        <Link href={tripPage(trip.trip_id)} className="stretch">
+          <span className="line-clamp-2 wrap-anywhere">{trip.title}</span>
+          <LinkPending />
+        </Link>
+      </h2>
+      {trip.starts_on && trip.ends_on ? <p className="text-meta">{shortRange(trip.starts_on, trip.ends_on)}</p> : null}
     </Surface>
   );
 }

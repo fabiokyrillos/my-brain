@@ -35,10 +35,10 @@ export function Badge({ look = "strong", children }: { look?: keyof typeof LOOKS
   return <span className={`inline-flex min-h-6 shrink-0 items-center gap-1.5 rounded-tag text-label ${["ink", "line", "sun", "alarm"].includes(look) ? "" : "whitespace-nowrap"} ${LOOKS[look]}`}>{look === "name" ? <span className="truncate">{children}</span> : children}</span>;
 }
 
-/** How many there are of something, over the corner of the control that leads to it. Never a zero. `night`: it stands on night. */
-export const Tally = ({ n, night = false, className = "" }: { n: number; night?: boolean; className?: string }) =>
+/** How many there are of something, over the corner of the control that leads to it. Never a zero. `night`: it stands on night; `sun`: on the night of the head of Hoje, where it is what is lit. */
+export const Tally = ({ n, night = false, sun = false, className = "" }: { n: number; night?: boolean; sun?: boolean; className?: string }) =>
   n > 0 ? (
-    <span aria-hidden className={`grid tally place-items-center rounded-full leading-none font-bold ${night ? "bg-on-night text-night" : "bg-night text-on-night"} ${className}`}>
+    <span aria-hidden className={`grid tally place-items-center rounded-full leading-none font-bold ${sun ? "bg-sun text-ink" : night ? "bg-on-night text-night" : "bg-night text-on-night"} ${className}`}>
       {n > 9 ? "9+" : n}
     </span>
   ) : null;

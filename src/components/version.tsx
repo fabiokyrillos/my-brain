@@ -4,10 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { isHigher } from "@/lib/releases";
-import { button } from "./button";
+import { Badge } from "./badge";
 import { IconButton } from "./icon-button";
 import { LinkPending } from "./link-pending";
-import { Surface } from "./surface";
 
 /** The version of this build (next.config.ts). */
 const VERSION = process.env.APP_VERSION ?? "";
@@ -15,17 +14,24 @@ const VERSION = process.env.APP_VERSION ?? "";
 /** At the end of the rail: which version this is, and the way to what changed. The account of a phone has a line of its own for it. */
 export function VersionLink() {
   const here = usePathname() === "/novidades";
+  const news = useNews();
   return (
     <Link href="/novidades" aria-current={here ? "page" : undefined} className="press relative inline-flex min-h-control shrink-0 items-center px-3 text-meta text-on-night-muted">
       <span>
         My Brain {VERSION} · <span className="underline underline-offset-4">Novidades</span>
+        {news ? (
+          <>
+            <span aria-hidden className="ml-1.5 inline-block size-2 rounded-full bg-sun" />
+            <span className="sr-only">, para ver</span>
+          </>
+        ) : null}
       </span>
       <LinkPending />
     </Link>
   );
 }
 
-// The highest version whose news were seen or put away on this device. The browser may refuse to keep it: then it is known until the next load.
+// The highest version whose news were seen on this device. The browser may refuse to keep it: then it is known until the next load.
 const SEEN = "novidades-vistas";
 let here = "";
 const listeners = new Set<() => void>();
@@ -55,26 +61,21 @@ const watch = (changed: () => void) => {
 };
 const isNews = () => !seen() || isHigher(VERSION, seen());
 
-/** On Hoje, once for each version and device: gone when "Novidades" is opened, or when it is closed. */
-export function NewsLine() {
-  if (!useSyncExternalStore(watch, isNews, () => false)) return null;
-  const close = () => {
-    markSeen();
-    document.getElementById("conteudo")?.focus({ preventScroll: true });
-  };
+/** Whether this device has not opened the news of this version. The server never knows: it says that there are none. */
+const useNews = () => useSyncExternalStore(watch, isNews, () => false);
+
+/** The way to "Conta" on a phone, with a dot while there are news to see. */
+export function AccountButton({ night = false }: { night?: boolean }) {
+  const news = useNews();
   return (
-    <Surface room="py-1 pr-1 pl-3" className="flex min-h-row flex-wrap items-center gap-x-3">
-      <p className="min-w-0 flex-1 basis-40 wrap-anywhere">Novidades na versão {VERSION}</p>
-      <div className="ml-auto flex items-center gap-1">
-        <Link href="/novidades" aria-label="Ver as novidades" className={`relative px-2 ${button.text}`}>
-          Ver
-          <LinkPending />
-        </Link>
-        <IconButton name="Fechar o aviso de novidades" title="Fechar" icon="close" size={20} onClick={close} />
-      </div>
-    </Surface>
+    <IconButton look={night ? "night" : "raised"} href="/mais" name={news ? "Conta, novidades para ver" : "Conta"} icon="person">
+      {news ? <span aria-hidden className={`absolute top-0 right-0 size-3 rounded-full ring-2 ${night ? "bg-sun ring-night" : "bg-night ring-paper"}`} /> : null}
+    </IconButton>
   );
 }
+
+/** In "Conta", at the end of the line that leads to them. */
+export const NewsBadge = () => (useNews() ? <Badge>Nova</Badge> : null);
 
 /** On "Novidades": this version was seen. */
 export function NewsSeen() {

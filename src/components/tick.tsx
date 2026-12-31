@@ -115,6 +115,30 @@ export function Tick({ kind, id, title, name }: { kind: keyof typeof KINDS; id: 
   );
 }
 
+/** How what was done today is put back, by the id of what says so: of a chore, that of its completion. */
+const BACK = {
+  reminder: (id: string) => reopenReminder(null, formOf({ id })),
+  chore: (id: string) => undoDone(null, formOf({ id })),
+  demand: (id: string) => markDemand(null, formOf({ id, done: "" })),
+};
+
+/** The Tick of what is done, in a list of what was: pressed, the thing is to be done again, and leaves it. */
+export function PutBackTick({ kind, id, title }: { kind: keyof typeof BACK; id: string; title: string }) {
+  const [checked, check] = useOptimistic(true);
+  const button = useRef<HTMLButtonElement>(null);
+  const run = async (): Promise<Outcome> => {
+    const error = await BACK[kind](id);
+    return error ? { error } : {};
+  };
+  const { press, problem } = useRowAction(button, { id, said: "Voltou para a lista.", run, starts: () => check(false) });
+  return (
+    <>
+      <TickButton ref={button} id={id} title={title} checked={checked} onPress={press} />
+      {problem}
+    </>
+  );
+}
+
 /** What a Tick of this kind does, for a control with words. */
 export const doneWith = (kind: keyof typeof KINDS, id: string) => ({ said: KINDS[kind].text, run: () => KINDS[kind].run(id) });
 

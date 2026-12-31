@@ -265,9 +265,10 @@ export function verdictHero(a: Account, v: Verdict, month: string): Hero {
 
 /**
  * The line of money of Hoje: what "Resumo" opens with, the same strings, and what it says of the month beside that: that a
- * statement is missing, the verdict, or, with neither because no usual income is known yet, that in few words.
+ * statement is missing, the verdict, or, with neither because no usual income is known yet, that in few words. `short`: the
+ * label with neither the account nor the month, "Deve sobrar", "Sobra no mês".
  */
-export function moneyLine(a: Account, v: Verdict | null, month: string): { label: string; amount: string; state: { text: string; look: "good" | "plain" | "bad" | "warning" } | null } {
+export function moneyLine(a: Account, v: Verdict | null, month: string): { label: string; short: string; amount: string; state: { text: string; look: "good" | "plain" | "bad" | "warning" } | null } {
   const { label, value, tag } = v ? verdictHero(a, v, month) : accountHero(a, month);
   const state =
     a.missing.length > 0
@@ -277,7 +278,8 @@ export function moneyLine(a: Account, v: Verdict | null, month: string): { label
         : v?.verdict_why === "no_usual"
           ? ({ text: "Renda ainda sem previsão", look: "plain" } as const)
           : null;
-  return { label, amount: formatMoney(value), state };
+  const said = v ? leftSaid(v).replace(" na conta", "") : label.split(" ")[0];
+  return { label, short: said.startsWith("Deve") ? said : `${said} no mês`, amount: formatMoney(value), state };
 }
 
 /** What the chart of the months around says of one of them. `values`: what left, what is due and what is foreseen, as `OUT_PARTS` names them. */

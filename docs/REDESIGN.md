@@ -395,6 +395,8 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 
 ## 24. "Hoje" (phase 58)
 
+Of the page before phase 69: what Hoje is now is in section 37.
+
 1. **The order says whose day it is.** On a phone: the head; the news, when there is some; the line of money; "Para você"; the trip; "Mural"; "Próximos dias"; "Vencimentos"; "Registros" and the way back to the conversation. A computer with 60rem of page (`trio:`) has the head, the money and the trip side by side, and three columns under them; with less, two. It is one grid (`TodayGrid`), written in the order of a phone and read by rows. A part with nothing in it is not there, but for "Para você" and "Mural".
 2. **"Para você"** is one list: what is late first, the longest first; then by the hour; then the chores; then the dates (`src/lib/today.ts`). What is with the other person is a `PersonFold` under it, closed, with the same lines.
 3. **A line has three controls**: the circle ticks it, the title opens its dialog, the clock puts it off.
@@ -525,12 +527,24 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 6. What went wrong is said once, in the notice: red with both fields marked when it is wrong, a warning with nothing marked when there were too many attempts or nobody answers. A field left empty is said at the field.
 7. Reduced motion: every state, with no movement.
 
+## 37. A cleaner Hoje (phase 69)
+
+The measure of this page is what is not there. Whatever comes to it takes the place of something.
+
+1. The head is the night of "Entrar", with its houses and its sun, one drawing for both. The sun is as high as what is done of the day; whole, it laughs. It moves only when something is ticked or put back, and says the same in words for a screen reader. On a computer the night stands under the bar.
+2. Seven days, today first, each with its number and up to four dots: grey for what is open, yellow on the day chosen, rose for what is late. A day pressed changes the list and nothing else.
+3. A line has one line: circle, name, at most how late it is or its hour, and the icon of its kind. No kind, company or area in words. What has nothing to tick has its icon in the place of the circle.
+4. The name opens the sheet with "Adiar para" and "Editar". The clock comes to the line only under a mouse or the focus.
+5. "Nada marcado", "Dia livre", "Tudo feito por hoje" with "Ver o que foi feito": one sentence each, on no ground.
+6. The money and the trip are two tiles, side by side from 22rem of page, one under the other below that. The board is one paper, with the latest note; pressed, it opens in its place.
+7. On a computer the list is the wider column, and the tiles and the paper stand at its right.
+
 ### Every page of the app, and the phase in which it was redone
 
 | Page | Phase |
 | --- | --- |
 | "Entrar" | 63; its sun, the eye in the field and what an answer means, 68.2 |
-| "Hoje" | 58 |
+| "Hoje" | 58; one list with seven days, 69 |
 | "Pendências" | 63 |
 | The conversation | 59 |
 | "Finanças": "Resumo" | 44, 46 to 49, 51 |

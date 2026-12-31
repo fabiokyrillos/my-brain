@@ -929,3 +929,9 @@ One line per decision, newest last.
 - 2026-12-31: "Sair" ends the session of that device only.
 - 2026-12-31: The demonstration is another project with the same code, filled by `supabase/demo.sql`, never an account of the real house, where every member reads the money, the trips and the tips.
 - 2026-12-31: With `NEXT_PUBLIC_DEMO=1` and no key of the model the conversation answers one sentence and keeps no note; with no key and no such variable it goes on keeping what was said, as before.
+- 2026-12-31: Hoje is one list with seven days over it. "Para você", "Trabalho", "Próximos dias" and "Vencimentos" are no blocks of it any more, and nothing is added to Hoje without something leaving it.
+- 2026-12-31: The day chosen in Hoje is in no address and is forgotten when the page is left: every visit opens on today.
+- 2026-12-31: The sun of Hoje counts reminders and demands ticked today and the chores that the person did today, over those and what is still open today. A date and what expires do not count. A shared reminder ticked by the other counts for both, as a reminder keeps no name of who ticked it; one that repeats leaves no trace when ticked, and does not count.
+- 2026-12-31: In Hoje the name of a thing opens what puts it off and edits it; the clock is on its line only under a mouse or the focus. A reminder that repeats, which cannot be put off, opens its edit.
+- 2026-12-31: The tile of the money says one thing under the amount: the state of the month when it is not good, else how many things ask for attention.
+- 2026-12-31: The two latest records and the way back to the conversation left Hoje: the records are in "Registros", and the last conversation is one press away in the panel. The news of a version are a dot on "Conta".

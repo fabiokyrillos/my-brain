@@ -34,15 +34,6 @@ const Heading = ({ control = false }: { control?: boolean }) => (
   </div>
 );
 
-/** The line of money of Hoje: its label, the amount and what is said of it. */
-export const MoneyShape = () => (
-  <Surface room="py-2 px-4" className="flex min-h-23 flex-col justify-center gap-2.5 desk:min-h-21">
-    <Bar className="h-3 w-48" />
-    <Bar className="h-5 w-32" />
-    <Bar className="h-3 w-24" />
-  </Surface>
-);
-
 const LEADS = { none: null, disc: "size-7 rounded-full", tile: "size-10 rounded-field", day: "h-8 w-9 rounded-field" };
 
 /** A list: its heading, then its rows, with what stands before each and, with `amount`, at its end. */

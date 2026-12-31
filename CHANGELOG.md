@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.28.0 · média · 2026-12-31
+Hoje mais limpo
+- Tudo o que é para fazer está numa lista só, com os próximos sete dias em cima.
+- O sol sobe conforme você conclui o que é do dia.
+- Para adiar, toque no nome.
+- Dinheiro, viagem e mural ocupam bem menos espaço.
+
 ## 4.27.0 · média · 2026-12-31
 Uma tela de entrar com cara nova
 - O sol acompanha o que você digita e tapa os olhos na hora da senha.

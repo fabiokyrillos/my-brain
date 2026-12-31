@@ -85,20 +85,19 @@ export function DayFold({ day, name, words, children }: { day: string; name: str
   );
 }
 
-/** What is with another person, as one line under what is of the one who looks: who, how many things, and an arrow. It opens them in place, and is closed to begin with. */
-export function PersonFold({ name, of, children }: { name: string; of: string; children: React.ReactNode }) {
+/** What is with another person, as one quiet line under what is of the one who looks: "Otávio tem 2". It opens them in place, and is closed to begin with. */
+export function PersonFold({ name, count, children }: { name: string; count: number; children: React.ReactNode }) {
   return (
-    <details className="group/part -mt-1 under-top" onKeyDown={shutByEscape}>
-      <summary onClick={keepPlace} className="press flex min-h-row cursor-pointer list-none items-center gap-1 rounded-field py-1 [&::-webkit-details-marker]:hidden">
-        <span aria-hidden className="-ml-2 grid w-11 shrink-0 place-items-center desk:w-9">
-          <span className="grid size-7 place-items-center rounded-full bg-well text-meta font-bold uppercase desk:size-5.5">{[...name][0]}</span>
+    <details className="group/part under-top" onKeyDown={shutByEscape}>
+      <summary onClick={keepPlace} className="inline-flex min-h-control cursor-pointer list-none items-center gap-2 rounded-field text-label font-normal text-muted [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-well text-meta font-bold text-ink uppercase desk:size-5.5">
+          {[...name][0]}
         </span>
-        <span className="min-w-0 flex-1 wrap-anywhere">
-          <span className="font-semibold">Com {name}</span> <span className="text-muted">{of}</span>
+        <span className="min-w-0 wrap-anywhere">
+          {name} tem {count}
+          <span className="sr-only">{count === 1 ? " tarefa da casa" : " tarefas da casa"}</span>
         </span>
-        <span className="grid size-icon shrink-0 place-items-center">
-          <Icon name="down" size={18} className="text-muted transition-transform duration-fast group-open/part:rotate-180" />
-        </span>
+        <Icon name="down" size={16} className="shrink-0 transition-transform duration-fast group-open/part:rotate-180" />
       </summary>
       {children}
     </details>

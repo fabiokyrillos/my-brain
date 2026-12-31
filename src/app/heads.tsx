@@ -1,8 +1,10 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import { useEffect } from "react";
 import { BackLink } from "@/components/back-link";
 import { NameToCome } from "@/components/loading";
+import { Street } from "@/components/night";
 import { PageHead, RootButtons } from "@/components/page-head";
 import { Badge } from "@/components/badge";
 import { PhotoHead } from "@/components/photo-head";
@@ -17,21 +19,45 @@ import { TripTabs, UsTabs } from "./views";
  * their way or when they fail. A name that only the page knows is `unnamed`, never another one that then changes.
  */
 
-/** The bars of Hoje, which has its head in its grid. */
-export const TodayBar = () => <TopBar titled name="Hoje" root />;
+/** The bars of Hoje: that of a phone stands on its night until the name has gone up. */
+export const TodayBar = () => <TopBar titled name="Hoje" root over />;
 
-/** The head of Hoje: the day and "Olá, …", with, for a screen reader, what there is for today. While the page is on its way the day keeps its room, so that nothing moves when it comes. */
+/** Over a phone, the clock and the battery stand on the colour that the page says: that of the night, and of the paper once the bar has its ground. */
+function useTopColour() {
+  useEffect(() => {
+    const say = (role: "night" | "paper") => {
+      const colour = getComputedStyle(document.documentElement).getPropertyValue(`--color-${role}`).trim();
+      for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) meta.content = colour;
+    };
+    const bar = document.querySelector("#conteudo [data-top]");
+    const look = () => say(bar?.hasAttribute("data-ground") ? "paper" : "night");
+    look();
+    const watch = new MutationObserver(look);
+    if (bar) watch.observe(bar, { attributeFilter: ["data-ground"] });
+    return () => {
+      watch.disconnect();
+      say("paper");
+    };
+  }, []);
+}
+
+/** The head of Hoje: a night with the day, "Olá, …", the houses and, once the page knows how much of the day is done, its sun (`children`, with its words); the paper of the page comes up over its foot. While the page is on its way the day keeps its room, so that nothing moves when it comes. */
 export function TodayHead({ day = "\u00a0", name, children }: { day?: string; name?: string; children?: React.ReactNode }) {
   const known = useMemberName();
   const who = name ?? known;
+  useTopColour();
   return (
-    <header data-still className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-      <div className="min-w-min flex-1 basis-40">
-        <p className="text-muted phone:-mt-1">{day}</p>
-        <h1 className="text-title-1 wrap-break-word">{who ? `Olá, ${who}` : <NameToCome />}</h1>
-        {children ? <p className="sr-only">{children}</p> : null}
+    <header data-still className="bleed relative isolate flex min-h-46.5 shrink-0 flex-col overflow-hidden bg-night text-on-night phone:-mt-[calc(var(--safe-top)+0.5rem)] phone:min-h-[calc(11.625rem+var(--safe-top))] phone:pt-[calc(var(--safe-top)+1.25rem)] desk:-mt-section desk:min-h-44 desk:pt-6">
+      {children}
+      <Street />
+      <div className="relative flex items-start justify-between gap-4 pb-14">
+        <div className="min-w-0 flex-1">
+          <p className="text-label font-normal text-on-night-muted">{day}</p>
+          <h1 className="fit-title-1/9 leading-[1.15] desk:text-figure-l wrap-break-word">{who ? `Olá, ${who}` : <NameToCome />}</h1>
+        </div>
+        <RootButtons night />
       </div>
-      <RootButtons />
+      <span aria-hidden className="absolute inset-x-0 -bottom-px h-6.5 rounded-t-panel bg-paper" />
     </header>
   );
 }

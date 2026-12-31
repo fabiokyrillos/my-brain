@@ -12,24 +12,13 @@
 [data-picture] {
   height: calc(var(--tall) + var(--safe-top));
 }
-:is([data-sky], [data-houses]) {
+[data-picture] :is([data-sky], [data-houses]) {
   position: absolute;
   inset: auto 0 0;
   width: 100%;
   height: calc(var(--tall) + var(--safe-top));
   overflow: visible;
   pointer-events: none;
-}
-[data-houses] {
-  .far {
-    fill: color-mix(in srgb, var(--color-on-night) 11%, var(--color-night));
-  }
-  .near {
-    fill: color-mix(in srgb, var(--color-on-night) 12%, var(--color-night));
-  }
-  .middle {
-    fill: color-mix(in srgb, var(--color-on-night) 20%, var(--color-night));
-  }
 }
 [data-hand] {
   .palm {
@@ -52,7 +41,7 @@
   [data-picture] {
     height: auto;
   }
-  :is([data-sky], [data-houses]) {
+  [data-picture] :is([data-sky], [data-houses]) {
     height: 100%;
   }
 }
@@ -102,11 +91,6 @@
     transform: translate(4.4px, 2px);
   }
 }
-[data-lid] {
-  transform-box: fill-box;
-  transform-origin: 50% 0;
-  transform: scaleY(0);
-}
 
 /* The hands rest behind the houses. They cover the eyes on the password; with it shown, the right one opens its fingers. */
 [data-hand="left"] {
@@ -131,9 +115,6 @@
   }
 }
 
-[data-mouth] {
-  opacity: 0;
-}
 [data-mood="wrong"] [data-mouth="sad"],
 [data-mood]:is([data-mood="sending"], [data-mood="silent"], [data-mood="many"]) [data-mouth="oh"],
 [data-mood]:is([data-mood="calm"], [data-mood="in"]) [data-mouth="smile"] {
@@ -144,7 +125,7 @@
   [data-picture] {
     transition: height 350ms cubic-bezier(0.3, 0.9, 0.4, 1);
   }
-  :is([data-sky], [data-houses]) {
+  [data-picture] :is([data-sky], [data-houses]) {
     transition: transform 350ms cubic-bezier(0.3, 0.9, 0.4, 1);
   }
   [data-side],
@@ -170,27 +151,11 @@
   [data-fingers] {
     transition: transform 250ms cubic-bezier(0.2, 1.5, 0.4, 1);
   }
-  [data-mouth] {
-    transition: opacity 150ms;
-  }
-  [data-lid] {
-    animation: sun-blink 4.6s infinite;
-  }
   [data-mood="wrong"] [data-face] {
     animation: sun-no 550ms ease-in-out;
   }
   [data-mood="in"] [data-body] {
     animation: sun-hop 600ms ease-out;
-  }
-}
-@keyframes sun-blink {
-  0%,
-  94%,
-  100% {
-    transform: scaleY(0);
-  }
-  97% {
-    transform: scaleY(1);
   }
 }
 @keyframes sun-no {

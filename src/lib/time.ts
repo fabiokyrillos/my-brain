@@ -149,11 +149,6 @@ export function dueWords(date: string, time: string, today: string) {
   return `${day}/${month}${far ? `/${year}` : ""} às ${time}`;
 }
 
-/** Today in words: "terça-feira, 22 de dezembro". */
-export function todayWords(timeZone: string) {
-  return new Intl.DateTimeFormat("pt-BR", { timeZone, weekday: "long", day: "numeric", month: "long" }).format(new Date());
-}
-
 const monthOnly = (date: string) => new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`)).replace(".", "");
 
 /** "2026-12-20" → "20 dez"; "20 dez 2025" when the year is not `year`. */

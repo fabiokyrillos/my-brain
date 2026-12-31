@@ -411,7 +411,7 @@ export function TalkPanel({ ref, first, mode, ready, place, talk, failed, asked,
                 </WorkButton>
               </div>
             ) : null}
-            {fresh ? <Fresh ideas={draft !== "" && draft !== example ? [] : about === undefined ? [] : (about?.ideas ?? EXAMPLES)} fill={fill} /> : null}
+            {fresh ? <Fresh ideas={draft !== "" && draft !== example ? [] : about === undefined ? [] : (about?.ideas ?? EXAMPLES)} fill={fill} last={last} back={turnTo} /> : null}
             <Messages messages={talk?.messages ?? []} sent={sent} asked={underWay} timezone={timezone} way={way} say={setDone} />
             {unanswered ? <p className="pt-3 text-meta text-muted">A resposta não chegou. Se precisar, envie de novo.</p> : null}
             <span data-end aria-hidden />
@@ -517,8 +517,8 @@ const Subject = ({ id, about, remove }: { id: string; about: About | null | unde
     </div>
   );
 
-/** A conversation that has not begun: how to begin. `ideas`: what may be asked from the page that it is over. */
-function Fresh({ ideas, fill }: { ideas: string[]; fill: (text: string) => void }) {
+/** A conversation that has not begun: how to begin. `ideas`: what may be asked from the page that it is over; `last`: the one used last, one press away (`back`). */
+function Fresh({ ideas, fill, last, back }: { ideas: string[]; fill: (text: string) => void } & Pick<Props, "last"> & { back: Props["turnTo"] }) {
   return (
     <div className="flex flex-col gap-3">
       <p className="font-display text-title-3">O que você quer guardar ou saber?</p>
@@ -533,6 +533,12 @@ function Fresh({ ideas, fill }: { ideas: string[]; fill: (text: string) => void 
           ))}
         </ul>
       )}
+      {last ? (
+        <button type="button" onClick={() => back(last.id)} className={`${button.tonal} max-w-full self-start`}>
+          <Icon name="talk" size={18} className="shrink-0" />
+          <span className="min-w-0 truncate">Retomar: {last.title}</span>
+        </button>
+      ) : null}
     </div>
   );
 }
