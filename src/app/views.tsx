@@ -2,10 +2,10 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
-import { useAreaPages } from "@/components/area-pages";
+import { useAreaPages, useAsked } from "@/components/area-pages";
 import { BackLink } from "@/components/back-link";
 import { Tabs } from "@/components/tabs";
-import { hasOwnHead, moneyTabs } from "@/lib/areas";
+import { hasOwnHead } from "@/lib/areas";
 import { tabHref } from "@/lib/money-views";
 import { TAB_LABELS, TRIP_TABS, tripPage } from "@/lib/trip-address";
 import { remember, tabOf } from "@/lib/tab-memory";
@@ -15,14 +15,14 @@ import { remember, tabOf } from "@/lib/tab-memory";
  * by themselves, so that a page and what it shows while it loads have the same ones. `loose`: they go up with the page.
  */
 export function MoneyTabs({ loose = false }: { loose?: boolean }) {
-  const { path, asks, left } = useAreaPages();
+  const { path, pages } = useAreaPages();
   const here = tabOf(path);
   // What is on the page is how the tab is left, whatever the way in was.
   const query = useSearchParams().toString();
   useEffect(() => {
     if (here) remember(here, query);
   }, [here, query]);
-  return <Tabs rail loose={loose} label="Finanças" tabs={moneyTabs(path, asks, left)} />;
+  return <Tabs rail loose={loose} label="Finanças" tabs={pages.slice(0, 3)} />;
 }
 
 /** The way from "Compromissos" up to "Resumo", on the month of the address. */
@@ -42,7 +42,9 @@ export function UsTabs() {
 /** The parts of one trip, in the place of the tabs of Nós. */
 export function TripTabs() {
   const params = useSearchParams();
-  const [id, asked] = [params.get("viagem")?.trim() ?? "", params.get("aba")?.trim()];
+  const id = params.get("viagem")?.trim() ?? "";
+  const { asks } = useAsked();
+  const asked = asks("viagem") === id ? asks("aba") : params.get("aba")?.trim();
   const open = TRIP_TABS.find((tab) => tab === asked) ?? "geral";
   return <Tabs label="Partes da viagem" tabs={TRIP_TABS.map((tab) => ({ href: tripPage(id, tab), label: TAB_LABELS[tab], active: tab === open }))} />;
 }

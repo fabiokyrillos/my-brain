@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { type AreaHref, isOf } from "@/lib/areas";
-import { SCENES, type SceneArea, sceneOf } from "@/lib/scenes";
+import { type MainArea, SCENES, mainOf } from "@/lib/scenes";
 import { still } from "./play";
 
 /** The area just pressed, in the bar or the rail, until the app is there: it has the look of the one in use at once. */
@@ -23,11 +23,11 @@ export const heads = (url: string, type: string) => {
 };
 /** The app is at an address; one on its way to what was pressed after it changes nothing. */
 export const reached = (path: string) => {
-  if (pressed && (isOf(pressed, path) || !sceneOf(path))) put(null);
+  if (pressed && (isOf(pressed, path) || !mainOf(path))) put(null);
 };
 
 /** Each in its way, once: the sun turns, the wallet rocks, the house jumps, the heart beats. */
-const WAYS: Record<SceneArea, [Keyframe[], KeyframeAnimationOptions]> = {
+const WAYS: Record<MainArea, [Keyframe[], KeyframeAnimationOptions]> = {
   "/": [[{ transform: "rotate(-120deg) scale(0.6)" }, { transform: "none" }], { duration: 550, easing: "cubic-bezier(0.3, 1.3, 0.5, 1)" }],
   "/financas": [[{ transform: "none" }, { offset: 0.2, transform: "translateY(-5px) rotate(-12deg)" }, { offset: 0.5, transform: "translateY(1px) rotate(7deg)" }, { offset: 0.75, transform: "rotate(-3deg)" }, { transform: "none" }], { duration: 500 }],
   "/lar": [[{ transform: "scale(1.15, 0.55)" }, { offset: 0.4, transform: "scale(0.88, 1.2)" }, { offset: 0.7, transform: "scale(1.06, 0.94)" }, { transform: "none" }], { duration: 500 }],
@@ -36,7 +36,7 @@ const WAYS: Record<SceneArea, [Keyframe[], KeyframeAnimationOptions]> = {
 
 /** The link of an area is pressed: its icon answers at once, and holds nothing. */
 export function pressArea(e: React.MouseEvent<HTMLElement>, href: AreaHref, active: boolean) {
-  const area = sceneOf(href);
+  const area = mainOf(href);
   if (!SCENES || !area || active || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   put(href);
   if (still()) return;

@@ -24,9 +24,8 @@ export function Moves({ children }: { children: React.ReactNode }) {
   useLayoutEffect(() => {
     if (at.current !== address) {
       turn(at.current, address);
-      const path = address.split("?")[0];
-      turned(path);
-      reached(path);
+      turned(address);
+      reached(address.split("?")[0]);
       placed(at.current, address);
     }
     at.current = address;

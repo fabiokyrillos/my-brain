@@ -1,7 +1,7 @@
-/* The scene of an area while its page is on its way (docs/REDESIGN.md, section 34): where it stands, and how what
+/* The scene of a page while it is on its way (docs/REDESIGN.md, section 34): where it stands, and how what
    `scene-drawings.ts` draws moves. Only `transform`, `opacity` and `clip-path`, and every cycle ends where it begins. */
 
-/* The ground of the page, over what is on its way: under its top bar and its tabs, or over all of the page of before. The bar of a phone and the rail are over it. */
+/* The ground of the page, over what is on its way: under the name and the tabs of the page, or of the one of before when it has the same, or over all of that. The bar of a phone and the rail are over it. */
 [data-scene="over"] [data-scene-place] {
   z-index: 19;
 }
@@ -10,9 +10,13 @@
 :is([data-scene="wait"], [data-scene="over"], [data-scene="on"]) #conteudo header [data-late] {
   visibility: hidden;
 }
-:is([data-scene="on"], [data-scene="open"]) #conteudo :is(header[data-still], [data-loose]) {
+:is([data-scene="on"], [data-scene="under"], [data-scene="open"]) :is(#conteudo > header, #conteudo :is(header[data-still], [data-loose], [data-tabs] > nav)) {
   position: relative;
   z-index: 10;
+}
+/* What is done on the page of before goes with it. */
+[data-scene="under"] #conteudo :is([data-pill], [data-strip]) {
+  visibility: hidden;
 }
 [data-scene-ground] {
   --tabs: 0px;
@@ -61,15 +65,15 @@
 }
 @media (width >= 64rem) and (pointer: fine) {
   [data-scene-ground] {
-    --orb: min(200px, 34dvh);
-    padding-top: calc(var(--top) + 1rem);
+    --orb: min(200px, 34dvh, 100dvh - var(--tabs) - 8rem);
+    padding-top: max(var(--top) + 1rem, var(--tabs));
   }
 }
 /* A phone on its side. */
 @media (height < 30rem) and (width < 64rem) {
   [data-scene-ground] {
-    --orb: 28dvh;
-    padding-block: 7.75rem calc(var(--bar) + 1.75rem);
+    --orb: min(28dvh, 100dvh - var(--tabs) - var(--bar) - 3.75rem);
+    padding-block: max(7.75rem, var(--tabs)) calc(var(--bar) + 1.75rem);
   }
 }
 
@@ -161,6 +165,87 @@
 [data-orb] .wave {
   transform-origin: 41.25% 72.5%;
   animation: scene-wave 0.6s ease-in-out infinite alternate;
+}
+
+/* Lançamentos */
+[data-orb] .feed {
+  transform-origin: 50.5% 31%;
+  animation: scene-feed 2.6s cubic-bezier(0.4, 0, 0.3, 1) infinite both;
+}
+
+/* Análise */
+[data-orb] .beat {
+  transform-origin: 50% 100%;
+  animation: scene-beat 1.5s ease-in-out infinite alternate;
+}
+[data-orb] .draw {
+  animation: scene-draw 3s ease-in-out 0.2s infinite both;
+}
+[data-orb] .tick {
+  animation: scene-tick 3s cubic-bezier(0.2, 1.6, 0.4, 1) infinite both;
+}
+
+/* Compras. Standing still, only one thing falls. */
+[data-orb] .fall {
+  transform-origin: 50% 44.5%;
+  animation: scene-fall 2.4s cubic-bezier(0.5, 0, 0.8, 0.6) infinite both;
+}
+[data-orb] .fall + .fall {
+  opacity: 0;
+}
+
+/* Datas */
+[data-orb] .bit {
+  transform: translateY(var(--y));
+  animation: scene-bit 2.6s linear infinite both;
+}
+[data-orb] .flame {
+  transform-origin: 50% 96%;
+  animation: scene-flame 0.5s ease-in-out infinite alternate;
+}
+
+/* Cidades */
+[data-orb] .plane {
+  animation: scene-plane 6.5s linear infinite;
+}
+
+/* Lugares */
+[data-orb] .lid {
+  transform-origin: 50% 59.5%;
+  animation: scene-lid 3s cubic-bezier(0.4, 0, 0.2, 1) 0.2s infinite both;
+}
+
+/* Retrospectiva */
+[data-orb] .float {
+  animation: scene-float 3s ease-out infinite both;
+}
+[data-orb] .drop {
+  transform-origin: 47% 66%;
+  animation: scene-paper 2.4s cubic-bezier(0.45, 0, 0.7, 1) 0.2s infinite both;
+}
+
+/* Registros */
+[data-orb] .line {
+  transform-origin: 0 50%;
+  animation: scene-line 3.2s linear infinite both;
+}
+[data-orb] .pen {
+  animation: scene-pen 3.2s linear infinite both;
+}
+
+/* Lembretes */
+[data-orb] .sound {
+  animation: scene-sound 1.8s ease-out infinite both;
+}
+[data-orb] .ring {
+  transform-origin: 50% 22%;
+  animation: scene-ring 1.8s ease-in-out infinite;
+}
+
+/* A trip */
+[data-orb] .hop {
+  transform-origin: 50% 88.5%;
+  animation: scene-hop 1.6s ease-in-out 0.5s infinite;
 }
 
 /* A length of the drawing is half of it in "%", as it is 200 wide. */
@@ -318,6 +403,215 @@
   }
   to {
     transform: rotate(16deg);
+  }
+}
+@keyframes scene-feed {
+  0% {
+    transform: translateY(37%);
+  }
+  18%,
+  24% {
+    transform: translateY(24%);
+  }
+  42%,
+  48% {
+    transform: translateY(11%);
+  }
+  66%,
+  82% {
+    transform: none;
+  }
+  100% {
+    transform: translateY(-65%) rotate(8deg);
+  }
+}
+@keyframes scene-beat {
+  to {
+    transform: scaleY(var(--to));
+  }
+}
+@keyframes scene-draw {
+  0% {
+    clip-path: inset(0 82% 0 0);
+  }
+  45%,
+  85% {
+    clip-path: inset(0 18% 0 0);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 18% 0 0);
+    opacity: 0;
+  }
+}
+@keyframes scene-tick {
+  0%,
+  100% {
+    transform: scale(0);
+  }
+  12%,
+  88% {
+    transform: none;
+  }
+}
+@keyframes scene-fall {
+  0% {
+    transform: translateY(-60%) rotate(-20deg);
+    opacity: 1;
+  }
+  40%,
+  100% {
+    transform: translateY(20%) rotate(20deg);
+    opacity: 1;
+  }
+}
+@keyframes scene-bit {
+  from {
+    transform: translateY(-545%);
+  }
+  to {
+    transform: translateY(1818%) rotate(400deg);
+  }
+}
+@keyframes scene-flame {
+  from {
+    transform: scale(0.85, 1.12) rotate(-5deg);
+  }
+  to {
+    transform: scale(1.1, 0.9) rotate(5deg);
+  }
+}
+@keyframes scene-plane {
+  from {
+    transform: translate(-35%, 7%);
+  }
+  to {
+    transform: translate(120%, -16.25%);
+  }
+}
+@keyframes scene-lid {
+  0%,
+  8%,
+  94%,
+  100% {
+    transform: none;
+  }
+  30%,
+  72% {
+    transform: translate(10%, -22%) rotate(20deg);
+  }
+}
+@keyframes scene-float {
+  0% {
+    transform: translateY(8%) scale(0.3);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-29%);
+    opacity: 0;
+  }
+}
+@keyframes scene-paper {
+  0% {
+    transform: translateY(-72.5%) rotate(-40deg);
+  }
+  50%,
+  92% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@keyframes scene-line {
+  0% {
+    transform: scaleX(0);
+  }
+  22%,
+  86% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@keyframes scene-pen {
+  22% {
+    transform: translateX(31%);
+  }
+  28% {
+    transform: translateY(8.5%);
+  }
+  50% {
+    transform: translate(31%, 8.5%);
+  }
+  56% {
+    transform: translateY(17%);
+  }
+  76% {
+    transform: translate(20%, 17%);
+  }
+  88% {
+    transform: translate(26%, -3%);
+  }
+}
+@keyframes scene-sound {
+  0% {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+@keyframes scene-ring {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  8% {
+    transform: rotate(17deg);
+  }
+  20% {
+    transform: rotate(-15deg);
+  }
+  32% {
+    transform: rotate(11deg);
+  }
+  44% {
+    transform: rotate(-7deg);
+  }
+  52% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes scene-hop {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  58% {
+    transform: scale(1.05, 0.93);
+  }
+  72% {
+    transform: translateY(-6.5%) rotate(-4deg) scale(0.98, 1.03);
+  }
+  86% {
+    transform: scale(1.04, 0.95);
   }
 }
 

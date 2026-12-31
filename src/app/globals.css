@@ -975,7 +975,7 @@
   }
 }
 
-/* The opening of the app (`Opening`): its first moment on the Home Screen, a second at the most, by CSS alone. The mark comes, its check is drawn and the yellow closes; the page under it can be pressed from the start. */
+/* The opening of the app (`Opening`): 2.2 s on the Home Screen, by CSS alone, and 200 ms from a press (`data-skipped`). The mark turns as it comes, its check is drawn, a ring goes out, the name is written and the yellow closes. */
 [data-launch] {
   display: none;
 }
@@ -984,24 +984,66 @@
     position: fixed;
     inset: 0;
     z-index: 40;
-    display: grid;
-    place-items: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
     background-color: var(--color-sun);
-    pointer-events: none;
-    animation: opening-out 420ms cubic-bezier(0.6, 0, 0.3, 1) 560ms both;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    animation: opening-out 450ms cubic-bezier(0.6, 0, 0.3, 1) 1750ms both;
   }
-  [data-launch] svg {
-    grid-area: 1 / 1;
-    animation: opening-mark 360ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  :root[data-skipped]:not([data-launched]) [data-launch] {
+    animation: opening-skip 200ms cubic-bezier(0.6, 0, 0.3, 1) both;
+  }
+  [data-launch] div {
+    position: relative;
+    width: 140px;
+    height: 140px;
+  }
+  [data-launch] :is(i, b, svg) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  [data-launch] i {
+    border: 5px solid var(--color-night);
+    border-radius: 50%;
+    animation: opening-ring 700ms ease-out 800ms both;
+  }
+  [data-launch] b {
+    animation:
+      opening-mark 600ms cubic-bezier(0.2, 1.5, 0.4, 1) both,
+      opening-nod 400ms ease-in-out 780ms;
   }
   [data-launch] svg + svg {
-    animation: opening-check 280ms ease-out 240ms both;
+    animation: opening-check 380ms cubic-bezier(0.5, 0, 0.2, 1) 480ms both;
+  }
+  [data-launch] p {
+    color: var(--color-night);
+    font: 800 1.875rem / 1.3 var(--font-display);
+    white-space: pre;
+  }
+  [data-named="plain"] [data-launch] p {
+    font-family: system-ui, sans-serif;
+  }
+  [data-launch] span {
+    display: inline-block;
+    animation: opening-letter 400ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
   }
 }
 @keyframes opening-mark {
   from {
-    transform: scale(0.5);
-    opacity: 0;
+    transform: scale(0) rotate(-40deg);
+  }
+}
+@keyframes opening-nod {
+  40% {
+    transform: scale(1.09);
   }
 }
 @keyframes opening-check {
@@ -1012,7 +1054,32 @@
     clip-path: inset(0);
   }
 }
+@keyframes opening-ring {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+@keyframes opening-letter {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
 @keyframes opening-out {
+  from {
+    clip-path: circle(72%);
+  }
+  to {
+    clip-path: circle(0);
+    visibility: hidden;
+  }
+}
+/* Another name, so that it begins at the press. */
+@keyframes opening-skip {
   from {
     clip-path: circle(72%);
   }
