@@ -136,6 +136,14 @@ export async function confirmChanged(db: Db, ownerId: string, id: string, row: R
   return reminder as { id: string } | null;
 }
 
+/** A reminder that was only suggested for records that are gone is not offered any more. */
+export async function dropSuggestionsOf(db: Db, entryIds: string[]) {
+  if (entryIds.length === 0) return;
+  const { data: left } = await db.from("entries").select("id").in("id", entryIds);
+  const gone = entryIds.filter((id) => left && !left.some((e) => e.id === id));
+  if (gone.length > 0) await db.from("pending_actions").update({ status: "cancelled", resolved_at: new Date().toISOString() }).eq("status", "proposed").in("payload->>entry_id", gone);
+}
+
 /** "Dispensar" on a suggested reminder. */
 export async function dismissSuggestion(db: Db, id: string) {
   const { data } = await db

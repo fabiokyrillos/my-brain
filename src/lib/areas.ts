@@ -13,6 +13,7 @@ export const AREAS = [
   { href: "/financas", label: "Finanças" },
   { href: "/lar", label: "Casa" },
   { href: "/nos", label: "Nós" },
+  { href: "/trabalho", label: "Trabalho" },
   { href: "/registros", label: "Registros" },
   { href: "/lembretes", label: "Lembretes" },
   { href: "/mais", label: "Conta" },
@@ -80,5 +81,5 @@ export const isInside = (path: string, asks: Asks) => {
   if (!area) return false;
   if (path !== area.href) return true;
   if (path === "/nos") return ["lugar", "viagem", "cidade", "dica"].some((name) => asks(name)) || (inTrips(asks) && asks("lista") === "paises") || inCosts(asks) || inRound(asks);
-  return path === "/registros" && Boolean(asks("id") || asks("novo"));
+  return (path === "/registros" || path === "/trabalho") && Boolean(asks("id") || asks("novo"));
 };

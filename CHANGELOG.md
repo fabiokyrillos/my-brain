@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.26.0 · média · 2026-12-31
+Trabalho
+- Conte uma reunião por texto ou áudio: o My Brain separa o que pediram, o que você prometeu e o que ficou decidido.
+- Cada empresa tem as suas pessoas e demandas. Pergunte "o que meu gerente me pediu?" ou "o que está aberto?".
+- Só você vê o que é do seu trabalho.
+
 ## 4.25.0 · média · 2026-12-30
 Cada aba com a sua cena
 - As abas de Finanças, Casa, Nós e das viagens, Registros e Lembretes ganharam animações próprias enquanto carregam.

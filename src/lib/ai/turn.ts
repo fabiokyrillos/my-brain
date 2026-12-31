@@ -47,8 +47,12 @@ export type Turn = {
   /** The active chores and the members, read once per turn (the tool descriptions list them). */
   chores: Chore[];
   members: HouseMember[];
-  /** The moments, places, trips, tips and notes of the board the turn changed (undone like entries), and what the tool descriptions list. */
+  /** The moments, places, trips, tips, notes of the board and things of work the turn changed (undone like entries), and what the tool descriptions list. */
   us: UsDone[];
+  /** A tool of work asked something and saved nothing: the next message is read with this one. */
+  asking: boolean;
+  /** The one reminder that is offered for what the message said of work. */
+  workReminder: boolean;
   places: Place[];
   trips: Trip[];
   cities: City[];

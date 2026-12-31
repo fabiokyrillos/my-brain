@@ -8,7 +8,7 @@ const PLACES: Record<PlaceKind, IconName> = { restaurant: "restaurant", cafe: "c
 export const placeStand = (kind: PlaceKind): StandIn => ({ icon: PLACES[kind] });
 export const cityStand = (c: { country_code: string; state_code: string | null }): StandIn => ({ outline: c.state_code ? `BR-${c.state_code}` : c.country_code });
 /** What a record is, by its kind. */
-export const KIND_ICONS: Record<Kind, IconName> = { note: "entries", decision: "decided", request: "flight", commitment: "flag", appointment: "calendar", event: "star", idea: "lamp", fact: "bookmark" };
+export const KIND_ICONS: Record<Kind, IconName> = { note: "entries", decision: "decided", request: "flight", commitment: "flag", appointment: "calendar", event: "star", idea: "lamp", fact: "bookmark", meeting: "pair" };
 /** A photo of a visit or of a tip that has no small copy, or whose file did not come. */
 export const PHOTO_STAND: StandIn = { icon: "photo" };
 

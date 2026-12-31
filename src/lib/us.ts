@@ -8,6 +8,7 @@ import { type Pictured, deleteVisits, photoLinks, thumbOf } from "@/lib/photos";
 import { addDays, isDate, relativeDay } from "@/lib/time";
 import { type TipDone, isTipDone, tipChips, undoTip } from "@/lib/tips";
 import { type TripDone, isTripDone, tripChips, undoTrip } from "@/lib/trips";
+import { type WorkDone, isWorkDone, undoWork, workChips } from "@/lib/work-writes";
 import { PLACE_KINDS, type PlaceKind } from "@/lib/vocab";
 
 /**
@@ -352,7 +353,8 @@ export type UsDone =
   | { did: "photos"; id: string; by: string; names: string[] }
   | TripDone
   | TipDone
-  | NoteDone;
+  | NoteDone
+  | WorkDone;
 
 /** Deletes a place that has no visit. Its name when deleted. */
 async function deleteUnvisited(db: Db, id: string) {
@@ -367,6 +369,7 @@ export async function undoUs(db: Db, d: UsDone): Promise<string | null> {
   if (isTripDone(d)) return undoTrip(db, d);
   if (isTipDone(d)) return undoTip(db, d);
   if (isNoteDone(d)) return undoNote(db, d);
+  if (isWorkDone(d)) return undoWork(db, d);
   if (d.did === "moment") {
     const { data } = await db.from("moments").delete().eq("id", d.id).select("title").maybeSingle();
     return data ? `Momento apagado: ${data.title}` : null;
@@ -400,10 +403,11 @@ export async function usChips(db: Db, done: UsDone[]) {
   const ids = (...kinds: UsDone["did"][]) => done.filter((d) => kinds.includes(d.did)).map((d) => d.id);
   const pick = async <T>(table: string, columns: string, list: string[]) =>
     new Map((list.length ? await rows<T & { id: string }>(db.from(table).select(columns).in("id", list), table) : []).map((r) => [r.id, r]));
-  const [trip, tip, note, moments, visits, places] = await Promise.all([
+  const [trip, tip, note, work, moments, visits, places] = await Promise.all([
     tripChips(db, done.filter(isTripDone)),
     tipChips(db, done.filter(isTipDone)),
     noteChips(db, done.filter(isNoteDone)),
+    workChips(db, done.filter(isWorkDone)),
     pick<Moment>("moments", MOMENT, ids("moment", "in_jar", "out_of_jar")),
     pick<{ visited_on: string; rating: number | null; place_id: string; places: { name: string }; visit_items: { name: string }[] }>(
       "place_visits",
@@ -416,6 +420,7 @@ export async function usChips(db: Db, done: UsDone[]) {
     if (isTripDone(d)) return trip(d);
     if (isTipDone(d)) return tip(d);
     if (isNoteDone(d)) return note(d);
+    if (isWorkDone(d)) return work(d);
     if (d.did === "visit") {
       const v = visits.get(d.id);
       if (!v) return { undone: "Visita desfeita." };

@@ -4,10 +4,14 @@ import { Field, Select, inputClass, lineClass, pairClass } from "@/components/fi
 import { MoreDetails } from "@/components/more-details";
 import { type Began, SUMMARY_MAX, filledIn } from "@/lib/entries";
 import { warnOptions } from "@/lib/expiries";
-import { AREAS, type Area, KINDS, type Kind } from "@/lib/vocab";
+import { AREAS, type Area, ENTRY_KINDS, KINDS, type Kind, type Visibility } from "@/lib/vocab";
+import { type AtWork, WorkFields, WorkGoes } from "./work-fields";
 
 /** A day with its time does not wrap, and is longer than a day alone: large text stops growing a little before that of `lineClass`. */
 const whenClass = `${inputClass} fit-body/5`;
+
+/** A meeting is one because of what came out of it: it stays so, and nothing else becomes one here. */
+const kindsFor = (kind: Kind) => Object.fromEntries((kind === "meeting" ? [kind] : ENTRY_KINDS).map((k) => [k, KINDS[k]]));
 
 /** The day it expires and when to say so. `focus`: the form was opened for it. */
 export function ExpiryFields({ expires, warn, focus = false }: { expires: string | null; warn: number; focus?: boolean }) {
@@ -34,7 +38,7 @@ export function ExpiryFields({ expires, warn, focus = false }: { expires: string
  * needs none. `at`: its local minute; `began`: what a form begins with, beside which it says what was filled in; `expiry`:
  * the day it expires, but where that is in sight, above. `today`: the local day.
  */
-export function AboutFields({ title, kind, area, at, people, expiry, began, today, open, edits = false }: { title: string; kind: Kind; area: Area | null; at: string; people: string[]; expiry?: { expires: string | null; warn: number }; began: Began; today: string; open?: boolean; edits?: boolean }) {
+export function AboutFields({ title, kind, area, at, people, expiry, began, today, open, work, visibility, edits = false }: { work: AtWork; visibility: Visibility; title: string; kind: Kind; area: Area | null; at: string; people: string[]; expiry?: { expires: string | null; warn: number }; began: Began; today: string; open?: boolean; edits?: boolean }) {
   return (
     <MoreDetails of={`${edits ? "Título, tipo" : "Tipo"}, área, data${expiry ? ", vencimento" : ""} e pessoas`} filled={(form) => filledIn(form, began, today)} open={open}>
       <div className="flex flex-col gap-1.5">
@@ -51,7 +55,7 @@ export function AboutFields({ title, kind, area, at, people, expiry, began, toda
       </div>
       <div className={pairClass}>
         <Field label="Tipo">
-          <Select name="kind" options={KINDS} value={kind} />
+          <Select name="kind" options={kindsFor(kind)} value={kind} />
         </Field>
         <Field label="Área">
           <Select name="area" options={AREAS} value={area} empty="Sem área" />
@@ -60,6 +64,7 @@ export function AboutFields({ title, kind, area, at, people, expiry, began, toda
           <input type="datetime-local" name="occurred_at" defaultValue={at} className={whenClass} />
         </Field>
       </div>
+      <WorkFields work={work} area={area} kind={kind} visibility={visibility} />
       {expiry ? <ExpiryFields {...expiry} /> : null}
       <Field label="Pessoas (separadas por vírgula)">
         <input name="people" defaultValue={people.join(", ")} className={inputClass} />
@@ -75,6 +80,7 @@ export function EntryFields({ id, whose, toExpiry = false, expires, warn, ...abo
       <input type="hidden" name="id" value={id} />
       {toExpiry ? <ExpiryFields expires={expires} warn={warn} focus /> : null}
       {whose}
+      <WorkGoes work={about.work} area={about.area} kind={about.kind} visibility={about.visibility} />
       <AboutFields {...about} edits expiry={toExpiry ? undefined : { expires, warn }} />
     </>
   );

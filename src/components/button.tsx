@@ -27,3 +27,6 @@ export const ButtonIcon = ({ name }: { name: IconName }) => <Icon name={name} si
 /** The look of what is chosen among a few: a tab, a filter, a kind. */
 export const pill = (on: boolean) =>
   `press relative inline-flex min-h-control shrink-0 items-center rounded-full border px-4 text-label desk:px-3 ${on ? "border-night bg-night text-on-night" : "border-control bg-card"}`;
+
+/** A line of pills that goes past both margins of a phone. */
+export const chipLine = "relative -mx-(--gutter) flex shrink-0 gap-2 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none]";

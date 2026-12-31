@@ -9,6 +9,7 @@ export const KINDS = {
   event: "Acontecimento",
   idea: "Ideia",
   fact: "Fato",
+  meeting: "Reunião",
 } as const;
 
 export const AREAS = {
@@ -59,6 +60,8 @@ export type Recurrence = keyof typeof RECURRENCES;
 export type Visibility = keyof typeof VISIBILITIES;
 
 export const KIND_KEYS = Object.keys(KINDS) as Kind[];
+/** What a record may be made: a meeting is made only by its own form and by its own tool. */
+export const ENTRY_KINDS = KIND_KEYS.filter((k) => k !== "meeting");
 export const AREA_KEYS = Object.keys(AREAS) as Area[];
 export const RECURRENCE_KEYS = Object.keys(RECURRENCES) as Recurrence[];
 

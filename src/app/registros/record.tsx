@@ -10,6 +10,7 @@ import { rows } from "@/lib/house";
 import { isId } from "@/lib/text";
 import { formatDateTime, localMinute, shortDay, todayLocal } from "@/lib/time";
 import { AREAS, KINDS, type Kind, VISIBILITIES } from "@/lib/vocab";
+import { dueLong, isDemand, itemTitle, meetingHref, readCompanies } from "@/lib/work";
 import { BackLink } from "@/components/back-link";
 import { Block, Empty, Row, Rows, Warned } from "@/components/block";
 import { pill } from "@/components/button";
@@ -17,6 +18,7 @@ import { EditDialog } from "@/components/edit-dialog";
 import { IconButton } from "@/components/icon-button";
 import { Icon } from "@/components/icons";
 import { Surface } from "@/components/surface";
+import { DoneButton } from "@/components/tick";
 import { TopBar } from "@/components/top-bar";
 import { WhoseField } from "@/components/whose-field";
 import { EntryFields } from "./about-fields";
@@ -43,6 +45,12 @@ type Entry = {
   purchase: Purchase | null;
   entry_people: { people: { id: string; name: string } | null }[];
   attachments: Attached[];
+  company_id: string | null;
+  companies: { name: string } | null;
+  asker: { name: string } | null;
+  meeting_id: string | null;
+  due_on: string | null;
+  done_at: string | null;
 };
 
 async function read({ supabase: db, userId }: Session, id: string) {
@@ -50,7 +58,7 @@ async function read({ supabase: db, userId }: Session, id: string) {
   const [{ data, error }, reminders, transactions] = await Promise.all([
     db
       .from("entries")
-      .select(`id, owner_id, visibility, occurred_at, created_at, source, kind, area, summary, raw_text, expires_on, warn_days, purchase:transactions!entries_transaction_id_fkey(id, description, occurred_on), entry_people(people(id, name)), attachments(${FILE_COLUMNS})`)
+      .select(`id, owner_id, visibility, occurred_at, created_at, source, kind, area, summary, raw_text, expires_on, warn_days, purchase:transactions!entries_transaction_id_fkey(id, description, occurred_on), entry_people(people(id, name)), attachments(${FILE_COLUMNS}), company_id, meeting_id, due_on, done_at, companies(name), asker:people!entries_asked_by(name)`)
       .eq("id", id)
       .order("created_at", { referencedTable: "attachments" })
       .maybeSingle(),
@@ -60,10 +68,13 @@ async function read({ supabase: db, userId }: Session, id: string) {
   if (error) throw new Error("could not read the record");
   if (!data) return null;
   const entry = data as unknown as Entry;
-  const [files, owner, [expiry]] = await Promise.all([
+  const mine = entry.owner_id === userId;
+  const [files, owner, [expiry], companies, meeting] = await Promise.all([
     openFiles(db, entry.attachments),
-    entry.owner_id === userId ? null : db.from("members").select("display_name").eq("id", entry.owner_id).maybeSingle(),
+    mine ? null : db.from("members").select("display_name").eq("id", entry.owner_id).maybeSingle(),
     readExpiries(db, { of: entry.expires_on ? [id] : [] }),
+    mine ? readCompanies(db) : [],
+    entry.meeting_id ? db.from("entries").select("id, summary, raw_text, occurred_at").eq("id", entry.meeting_id).maybeSingle() : null,
   ]);
   return {
     entry,
@@ -75,6 +86,10 @@ async function read({ supabase: db, userId }: Session, id: string) {
     by: owner && ((owner.data?.display_name as string | undefined) ?? "outra pessoa"),
     reminders,
     transactions,
+    /** What it may be of: those that ended are there only for what is of them. */
+    companies: Object.fromEntries(companies.filter((c) => !c.ended_on || c.id === entry.company_id).map((c) => [c.id, c.name])),
+    /** The one that it came out of. */
+    meeting: (meeting?.data ?? null) as { id: string; summary: string | null; raw_text: string; occurred_at: string } | null,
   };
 }
 
@@ -101,11 +116,11 @@ export async function Record({ session, id, list }: { session: Session; id: stri
       </div>
     );
   }
-  const { entry: e, files, expiry, people, by, reminders, transactions } = found;
+  const { entry: e, files, expiry, people, by, reminders, transactions, companies, meeting } = found;
   const today = todayLocal(tz);
   const title = pageTitle(e, tz, today);
   const at = localMinute(e.occurred_at, tz);
-  const began: Began = { kind: "note", area: null, at, warn: WARN };
+  const began: Began = { kind: "note", area: null, at, warn: WARN, companies };
   /** Any of "Mais detalhes" is not what a new one starts with. */
   const more = Boolean(e.summary || e.kind !== began.kind || e.area || e.expires_on || e.warn_days !== WARN || people.length > 0 || at.slice(0, 10) !== localMinute(e.created_at, tz).slice(0, 10));
   const fields = (toExpiry = false) => (
@@ -123,6 +138,8 @@ export async function Record({ session, id, list }: { session: Session; id: stri
       began={began}
       today={today}
       open={more && !toExpiry}
+      visibility={e.visibility}
+      work={{ company: e.company_id, asker: e.asker?.name ?? "", due: e.due_on, meeting: e.meeting_id !== null, done: e.done_at !== null, companies }}
     />
   );
 
@@ -147,7 +164,7 @@ export async function Record({ session, id, list }: { session: Session; id: stri
         </div>
         <div className="flex flex-col gap-2">
           <h1 className={`whitespace-pre-line ${title.length > LONG ? "" : "text-figure-l"}`}>{title}</h1>
-          <p className="text-label font-normal text-muted">{[KINDS[e.kind], e.area && AREAS[e.area], happened(e.occurred_at, tz, today), VISIBILITIES[e.visibility], by && `por ${by}`].filter(Boolean).join(" · ")}</p>
+          <p className="text-label font-normal text-muted">{[KINDS[e.kind], e.area && AREAS[e.area], e.companies?.name, happened(e.occurred_at, tz, today), VISIBILITIES[e.visibility], by && `por ${by}`].filter(Boolean).join(" · ")}</p>
         </div>
         {people.length > 0 ? (
           <ul aria-label="Pessoas" className="flex flex-wrap gap-2">
@@ -159,6 +176,12 @@ export async function Record({ session, id, list }: { session: Session; id: stri
               </li>
             ))}
           </ul>
+        ) : null}
+        {isDemand(e.kind) && !by ? (
+          <div className="flex flex-col items-start gap-2">
+            {e.asker || e.due_on ? <p className="first-letter:uppercase">{[e.asker && `${e.asker.name} pediu`, e.due_on && dueLong(e.due_on, today)].filter(Boolean).join(" · ")}</p> : null}
+            {e.area === "work" || e.due_on || e.done_at ? <DoneButton kind="demand" id={e.id} title={title} done={e.done_at !== null} /> : null}
+          </div>
         ) : null}
       </div>
 
@@ -186,9 +209,11 @@ export async function Record({ session, id, list }: { session: Session; id: stri
 
       <EntryFiles entryId={e.id} of={title} files={files} />
 
-      {e.purchase || reminders.length + transactions.length > 0 ? (
+      {e.purchase || meeting || (e.kind === "meeting" && !by) || reminders.length + transactions.length > 0 ? (
         <Block title="Ligado a este registro">
           <Rows>
+            {meeting ? <Row lead={<Icon name="work" />} href={meetingHref(meeting.id)} title={itemTitle(meeting)} meta={`Da reunião · ${happened(meeting.occurred_at, tz, today)}`} /> : null}
+            {e.kind === "meeting" && !by ? <Row lead={<Icon name="work" />} href={meetingHref(e.id)} title="O que saiu desta reunião" meta="Pedidos, promessas e decisões, em Trabalho" /> : null}
             {e.purchase ? (
               <Row
                 lead={<Icon name="money" />}

@@ -27,6 +27,7 @@ test("each page with a head or a tab has its scene, whatever is chosen in it", (
     "suitcase Roteiro a": ["/nos?ver=viagens&viagem=a&aba=roteiro"],
     "suitcase Checklist a": ["/nos?ver=viagens&viagem=a&aba=checklist"],
     "suitcase Custos a": ["/nos?ver=viagens&viagem=a&aba=custos", "/nos?ver=viagens&viagem=a&aba=custos&cidade=b", "/nos?ver=viagens&viagem=a&aba=custos&subcategoria=Voos"],
+    "laptop Trabalho": ["/trabalho", "/trabalho?empresa=a&visao=reunioes&pessoa=b"],
     "notebook Registros": ["/registros", "/registros?q=pao&ate=2026-01-01"],
     "bell Lembretes": ["/lembretes"],
   };
@@ -34,14 +35,14 @@ test("each page with a head or a tab has its scene, whatever is chosen in it", (
 });
 
 test("one thing that is opened, a form, Conta and what is of no area have none", () => {
-  const none = ["/financas/novo", "/financas/novo?copia=a", "/financas/importar", "/mais", "/mais/arrumar", "/mais/subcategorias", "/mais/calendario", "/mais/exportar", "/pendencias", "/novidades", "/login", "/registros?id=a", "/registros?novo=1"];
+  const none = ["/trabalho?id=a", "/trabalho?novo=1", "/trabalho/empresas", "/financas/novo", "/financas/novo?copia=a", "/financas/importar", "/mais", "/mais/arrumar", "/mais/subcategorias", "/mais/calendario", "/mais/exportar", "/pendencias", "/novidades", "/login", "/registros?id=a", "/registros?novo=1"];
   const inUs = ["viagem=a&aba=fotos", "lista=paises", "lista=paises&mapa=brasil", "visao=custos", "lista=cidades&fotos=1", "cidade=a", "cidade=a&parada=b", "dica=a", "dica=a&parada=b"].map((asks) => `/nos?ver=viagens&${asks}`);
   for (const address of [...none, ...inUs, "/nos?ver=lugares&lugar=a"]) assert.equal(sceneOf(address), null, address);
 });
 
 test("the four areas of the bar of a phone", () => {
   assert.deepEqual(["/", "/financas/lancamentos", "/mais/arrumar", "/lar", "/nos"].map(mainOf), ["/", "/financas", "/financas", "/lar", "/nos"]);
-  for (const path of ["/registros", "/lembretes", "/mais", "/mais/exportar", "/pendencias", "/novidades", "/login"]) assert.equal(mainOf(path), null, path);
+  for (const path of ["/trabalho", "/registros", "/lembretes", "/mais", "/mais/exportar", "/pendencias", "/novidades", "/login"]) assert.equal(mainOf(path), null, path);
 });
 
 const TABS = [
@@ -50,6 +51,7 @@ const TABS = [
   ["/nos", "/nos?ver=viagens&lista=cidades", "/nos?ver=lugares", "/nos?ver=retrospectiva"],
   ["/nos?viagem=a", "/nos?viagem=a&aba=roteiro", "/nos?viagem=a&aba=checklist", "/nos?viagem=a&aba=custos"],
   ["/"],
+  ["/trabalho"],
   ["/registros"],
   ["/lembretes"],
 ];
@@ -64,6 +66,8 @@ test("a move has the scene of where it leads: from a tab to another, from an are
 
 test("what is not the change of a tab or of an area has none", () => {
   const none = [
+    ["/trabalho", "/trabalho?empresa=a"],
+    ["/trabalho?id=a", "/trabalho"],
     ["/financas?mes=2026-03", "/financas?mes=2026-02"],
     ["/financas/lancamentos", "/financas/lancamentos?q=pao"],
     ["/lar?ver=datas", "/lar?ver=datas&tipo=vencimentos"],
@@ -88,6 +92,7 @@ test("what is not the change of a tab or of an area has none", () => {
 
 test("the ways that are not between two tabs", () => {
   const ways: [string, string, string][] = [
+    ["/mais", "/trabalho", "laptop"],
     ["/mais", "/registros", "notebook"],
     ["/pendencias", "/lembretes", "bell"],
     ["/registros?id=a", "/lar?ver=compras", "bag"],

@@ -27,6 +27,7 @@ const PAGES: Record<string, readonly string[]> = {
   "/nos": ["ver", "lista", "ano", "viagem", "cidade", "dica", "lugar", "parada"],
   "/registros": ["id", "novo"],
   "/lembretes": [],
+  "/trabalho": ["empresa", "id"],
 };
 const isPage = (path: string) => Object.hasOwn(PAGES, path);
 
@@ -45,13 +46,15 @@ export function readWhere(given: unknown): Where | null {
   return whereOf(path, (name) => (Object.hasOwn(said, name) && typeof said[name] === "string" ? (said[name] as string).slice(0, 100) : ""));
 }
 
-export type Thing = "trip" | "city" | "tip" | "place";
+export type Thing = "trip" | "city" | "tip" | "place" | "company";
 /** How the names are read, as the person: null for what is not there, or not theirs to see. */
 export type Reads = {
   categories: () => Promise<Category[]>;
   name: (thing: Thing, id: string) => Promise<string | null>;
   /** Whether a record is of the two; false for a private one, and for one that cannot be read. */
   shared: (entry: string) => Promise<boolean>;
+  /** The company of a meeting; null when it has none. */
+  companyOf: (meeting: string) => Promise<string | null>;
 };
 /** `words`: as the assistant gets them and the message keeps them; `ideas`: what may be asked from there. */
 export type About = { words: string; ideas: string[] };
@@ -106,6 +109,12 @@ export async function aboutOf({ path, asks }: Where, today: string, reads: Reads
     const novo = param("novo");
     if (param("id") && !(isId(param("id")) && (await reads.shared(param("id"))))) return null;
     return about([novo && novo !== "1" && !param("id") ? "Vencimentos" : "Registros"], [EXPIRES]);
+  }
+  if (path === "/trabalho") {
+    // Its company, and never what the meeting is called.
+    const [company, meeting] = [param("empresa"), param("id")];
+    const name = isId(meeting) ? await reads.companyOf(meeting) : isId(company) ? await reads.name("company", company) : null;
+    return about(["Trabalho", ...(name ? [plainName(name)] : [])], ["O que está aberto?", "O que ficou decidido na última reunião?"]);
   }
   return path === "/lembretes" ? about(["Lembretes"], ["Quais lembretes estão abertos?"]) : null;
 

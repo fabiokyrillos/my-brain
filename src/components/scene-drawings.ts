@@ -16,6 +16,7 @@ const C = {
   lavender: "#d5cffa", haze: "#e4e0fc", lees: "#aba0e6", ink: "#cfc8dd", key: "#6f61b8", green: "#0b6b4a", faint: "#7bb8a4", bar: "#8f84e6", jade: "#5cc4a4",
   peach: "#ffd9b8", blush: "#ffe6cf", clay: "#eab588", line: "#e6ddcc", lawn: "#cfe3b4", dew: "#dfedca", moss: "#a5c282", crust: "#c17f35", bag: "#d9964a", cream: "#fff0dc", blue: "#7fb2e6",
   pink: "#ffc9d6", ruby: "#d43f63", dawn: "#ffc98a", glow: "#ffdca6", ember: "#ff9f6b", vapour: "#ffe9cc", tower: "#a08fd6", block: "#6f5fb5", teal: "#1f6f66", pool: "#2a8479", steel: "#cdd5e6", edge: "#a9b4cc",
+  dusty: "#c8d7ea", dusted: "#dbe6f3", ring: "#b9b2cc", words: "#d8d2e8",
   plum: "#e2d1ec", veil: "#efe3f5", wine: "#bfa3cf", gold: "#e6c669", indigo: "#6457b8", iris: "#7568c9", sea: "#a9dccf",
 };
 
@@ -214,6 +215,22 @@ const bell = () => [
   part("ring", stroke(C.orange, 9, "M100 44v12") + dot(100, 146, 12, C.ray) + shape(C.sun, "M100 52c-26 0-36 20-36 42 0 22-6 30-12 38q-3 6 4 6h88q7 0 4-6c-6-8-12-16-12-38 0-22-10-42-36-42z") + stroke(C.moon, 7, "M80 74q-6 9-6 24") + box(48, 130, 104, 11, 5.5, C.orange)),
 ];
 
+/** What is done on the table of work: three things ticked, one after the other. */
+const laptop = () => [
+  svg(ground(C.dusty) + dot(46, 56, 24, C.dusted) + dot(164, 88, 30, C.dusted) + shape(C.basket, "M0 150h200v50H0z") + shape(C.rim, "M0 150h200v8H0z")),
+  move("pop", [
+    svg(box(50, 52, 100, 78, 9, C.dusk) + box(57, 59, 86, 64, 4, C.white) + ([[74, 42], [93, 34], [112, 46]] as const).map(([y, width]) => `<circle cx="72" cy="${y}" r="6" fill="none" stroke="${C.ring}" stroke-width="2.5"/>` + box(85, y - 3, width, 6, 3, C.words)).join("")),
+    ...[74, 93, 112].map((y, i) => small("tick", [64, y - 8, 16, 16], dot(72, y, 8, C.sun) + stroke(C.night, 2.5, `M68 ${y + 0.5}l3 3 5-6`), at(0.35 + 0.45 * i))),
+    svg(shape(C.violet, "M38 134q0-4 4-4h116q4 0 4 4v6q0 10-10 10H48q-10 0-10-10z") + box(84, 131, 32, 5, 2.5, C.night)),
+  ].join(""), from(100, 150)),
+  ...([[166, 0], [170, 0.8], [166, 1.6]] as const).map(([x, delay]) => small("puff", [x - 5, 111, 10, 10], dot(x, 116, 5, C.white), at(delay))),
+  part("pop", `<path d="M174 134q12-2 12 7t-13 7" fill="none" stroke="${C.heart}" stroke-width="5"/>` + shape(C.heart, "M156 128h20v18q0 8-8 8h-4q-8 0-8-8z") + shape(C.hair, "M156 128h20v6h-20z"), from(171, 154) + at(0.15)),
+  move("pop", [
+    part("sway", shape(C.leaf, "M24 134q-14-14-8-34 12 12 8 34z") + shape(C.sprout, "M26 134q0-22 14-32 4 18-14 32z"), from(25, 134)),
+    svg(shape(C.sun, "M12 132h28l-4 20q-1 4-5 4H21q-4 0-5-4z")),
+  ].join(""), from(26, 156) + at(0.22)),
+];
+
 const suitcase = () => [
   svg(ground(C.sea) + dot(54, 56, 18, C.day)),
   part("cloud", box(96, 46, 52, 15, 7.5, C.white) + dot(116, 44, 12, C.white), `animation-duration:11s;${at(-4)}`),
@@ -226,7 +243,7 @@ const suitcase = () => [
   ].join("")),
 ];
 
-const SCENES: Record<Scene, () => string[]> = { sun: today, wallet: money, machine, bars, calendar, house, bag, cake, balloon: us, skyline, cloche, jar, suitcase, notebook, bell };
+const SCENES: Record<Scene, () => string[]> = { sun: today, wallet: money, machine, bars, calendar, house, bag, cake, balloon: us, skyline, cloche, jar, suitcase, laptop, notebook, bell };
 
 /** The drawing of a scene, ready to stand in its circle. */
 export const drawingOf = (scene: Scene) => SCENES[scene]().join("");
