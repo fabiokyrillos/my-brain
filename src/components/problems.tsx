@@ -35,7 +35,7 @@ function nameOf(field: Control) {
  * the words under it (`Checked`, which every `Field` is), and let go as soon as the person changes it. The first one takes
  * the focus. `check`: the `onSubmit` of a form with `noValidate`; `answered`: told what an action answered, which may be
  * about a field; `put`: says one by hand. The form draws `said`, and a notice with the id `notice` and
- * the words of `saying`.
+ * the words of `saying`. `together`: one refusal of several fields, whose words are only in that notice.
  */
 export function useProblems() {
   const id = useId();
@@ -93,6 +93,7 @@ export function useProblems() {
       mark(refusal && field ? [{ field, text: refusal }] : [], null);
     },
     put: (field: Control, text: string) => mark([{ field, text }], null),
+    together: (fields: Control[]) => set({ marks: fields.map((field, i) => ({ field, text: "", id: `${id}-${i}`, slot: null })), summary: null, unsent: false }),
     clear: () => mark([], null),
     said: marks.map((m) =>
       m.slot

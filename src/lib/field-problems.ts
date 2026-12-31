@@ -112,9 +112,6 @@ export const PLACES: Record<string, Place> = {
   "O link precisa ser um endereço da internet.": at("link"),
   "Escolha o país.": at("country", "code"),
   "Escolha o estado.": at("state", "code"),
-  // Entrar
-  "Informe e-mail e senha.": at("email"),
-  "E-mail ou senha incorretos.": at("password"),
 };
 
 /** The field that a refusal is about, among those of the form that got it; none when it is about no field, or about one that is not there. */

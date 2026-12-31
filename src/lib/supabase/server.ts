@@ -1,13 +1,16 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { authAnswers } from "./auth-answers";
 import { supabaseEnv } from "./env";
 
-/** A Supabase client bound to the request's session cookies (default cookie options). */
-export async function createClient() {
+/** A Supabase client bound to the request's session cookies (default cookie options), and what ends its waiting for the sign-in service. */
+export async function openClient() {
   const cookieStore = await cookies();
   const { url, key } = supabaseEnv();
+  const answers = authAnswers();
 
-  return createServerClient(url, key, {
+  const supabase = createServerClient(url, key, {
+    global: { fetch: answers.fetch },
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -21,4 +24,7 @@ export async function createClient() {
       },
     },
   });
+  return { supabase, answers };
 }
+
+export const createClient = async () => (await openClient()).supabase;

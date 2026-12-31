@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.27.0 · média · 2026-12-31
+Uma tela de entrar com cara nova
+- O sol acompanha o que você digita e tapa os olhos na hora da senha.
+- O olhinho de mostrar a senha fica dentro do campo.
+- Quando o login está fora do ar, o app diz isso, e não que a senha está errada, e não desconecta você.
+- "Sair" desconecta só o aparelho em que você apertou.
+
 ## 4.26.1 · pequena · 2026-12-31
 Trabalho entende melhor o que você conta
 - "Pediram" não vira mais uma pessoa, e o My Brain pergunta a empresa quando não dá para saber.

@@ -19,7 +19,7 @@ const NOT_SAVED = "Não consegui salvar o registro. Tente de novo.";
  * What a form says of work: nothing for a record that is not of it, or that is of the two; and only what was asked, or
  * promised, has who asked and a day. A shared record that names a person of a company is refused: only the member sees that.
  */
-async function workIn(db: SupabaseClient, userId: string, form: FormData, about: { area: string | null; kind: string; visibility: string }) {
+async function workIn(db: SupabaseClient, userId: string, form: FormData, about: { area: string | null; kind: string; visibility: string }): Promise<{ error: string } | { company_id: string | null; asked_by: string | null; due_on: string | null }> {
   if (about.visibility === "household") {
     const name = await namedAtWork(db, userId, namesOf(form));
     if (name) return { error: `${name} é de uma empresa, e só você vê o que é de trabalho. Tire o nome ou deixe o registro “Só meu”.` };
