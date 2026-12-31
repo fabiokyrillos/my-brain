@@ -29,6 +29,7 @@ const PAGES = {
   Cidades: "skyline",
   Lugares: "cloche",
   Retrospectiva: "jar",
+  Trabalho: "laptop",
   Registros: "notebook",
   Lembretes: "bell",
 } as const;
@@ -61,7 +62,7 @@ export function sceneOf(address: string): Staged | null {
 
 export const sameStage = (a: Staged | null, b: Staged | null) => a?.scene === b?.scene && a?.name === b?.name && a?.trip === b?.trip;
 
-/** The scene of a move from one address to another: from an area to another, from a tab to another of the same area or of the same trip, and from anywhere to Registros and Lembretes. */
+/** The scene of a move from one address to another: from an area to another, from a tab to another of the same area or of the same trip, and from anywhere to Trabalho, Registros and Lembretes, which a phone has in Conta. */
 export function sceneBetween(from: string, to: string): Staged | null {
   const next = sceneOf(to);
   const before = sceneOf(from);
@@ -71,7 +72,7 @@ export function sceneBetween(from: string, to: string): Staged | null {
   const [a, b] = [read(from), read(to)];
   const [left, area] = [areaOf(a.path)?.href, areaOf(b.path)?.href];
   if (left === area) return [undefined, next.name].includes(tabIn(a.path, a.asks)) ? null : next;
-  if (area === "/registros" || area === "/lembretes") return a.path === "/login" ? null : next;
+  if (area === "/trabalho" || area === "/registros" || area === "/lembretes") return a.path === "/login" ? null : next;
   return left && left !== "/mais" ? next : null;
 }
 

@@ -39,7 +39,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Opener } from "@/components/sheet";
 import { Surface } from "@/components/surface";
 import { Segments } from "@/components/tabs";
-import { TipDone, TipTick, Tick } from "@/components/tick";
+import { DoneButton, StayTick, Tick } from "@/components/tick";
 import { CategoryChoice } from "./category-choice";
 import { ChooseCover } from "./choose-cover";
 import { cityOnGround } from "./cover";
@@ -374,7 +374,7 @@ export async function CityView({ db, id, f, from }: { db: SupabaseClient; id: st
                           key={t.tip_id}
                           roomy
                           quiet={t.status === "done"}
-                          lead={f.status === "fazer" ? <Tick kind="tip" id={t.tip_id} title={t.title} /> : <TipTick id={t.tip_id} title={t.title} done={t.status === "done"} />}
+                          lead={f.status === "fazer" ? <Tick kind="tip" id={t.tip_id} title={t.title} /> : <StayTick kind="tip" id={t.tip_id} title={t.title} done={t.status === "done"} />}
                           href={tipPage(t, from)}
                           title={t.title}
                           meta={[tipFacts(t), photosText(t)]}
@@ -464,7 +464,7 @@ export async function TipView({ db, id, from }: { db: SupabaseClient; id: string
           <div className="flex flex-col gap-4">
             {t.body ? <p className="whitespace-pre-wrap wrap-anywhere">{t.body}</p> : null}
             {t.notes ? <p className="text-meta whitespace-pre-wrap wrap-anywhere text-muted">Notas: {t.notes}</p> : null}
-            <TipDone id={id} title={t.title} done={done} />
+            <DoneButton kind="tip" id={id} title={t.title} done={done} />
             <div className="flex flex-wrap gap-2 empty:hidden">
               {link(t.maps_url, "Ver no mapa", "pin")}
               {link(t.source_url, "De onde veio")}

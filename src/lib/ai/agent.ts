@@ -7,6 +7,7 @@ import { MORNING_QUOTE, systemPrompt } from "./prompt";
 import { afterTurn, runTool, tools } from "./tools";
 import { settlePdf, withFileWords } from "./sent-files";
 import type { SentPdf, Turn } from "./turn";
+import { readWorkNames } from "./work-tools";
 import { saysWhere } from "@/lib/calendar";
 import { saysExport } from "@/lib/export";
 import { embedEntry } from "@/lib/data";
@@ -51,8 +52,10 @@ export type MessageData = {
   about?: string;
   /** Items taken off the shopping list. */
   removed?: Removed[];
-  /** Moments, visits, places, trips, tips and notes of the board it changed. */
+  /** Moments, visits, places, trips, tips, notes of the board and things of work it changed. */
   us?: UsDone[];
+  /** It asked something that a tool of work needs, and saved nothing of it yet. */
+  asking?: boolean;
   /** The one whole month (YYYY-MM) whose totals the answer was made from: the way to it in Finanças. */
   month?: string;
   /** What of that month they were of, as an address of "Lançamentos" writes it. */
@@ -141,6 +144,8 @@ export async function handleMessage(session: Session, text: string, conversation
     chores: [],
     members: [],
     us: [],
+    asking: false,
+    workReminder: false,
     places: [],
     trips: [],
     cities: [],
@@ -182,6 +187,7 @@ export async function handleMessage(session: Session, text: string, conversation
     sources: sources.filter((id) => turn.found.has(id)),
     ...(!failed && channel === "app" ? (saysExport(reply) ? { copy: true } : saysWhere(reply) ? { calendar: true } : turn.tidy ? { tidy: true } : yearOf(turn.years) ?? chipOf(turn.totalled) ?? (turn.prices ? { prices: true } : turn.expiries ? { expiries: true } : null)) : null),
     ...(failed ? { failed: true } : {}),
+    ...(turn.asking && !failed ? { asking: true } : {}),
   };
   // A photo whose caption told of no visit, or of one not recorded yet, waits; the question is one for the whole album.
   const run = door?.photo && !turn.photos?.onRecord && (await stillWaiting(db, session.userId, door.photo.name));
@@ -243,7 +249,8 @@ async function runModel(session: Session, turn: Turn, conversationId: string, ow
     .limit(READ);
   const said = (read ?? []) as Said[];
   const recent = latest(own ? upTo(said, own) : said);
-  [turn.categories, turn.completeUntil, turn.chores, turn.members, turn.places, turn.trips, turn.cities, turn.tipCategories] = await Promise.all([
+  let work: string | null;
+  [turn.categories, turn.completeUntil, turn.chores, turn.members, turn.places, turn.trips, turn.cities, turn.tipCategories, work] = await Promise.all([
     // Only for the tool descriptions: the handlers read again, so a failure here does not stop the turn.
     readCategories(session.supabase).catch(() => []),
     readCompleteUntil(session.supabase).then((until) => until ?? RECORDS_COMPLETE_UNTIL),
@@ -253,6 +260,7 @@ async function runModel(session: Session, turn: Turn, conversationId: string, ow
     readTrips(session.supabase).catch(() => []),
     readCities(session.supabase).catch(() => []),
     readTipCategories(session.supabase).catch(() => []),
+    readWorkNames(turn).catch(() => null),
   ]);
   const pending = turn.chores.filter((c) => c.status !== "ahead");
   const quotes = recent.map((m) => m.data?.quoted).reverse();
@@ -276,7 +284,7 @@ async function runModel(session: Session, turn: Turn, conversationId: string, ow
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const response = await ai.responses.create({
       model: CHAT_MODEL,
-      instructions: systemPrompt(session.displayName, session.timezone, turn.channel, announced, photosWait),
+      instructions: systemPrompt(session.displayName, session.timezone, turn.channel, announced, photosWait, work),
       input,
       tools: tools(turn),
       text: { format: ANSWER_FORMAT },

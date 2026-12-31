@@ -504,6 +504,16 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 7. **A second press in the same place** (24 px) within 350 ms of a page that a press brought does nothing, but in the bars and the tops, where two presses may be meant.
 8. **Reduced motion:** the scene stands still, whole; no circle, no icon, no opening. `SCENES` in `src/lib/scenes.ts` turns all of this section off, apart from `MOVES`.
 
+## 35. Work (phase 68)
+
+1. "Trabalho" opens on what is open: "Atrasadas", "Hoje", "Próximas" and "Sem data", each line with its tick, who asked and the company, and its day at the end, late in the tones of what is late anywhere. A title takes the lines it needs.
+2. The companies are cards over the list on a phone and at its right on a computer: the name, how many are open, how many are late. The one pressed is night, and a second press leaves it; the line then has no company, and the people of it are pills. One company alone has no card: its name is in the head.
+3. Under them, the search, and "Abertas", "Reuniões" and "Feitas", all in the address. The last three meetings stand under what is open; their list goes by month.
+4. A meeting has its name, company and day, who was there as pills, then "O que me pediram", "O que prometi" and "O que decidimos", and on a paper what was told, as it was told.
+5. "Anotar reunião" is two steps in one page: what was told, then "O que entendi", each thing in a card to be corrected or taken out. Nothing is saved before the second.
+6. Hoje has a block with what is late or of today, three lines at the most, and the way to all of it; with neither, one line with how many are open; with none open, nothing.
+7. The area is in the rail after "Nós", and on a phone in "Conta" and in the block of Hoje, only for who has something of work; in "Conta" it is for both. Its scene is a computer that opens.
+
 ### Every page of the app, and the phase in which it was redone
 
 | Page | Phase |
@@ -522,7 +532,8 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 | "Nós": "Viagens", a trip | 61; its album, 65; its costs by city and the past trips in cards, 66; "Quanto custou cada uma", and the order of the lists, 66.1 |
 | "Nós": a tip | 64 |
 | "Nós": "Cidades", a city, "Lugares", a place, "Retrospectiva" | 62; the jar, 63 |
-| "Registros", "Guardar", a record | 63 |
+| "Trabalho", a meeting, "Anotar reunião", "Empresas" | 68 |
+| "Registros", "Guardar", a record | 63; what is of work, 68 |
 | "Lembretes" | 63 |
 | "Conta" | 63 |
 

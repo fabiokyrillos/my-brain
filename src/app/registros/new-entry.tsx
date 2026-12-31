@@ -25,6 +25,7 @@ import { AboutFields, ExpiryFields } from "./about-fields";
 import { createEntry } from "./actions";
 import { ChosenFiles, useChosenFiles } from "./add-files";
 import { sendParts } from "./file-parts";
+import type { AtWork } from "./work-fields";
 
 /**
  * "Guardar": a record written by hand, in the place where one opens. Nothing of it goes to the conversation. The
@@ -32,7 +33,7 @@ import { sendParts } from "./file-parts";
  * the address of the list it was opened from; `now`: the local minute, where "Quando" starts; `start`: it was opened for
  * something that expires, of the house or of a purchase, and the focus starts on its day.
  */
-export function NewEntry({ list, now, start }: { list: string; now: string; start: Start | null }) {
+export function NewEntry({ list, now, start, companies }: { list: string; now: string; start: Start | null; companies: AtWork["companies"] }) {
   return (
     <LeavePage keeps={{ path: "/registros", param: "novo" }}>
       <article className="flex min-w-0 flex-col gap-4 [--gap:1rem] narrow:grow">
@@ -53,13 +54,13 @@ export function NewEntry({ list, now, start }: { list: string; now: string; star
           </div>
           {start?.purchase ? <p className="wrap-anywhere text-muted">Da compra: {purchaseWords(start.purchase, now)}</p> : null}
         </div>
-        <Form list={list} now={now} start={start} />
+        <Form list={list} now={now} start={start} companies={companies} />
       </article>
     </LeavePage>
   );
 }
 
-function Form({ list, now, start }: { list: string; now: string; start: Start | null }) {
+function Form({ list, now, start, companies }: React.ComponentProps<typeof NewEntry>) {
   const router = useRouter();
   const box = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLTextAreaElement>(null);
@@ -84,7 +85,7 @@ function Form({ list, now, start }: { list: string; now: string; start: Start | 
   // The page may be new with the form in it, and then nothing else takes the focus to its field.
   const toExpiry = start !== null;
   /** What nobody was asked has its answer here. */
-  const [began] = useState<Began>({ kind: start ? "fact" : "note", area: start && !start.purchase ? "home" : null, at: now, warn: WARN });
+  const [began] = useState<Began>({ kind: start ? "fact" : "note", area: start && !start.purchase ? "home" : null, at: now, warn: WARN, companies });
   useEffect(() => {
     if (toExpiry) box.current?.querySelector<HTMLElement>("[data-focus]")?.focus();
   }, [toExpiry]);
@@ -144,7 +145,7 @@ function Form({ list, now, start }: { list: string; now: string; start: Start | 
         <Files choice={choice} done={done} />
         {toExpiry ? <ExpiryFields expires={null} warn={WARN} focus /> : null}
         <WhoseField value={start ? "household" : "private"} />
-        <AboutFields title="" kind={began.kind} area={began.area} at={began.at} people={[]} began={began} today={now.slice(0, 10)} expiry={toExpiry ? undefined : { expires: null, warn: WARN }} />
+        <AboutFields title="" kind={began.kind} area={began.area} at={began.at} people={[]} work={{ company: null, asker: "", due: null, meeting: false, done: false, companies }} visibility={start ? "household" : "private"} began={began} today={now.slice(0, 10)} expiry={toExpiry ? undefined : { expires: null, warn: WARN }} />
         <ToTalk list={list} />
       </NoticeForm>
     </div>

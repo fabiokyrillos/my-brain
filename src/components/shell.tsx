@@ -71,12 +71,15 @@ export function TakeTalk({ reading, failed }: { reading: Reading | null; failed?
   return null;
 }
 
-const Name = createContext<{ name: string | null; take: (name: string | null) => void }>({ name: null, take: () => {} });
+type Known = { name: string | null; works: boolean };
+const Name = createContext<Known & { take: (known: Known) => void }>({ name: null, works: false, take: () => {} });
 /** The member's name, for what a page shows before it is read. Null until the frame has it. */
 export const useMemberName = () => useContext(Name).name;
-export function TakeName({ name }: { name: string | null }) {
+/** Whether the member has a company, or something of work. */
+export const useWorks = () => useContext(Name).works;
+export function TakeName({ name, works }: Known) {
   const { take } = useContext(Name);
-  useEffect(() => take(name), [name, take]);
+  useEffect(() => take({ name, works }), [name, works, take]);
   return null;
 }
 
@@ -665,8 +668,8 @@ export function ShellProvider({ docked: first, children }: { docked: boolean; ch
     [router, open, hold, comeBack],
   );
 
-  const [name, setName] = useState<string | null>(null);
-  const named = useMemo(() => ({ name, take: setName }), [name]);
+  const [known, setKnown] = useState<Known>({ name: null, works: false });
+  const named = useMemo(() => ({ ...known, take: setKnown }), [known]);
   const shell = useMemo(() => ({ open, close, gone, shown, working, news, unseen, last, pending: pending.count }), [open, close, gone, shown, working, news, unseen, last, pending.count]);
 
   return (

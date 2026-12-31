@@ -83,6 +83,12 @@ export const PLACES: Record<string, Place> = {
   "Texto longo demais …": at("text", "raw_text"),
   "Confira a data de “Vence em”.": at("expires_on"),
   "Escreva a nota.": at("content"),
+  // Trabalho
+  "Escreva o que foi.": at("summary"),
+  "Escreva o nome da empresa.": at("name"),
+  "O nome tem no máximo …": at("name"),
+  "Você já tem uma empresa chamada …": at("name"),
+  "Você já tem alguém com esse nome.": at("name"),
   // Nós
   "Escreva o título do momento.": at("title"),
   "Escolha uma data que já passou, ou hoje.": at("date"),

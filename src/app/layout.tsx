@@ -11,7 +11,7 @@ import { PendingCount } from "@/components/pending-count";
 import { Awake } from "@/components/reread";
 import { ShellProvider, TakeName, TakeTalk } from "@/components/shell";
 import { readOpenTalk } from "@/lib/conversation";
-import { memberName } from "@/lib/session";
+import { memberName, worksAnywhere } from "@/lib/session";
 import "./globals.css";
 
 // The files are in the repository (src/app/fonts/README.md), so that a build asks nothing from outside. The letters of
@@ -92,10 +92,10 @@ async function Conversation() {
 }
 
 async function Member() {
-  const name = await memberName();
+  const [name, works] = [await memberName(), await worksAnywhere()];
   return (
     <>
-      <TakeName name={name} />
+      <TakeName name={name} works={works} />
       {name ? <p className="text-meta text-muted">{name}</p> : null}
     </>
   );

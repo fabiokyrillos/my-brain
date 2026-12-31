@@ -12,7 +12,7 @@ const categories = [
   { id: "c1", kind: "expense", name: "Mercado", is_active: true, subcategories: [{ id: "s1", name: "Feira livre" }] },
   { id: "c2", kind: "income", name: "Salário", is_active: true, subcategories: [] },
 ] as unknown as Category[];
-const reads: Reads = { categories: async () => categories, name: async (thing, of) => NAMES[`${thing} ${of}`] ?? null, shared: async (entry) => entry === id(8) };
+const reads: Reads = { categories: async () => categories, name: async (thing, of) => NAMES[`${thing} ${of}`] ?? null, shared: async (entry) => entry === id(8), companyOf: async (meeting) => (meeting === id(9) ? "Náutica" : null) };
 
 const sent = (address: string) => {
   const url = new URL(address, "http://x");
@@ -64,6 +64,11 @@ test("each page says what it is, and nothing more", async () => {
     ["/registros?novo=vencimento", "Vencimentos"],
     [`/registros?id=${id(8)}`, "Registros"],
     ["/lembretes", "Lembretes"],
+    ["/trabalho", "Trabalho"],
+    ["/trabalho?q=segredo&visao=feitas", "Trabalho"],
+    ["/trabalho?empresa=sem", "Trabalho"],
+    // The company of a meeting, and never what it is called.
+    [`/trabalho?id=${id(9)}`, "Trabalho, Náutica"],
   ];
   for (const [address, said] of cases) assert.equal(await words(address), said, address);
 });

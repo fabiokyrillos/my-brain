@@ -1,12 +1,13 @@
 import "server-only";
 import type OpenAI from "openai";
-import { backfillEmbeddings, confirmSuggestion, dismissSuggestion, embedEntry, setEntryPeople } from "@/lib/data";
+import { backfillEmbeddings, confirmSuggestion, dismissSuggestion, dropSuggestionsOf, embedEntry, setEntryPeople } from "@/lib/data";
 import { embed, toVector } from "@/lib/ai/openai";
 import { countWords } from "@/lib/tidy";
 import { addDays, dueWords, isDate, localParts, spokenWhen, startOfDay, todayLocal, zonedInstant } from "@/lib/time";
 import {
   AREA_KEYS,
   BANKS,
+  ENTRY_KINDS,
   KIND_KEYS,
   MONEY_KIND_KEYS,
   ORDER_KEYS,
@@ -34,6 +35,7 @@ import { NONE, NO_SUBCATEGORY, type Subcategory, matchSubcategory } from "@/lib/
 import { type UsDone, undoUs } from "@/lib/us";
 import { type ReviewRow, WHOLE, blocksOf, readYear, readYearReview, wordsOf } from "@/lib/year-review";
 import { BOARD_HANDLERS, boardTools } from "./board-tools";
+import { WORK_HANDLERS, workTools } from "./work-tools";
 import { HOUSE_HANDLERS, houseTools } from "./house-tools";
 import { TIP_HANDLERS, tipTools } from "./tip-tools";
 import { TRIP_HANDLERS, tripTools } from "./trip-tools";
@@ -228,7 +230,7 @@ function financeTools(categories: finance.Category[]) {
 
 /** Every tool the model is given for one turn. */
 export function tools(turn: Turn) {
-  return [...(turn.photos ? TOOLS.map(takesPhotos) : TOOLS), ...financeTools(turn.categories), ...houseTools(turn), ...usTools(turn), ...tripTools(turn), ...tipTools(turn), ...boardTools()];
+  return [...(turn.photos ? TOOLS.map(takesPhotos) : TOOLS), ...financeTools(turn.categories), ...houseTools(turn), ...usTools(turn), ...tripTools(turn), ...tipTools(turn), ...boardTools(), ...workTools()];
 }
 
 /** On WhatsApp, `save_entry` also says whether the photos sent are of the entry. */
@@ -252,7 +254,7 @@ const TOOLS: OpenAI.Responses.FunctionTool[] = [
       required: ["summary", "kind", "area", "date", "time", "visibility", "people", "expires_on", "warn_days"],
       properties: {
         summary: { type: "string", description: "One short sentence in Portuguese, third person free." },
-        kind: { type: "string", enum: KIND_KEYS },
+        kind: { type: "string", enum: ENTRY_KINDS },
         area: nullable({ type: "string", enum: AREA_KEYS }),
         date: { ...date, description: "Local date when it happened, or when it will, for an appointment (YYYY-MM-DD), resolved against today." },
         time,
@@ -326,7 +328,7 @@ const TOOLS: OpenAI.Responses.FunctionTool[] = [
   }),
   tool(
     "undo_last",
-    "Remove what your most recent saving message in this conversation did (its entries, reminders, transactions, instalment purchases, chores marked done, chores and dates created, items added, bought or removed, moments, visits, places put on or taken off \"Quero ir\", trips, stops, bookings, checklist items added, ticked or cleared, countries and states marked or unmarked, tips created or marked, notes of the board added, ticked or put back, photos put on a visit). Only when the person asks to undo (\"desfazer\", \"apaga isso\", \"não era isso\") or corrects what you just saved.",
+    "Remove what your most recent saving message in this conversation did (its entries, reminders, transactions, instalment purchases, chores marked done, chores and dates created, items added, bought or removed, moments, visits, places put on or taken off \"Quero ir\", trips, stops, bookings, checklist items added, ticked or cleared, countries and states marked or unmarked, tips created or marked, notes of the board added, ticked or put back, companies, people, meetings and demands of work, photos put on a visit). Only when the person asks to undo (\"desfazer\", \"apaga isso\", \"não era isso\") or corrects what you just saved.",
     { type: "object", additionalProperties: false, required: [], properties: {} },
   ),
   tool(
@@ -361,7 +363,7 @@ async function saveEntry(turn: Turn, a: Args) {
       visibility: vis,
       occurred_at: zonedInstant(day, str(a.time), turn.timezone).toISOString(),
       source: turn.channel,
-      kind: oneOf(KIND_KEYS, a.kind) ?? "note",
+      kind: oneOf(ENTRY_KINDS, a.kind) ?? "note",
       area: oneOf(AREA_KEYS, a.area),
       raw_text: turn.rawText, // the person's message exactly as typed; never from the model
       summary,
@@ -640,6 +642,7 @@ async function undoLast(turn: Turn) {
       .eq("status", "confirmed")
       .eq("result->>reminder_id", id);
   }
+  await dropSuggestionsOf(turn.db, entryIds);
   const house = await undoHouseOf(turn, last.data);
   // Newest first, so a place goes after the last of the visits that brought it.
   const us: string[] = [];
@@ -656,7 +659,7 @@ async function undoLast(turn: Turn) {
     transactions: (transactions.data ?? []).map((t) => t.description),
     instalment_purchases: (plans.data ?? []).map((p) => p.description),
     ...house.undone,
-    moments_places_trips_tips_and_board: us,
+    moments_places_trips_tips_board_and_work: us,
   };
   const said = [...entries.notes, ...house.notes];
   const notes = said.length ? { notes: said } : {};
@@ -1096,6 +1099,7 @@ const HANDLERS: Record<string, (turn: Turn, args: Args) => Promise<unknown>> = {
   ...TRIP_HANDLERS,
   ...TIP_HANDLERS,
   ...BOARD_HANDLERS,
+  ...WORK_HANDLERS,
   save_entry: saveEntry,
   search_entries: searchEntries,
   expiries: whatExpires,

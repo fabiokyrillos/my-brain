@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { pill } from "./button";
+import { chipLine, pill } from "./button";
 import { Icon, type IconName } from "./icons";
 import { LinkPending } from "./link-pending";
 
@@ -200,5 +200,3 @@ export function Chips({ label, chips }: { label: string; chips: (Tab & { count?:
     </nav>
   );
 }
-/** A line of pills that goes past both margins of a phone. */
-export const chipLine = "relative -mx-(--gutter) flex shrink-0 gap-2 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none]";

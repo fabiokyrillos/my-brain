@@ -34,6 +34,7 @@ export default async function AccountPage() {
         </div>
       </div>
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3 desk:hidden">
+        {member ? <Way href="/trabalho" icon="work" title="Trabalho" /> : null}
         <Way href="/registros" icon="entries" title="Registros" />
         <Way href="/lembretes" icon="clock" title="Lembretes" meta={error ? "não consegui contar" : count === 0 ? "nenhum em aberto" : `${count} em aberto`} />
       </ul>

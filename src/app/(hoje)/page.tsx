@@ -5,7 +5,7 @@ import { type Chore, ageText, choreState, dateText, daysLeft, houseToday, readDa
 import { reminderLate } from "@/lib/late";
 import { TABS } from "@/lib/money-views";
 import { type Reminder, activeChores, isOld, openReminders } from "@/lib/pending";
-import { isMember, requireSession } from "@/lib/session";
+import { isMember, requireSession, worksAnywhere } from "@/lib/session";
 import { EXAMPLE } from "@/lib/talk";
 import { counted } from "@/lib/text";
 import { addDays, daysBetween, isStale, localParts, relativeDay, todayLocal, todayWords } from "@/lib/time";
@@ -22,6 +22,7 @@ import { PutOff } from "@/components/put-off";
 import { MoneyShape, PartShapes, RowsShape } from "@/components/shapes";
 import { Tick } from "@/components/tick";
 import { NewsLine } from "@/components/version";
+import { readItems } from "@/lib/work";
 import { Board, NewNote } from "../board";
 import { TodayBar, TodayHead } from "../heads";
 import { choreEdit } from "../lar/chore-fields";
@@ -32,6 +33,7 @@ import { MoneyCard, MoneyUnread } from "../money-card";
 import { Latest, readLatest } from "../registros/latest";
 import { TalkRow } from "../talk-row";
 import { Place, TodayGrid, place } from "../today-grid";
+import { WorkToday } from "../trabalho/today";
 import { TripCard } from "../trip-card";
 
 /** How far "Próximos dias" looks, and how many rows are seen before the fold. */
@@ -53,6 +55,8 @@ export default async function TodayPage() {
   const board = early(Promise.all([readBoard(db), readTicked(db, DONE_SHOWN)]));
   const latest = early(readLatest(db));
   const expiries = early(readExpiries(db, { all: false }));
+  /** What is open of work, the first by its day: one read, and none for who has nothing of it. */
+  const work = early(worksAnywhere().then((works) => (works ? readItems(db, { status: "open", limit: 3 }) : [])));
   const [reminders, chores, turns, dates, members, owners, trips, hidden, launched] = await Promise.all([
     openReminders(db),
     activeChores(db),
@@ -63,7 +67,7 @@ export default async function TodayPage() {
     readTrips(db).catch((error: unknown) => (console.error(error), null)),
     amountHidden(),
     isMember().then((member) => member && anyMoney(db)),
-    Promise.allSettled([expiries]),
+    Promise.allSettled([expiries, work]),
   ]);
   // Read apart, and only now: it is the heaviest read of the page, which would wait longer for its own if they went together.
   const money = launched ? early(readMoney(db, today.slice(0, 7))) : null;
@@ -167,6 +171,9 @@ export default async function TodayPage() {
               </PersonFold>
             ))}
           </Block>
+          <Part what="Não consegui ler o que está aberto no trabalho." safe="As demandas estão guardadas." read={work}>
+            {(items) => <WorkToday items={items} today={today} />}
+          </Part>
         </Place>
 
         {hasTrip ? <Place at={place.trip}>{trip ? <TripCard db={db} trip={trip} today={today} /> : <p className="text-meta text-muted">Não consegui ver se há uma viagem perto.</p>}</Place> : null}

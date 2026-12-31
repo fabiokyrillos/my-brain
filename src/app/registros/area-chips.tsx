@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { button, pill } from "@/components/button";
+import { button, chipLine, pill } from "@/components/button";
 import { useCloseSheet } from "@/components/dialog";
 import { LinkPending } from "@/components/link-pending";
 import { onItsWay } from "@/components/over";
 import { Opener } from "@/components/sheet";
-import { type Tab, chipLine, useInView } from "@/components/tabs";
+import { type Tab, useInView } from "@/components/tabs";
 import { COMPUTER } from "@/lib/computer";
 
 type Chip = Tab & { count?: number };

@@ -11,15 +11,15 @@ const labels = (address: string) => pagesOf(...at(address)).map((p) => p.label);
 const inUse = (address: string) => pagesOf(...at(address)).filter((p) => p.active).map((p) => p.label);
 
 test("an address is of one area, and Hoje is only its own page", () => {
-  const areas = ["/", "/financas", "/financas/novo", "/lar", "/nos?viagem=a", "/registros", "/lembretes", "/mais/arrumar", "/mais/subcategorias", "/mais", "/mais/calendario", "/mais/exportar", "/pendencias", "/novidades", "/financasx"];
-  assert.deepEqual(areas.map((a) => areaOf(at(a)[0])?.label ?? null), ["Hoje", "Finanças", "Finanças", "Casa", "Nós", "Registros", "Lembretes", "Finanças", "Finanças", "Conta", "Conta", "Conta", null, null, null]);
+  const areas = ["/", "/financas", "/financas/novo", "/lar", "/nos?viagem=a", "/trabalho", "/trabalho/empresas", "/registros", "/lembretes", "/mais/arrumar", "/mais/subcategorias", "/mais", "/mais/calendario", "/mais/exportar", "/pendencias", "/novidades", "/financasx"];
+  assert.deepEqual(areas.map((a) => areaOf(at(a)[0])?.label ?? null), ["Hoje", "Finanças", "Finanças", "Casa", "Nós", "Trabalho", "Trabalho", "Registros", "Lembretes", "Finanças", "Finanças", "Conta", "Conta", "Conta", null, null, null]);
 });
 
 test("the pages of an area, and none where it is a single page", () => {
   assert.deepEqual(labels("/financas"), ["Resumo", "Lançamentos", "Análise", "Compromissos"]);
   assert.deepEqual(labels("/lar"), ["Tarefas", "Compras", "Datas"]);
   assert.deepEqual(labels("/nos"), ["Viagens", "Cidades", "Lugares", "Retrospectiva"]);
-  for (const address of ["/", "/registros", "/lembretes", "/mais", "/mais/calendario", "/pendencias"]) assert.deepEqual(labels(address), []);
+  for (const address of ["/", "/trabalho", "/trabalho/empresas", "/registros", "/lembretes", "/mais", "/mais/calendario", "/pendencias"]) assert.deepEqual(labels(address), []);
 });
 
 test("one page is in use at most", () => {
@@ -58,8 +58,8 @@ test("the pages of Finanças lead to how each was left, and Compromissos to the 
 });
 
 test("what is inside an area has it as the first step of its way", () => {
-  const inside = ["/financas/compromissos", "/financas/novo", "/mais/arrumar", "/mais/exportar", "/nos?viagem=a", "/nos?ver=lugares&lugar=a", "/nos?ver=viagens&lista=paises", "/nos?ver=viagens&visao=custos&ordem=recente", "/nos?ver=viagens&lista=cidades&fotos=1", "/registros?id=a", "/registros?novo=1"];
-  const not = ["/", "/financas", "/lar?ver=datas", "/nos", "/nos?ver=viagens&visao=feitas", "/nos?ver=viagens&lista=cidades", "/nos?ver=viagens&lista=cidades&fotos=0", "/nos?ver=viagens&lista=cidades&visao=custos", "/registros?q=pao", "/mais", "/pendencias"];
+  const inside = ["/trabalho?id=a", "/trabalho?novo=1", "/trabalho/empresas", "/financas/compromissos", "/financas/novo", "/mais/arrumar", "/mais/exportar", "/nos?viagem=a", "/nos?ver=lugares&lugar=a", "/nos?ver=viagens&lista=paises", "/nos?ver=viagens&visao=custos&ordem=recente", "/nos?ver=viagens&lista=cidades&fotos=1", "/registros?id=a", "/registros?novo=1"];
+  const not = ["/", "/trabalho", "/trabalho?empresa=a&visao=reunioes", "/financas", "/lar?ver=datas", "/nos", "/nos?ver=viagens&visao=feitas", "/nos?ver=viagens&lista=cidades", "/nos?ver=viagens&lista=cidades&fotos=0", "/nos?ver=viagens&lista=cidades&visao=custos", "/registros?q=pao", "/mais", "/pendencias"];
   assert.deepEqual(inside.filter((a) => !isInside(...at(a))), []);
   assert.deepEqual(not.filter((a) => isInside(...at(a))), []);
 });

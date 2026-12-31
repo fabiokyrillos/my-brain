@@ -11,22 +11,25 @@ import { Dots } from "./dots";
 import { Icon, type IconName } from "./icons";
 import { LinkPending } from "./link-pending";
 import { pressArea, usePressedArea } from "./pressed-area";
-import { useTalk } from "./shell";
+import { useTalk, useWorks } from "./shell";
 import { SubmitButton } from "./submit-button";
 import { VersionLink } from "./version";
 import { AREAS, type AreaHref, isInside, isOf, isUnder } from "@/lib/areas";
 import { buttonName } from "@/lib/talk";
 
-const ICONS: Record<AreaHref, IconName> = { "/": "today", "/financas": "money", "/lar": "house", "/nos": "us", "/registros": "entries", "/lembretes": "clock", "/mais": "person" };
+const ICONS: Record<AreaHref, IconName> = { "/": "today", "/financas": "money", "/lar": "house", "/nos": "us", "/trabalho": "work", "/registros": "entries", "/lembretes": "clock", "/mais": "person" };
 /** The four of the bar of a phone, which has the conversation in their middle; the rail of a computer has all but the last, which stands at its foot. */
 const BAR = AREAS.slice(0, 4);
 const RAIL = AREAS.slice(0, -1);
 const MIDDLE = 2;
+/** Only who has a company, or something of work, has it in the rail; anyone else has the way to it in Conta. */
+const WORK = "/trabalho";
 
 /** The app's navigation, on every page but the sign-in: a bar at the foot of a phone, a rail on a computer. */
 export function Nav({ member }: { member: React.ReactNode }) {
   const path = usePathname();
   const { open, working, news, unseen, pending } = useTalk();
+  const works = useWorks();
   const isIn = useIsIn(path);
   if (path === "/login") return null;
 
@@ -76,7 +79,7 @@ export function Nav({ member }: { member: React.ReactNode }) {
         <div className="fixed inset-y-0 left-0 z-bar flex w-(--rail) flex-col gap-6 overflow-y-auto bg-night p-3 text-on-night phone:hidden [&_.text-muted]:text-on-night-muted">
           <p className="px-3 pt-3 font-display text-title-1 font-extrabold">My Brain</p>
           <ul className="flex flex-col gap-0.5">
-            {RAIL.map((area) => (
+            {RAIL.filter((area) => area.href !== WORK || works || isOf(WORK, path)).map((area) => (
               <li key={area.href}>
                 <Suspense fallback={<RailLink area={area} active={isOf(area.href, path)} look={isIn(area.href)} />}>
                   <Area area={area} />

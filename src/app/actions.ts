@@ -6,7 +6,7 @@ import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
 import { deleteNote, saveNote, tickNote } from "@/lib/board";
-import { confirmSuggestion, dismissSuggestion, reopenSuggestion } from "@/lib/data";
+import { confirmSuggestion, dismissSuggestion, dropSuggestionsOf, reopenSuggestion } from "@/lib/data";
 import { undoRecord } from "@/lib/entry-files";
 import { HAS_FILES } from "@/lib/files";
 import { HOUSE_KEYS, addItem, undoHouse } from "@/lib/house";
@@ -34,6 +34,7 @@ export async function undoEntry(_: string | null, formData: FormData): Promise<s
   // Not renewed: the card would come back without its "Desfazer", and without these words.
   if (undone === "files") return HAS_FILES;
   if (undone === "failed") return NOT_UNDONE;
+  await dropSuggestionsOf(supabase, [idOf(formData)]);
   refresh();
   return null;
 }
@@ -78,7 +79,7 @@ export async function undoHouseChip(_: string | null, formData: FormData): Promi
   return result && "error" in result ? result.error : null;
 }
 
-/** "Desfazer" on a moment, a visit, a place, a trip, a tip or a note of the board: the chip names the message and the position, the message says what was done. */
+/** "Desfazer" on a moment, a visit, a place, a trip, a tip, a note of the board or something of work: the chip names the message and the position, the message says what was done. */
 export async function undoUsChip(_: string | null, formData: FormData): Promise<string | null> {
   const { supabase } = await requireSession();
   const { data } = await supabase.from("messages").select("data").eq("id", idOf(formData)).maybeSingle();

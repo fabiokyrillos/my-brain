@@ -127,7 +127,7 @@ export function aboutOf(form: Form, timeZone: string) {
 }
 
 /** What a form begins with. `at`: its local minute. */
-export type Began = { kind: Kind; area: Area | null; at: string; warn: number };
+export type Began = { kind: Kind; area: Area | null; at: string; warn: number; companies?: Record<string, string> };
 
 /** What "Mais detalhes" holds that is not what the form began with, in words ("Fato", "Casa", "vence em 11 de junho"); none when it was left alone. A field that the form does not have there says nothing. */
 export function filledIn(form: Form, began: Began, today: string): string[] {
@@ -139,6 +139,9 @@ export function filledIn(form: Form, began: Began, today: string): string[] {
     get(form, "summary").trim() && `“${get(form, "summary").trim()}”`,
     kind && kind !== began.kind && KINDS[kind],
     has("area") && area !== began.area && (area ? AREAS[area] : "sem área"),
+    began.companies?.[get(form, "company_id")],
+    get(form, "asker").trim() && `quem pediu: ${get(form, "asker").trim()}`,
+    isDate(get(form, "due_on")) && `até ${longDay(get(form, "due_on"), year)}`,
     isDate(day) && at !== began.at && `${longDay(day, year)}, ${time}`,
     isDate(expires) && `vence em ${longDay(expires, year)}`,
     warn !== began.warn && (warn === 0 ? "aviso no dia" : `aviso ${counted(warn, "dia", "dias")} antes`),

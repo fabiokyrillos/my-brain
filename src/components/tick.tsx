@@ -6,6 +6,7 @@ import { markBought, markDone, returnToList, undoDone } from "@/app/lar/actions"
 import { reopenReminder, updateReminder } from "@/app/lembretes/actions";
 import { markJar } from "@/app/nos/actions";
 import { setTipStatus } from "@/app/nos/tip-actions";
+import { markDemand } from "@/app/trabalho/actions";
 import { button as looks } from "./button";
 import { OFFLINE, useSay } from "./done-line";
 import { Icon } from "./icons";
@@ -60,6 +61,13 @@ const KINDS = {
     async run(id: string): Promise<Outcome> {
       const error = await markBought(null, formOf({ id }));
       return error ? { error } : { undo: () => returnToList(null, formOf({ id })) };
+    },
+  },
+  demand: {
+    text: "Demanda concluída",
+    async run(id: string): Promise<Outcome> {
+      const error = await markDemand(null, formOf({ id, done: "1" }));
+      return error ? { error } : { undo: () => markDemand(null, formOf({ id, done: "" })) };
     },
   },
   moment: {
@@ -124,13 +132,20 @@ export function WayOut({ id, title, label, said, inside, run }: { id?: string; t
   );
 }
 
-/** The same on the page of a tip, in words: one large button, and once it is done a quiet one that puts it back. Each says what was done, with "Desfazer". */
-export function TipDone({ id, title, done }: { id: string; title: string; done: boolean }) {
+/** What stays in view when it is done: how it is marked, and put back, and what is said of each. */
+const STAYS = {
+  tip: { mark: (id: string, to: boolean) => setTipStatus(null, formOf({ id, status: to ? "done" : "want" })), did: KINDS.tip.text, back: "Dica por fazer", yes: "Já fizemos", no: "Ainda não fizemos" },
+  demand: { mark: (id: string, to: boolean) => markDemand(null, formOf({ id, done: to ? "1" : "" })), did: KINDS.demand.text, back: "Demanda aberta de novo", yes: "Já fiz", no: "Ainda não fiz" },
+};
+
+/** The same on the page of a tip or of a demand, in words: one large button, and once it is done a quiet one that puts it back. Each says what was done, with "Desfazer". */
+export function DoneButton({ kind, id, title, done }: { kind: keyof typeof STAYS; id: string; title: string; done: boolean }) {
   const say = useSay();
   const [now, show] = useOptimistic(done);
   const [pending, start] = useTransition();
   const [failed, setFailed] = useState<string | null>(null);
-  const mark = (to: boolean) => setTipStatus(null, formOf({ id, status: to ? "done" : "want" }));
+  const { did, back, yes, no } = STAYS[kind];
+  const mark = (to: boolean) => STAYS[kind].mark(id, to);
   const press = () => {
     if (pending) return;
     const to = !done;
@@ -140,14 +155,14 @@ export function TipDone({ id, title, done }: { id: string; title: string; done: 
       show(to);
       const error = await mark(to).catch(() => OFFLINE);
       if (error) setFailed(error);
-      else say({ text: to ? KINDS.tip.text : "Dica por fazer", undo: () => mark(!to) });
+      else say({ text: to ? did : back, undo: () => mark(!to) });
     });
   };
   return (
     <div className="flex flex-col gap-2">
-      <button type="button" aria-label={`${now ? "Ainda não fizemos" : "Já fizemos"}: ${title}`} aria-disabled={pending} aria-busy={pending} onClick={press} className={now ? `${looks.tonal} self-start` : `${looks.primary} min-h-field desk:self-start`}>
+      <button type="button" aria-label={`${now ? no : yes}: ${title}`} aria-disabled={pending} aria-busy={pending} onClick={press} className={now ? `${looks.tonal} self-start` : `${looks.primary} min-h-field desk:self-start`}>
         {now ? null : <Icon name="check" size={20} stroke={2.6} className="text-sun" />}
-        {now ? "Ainda não fizemos" : "Já fizemos"}
+        {now ? no : yes}
       </button>
       {failed ? (
         <Notice kind="danger" role="alert">
@@ -158,8 +173,8 @@ export function TipDone({ id, title, done }: { id: string; title: string; done: 
   );
 }
 
-/** A Tick on a tip that stays in view when it is done: pressing again puts it back. */
-export function TipTick({ id, title, done }: { id: string; title: string; done: boolean }) {
+/** A Tick on something that stays in view when it is done, a tip or what is of a meeting: pressing again puts it back. */
+export function StayTick({ kind, id, title, done }: { kind: keyof typeof STAYS; id: string; title: string; done: boolean }) {
   const say = useSay();
   const [checked, check] = useOptimistic(done);
   const [, start] = useTransition();
@@ -171,7 +186,7 @@ export function TipTick({ id, title, done }: { id: string; title: string; done: 
     setFailed(null);
     start(async () => {
       check(!checked);
-      const error = await setTipStatus(null, formOf({ id, status: checked ? "want" : "done" })).catch(() => OFFLINE);
+      const error = await STAYS[kind].mark(id, !checked).catch(() => OFFLINE);
       const row = rowOf(button.current);
       if (error && row) setFailed({ error, row });
       else if (error) say({ error, retry: press });

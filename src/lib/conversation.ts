@@ -69,7 +69,7 @@ export async function storeAnswer(db: SupabaseClient, conversationId: string, co
   return true;
 }
 
-const NAMED = { trip: ["trips", "title"], city: ["cities", "name"], tip: ["city_tips", "title"], place: ["places", "name"] } as const;
+const NAMED = { trip: ["trips", "title"], city: ["cities", "name"], tip: ["city_tips", "title"], place: ["places", "name"], company: ["companies", "name"] } as const;
 /** What the page that the browser names is, in words made here, with only the names that the member may read. Null when there is nothing to say of it, or it could not be read. */
 export async function readAbout({ supabase: db, timezone }: Session, where: Where | null): Promise<About | null> {
   if (!where) return null;
@@ -83,6 +83,11 @@ export async function readAbout({ supabase: db, timezone }: Session, where: Wher
       categories: () => readCategories(db),
       name: (thing, id) => one(NAMED[thing], id),
       shared: async (id) => (await one(["entries", "visibility"], id)) === "household",
+      companyOf: async (id) => {
+        const { data, error } = await db.from("entries").select("companies!entries_company(name)").eq("id", id).maybeSingle();
+        if (error) throw new Error(`entries failed (${error.code})`);
+        return (data?.companies as unknown as { name: string } | null)?.name ?? null;
+      },
     });
   } catch (error) {
     console.error("what a conversation is about could not be read", error instanceof Error ? error.message : error);

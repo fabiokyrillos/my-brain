@@ -1,5 +1,6 @@
 "use server";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/session";
@@ -8,9 +9,33 @@ import { aboutOf, namesOf, textProblem, typedText } from "@/lib/entries";
 import { NO_DAY, expiryIn, readPurchase } from "@/lib/expiries";
 import { finishFile, removeEntry, removeFile, startFile, undoRecord } from "@/lib/entry-files";
 import { isId } from "@/lib/text";
-import { localMinute } from "@/lib/time";
+import { isDate, localMinute } from "@/lib/time";
+import { NAME_MAX, isDemand, isOfWork } from "@/lib/work";
+import { namedAtWork, peopleIn } from "@/lib/work-writes";
 
 const NOT_SAVED = "Não consegui salvar o registro. Tente de novo.";
+
+/**
+ * What a form says of work: nothing for a record that is not of it, or that is of the two; and only what was asked, or
+ * promised, has who asked and a day. A shared record that names a person of a company is refused: only the member sees that.
+ */
+async function workIn(db: SupabaseClient, userId: string, form: FormData, about: { area: string | null; kind: string; visibility: string }) {
+  if (about.visibility === "household") {
+    const name = await namedAtWork(db, userId, namesOf(form));
+    if (name) return { error: `${name} é de uma empresa, e só você vê o que é de trabalho. Tire o nome ou deixe o registro “Só meu”.` };
+  }
+  if (!isOfWork(about)) return { company_id: null, asked_by: null, due_on: null };
+  const [company, asker, due] = ["company_id", "asker", "due_on"].map((name) => String(form.get(name) ?? "").trim());
+  const company_id = isId(company) ? company : null;
+  if (!isDemand(about.kind)) return { company_id, asked_by: null, due_on: null };
+  const people = await peopleIn(db, userId, asker ? [asker.slice(0, NAME_MAX)] : [], company_id);
+  if ("error" in people) return people;
+  return { company_id, asked_by: people.of.get(asker.slice(0, NAME_MAX)) ?? null, due_on: isDate(due) ? due : null };
+}
+/** Who asked is one of its people. */
+const addAsker = async (db: SupabaseClient, entry_id: string, person_id: string | null) => {
+  if (person_id) await db.from("entry_people").upsert({ entry_id, person_id });
+};
 
 /**
  * A record written by hand: what the form says, and nothing made of it. Answers a line for the person when it was not
@@ -31,13 +56,16 @@ export async function createEntry(id: string, formData: FormData): Promise<strin
   if (purchase === undefined) return NOT_SAVED;
 
   const { occurred_at, ...about } = aboutOf(formData, timezone);
-  const row = { ...about, ...expiry, transaction_id: purchase?.id ?? null, id, owner_id: userId, source: "app", raw_text, occurred_at: occurred_at ?? new Date().toISOString() };
+  const work = await workIn(supabase, userId, formData, about);
+  if ("error" in work) return work.error;
+  const row = { ...about, ...expiry, ...work, transaction_id: purchase?.id ?? null, id, owner_id: userId, source: "app", raw_text, occurred_at: occurred_at ?? new Date().toISOString() };
   let { error } = await supabase.from("entries").insert(row);
   // It was saved before, and the answer was lost on its way: what the form says now takes the place of that one.
   if (error?.code === "23505" && (await undoRecord(supabase, id)) === "undone") ({ error } = await supabase.from("entries").insert(row));
   if (error) return NOT_SAVED;
 
   await setEntryPeople(supabase, userId, id, namesOf(formData), about.visibility);
+  await addAsker(supabase, id, work.asked_by);
   await embedEntry(supabase, id, about.summary, raw_text);
   // Or the browser's "back" would show the list, and Hoje, without it.
   refresh();
@@ -48,23 +76,37 @@ export async function createEntry(id: string, formData: FormData): Promise<strin
 export async function updateEntry(_: string | null, formData: FormData): Promise<string | null> {
   const { supabase, userId, timezone } = await requireSession();
   const id = String(formData.get("id") ?? "");
-  const { data: entry, error: unread } = await supabase.from("entries").select("id, summary, raw_text, occurred_at").eq("id", id).maybeSingle();
+  const { data: entry, error: unread } = await supabase.from("entries").select("id, kind, summary, raw_text, occurred_at, company_id, asked_by, asker:people!entries_asked_by(name)").eq("id", id).maybeSingle();
   if (unread) return NOT_SAVED;
   if (!entry) return "Esse registro não existe mais.";
   const expiry = expiryIn(formData);
   if (!expiry) return NO_DAY;
 
-  const { occurred_at, ...about } = aboutOf(formData, timezone);
+  const { occurred_at, ...said } = aboutOf(formData, timezone);
+  // A meeting stays one, and nothing else becomes one by a form.
+  const about = { ...said, kind: entry.kind === "meeting" || said.kind === "meeting" ? (entry.kind as typeof said.kind) : said.kind };
   const { summary, visibility } = about;
+  const work = await workIn(supabase, userId, formData, about);
+  if ("error" in work) return work.error;
   // The field holds no seconds: left as it was, it writes nothing.
   const moved = occurred_at && localMinute(occurred_at, timezone) !== localMinute(entry.occurred_at, timezone);
   const { error } = await supabase
     .from("entries")
-    .update({ ...about, ...expiry, ...(moved ? { occurred_at } : {}) })
+    .update({ ...about, ...expiry, ...work, ...(isOfWork(about) ? {} : { meeting_id: null }), ...(isDemand(about.kind) ? {} : { done_at: null }), ...(moved ? { occurred_at } : {}) })
     .eq("id", id);
   if (error) return NOT_SAVED;
 
-  await setEntryPeople(supabase, userId, id, namesOf(formData), visibility);
+  // What came out of a meeting is of the company of it.
+  if (entry.kind === "meeting" && work.company_id !== entry.company_id) await supabase.from("entries").update({ company_id: work.company_id }).eq("meeting_id", id);
+  const before = work.asked_by !== entry.asked_by ? (entry.asker as unknown as { name: string } | null)?.name : null;
+  await setEntryPeople(
+    supabase,
+    userId,
+    id,
+    namesOf(formData).filter((n) => n !== before),
+    visibility,
+  );
+  await addAsker(supabase, id, work.asked_by);
   if (summary !== entry.summary) await embedEntry(supabase, id, summary, entry.raw_text);
   refresh();
   return null;

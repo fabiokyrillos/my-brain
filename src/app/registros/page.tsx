@@ -12,6 +12,7 @@ import { ClearLink } from "@/components/clear-link";
 import { Field, Select, inputClass, pairClass } from "@/components/fields";
 import { LiveForm, LiveSearch, Results, SearchBar } from "@/components/live-form";
 import { Page, PageHead } from "@/components/page";
+import { readCompanies } from "@/lib/work";
 import { AreaChips } from "./area-chips";
 import { Beside, NEW } from "./beside";
 import { First } from "./first";
@@ -67,7 +68,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
   const ate = asked.before ? param("ate") : "";
   if (person && param("person") !== person.ids[0]) redirect(href({ ate, ...keep }));
 
-  const [read, start] = await Promise.all([readList(session, asked), readStart(session.supabase, novo)]);
+  const [read, start, companies] = await Promise.all([readList(session, asked), readStart(session.supabase, novo), writing ? readCompanies(session.supabase) : []]);
   const inFilter = [from, to, kind, asked.people].filter(Boolean).length;
   const filtered = inFilter > 0 || area !== null;
   const none = !q && !filtered && read.many === 0;
@@ -130,7 +131,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Sear
       <Beside
         open={open ?? (writing ? NEW : null)}
         list={list}
-        record={open ? <OneRecord session={session} id={open} list={href({ ate }).split("?")[1] ?? ""} /> : writing ? <NewEntry key={novo} list={href({ ate })} start={start} now={localMinute(new Date(), session.timezone)} /> : null}
+        record={open ? <OneRecord session={session} id={open} list={href({ ate }).split("?")[1] ?? ""} /> : writing ? <NewEntry key={novo} list={href({ ate })} start={start} companies={Object.fromEntries(companies.filter((c) => !c.ended_on).map((c) => [c.id, c.name]))} now={localMinute(new Date(), session.timezone)} /> : null}
       />
     </Page>
   );
