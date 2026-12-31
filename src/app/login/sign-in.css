@@ -1,0 +1,210 @@
+/* "Entrar" (docs/REDESIGN.md, section 36): the size of the picture, and what the sun does. Which field has the focus is asked
+   of the page itself (`data-mail`, `data-secret`: the password and its eye), so that nothing is late or lost before the
+   scripts are there; `data-mood`, `data-seen` and `--typed` come from `sign-in.tsx`. */
+
+[data-mood] {
+  --tall: min(17rem, 34dvh);
+  /* With the keyboard of a phone up. */
+  --low: min(10.5rem, 33dvh, var(--tall));
+  --drop: calc(var(--tall) - var(--low));
+  --hand: color-mix(in srgb, var(--color-sun) 58%, var(--color-warning-mark));
+}
+[data-picture] {
+  height: calc(var(--tall) + var(--safe-top));
+}
+:is([data-sky], [data-houses]) {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: calc(var(--tall) + var(--safe-top));
+  overflow: visible;
+  pointer-events: none;
+}
+[data-houses] {
+  .far {
+    fill: color-mix(in srgb, var(--color-on-night) 11%, var(--color-night));
+  }
+  .near {
+    fill: color-mix(in srgb, var(--color-on-night) 12%, var(--color-night));
+  }
+  .middle {
+    fill: color-mix(in srgb, var(--color-on-night) 20%, var(--color-night));
+  }
+}
+[data-hand] {
+  .palm {
+    fill: var(--hand);
+  }
+  .thumb {
+    stroke: var(--hand);
+  }
+  .finger {
+    fill: var(--hand);
+    stroke: color-mix(in srgb, var(--color-sun) 22%, var(--color-warning-mark));
+  }
+}
+/* What the browser brings into sight in this page has no bar over it nor under it. */
+[data-side] :is(input, button) {
+  scroll-margin-block: 1rem;
+}
+
+@media (width >= 64rem) and (pointer: fine) {
+  [data-picture] {
+    height: auto;
+  }
+  :is([data-sky], [data-houses]) {
+    height: 100%;
+  }
+}
+/* A phone, while somebody writes: the picture gives its room to the form, and the sun and the houses come down with it. */
+@media not ((width >= 64rem) and (pointer: fine)) {
+  [data-mood]:has(:is([data-mail], [data-secret]):focus) {
+    [data-picture] {
+      height: calc(var(--low) + var(--safe-top));
+    }
+    [data-sky] {
+      transform: translateY(calc(var(--drop) * 0.9));
+    }
+    [data-houses] {
+      transform: translateY(calc(var(--drop) * 0.94));
+    }
+    [data-side] {
+      padding-top: 1.125rem;
+    }
+    :is([data-stack], form) {
+      gap: 0.75rem;
+    }
+    h1 {
+      font-size: 1.375rem;
+      line-height: 1.625rem;
+    }
+  }
+}
+
+/* The eyes: on the form, on what is typed in the e-mail, and on the password when it is shown. The form is under the picture, or at its right. */
+[data-look] {
+  transform: translate(0, 1.5px);
+}
+[data-mood]:has([data-mail]:focus) [data-look] {
+  transform: translate(calc(-4px + var(--typed) * 1px / 3), 4px);
+}
+[data-mood][data-seen]:has([data-secret]:focus) [data-look] {
+  transform: translate(-2px, 4px);
+}
+@media (width >= 64rem) and (pointer: fine) {
+  [data-look] {
+    transform: translate(2.5px, 1px);
+  }
+  [data-mood]:has([data-mail]:focus) [data-look] {
+    transform: translate(4.4px, calc(-1px + var(--typed) * 1px / 8));
+  }
+  [data-mood][data-seen]:has([data-secret]:focus) [data-look] {
+    transform: translate(4.4px, 2px);
+  }
+}
+[data-lid] {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  transform: scaleY(0);
+}
+
+/* The hands rest behind the houses. They cover the eyes on the password; with it shown, the right one opens its fingers. */
+[data-hand="left"] {
+  transform: translate(-46px, 150px);
+}
+[data-hand="right"] {
+  transform: translate(46px, 150px);
+}
+[data-mood]:has([data-secret]:focus) [data-hand] {
+  transform: none;
+}
+[data-fingers] {
+  transform-origin: 0 11px;
+}
+[data-mood][data-seen]:has([data-secret]:focus) [data-hand="right"] {
+  transform: translate(3px, 5px);
+  [data-fingers="outer"] {
+    transform: translate(-3px, 1px) rotate(-24deg);
+  }
+  [data-fingers="inner"] {
+    transform: translate(3px, 1px) rotate(24deg);
+  }
+}
+
+[data-mouth] {
+  opacity: 0;
+}
+[data-mood="wrong"] [data-mouth="sad"],
+[data-mood]:is([data-mood="sending"], [data-mood="silent"], [data-mood="many"]) [data-mouth="oh"],
+[data-mood]:is([data-mood="calm"], [data-mood="in"]) [data-mouth="smile"] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-picture] {
+    transition: height 350ms cubic-bezier(0.3, 0.9, 0.4, 1);
+  }
+  :is([data-sky], [data-houses]) {
+    transition: transform 350ms cubic-bezier(0.3, 0.9, 0.4, 1);
+  }
+  [data-side],
+  :is([data-stack], [data-stack] form) {
+    transition:
+      padding 300ms,
+      gap 300ms;
+  }
+  [data-stack] h1 {
+    transition:
+      font-size 300ms,
+      line-height 300ms;
+  }
+  [data-look] {
+    transition: transform 160ms ease-out;
+  }
+  [data-hand] {
+    transition: transform 380ms cubic-bezier(0.2, 1.35, 0.4, 1);
+  }
+  [data-hand="right"] {
+    transition-delay: 50ms;
+  }
+  [data-fingers] {
+    transition: transform 250ms cubic-bezier(0.2, 1.5, 0.4, 1);
+  }
+  [data-mouth] {
+    transition: opacity 150ms;
+  }
+  [data-lid] {
+    animation: sun-blink 4.6s infinite;
+  }
+  [data-mood="wrong"] [data-face] {
+    animation: sun-no 550ms ease-in-out;
+  }
+  [data-mood="in"] [data-body] {
+    animation: sun-hop 600ms ease-out;
+  }
+}
+@keyframes sun-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(0);
+  }
+  97% {
+    transform: scaleY(1);
+  }
+}
+@keyframes sun-no {
+  20%,
+  60% {
+    transform: translateX(-8px);
+  }
+  40%,
+  80% {
+    transform: translateX(8px);
+  }
+}
+@keyframes sun-hop {
+  40% {
+    transform: translateY(-12px);
+  }
+}

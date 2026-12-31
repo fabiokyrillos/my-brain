@@ -84,6 +84,8 @@ export type Channel = "app" | "whatsapp";
 /** How a message reached the agent, when not typed in the app. */
 export type Door = { channel: "whatsapp"; externalId: string; data?: Record<string, unknown>; photo?: { name: string; file: Blob }; pdf?: SentPdf; copiesOf: CopyMaker };
 
+/** The demonstration has no key of the model (docs/DEMO.md), and nothing said there is kept as a note. */
+const TALK_OFF = "Na demonstração, a conversa fica desligada.";
 export const PHOTO_LOST = "Não consegui guardar a foto agora. Mande de novo daqui a pouco.";
 
 const ANSWER_FORMAT = {
@@ -163,7 +165,8 @@ export async function handleMessage(session: Session, text: string, conversation
   let sources: string[] = [];
   let failed = false;
   try {
-    ({ reply, sources } = await runModel(session, turn, conversationId, door?.externalId ?? null));
+    if (process.env.NEXT_PUBLIC_DEMO === "1" && !openai()) reply = TALK_OFF;
+    else ({ reply, sources } = await runModel(session, turn, conversationId, door?.externalId ?? null));
   } catch (error) {
     console.error("agent failed", error);
     failed = true;

@@ -515,11 +515,21 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 7. A demand is named by what is to be done, "Mesclar os relatórios", on its own page too, also when that is all that was said: never "Pedido de 27 de dezembro" (phase 68.1).
 8. The area is in the rail after "Nós", and on a phone in "Conta" and in the block of Hoje, only for who has something of work; in "Conta" it is for both. Its scene is a computer that opens.
 
+## 36. Signing in (phase 68.2)
+
+1. "Entrar" is the night with the houses and the sun over them, and the form on the ground of the app: under the picture on a phone, at its right on a computer.
+2. The sun has a face. It blinks; its eyes follow the length of the e-mail; on the password two hands come up from behind the houses and cover them; with the password shown the right hand opens its fingers and one eye looks out; while it is sent, a small "o", which stays when nobody answers; wrong, it shakes its head and is sad until something is typed; in, a hop that the page never waits for.
+3. It is decoration: `aria-hidden`, no press, and nothing is said by it alone. It gets a length and a yes or no, never what was typed.
+4. The eye is in the field, at its right, 44 px, "Mostrar senha" and "Esconder senha"; pressing it moves neither the focus nor the caret.
+5. On a phone, with a field in focus, the picture goes from 272 to 168 px, so that the fields and "Entrar" stand over the keyboard. It never changes its size between a press and its click.
+6. What went wrong is said once, in the notice: red with both fields marked when it is wrong, a warning with nothing marked when there were too many attempts or nobody answers. A field left empty is said at the field.
+7. Reduced motion: every state, with no movement.
+
 ### Every page of the app, and the phase in which it was redone
 
 | Page | Phase |
 | --- | --- |
-| "Entrar" | 63 |
+| "Entrar" | 63; its sun, the eye in the field and what an answer means, 68.2 |
 | "Hoje" | 58 |
 | "Pendências" | 63 |
 | The conversation | 59 |

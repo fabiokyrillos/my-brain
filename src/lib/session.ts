@@ -2,21 +2,25 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createClient } from "@/lib/supabase/server";
+import { whoIs } from "@/lib/supabase/auth-answers";
+import { openClient } from "@/lib/supabase/server";
 import { DEFAULT_TIMEZONE } from "@/lib/time";
 
 /** A member's Supabase client (RLS applies) and profile: from the app's cookies, or opened by the WhatsApp door. */
 export type Session = { supabase: SupabaseClient; userId: string; timezone: string; displayName: string };
 
+type Read = Session & { name: string | null; unread: boolean; works: boolean };
+
 /**
  * The session and the member's row, read once per request: the navigation and the page both ask for them. React's
- * `cache` lasts for that one rendering, so nothing is kept for the next request.
+ * `cache` lasts for that one rendering, so nothing is kept for the next request. "silent": the sign-in service did not
+ * say who it is, right after it had told the proxy.
  */
-export const readSession = cache(async (): Promise<(Session & { name: string | null; unread: boolean; works: boolean }) | null> => {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  const userId = data?.claims?.sub;
-  if (!userId) return null;
+const askSession = cache(async (): Promise<Read | null | "silent"> => {
+  const { supabase, answers } = await openClient();
+  const claims = await whoIs(supabase.auth, answers);
+  if (!claims || claims === "silent") return claims;
+  const userId = claims.sub;
 
   const { data: member, error } = await supabase
     .from("members")
@@ -34,16 +38,24 @@ export const readSession = cache(async (): Promise<(Session & { name: string | n
     supabase,
     userId,
     timezone: (member?.timezone as string | undefined) ?? DEFAULT_TIMEZONE,
-    displayName: name ?? (data.claims.email as string | undefined) ?? "",
+    displayName: name ?? (claims.email as string | undefined) ?? "",
     name,
     unread: error !== null,
     works: Boolean(member?.companies.length || member?.entries.length),
   };
 });
 
-/** The caller's Supabase client (RLS applies) and member profile; sends anyone without a session to /login. */
+/** For the frame of the app, which stands without it. */
+export async function readSession(): Promise<Read | null> {
+  const session = await askSession();
+  return session === "silent" ? null : session;
+}
+
+/** The caller's Supabase client (RLS applies) and member profile. Without a session, /login; when nobody could say, the page fails, and can be tried again. */
 export async function requireSession(): Promise<Session> {
-  return (await readSession()) ?? redirect("/login");
+  const session = await askSession();
+  if (session === "silent") throw new Error("the sign-in did not answer");
+  return session ?? redirect("/login");
 }
 
 /** The same for what only a member of the house has: an account that is not one is sent away as if it had no session. */

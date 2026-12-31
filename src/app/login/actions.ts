@@ -2,18 +2,19 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { type Refusal, refusalOf } from "@/lib/sign-in";
 import { createClient } from "@/lib/supabase/server";
 
-export type LoginState = { error: string | null };
-
-export async function signIn(_prev: LoginState, formData: FormData): Promise<LoginState> {
+/** Signs in and opens Hoje, or says why not. */
+export async function signIn(formData: FormData): Promise<Refusal> {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
-  if (!email || !password) return { error: "Informe e-mail e senha." };
+  // The form does not send them empty.
+  if (!email || !password) return "wrong";
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: "E-mail ou senha incorretos." };
+  if (error) return refusalOf(error);
 
   refresh();
   redirect("/");

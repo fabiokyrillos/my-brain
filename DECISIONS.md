@@ -923,3 +923,9 @@ One line per decision, newest last.
 - 2026-12-31: A demand is kept from what is to be done on ("Mesclar os relatórios"), a decision as a sentence. A promise in doubt is of the one who speaks; what somebody else was to do is a note that says who.
 - 2026-12-31: What a tool wants said whole (that nothing is open, what was promised) is one text that the server writes: the real model left parts of it out when they came as separate fields.
 - 2026-12-31: A meeting already held with somebody of a company is refused once in a turn by `save_entry`, which sends the model to `meeting_save`: with nothing told of the meeting, the real model saved a plain entry, with no company and the wrong day.
+- 2026-12-31: Signing in has three outcomes, and only `invalid_credentials` says that the password is wrong; whatever is not understood is "não está respondendo", with nothing marked and nothing cleared.
+- 2026-12-31: An answer of `/auth/v1/` that is not of Supabase is handed to the library as a 503, which it takes for an outage and keeps the session. While a session is renewed, a JSON 429 is too: the library would drop the session for it. A page waits 4 s for the renewal, and one request 10 s.
+- 2026-12-31: Somebody whose session could not be renewed stays on "Entrar" with the cookies untouched, is told so, and goes to the page they asked for by "Tentar de novo" or by itself on the next address; nothing of the app is shown without a session that was confirmed.
+- 2026-12-31: "Sair" ends the session of that device only.
+- 2026-12-31: The demonstration is another project with the same code, filled by `supabase/demo.sql`, never an account of the real house, where every member reads the money, the trips and the tips.
+- 2026-12-31: With `NEXT_PUBLIC_DEMO=1` and no key of the model the conversation answers one sentence and keeps no note; with no key and no such variable it goes on keeping what was said, as before.

@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { refresh } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { openClient } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
 import { deleteNote, saveNote, tickNote } from "@/lib/board";
 import { confirmSuggestion, dismissSuggestion, dropSuggestionsOf, reopenSuggestion } from "@/lib/data";
@@ -16,8 +16,12 @@ import { oneOf } from "@/lib/vocab";
 import { HIDE_COOKIE } from "./money";
 
 export async function signOut() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
+  const { supabase, answers } = await openClient();
+  // "local": the other devices stay signed in.
+  await answers.within(supabase.auth.signOut({ scope: "local" }));
+  // Whatever the service answered, nobody stays signed in here.
+  const jar = await cookies();
+  for (const { name } of jar.getAll()) if (/^sb-.+-auth-token/.test(name)) jar.delete(name);
   // Nothing that was seen stays in the browser for who signs in next.
   refresh();
   redirect("/login");
