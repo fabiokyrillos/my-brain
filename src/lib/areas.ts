@@ -32,7 +32,7 @@ export const isOf = (href: AreaHref, path: string) => areaOf(path)?.href === hre
 
 const MONEY_TABS: [MoneyTab, string][] = [["resumo", "Resumo"], ["lancamentos", "Lançamentos"], ["analise", "Análise"]];
 /** The three tabs of Finanças, each leading to how it was left. */
-export const moneyTabs = (path: string, asks: Asks, left: Left): AreaPage[] => MONEY_TABS.map(([tab, label]) => ({ href: tabHref(tab, asks, left), label, active: path === TABS[tab] }));
+const moneyTabs = (path: string, asks: Asks, left: Left): AreaPage[] => MONEY_TABS.map(([tab, label]) => ({ href: tabHref(tab, asks, left), label, active: path === TABS[tab] }));
 
 const house = (asks: Asks): AreaPage[] => {
   const view = asks("ver");

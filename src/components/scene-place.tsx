@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { SCENES } from "@/lib/scenes";
 import { watchScenes } from "./scene";
 
-/** Where the scene of an area stands while its page is on its way (`scene.ts`), over the pages and under their tops; it is empty but then. */
+/** Where the scene of a page stands while it is on its way (`scene.ts`), over the pages and under their tops; it is empty but then. */
 export function ScenePlace() {
   const place = useRef<HTMLDivElement>(null);
   const voice = useRef<HTMLParagraphElement>(null);

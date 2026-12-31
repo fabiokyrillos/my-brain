@@ -1,4 +1,4 @@
-/** What the motions of the app share: those of a page (`moves.ts`), of an area (`scene.ts`) and of a photo (`photo-viewer.tsx`). */
+/** What the motions of the app share: those of a page (`moves.ts`), of a page on its way (`scene.ts`) and of a photo (`photo-viewer.tsx`). */
 export const STANDARD = "cubic-bezier(0.2, 0, 0, 1)"; // --ease-standard
 
 export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;

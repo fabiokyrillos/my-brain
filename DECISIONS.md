@@ -909,3 +909,6 @@ One line per decision, newest last.
 - 2026-12-30: An animation never makes a page wait, but for the 400 ms of a scene that is already seen (phase 67).
 - 2026-12-30: The scenes are of the change of area alone, between Hoje, Finanças, Casa and Nós, and only when the page takes more than 200 ms; inside an area the shapes, the photo that grows and the tabs stay as they are.
 - 2026-12-30: The ground of the manifest is the yellow of the mark, for the first moment of the app on a phone; there are no start images for it.
+- 2026-12-30: A scene is of the page on its way, and not of its area, by the coordinator: fifteen of them, also from one tab to another and in Registros and Lembretes. This replaces "of the change of area alone" of phase 67; the times are the same, and a page that is ready has none.
+- 2026-12-30: One thing opened (a trip, a city, a place, a tip, a record) has no scene from anywhere, also from another area, where phase 67 had one: its own picture says where it comes from.
+- 2026-12-30: The opening takes its time once, 2.2 s when the app was closed, whatever the page does, and a press skips it. This replaces "a second at the most" of phase 67.

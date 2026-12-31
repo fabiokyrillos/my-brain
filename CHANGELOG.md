@@ -2,6 +2,11 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.25.0 · média · 2026-12-30
+Cada aba com a sua cena
+- As abas de Finanças, Casa, Nós e das viagens, Registros e Lembretes ganharam animações próprias enquanto carregam.
+- A abertura do app ficou mais longa e mostra o nome. Um toque pula.
+
 ## 4.24.0 · média · 2026-12-30
 Cada área com a sua cena
 - Ao trocar de área, se a página demorar, aparece uma animação dela: o sol, a carteira, a casa ou o balão.
