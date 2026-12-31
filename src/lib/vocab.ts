@@ -82,6 +82,9 @@ export function isCardInstalment(text: string) {
 /** Something to pay by instalments or by invoice, of a card or not: never a reminder that nobody asked for. */
 export const isBill = (text: string) => /(parcela|presta[cç][aã]o|fatura|boleto)/i.test(text);
 
+/** What was asked of the person, or what they promised: the only kinds that can be due, or done. */
+export const isDemand = (kind: string) => kind === "request" || kind === "commitment";
+
 /** Groups and roles that are not people: `people` holds proper names of individuals only. */
 const NOT_PEOPLE = new Set(
   (

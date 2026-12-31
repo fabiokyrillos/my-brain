@@ -512,7 +512,8 @@ Only where there is a mouse, a window of 1024 px and room for a table (38rem of 
 4. A meeting has its name, company and day, who was there as pills, then "O que me pediram", "O que prometi" and "O que decidimos", and on a paper what was told, as it was told.
 5. "Anotar reunião" is two steps in one page: what was told, then "O que entendi", each thing in a card to be corrected or taken out. Nothing is saved before the second.
 6. Hoje has a block with what is late or of today, three lines at the most, and the way to all of it; with neither, one line with how many are open; with none open, nothing.
-7. The area is in the rail after "Nós", and on a phone in "Conta" and in the block of Hoje, only for who has something of work; in "Conta" it is for both. Its scene is a computer that opens.
+7. A demand is named by what is to be done, "Mesclar os relatórios", on its own page too, also when that is all that was said: never "Pedido de 27 de dezembro" (phase 68.1).
+8. The area is in the rail after "Nós", and on a phone in "Conta" and in the block of Hoje, only for who has something of work; in "Conta" it is for both. Its scene is a computer that opens.
 
 ### Every page of the app, and the phase in which it was redone
 

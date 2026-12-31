@@ -140,6 +140,9 @@ test("the name of a record on its page: its own, or what it is and its day when 
   assert.equal(pageTitle(e, RECIFE, "2031-06-01"), "Nota de 5 de maio");
   assert.equal(pageTitle({ ...e, summary: "Trocar a borracha " }, RECIFE, "2032-06-01"), "Nota de 5 de maio de 2031");
   assert.equal(pageTitle({ ...e, summary: "Borracha da porta" }, RECIFE, "2031-06-01"), "Borracha da porta");
+  // What was asked, or promised, is called by its words, though they are all that was said.
+  for (const kind of ["request", "commitment"] as const) assert.equal(pageTitle({ ...e, summary: "Trocar a borracha", kind }, RECIFE, "2031-06-01"), "Trocar a borracha");
+  assert.equal(pageTitle({ ...e, kind: "request" }, RECIFE, "2031-06-01"), "Trocar a borracha");
 });
 
 test("what \"Mais detalhes\" says once something in it was filled in", () => {

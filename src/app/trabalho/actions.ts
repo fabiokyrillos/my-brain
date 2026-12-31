@@ -11,6 +11,7 @@ import { isDate, localMinute, todayLocal, zonedInstant } from "@/lib/time";
 import { oneOf } from "@/lib/vocab";
 import { type Draft, ITEM_KINDS, NAME_MAX, WORK, draftsOf, isDemand, personLabel, readCompanies, readWorkPeople } from "@/lib/work";
 import { deleteCompany, deleteMeeting, makePerson, peopleIn, placePerson, readOwnPeople, saveCompany, saveMeetingOnce, setDone } from "@/lib/work-writes";
+import { inOurWords, newPeople } from "@/lib/work-said";
 
 /** What the pages of work write, as the member. Each action answers with a line for the person when it did not save. */
 
@@ -45,11 +46,13 @@ export async function understand(told: Told): Promise<{ title: string; items: Dr
   if (problem) return { error: problem };
   const [companies, people] = await Promise.all([readCompanies(supabase).catch(() => []), readWorkPeople(supabase).catch(() => [])]);
   const those = told.company ? people.filter((p) => p.company_id === told.company) : people;
-  return (await separate({ text, today: todayLocal(timezone), people: [...String(told.people).split(","), ...those.slice(0, 40).map((p) => personLabel(p, companies))].map((p) => p.trim()).filter(Boolean) })) ?? { title: "", items: null };
+  const there = String(told.people).split(",").map((p) => p.trim()).filter(Boolean);
+  const answer = await separate({ text, today: todayLocal(timezone), people: [...there, ...those.slice(0, 40).map((p) => personLabel(p, companies))] });
+  return answer ? { ...answer, items: inOurWords(answer.items, text, there, { companies, people, company: told.company }) } : { title: "", items: null };
 }
 
-/** Saves a meeting with what was corrected of it, once, however many times it is sent: `form` is chosen by the form. */
-export async function noteMeeting(form: string, told: Told, drafts: Draft[]): Promise<{ error: string } | { id: string }> {
+/** Saves a meeting with what was corrected of it, once, however many times it is sent: `form` is chosen by the form. `made`: who is new, in words. */
+export async function noteMeeting(form: string, told: Told, drafts: Draft[]): Promise<{ error: string } | { id: string; made: string }> {
   const { supabase: db, userId, timezone } = await requireMember();
   const raw = String(told.text).replace(/\r\n/g, "\n");
   const problem = textProblem(raw);
@@ -60,20 +63,20 @@ export async function noteMeeting(form: string, told: Told, drafts: Draft[]): Pr
   const company = isId(String(told.company)) ? told.company : null;
   const items = draftsOf(drafts);
   const there = String(told.people).split(",").map((n) => n.trim()).filter(Boolean).slice(0, 30);
-  const ids = await peopleIn(db, userId, [...there, ...items.map((i) => i.asker).filter(Boolean)], company);
+  const ids = await peopleIn(db, userId, [...there, ...items.map((i) => i.asker).filter(Boolean)], company, true);
   if ("error" in ids) return ids;
   const id = await saveMeetingOnce(db, form, {
     title: String(told.title).trim().slice(0, 300) || null,
     at: zonedInstant(date, time, timezone).toISOString(),
     company,
-    people: there.map((n) => ids.of.get(n)!),
+    people: there.flatMap((n) => ids.of.get(n) ?? []),
     raw,
     source: "app",
-    items: items.map((i) => ({ kind: i.kind, summary: i.summary, asked_by: i.asker ? ids.of.get(i.asker)! : null, due_on: i.due || null })),
+    items: items.map((i) => ({ kind: i.kind, summary: i.summary, asked_by: ids.of.get(i.asker) ?? null, due_on: i.due || null })),
   });
   if (!id) return { error: "Não consegui salvar a reunião. Tente de novo." };
   refresh();
-  return { id };
+  return { id, made: ids.made.length > 0 ? newPeople(ids.made) : "" };
 }
 
 /** What names a meeting, when it was and who was there. What came out of it goes to the same company. */

@@ -8,9 +8,9 @@ import { openai } from "./openai";
 /** "Anotar reunião": one call that separates what the person wrote into items, shown to be corrected before anything is saved. Neither the text nor the answer is logged. */
 
 const ITEM = {
-  kind: { type: "string", enum: ITEM_KINDS, description: "request: asked of the person. commitment: the person promised it. decision: it was decided. note, idea, fact: anything else worth keeping." },
-  summary: { type: "string", description: "One short sentence in Portuguese that stands by itself, with no name of who asked and no day." },
-  asker: { type: ["string", "null"], description: "Who asked: the name, as in people when it is one of them, or the role as written." },
+  kind: { type: "string", enum: ITEM_KINDS, description: "request: asked of the person. commitment: the person who writes promised it; in doubt it is theirs. decision: it was decided. note, idea, fact: anything else worth keeping, and what somebody else was to do, with who." },
+  summary: { type: "string", description: "In Portuguese and in the words of the text, with no name of who asked and no day. A request or a commitment begins with what is to be done, in the infinitive: \"ia mesclar os relatórios\" is \"Mesclar os relatórios\". Any other is a short sentence that stands by itself." },
+  asker: { type: ["string", "null"], description: "Who asked: the name, as in people when it is one of them, or the role as written. Null when nobody is named: \"pediram\", \"o pessoal\", \"tenho que\"." },
   due: { type: ["string", "null"], description: "YYYY-MM-DD, only when a day was said." },
 };
 

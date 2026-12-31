@@ -21,6 +21,7 @@ import { readTipCategories } from "@/lib/tips";
 import { readCities, readTrips } from "@/lib/trips";
 import { type UsDone, readPlaces } from "@/lib/us";
 import { onScreen } from "@/lib/talk-about";
+import { newPeople } from "@/lib/work-said";
 import { yearOf } from "@/lib/year-review";
 
 const HISTORY = 10;
@@ -124,6 +125,7 @@ export async function handleMessage(session: Session, text: string, conversation
     channel,
     rawText: text,
     conversationId,
+    about,
     saved: [],
     reminders: [],
     proposals: [],
@@ -146,6 +148,8 @@ export async function handleMessage(session: Session, text: string, conversation
     us: [],
     asking: false,
     workReminder: false,
+    meetingRefused: false,
+    newPeople: [],
     places: [],
     trips: [],
     cities: [],
@@ -167,6 +171,7 @@ export async function handleMessage(session: Session, text: string, conversation
   }
   await settlePdf(turn, failed);
   reply = withFileWords(reply, turn.files);
+  if (turn.newPeople.length > 0) reply += `\n\n${newPeople(turn.newPeople)}`;
 
   try {
     await afterTurn(turn);
