@@ -17,6 +17,8 @@ export type Turn = {
   channel: "app" | "whatsapp";
   rawText: string;
   conversationId: string;
+  /** The page of the app that the message was sent from, in the words of `aboutOf`. */
+  about: string | null;
   saved: string[];
   reminders: string[];
   proposals: string[];
@@ -53,6 +55,10 @@ export type Turn = {
   asking: boolean;
   /** The one reminder that is offered for what the message said of work. */
   workReminder: boolean;
+  /** An entry was refused once in this turn, as a meeting of work. */
+  meetingRefused: boolean;
+  /** Who was made at work: said after the answer, by the server. */
+  newPeople: string[];
   places: Place[];
   trips: Trip[];
   cities: City[];

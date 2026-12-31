@@ -1,6 +1,6 @@
 import { counted, fold } from "./text.ts";
 import { daysBetween, isDate, localParts, longDay, relativeDay, shortDay, zonedInstant } from "./time.ts";
-import { AREAS, AREA_KEYS, type Area, KINDS, KIND_KEYS, type Kind, oneOf, visibilityOf } from "./vocab.ts";
+import { AREAS, AREA_KEYS, type Area, KINDS, KIND_KEYS, type Kind, isDemand, oneOf, visibilityOf } from "./vocab.ts";
 
 /** The words of the records ("Registros"), how their list is put together (by time, by area, by person), and what its two forms say. Tested in entries.test.ts. */
 
@@ -16,8 +16,9 @@ export function happened(at: string, timeZone: string, today: string) {
   return `${weekday(date)}, ${longDay(date, today.slice(0, 4))}${time === "12:00" ? "" : `, ${time}`}`;
 }
 
-/** The name of its page: the summary, or, when the title is the text itself, what it is and its day ("Nota de 22 de dezembro"), as the text stands whole under it. */
+/** The name of its page: the summary, or, when the title is the text itself, what it is and its day ("Nota de 22 de dezembro"), as the text stands whole under it. What was asked or promised is always named by its words. */
 export function pageTitle(e: { summary: string | null; raw_text: string; kind: Kind; occurred_at: string }, timeZone: string, today: string) {
+  if (isDemand(e.kind)) return entryTitle(e);
   const own = e.summary?.trim() === e.raw_text.trim() ? null : e.summary;
   return own ?? `${KINDS[e.kind]} de ${longDay(localParts(e.occurred_at, timeZone).date, today.slice(0, 4))}`;
 }

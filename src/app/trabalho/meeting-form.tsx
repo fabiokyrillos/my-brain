@@ -57,7 +57,7 @@ function Form({ companies, people, company, now }: { companies: Company[]; peopl
     saved.current = true;
     setDone(true);
     const page = meetingHref(made.id);
-    sayOn(page, { text: said });
+    sayOn(page, { text: [said, made.made].filter(Boolean).join(" ") });
     startTransition(() => router.replace(page));
     return { stays: true };
   };

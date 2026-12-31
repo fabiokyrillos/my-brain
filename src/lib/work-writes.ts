@@ -6,7 +6,8 @@ import { removeEntry, undoRecord } from "@/lib/entry-files";
 import { rows } from "@/lib/house";
 import { idFrom } from "@/lib/ids";
 import { fold } from "@/lib/text";
-import { cleanName, type Company, type ItemKind, NAME_MAX, WORK, type WorkPerson, cleanAliases, isDemand, isRole, itemTitle, peopleNamed, readCompanies } from "@/lib/work";
+import { cleanName, type Company, type ItemKind, NAME_MAX, WORK, type WorkPerson, cleanAliases, isDemand, itemTitle, peopleNamed, readCompanies } from "@/lib/work";
+import { isNobody, isPersonName } from "@/lib/work-said";
 
 /** What is written of work, by the page and by the conversation, always as the member; what a turn of the assistant did there, and its undo. */
 
@@ -85,27 +86,29 @@ export async function makePerson(db: Db, userId: string, said: { name: string; r
   return data as WorkPerson | null;
 }
 
-/** The ids of the people of a form, by the names as they were typed: each is known, or is made, of no company, since the form does not say of which. Nobody is made when one of them is in doubt. */
-export async function peopleIn(db: Db, userId: string, names: string[], company: string | null): Promise<{ of: Map<string, string> } | Refused> {
+/** The ids of the people of a form, by the names as they were typed: each is known, or is made, of no company, since the form does not say of which. Nobody is made when one of them is in doubt. What is no name ("pediram") is refused, or with `leave` left out. `made`: the new ones. */
+export async function peopleIn(db: Db, userId: string, names: string[], company: string | null, leave = false): Promise<{ of: Map<string, string>; made: string[] } | Refused> {
   const of = new Map<string, string>();
-  if (names.length === 0) return { of };
+  const made: string[] = [];
+  if (names.length === 0) return { of, made };
   const [companies, people] = await Promise.all([readCompanies(db), readOwnPeople(db, userId)]);
   const unknown: string[] = [];
   for (const name of new Set(names)) {
     const whole = people.filter((p) => fold(p.name) === fold(name));
-    const found = whole.length > 0 ? whole : peopleNamed(people, companies, name, company);
+    const found = whole.length > 0 ? whole : isNobody(name) ? [] : peopleNamed(people, companies, name, company);
     if (found.length > 1) return { error: `Há mais de uma pessoa que pode ser “${name}”. Escreva o nome completo.` };
     if (found.length === 1) of.set(name, found[0].id);
-    else if (isRole(name)) return { error: `Ainda não sei quem é “${name}”. Escreva o nome.` };
-    else unknown.push(name);
+    else if (isPersonName(name, companies)) unknown.push(name);
+    else if (!leave) return { error: `Ainda não sei quem é “${name}”. Escreva o nome.` };
   }
   for (const name of unknown) {
     const twin = unknown.find((n) => of.has(n) && fold(n) === fold(name));
     const id = twin ? of.get(twin) : (await makePerson(db, userId, { name }))?.id;
     if (!id) return { error: NOT_SAVED };
+    if (!twin) made.push(name);
     of.set(name, id);
   }
-  return { of };
+  return { of, made };
 }
 
 // Meetings and demands ----------------------------------------------------------------------------------------------

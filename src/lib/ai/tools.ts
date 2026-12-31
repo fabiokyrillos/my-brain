@@ -35,7 +35,7 @@ import { NONE, NO_SUBCATEGORY, type Subcategory, matchSubcategory } from "@/lib/
 import { type UsDone, undoUs } from "@/lib/us";
 import { type ReviewRow, WHOLE, blocksOf, readYear, readYearReview, wordsOf } from "@/lib/year-review";
 import { BOARD_HANDLERS, boardTools } from "./board-tools";
-import { WORK_HANDLERS, workTools } from "./work-tools";
+import { WORK_HANDLERS, isMeetingOfWork, workTools } from "./work-tools";
 import { HOUSE_HANDLERS, houseTools } from "./house-tools";
 import { TIP_HANDLERS, tipTools } from "./tip-tools";
 import { TRIP_HANDLERS, tripTools } from "./trip-tools";
@@ -355,6 +355,7 @@ async function saveEntry(turn: Turn, a: Args) {
   const expiry = expirySaid(turn, a, summary);
   if ("error" in expiry) return expiry;
   const day = isDate(a.date) ? a.date : localParts(new Date(), turn.timezone).date;
+  if (await isMeetingOfWork(turn, a, day)) return { error: "Nothing was saved: this is a meeting with somebody of a company, so call meeting_save. Only if it is clearly not of work, call save_entry again." };
   const vis = visibilityOf(a.visibility);
   const { data, error } = await turn.db
     .from("entries")

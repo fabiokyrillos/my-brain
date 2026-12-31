@@ -3,7 +3,7 @@ import { rows } from "./house.ts";
 import { counted, fold, isId } from "./text.ts";
 import { escapeLike } from "./finance.ts";
 import { daysBetween, isDate, localParts, longDay, relativeDay, shortDay, weekdayName } from "./time.ts";
-import { type Kind, oneOf } from "./vocab.ts";
+import { type Kind, isDemand, oneOf } from "./vocab.ts";
 
 /**
  * Work: the companies of a member, the people of each, the meetings and what was asked or promised ("demands"). Its reads,
@@ -78,8 +78,7 @@ export const COMPANIES = `${WORK}/empresas`;
 /** The form of a meeting, with the company that the page is of. */
 export const noteHref = (company: string | null) => `${WORK}?novo=1${company && company !== LOOSE ? `&empresa=${company}` : ""}`;
 
-/** What was asked of the person, or what they promised: the only kinds that can be due, or done. */
-export const isDemand = (kind: string) => kind === "request" || kind === "commitment";
+export { isDemand };
 /** The kinds of what may come out of a meeting. */
 export const ITEM_KINDS = ["request", "commitment", "decision", "note", "idea", "fact"] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
@@ -157,10 +156,10 @@ export const readOverview = (db: Db, today: string) => rows<Overview>(db.rpc("wo
 
 // Finding what was named ---------------------------------------------------------------------------------------------
 
-const wordsOf = (said: string) => fold(said).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+export const wordsOf = (said: string) => fold(said).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 /** The little words before a name or a role: "a Marina", "meu gerente", "na Náutica". */
 const LITTLE = new Set("o a os as um uma meu minha meus minhas nosso nossa nossos nossas seu sua do da dos das de no na nos nas la com para pra pelo pela".split(" "));
-const bare = (said: string) => {
+export const bare = (said: string) => {
   const words = wordsOf(said);
   const from = words.findIndex((w) => !LITTLE.has(w));
   return from < 0 ? words : words.slice(from);
@@ -169,7 +168,7 @@ const bare = (said: string) => {
 const inName = (name: string, words: string[]) => words.length > 0 && words.every((w) => wordsOf(name).includes(w));
 const same = (a: string, b: string) => wordsOf(a).join(" ") === wordsOf(b).join(" ");
 
-const namesOf = (c: Company) => [c.name, ...c.aliases];
+export const namesOf = (c: Company) => [c.name, ...c.aliases];
 /** Whether a company has the name that was said, whole: "a Náutica", "nautica". */
 export const isCalled = (c: Company, said: string) => namesOf(c).some((n) => same(n, said) || bare(n).join(" ") === bare(said).join(" "));
 /** The companies that were meant: by the name or another name, whole, or else by some of its words. */
