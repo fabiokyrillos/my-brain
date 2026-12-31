@@ -14,6 +14,8 @@ export const iconButton = {
   bare: `${round} ${own}`,
   alone: `${round} ${own} bg-sunken`,
   raised: `${round} ${own} raised`,
+  /** On night. */
+  night: `${round} ${own} bg-on-night/15 text-on-night`,
   main: `${round} size-field bg-night text-sun`,
   field: `${round} size-field border border-control bg-card`,
   /** In the top bar of a phone, over the page: a disc to the eye, and all of the bar to the finger. */

@@ -215,6 +215,15 @@
   z-index: 30;
 }
 
+/* As wide as the page has room, past its margins and its widest: a ground of its own, with what is on it still in line with the rest. */
+@utility bleed {
+  margin-inline: calc(50% - 50cqw);
+  padding-inline: calc(50cqw - 50%);
+}
+/* A paper with others under it. */
+@utility peeking {
+  box-shadow: 5px -6px 0 -1px color-mix(in srgb, var(--color-sun) 30%, var(--color-note));
+}
 /* What rises from the page: a white ground, its edge and its shadow. */
 @utility raised {
   border: 1px solid var(--color-line);
@@ -378,14 +387,6 @@
   }
   @media (width >= 64rem) and (pointer: fine) {
     @container page (width < 38rem) {
-      @slot;
-    }
-  }
-}
-/* Three columns of short blocks: Hoje. */
-@custom-variant trio {
-  @media (width >= 64rem) and (pointer: fine) {
-    @container page (width >= 60rem) {
       @slot;
     }
   }

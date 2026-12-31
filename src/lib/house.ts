@@ -71,6 +71,14 @@ export const readDivisionByChore = (db: Db, days: number) =>
 /** The member who always does each chore, by the chore's id, for the forms: null when the two take turns. */
 export const readOwners = async (db: Db) =>
   new Map((await rows<{ id: string; assigned_to: string | null }>(db.from("chores").select("id, assigned_to"), "chore owners")).map((c) => [c.id, c.assigned_to]));
+/** The same for Hoje, with what the member `by` did on a day, in the one read. `id`: of the completion, which is what is undone. */
+export async function readOwnersAndDone(db: Db, by: string, day: string) {
+  const all = await rows<{ id: string; title: string; assigned_to: string | null; chore_completions: { id: string }[] }>(
+    db.from("chores").select("id, title, assigned_to, chore_completions(id)").eq("chore_completions.done_on", day).eq("chore_completions.done_by", by),
+    "chore owners",
+  );
+  return { owners: new Map(all.map((c) => [c.id, c.assigned_to])), done: all.flatMap((c) => c.chore_completions.map(({ id }) => ({ id, title: c.title }))) };
+}
 export const readDates = (db: Db) => rows<HouseDate>(db.rpc("dates_overview"), "dates_overview");
 export const readMembers = cache((db: Db) =>
   rows<HouseMember>(db.from("members").select("id, display_name").order("display_name"), "members"),

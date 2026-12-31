@@ -59,10 +59,23 @@ type Own = Pick<React.ComponentProps<"button">, "tabIndex" | "aria-current" | "a
  * stop of the keyboard; `instead`: tried first, and when it answers true there is no dialog.
  */
 export function EditDialog({ look, name, dock, children, open: first = false, title, own, instead, ...edit }: Edit & { look: keyof typeof LOOKS; name?: string; dock?: Dock; own?: Own; instead?: () => boolean; children?: React.ReactNode }) {
+  const { opener, show, dialog } = useEdit({ title, ...edit }, first);
+  useDocked(dock, { label: name ?? (typeof children === "string" ? children : ""), icon: "pencil" }, show);
+  return (
+    <>
+      <button ref={opener} type="button" aria-haspopup="dialog" aria-label={name} onClick={(e) => instead?.() || show(e.currentTarget)} className={`${LOOKS[look]} ${docked(dock)}`} {...own}>
+        {look === "edit" ? <Icon name="pencil" /> : children}
+      </button>
+      {dialog}
+    </>
+  );
+}
+
+/** What `EditDialog` is made of, for a control that opens something else too: the control (`opener`), what opens the dialog, and the dialog, null while it is closed. */
+export function useEdit({ title, ...edit }: Edit, first = false) {
   const { open, opener, show, closed } = useSheet(first);
   const remember = useLeave(opener);
   const say = useSay();
-  useDocked(dock, { label: name ?? (typeof children === "string" ? children : ""), icon: "pencil" }, show);
   // In something open, a save closes that too, and it says so.
   const outer = useSaved();
   const saved = (what: Done) => {
@@ -72,15 +85,7 @@ export function EditDialog({ look, name, dock, children, open: first = false, ti
     if (!done.removed) followSaved(opener.current);
     say(done);
   };
-
-  return (
-    <>
-      <button ref={opener} type="button" aria-haspopup="dialog" aria-label={name} onClick={(e) => instead?.() || show(e.currentTarget)} className={`${LOOKS[look]} ${docked(dock)}`} {...own}>
-        {look === "edit" ? <Icon name="pencil" /> : children}
-      </button>
-      {open ? <EditSheet title={title} closed={closed} opener={opener} saved={saved} {...edit} /> : null}
-    </>
-  );
+  return { opener, show, dialog: open ? <EditSheet title={title} closed={closed} opener={opener} saved={saved} {...edit} /> : null };
 }
 
 /** The dialog by itself, for what is opened by something else than a control of its own: a region of a map. `saved`: in the place of saying so. */

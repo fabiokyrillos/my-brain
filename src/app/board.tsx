@@ -1,38 +1,66 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
-import { Block, Empty, Row, Rows, WaysBack } from "@/components/block";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Row, Rows, WaysBack } from "@/components/block";
 import { button } from "@/components/button";
 import { DeleteForm, making } from "@/components/delete-form";
 import { EditDialog } from "@/components/edit-dialog";
 import { Checked, inputClass } from "@/components/fields";
-import { Fold } from "@/components/fold";
+import { IconButton } from "@/components/icon-button";
 import { NoticeForm } from "@/components/notice-form";
+import { Closing, Sheet, WholeSheet, useSheet } from "@/components/sheet";
 import { SubmitButton } from "@/components/submit-button";
 import { Surface } from "@/components/surface";
 import { Tick } from "@/components/tick";
+import { useLeave } from "@/components/leave";
+import { useSay } from "@/components/done-line";
 import { addNote, editNote, putNoteBack, removeNote } from "./actions";
 
-/** `foot`: who and when, in words. */
-type Shown = { id: string; content: string; foot: string };
-
-/** How many notes are seen before the fold. */
-const FIRST = 3;
+/** `who`: who wrote it; `foot`: who and when, in words. */
+type Shown = { id: string; content: string; who: string | null; foot: string };
 
 const make = making(addNote, removeNote);
 
-/** The form of a new note, which "Dia livre" opens too. */
-export function NewNote({ max }: { max: number }) {
+/** What makes a note: the "+" of the paper, or, with nothing on the board, a quiet line. */
+function NewNote({ max, line = false }: { max: number; line?: boolean }) {
+  const { open, opener, show, closed } = useSheet();
+  const remember = useLeave(opener);
+  const say = useSay();
   return (
-    <NoticeForm action={make} submit={<SubmitButton className="self-end">Anotar</SubmitButton>}>
-      <Checked>
-        <textarea data-focus name="content" required maxLength={max} rows={4} aria-label="Nova nota no mural" className={inputClass} />
-      </Checked>
-    </NoticeForm>
+    <>
+      {line ? (
+        <button ref={opener} type="button" aria-haspopup="dialog" onClick={(e) => show(e.currentTarget)} className="press flex min-h-control flex-1 items-center justify-between gap-3 rounded-field text-left text-label font-normal text-muted">
+          Deixar um recado
+          <span aria-hidden className="grid size-icon place-items-center text-title-1 leading-none">
+            +
+          </span>
+        </button>
+      ) : (
+        <IconButton ref={opener} name="Novo recado" icon="plus" aria-haspopup="dialog" onClick={(e) => show(e.currentTarget)} className="z-over" />
+      )}
+      {open ? (
+        <Sheet title="Novo recado" closed={closed} opener={opener}>
+          <Closing
+            said={(done) => {
+              remember();
+              say(done);
+            }}
+          >
+            <WholeSheet value>
+              <NoticeForm action={make} submit={<SubmitButton className="self-end">Anotar</SubmitButton>}>
+                <Checked>
+                  <textarea data-focus name="content" required maxLength={max} rows={4} aria-label="Novo recado no mural" className={inputClass} />
+                </Checked>
+              </NoticeForm>
+            </WholeSheet>
+          </Closing>
+        </Sheet>
+      ) : null}
+    </>
   );
 }
 
-/** The words of a note, cut at two lines: pressed, they are there whole. A screen reader has them all from the start. */
+/** The words of a note, cut at twelve lines, with "Ver tudo". A screen reader has them all from the start. */
 function Cut({ children }: { children: string }) {
   const [open, setOpen] = useState(false);
   const [long, setLong] = useState(false);
@@ -44,99 +72,152 @@ function Cut({ children }: { children: string }) {
     watch.observe(box);
     return () => watch.disconnect();
   }, [open, children]);
-  const text = (
-    <span ref={words} data-words className={`whitespace-pre-wrap ${open ? "block" : "line-clamp-2"}`}>
-      {children}
-    </span>
-  );
-  return long ? (
-    <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="press block w-full rounded-field text-left">
-      {text}
-    </button>
-  ) : (
-    text
+  return (
+    <>
+      <span ref={words} data-words className={`whitespace-pre-wrap ${open ? "block" : "line-clamp-[12]"}`}>
+        {children}
+      </span>
+      {long ? (
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`my-1 ${button.tonal}`}>
+          {open ? "Ver menos" : "Ver tudo"}
+        </button>
+      ) : null}
+    </>
   );
 }
 
-/** "Mural": the latest notes on the board, one paper each, the others behind a button, and the ticked ones behind another. */
-export function Board({ open, ticked, tickedCount, max }: { open: Shown[]; ticked: Shown[]; tickedCount: number; max: number }) {
+const Initial = ({ who }: { who: string | null }) => (
+  <span aria-hidden className="grid size-6.5 shrink-0 place-items-center rounded-full bg-ink/10 text-meta font-bold uppercase">
+    {[...(who ?? "?")][0]}
+  </span>
+);
+
+/** The board as one paper: its latest note, how many more there are and "+". Pressed, all of them are there, whole, with what each has to be done to it, and the ticked ones behind a button. */
+export function Board({ open: notes, ticked, tickedCount, max }: { open: Shown[]; ticked: Shown[]; tickedCount: number; max: number }) {
+  const [open, setOpen] = useState(false);
   const [showTicked, setShowTicked] = useState(false);
-  const opens = { label: "Recado", title: "Nova nota", named: "Nova nota", icon: "plus", look: "tonal", dock: "desk", form: <NewNote max={max} /> } as const;
-  const paper = (n: Shown) => (
-    <Surface as="li" on="paper" room="py-0.5 pr-1 pl-2 desk:py-1" key={n.id}>
-      <div className="flex items-start gap-1">
-        <Tick kind="note" id={n.id} title={n.content} />
-        <div className="min-w-0 flex-1 py-0.5 wrap-anywhere">
-          <Cut>{n.content}</Cut>
-          <span className="block text-meta text-muted">{n.foot}</span>
-        </div>
-        <EditDialog
-          look="edit"
-          name={`Editar: ${n.content}`}
-          title="Editar nota"
-          action={editNote}
-          before={{ id: n.id, content: n.content }}
-          fields={
-            <>
-              <input type="hidden" name="id" value={n.id} />
-              <Checked>
-                <textarea data-focus name="content" defaultValue={n.content} required maxLength={max} rows={4} aria-label="Texto da nota" className={inputClass} />
-              </Checked>
-            </>
-          }
-        />
-      </div>
-    </Surface>
-  );
+  const all = useRef<HTMLDivElement>(null);
+  const paper = useRef<HTMLButtonElement>(null);
+  const turned = useRef(false);
+  // What was pressed is gone: the focus goes to what came in its place.
+  useEffect(() => {
+    if (turned.current) (open ? all.current : paper.current)?.focus({ preventScroll: true });
+    turned.current = false;
+  }, [open]);
+  const turn = (to: boolean) => {
+    turned.current = true;
+    setOpen(to);
+    if (!to) setShowTicked(false);
+  };
+
+  const [latest] = notes;
+  if (!open) {
+    return (
+      <section id="mural" aria-label="Mural">
+        {latest ? (
+          <Surface on="paper" pressable room="py-3 pr-1 pl-3.5" className={`flex items-start gap-2.5 ${notes.length > 1 ? "peeking" : ""}`}>
+            <Initial who={latest.who} />
+            <button ref={paper} type="button" aria-expanded={false} onClick={() => turn(true)} className="min-w-0 flex-1 text-left stretch">
+              <span className="sr-only">Mural. {latest.foot}: </span>
+              <span className="line-clamp-2 wrap-anywhere desk:line-clamp-4">{latest.content}</span>
+              {notes.length > 1 ? <span className="sr-only">. Mais {notes.length - 1}</span> : null}
+            </button>
+            {notes.length > 1 ? (
+              <span aria-hidden className="mt-0.5 rounded-full bg-ink/10 px-2 text-meta font-bold">
+                +{notes.length - 1}
+              </span>
+            ) : null}
+            <span className="-my-2.5 shrink-0 desk:-my-1.5">
+              <NewNote max={max} />
+            </span>
+          </Surface>
+        ) : (
+          <div className="flex items-center gap-2">
+            <NewNote max={max} line />
+            {tickedCount > 0 ? (
+              <button type="button" aria-expanded={false} onClick={() => (turn(true), setShowTicked(true))} className={button.tonal}>
+                Concluídos ({tickedCount})
+              </button>
+            ) : null}
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
-    <Block id="mural" title="Mural" opens={open.length > 0 ? opens : undefined}>
-      {open.length === 0 ? (
-        <Empty title="Nenhum recado." opens={{ ...opens, look: "button", icon: undefined, label: "Nova nota" }}>
-          O que vocês dois precisam ver ao abrir o app fica aqui.
-        </Empty>
-      ) : null}
-      {open.length > 0 ? <ul className="flex flex-col gap-1.5 desk:gap-2">{open.slice(0, FIRST).map(paper)}</ul> : null}
-
-      {open.length > FIRST || tickedCount > 0 ? (
+    <section id="mural" aria-label="Mural">
+      <div ref={all} tabIndex={-1} className="flex flex-col gap-2 outline-none">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-title-2">Mural</h2>
+          <NewNote max={max} />
+        </div>
+        {notes.length > 0 ? (
+          <ul aria-label="Recados" className="flex flex-col gap-2">
+            {notes.map((n) => (
+              <Surface as="li" on="paper" room="py-0.5 pr-1 pl-2 desk:py-1" key={n.id}>
+                <div className="flex items-start gap-1">
+                  <Tick kind="note" id={n.id} title={n.content} />
+                  <div className="min-w-0 flex-1 py-0.5 wrap-anywhere">
+                    <Cut>{n.content}</Cut>
+                    <span className="block text-meta text-muted">{n.foot}</span>
+                  </div>
+                  <EditDialog
+                    look="edit"
+                    name={`Editar: ${n.content}`}
+                    title="Editar nota"
+                    action={editNote}
+                    before={{ id: n.id, content: n.content }}
+                    fields={
+                      <>
+                        <input type="hidden" name="id" value={n.id} />
+                        <Checked>
+                          <textarea data-focus name="content" defaultValue={n.content} required maxLength={max} rows={4} aria-label="Texto da nota" className={inputClass} />
+                        </Checked>
+                      </>
+                    }
+                  />
+                </div>
+              </Surface>
+            ))}
+          </ul>
+        ) : null}
         <div className="flex flex-wrap gap-2">
-          {open.length > FIRST ? (
-            <Fold list rest label={`Ver os ${open.length} recados`}>
-              <ul className="flex flex-col gap-1.5 desk:gap-2">{open.slice(FIRST).map(paper)}</ul>
-            </Fold>
-          ) : null}
+          <button type="button" aria-expanded onClick={() => turn(false)} className={button.tonal}>
+            Fechar o mural
+          </button>
           {tickedCount > 0 ? (
             <button type="button" onClick={() => setShowTicked(!showTicked)} aria-expanded={showTicked} className={button.tonal}>
-              {showTicked ? "Esconder concluídas" : `Ver concluídas (${tickedCount})`}
+              {showTicked ? "Esconder concluídos" : `Ver concluídos (${tickedCount})`}
             </button>
           ) : null}
         </div>
-      ) : null}
-      {showTicked && tickedCount > 0 ? (
-        <Rows label="Notas concluídas">
-          {ticked.map((n) => (
-            <Row
-              key={n.id}
-              done
-              title={
-                <div className="min-w-0 flex-1 py-1 whitespace-pre-wrap wrap-anywhere">
-                  <span data-words>{n.content}</span>
-                  <span className="inline-block w-full text-meta text-muted">{n.foot}</span>
-                </div>
-              }
-              foot={
-                <WaysBack>
-                  <NoticeForm action={putNoteBack} submit={<SubmitButton kind="tonal">Voltar ao mural</SubmitButton>}>
-                    <input type="hidden" name="id" value={n.id} />
-                  </NoticeForm>
-                  <DeleteForm action={removeNote} id={n.id} />
-                </WaysBack>
-              }
-            />
-          ))}
-          {tickedCount > ticked.length ? <Row quiet title={<span className="text-meta">Só as {ticked.length} mais recentes aparecem aqui.</span>} /> : null}
-        </Rows>
-      ) : null}
-    </Block>
+        {showTicked && tickedCount > 0 ? (
+          <Rows label="Recados concluídos">
+            {ticked.map((n) => (
+              <Row
+                key={n.id}
+                done
+                title={
+                  <div className="min-w-0 flex-1 py-1 whitespace-pre-wrap wrap-anywhere">
+                    <span data-words>{n.content}</span>
+                    <span className="inline-block w-full text-meta text-muted">{n.foot}</span>
+                  </div>
+                }
+                foot={
+                  <WaysBack>
+                    <NoticeForm action={putNoteBack} submit={<SubmitButton kind="tonal">Voltar ao mural</SubmitButton>}>
+                      <input type="hidden" name="id" value={n.id} />
+                    </NoticeForm>
+                    <DeleteForm action={removeNote} id={n.id} />
+                  </WaysBack>
+                }
+              />
+            ))}
+            {tickedCount > ticked.length ? <Row quiet title={<span className="text-meta">Só os {ticked.length} mais recentes aparecem aqui.</span>} /> : null}
+          </Rows>
+        ) : null}
+      </div>
+    </section>
   );
 }

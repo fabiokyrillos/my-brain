@@ -119,6 +119,15 @@ const COLUMNS = "id, kind, summary, raw_text, occurred_at, company_id, asked_by,
 type Plain = Omit<Item, "company" | "asker" | "meeting" | "meeting_at" | "found"> & { companies: { name: string } | null; asker: { name: string } | null };
 const asItems = (all: Plain[], found = all.length): Item[] => all.map(({ companies, asker, ...e }) => ({ ...e, company: companies?.name ?? null, asker: asker?.name ?? null, meeting: null, meeting_at: null, found }));
 
+/** What the member was asked or promised and did since an instant, the latest first. */
+export const readDone = async (db: Db, userId: string, since: string) =>
+  asItems(
+    await rows<Plain>(
+      db.from("entries").select(COLUMNS).eq("owner_id", userId).in("kind", ["request", "commitment"]).or("area.eq.work,company_id.not.is.null").gte("done_at", since).order("done_at", { ascending: false }).limit(MOST),
+      "demands done",
+    ),
+  );
+
 /** What is of work and of no company, in the order of `work_items`. `userId`: a record of the household may be of the other. */
 export async function readLoose(db: Db, userId: string, asked: { status: "open" | "done"; limit: number } | { kind: "meeting"; limit: number }): Promise<Item[]> {
   let query = db.from("entries").select(COLUMNS, { count: "exact" }).eq("owner_id", userId).eq("area", "work").is("company_id", null);

@@ -12,6 +12,7 @@ import { LinkPending } from "@/components/link-pending";
 import { Page, PageHead } from "@/components/page";
 import { SubmitButton } from "@/components/submit-button";
 import { Surface } from "@/components/surface";
+import { NewsBadge } from "@/components/version";
 
 export const metadata: Metadata = { title: "Conta · My Brain" };
 
@@ -42,7 +43,7 @@ export default async function AccountPage() {
         <Rows label="Conta">
           {member ? <Row href={CALENDAR} lead={<Icon name="calendar" />} title="Calendário no celular" meta="Datas e lembretes no app Calendário" /> : null}
           {member ? <Row href={EXPORT} lead={<Icon name="copy" />} title="Exportar meus dados" /> : null}
-          <Row href="/novidades" lead={<Icon name="star" />} title="Novidades" meta={`Versão ${process.env.APP_VERSION}`} />
+          <Row href="/novidades" lead={<Icon name="star" />} title="Novidades" meta={`Versão ${process.env.APP_VERSION}`} trail={<NewsBadge />} />
         </Rows>
       </div>
       <form action={signOut}>

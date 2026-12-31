@@ -24,10 +24,22 @@ export type Proposal = { id: string; payload: { title: string; due_at: string; n
 
 export const activeChores = cache((db: SupabaseClient) => readChores(db));
 
-/** The open reminders that the member sees, the oldest first. */
-export const openReminders = cache((db: SupabaseClient) =>
-  rows<Reminder>(db.from("reminders").select(REMINDER).is("done_at", null).order("due_at").limit(500), "open reminders"),
+/** How far back what is done is read: more than the longest day of any time zone. */
+const JUST_DONE = 36 * 60 * 60 * 1000;
+/** The reminders that the member sees, the open ones first and the oldest of them before, and with them, in the one read of a page, those done just now (`doneReminders`). */
+const readReminders = cache((db: SupabaseClient) =>
+  rows<Reminder>(
+    db.from("reminders").select(REMINDER).or(`done_at.is.null,done_at.gte.${new Date(new Date().getTime() - JUST_DONE).toISOString()}`).order("done_at", { nullsFirst: true }).order("due_at").limit(500),
+    "open reminders",
+  ),
 );
+
+/** The open reminders that the member sees, the oldest first. */
+export const openReminders = async (db: SupabaseClient) => (await readReminders(db)).filter((r) => r.done_at === null);
+
+/** Those that were done on a day of the member, the latest first. One that repeats leaves nothing that says it: only its next day moves. */
+export const doneReminders = async (db: SupabaseClient, day: string, timezone: string) =>
+  (await readReminders(db)).filter((r) => r.done_at !== null && localParts(r.done_at, timezone).date === day).sort((a, b) => b.done_at!.localeCompare(a.done_at!));
 
 /** Whether a reminder has been open for too long, by the member's own days. */
 export const isOld = (r: Pick<Reminder, "due_at">, timezone: string) => isStale(daysBetween(todayLocal(timezone), localParts(r.due_at, timezone).date));

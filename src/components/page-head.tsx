@@ -1,8 +1,8 @@
 import type { Act } from "./acts";
 import { Bell } from "./bell";
 import type { DeskHead } from "./desk-bar";
-import { IconButton } from "./icon-button";
 import { TopBar } from "./top-bar";
+import { AccountButton } from "./version";
 
 /** Width (a column on a phone, the window up to 1600 px on a computer), gutters, gaps between sections, and the room for the bars. */
 export const layout =
@@ -35,12 +35,12 @@ export function PageHead({ title, name = title, passed, back, root = false, edit
   );
 }
 
-/** On a phone, at the right of the head of a root page: what is not in the bar. A computer has it in the rail. */
-export function RootButtons() {
+/** On a phone, at the right of the head of a root page: what is not in the bar. A computer has it in the rail. `night`: on the night of Hoje. */
+export function RootButtons({ night = false }: { night?: boolean }) {
   return (
     <div className="flex shrink-0 gap-2 desk:hidden">
-      <Bell />
-      <IconButton look="raised" href="/mais" name="Conta" icon="person" />
+      <Bell night={night} />
+      <AccountButton night={night} />
     </div>
   );
 }

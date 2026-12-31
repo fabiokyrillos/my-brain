@@ -8,7 +8,7 @@ import { hasUnsaved } from "./unsaved";
 type Router = ReturnType<typeof useRouter>;
 
 /** Reads the page again behind what it shows. Only when the server answers: asked with no network, the router would leave the page for the browser's own error. */
-async function reread(router: Router) {
+export async function reread(router: Router) {
   const answers = await fetch("/manifest.webmanifest", { method: "HEAD", cache: "no-store" }).then(
     (r) => r.ok,
     () => false,
