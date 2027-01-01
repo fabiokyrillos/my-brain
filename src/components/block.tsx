@@ -24,6 +24,7 @@ export function Block({
   id,
   on = "ground",
   cards = false,
+  small = false,
   children,
 }: {
   title?: string;
@@ -46,11 +47,13 @@ export function Block({
   on?: Ground;
   /** It holds cards or other blocks, which stand further apart than rows. */
   cards?: boolean;
+  /** One of the groups of a list, whose heading only says where it begins. */
+  small?: boolean;
   children?: React.ReactNode;
 }) {
   // The heading takes the focus when the last item of the block leaves it.
   const name = title ? (
-    <h2 tabIndex={-1} className={none ? "sr-only" : "first-letter:uppercase"}>
+    <h2 tabIndex={-1} className={none ? "sr-only" : small ? "font-sans text-label font-bold text-muted" : "first-letter:uppercase"}>
       {icon ? <Icon name={icon} size={20} stroke={2.4} className="mr-2 inline-block align-[-3px] text-warning" /> : null}
       {title}
     </h2>
@@ -76,7 +79,7 @@ export function Block({
       name
     );
   return (
-    <Surface as="section" on={on} id={id} className={`flex min-w-0 under-top flex-col ${cards ? "gap-3" : "gap-2"}`}>
+    <Surface as="section" on={on} id={id} className={`flex min-w-0 under-top flex-col ${cards ? "gap-3" : small ? "" : "gap-2"}`}>
       {controls.length > 0 ? (
         // The controls go above the head when there is no room for both, which happens with large text.
         <div className="flex min-h-control flex-wrap-reverse items-end justify-between gap-2">
@@ -91,7 +94,7 @@ export function Block({
           </div>
         </div>
       ) : heading ? (
-        <div className="flex min-h-control flex-wrap items-center justify-between gap-x-3 gap-y-2 *:first:grow">
+        <div className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-2 *:first:grow ${small ? "" : "min-h-control"}`}>
           {heading}
           {action}
         </div>

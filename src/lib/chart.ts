@@ -9,7 +9,7 @@ const clamp = (value: number, least: number, most: number) => Math.min(Math.max(
 export const ratio = (part: number, whole: number) => (whole > 0 ? clamp(part / whole, 0, 1) : 0);
 
 /** What a piece of a bar is: what there is, the other of two, what is of neither, what is still to come, and what there is or is to come past a limit. */
-export type Look = "done" | "other" | "share" | "none" | "coming" | "past" | "past-coming" | MonthLook | SunLook;
+export type Look = "done" | "other" | "first" | "second" | "share" | "none" | "coming" | "past" | "past-coming" | MonthLook | SunLook;
 /** The pieces of a month of the account: what came in, what is still to, what leaves, what of that passes what comes in, and what is only foreseen to leave. */
 type MonthLook = "came" | "still-in" | "out" | "out-past" | "out-ahead";
 /** A count on yellow, as that of a checklist over a photo. */

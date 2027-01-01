@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { type Account, missingWords } from "./account.ts";
 import { listOf, monthName, namedMonth, uncut } from "./finance.ts";
-import { COMMITMENTS, address, monthHref } from "./money-views.ts";
-import { MONTHLY, priceWords } from "./recurring.ts";
+import { address, monthHref } from "./money-views.ts";
+import { MONTHLY_HREF, priceWords } from "./recurring.ts";
 import { counted } from "./text.ts";
 
 // "Pede atenção": what asks for something in a month. What asks, and every figure of it, is what `finance_attention` gives;
@@ -31,7 +31,6 @@ export async function readAttention(db: SupabaseClient, month: string): Promise<
 export type AttentionRow = { key: string; kind: AttentionItem["kind"]; said: string; short: string; under?: string; href: string; launch?: string };
 
 const IMPORT = "/financas/importar";
-const MONTHLY_HREF = `${COMMITMENTS}#${MONTHLY}`;
 
 /** The rows of one thing. `missing`: what `account_month` says of the banks, which knows how many statements each has. */
 function rowsOf(item: AttentionItem, month: string, missing: Account["missing"]): AttentionRow[] {

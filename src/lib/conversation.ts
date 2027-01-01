@@ -9,7 +9,8 @@ import { EXPORT } from "@/lib/export";
 import { fold, formatMoney, methodLabel, monthLabel, monthName, readCategories, signedMoney } from "@/lib/finance";
 import { HOUSE_KEYS, type HouseIds, houseLabels, readList, rows } from "@/lib/house";
 import { idFrom } from "@/lib/ids";
-import { COMMITMENTS, analysisHref, monthHref } from "@/lib/money-views";
+import { analysisHref, monthHref } from "@/lib/money-views";
+import { MONTHLY_HREF } from "@/lib/recurring";
 import { type Session, readSession } from "@/lib/session";
 import { TIDY } from "@/lib/tidy";
 import { formatDate, formatDateTime, localParts, longDay, relativeDay, todayLocal } from "@/lib/time";
@@ -408,7 +409,7 @@ async function shown(session: Session, messages: Message[]): Promise<Shown[]> {
     content: m.content,
     at: m.created_at,
     about: m.role === "user" ? (m.data?.about ?? null) : null,
-    page: m.role !== "assistant" ? null : m.data?.copy ? { text: "Abrir Exportar meus dados", href: EXPORT } : m.data?.calendar ? { text: "Abrir Calendário", href: CALENDAR } : m.data?.tidy ? { text: "Abrir Para arrumar", href: TIDY } : m.data?.year ? { text: `Ver ${m.data.year} na Análise`, href: analysisHref(m.data.year) } : m.data?.month ? page(m.data.month, m.data.asked) : m.data?.prices ? { text: "Ver Compromissos em Finanças", href: COMMITMENTS } : m.data?.expiries ? { text: "Ver Datas em Casa", href: DATES } : null,
+    page: m.role !== "assistant" ? null : m.data?.copy ? { text: "Abrir Exportar meus dados", href: EXPORT } : m.data?.calendar ? { text: "Abrir Calendário", href: CALENDAR } : m.data?.tidy ? { text: "Abrir Para arrumar", href: TIDY } : m.data?.year ? { text: `Ver ${m.data.year} na Análise`, href: analysisHref(m.data.year) } : m.data?.month ? page(m.data.month, m.data.asked) : m.data?.prices ? { text: "Ver Compromissos em Finanças", href: MONTHLY_HREF } : m.data?.expiries ? { text: "Ver Datas em Casa", href: DATES } : null,
     cards: m.role === "assistant" ? cards(m) : [],
     sources: (m.role === "assistant" ? (m.data?.sources ?? []) : []).flatMap((id) => {
       const e = entryById.get(id);

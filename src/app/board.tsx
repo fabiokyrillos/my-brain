@@ -8,6 +8,7 @@ import { EditDialog } from "@/components/edit-dialog";
 import { Checked, inputClass } from "@/components/fields";
 import { IconButton } from "@/components/icon-button";
 import { NoticeForm } from "@/components/notice-form";
+import { Initial } from "@/components/people";
 import { Closing, Sheet, WholeSheet, useSheet } from "@/components/sheet";
 import { SubmitButton } from "@/components/submit-button";
 import { Surface } from "@/components/surface";
@@ -86,12 +87,6 @@ function Cut({ children }: { children: string }) {
   );
 }
 
-const Initial = ({ who }: { who: string | null }) => (
-  <span aria-hidden className="grid size-6.5 shrink-0 place-items-center rounded-full bg-ink/10 text-meta font-bold uppercase">
-    {[...(who ?? "?")][0]}
-  </span>
-);
-
 /** The board as one paper: its latest note, how many more there are and "+". Pressed, all of them are there, whole, with what each has to be done to it, and the ticked ones behind a button. */
 export function Board({ open: notes, ticked, tickedCount, max }: { open: Shown[]; ticked: Shown[]; tickedCount: number; max: number }) {
   const [open, setOpen] = useState(false);
@@ -116,7 +111,7 @@ export function Board({ open: notes, ticked, tickedCount, max }: { open: Shown[]
       <section id="mural" aria-label="Mural">
         {latest ? (
           <Surface on="paper" pressable room="py-3 pr-1 pl-3.5" className={`flex items-start gap-2.5 ${notes.length > 1 ? "peeking" : ""}`}>
-            <Initial who={latest.who} />
+            <Initial name={latest.who} said={null} className="size-6.5" />
             <button ref={paper} type="button" aria-expanded={false} onClick={() => turn(true)} className="min-w-0 flex-1 text-left stretch">
               <span className="sr-only">Mural. {latest.foot}: </span>
               <span className="line-clamp-2 wrap-anywhere desk:line-clamp-4">{latest.content}</span>

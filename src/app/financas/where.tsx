@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import Link from "next/link";
 import { AmountRow, lineAmount } from "@/components/amount-row";
 import { Block, Empty } from "@/components/block";
@@ -13,7 +12,7 @@ import { type Category, type TotalRow, formatMoney, monthRange, periodState, sha
 import { houseToday } from "@/lib/house";
 import { type Limit, type Usual, type Where, countingWords, inView, limitWords, overUsualWords, tickOf, usualMonthsWords, usualThen, whereItWent, whereScale } from "@/lib/limits";
 import { listHref } from "@/lib/money-views";
-import { type MapLine, type WhereMap, GAP, HEIGHTS, TYPE, whereMap } from "@/lib/where-map";
+import { type MapLine, type Row, GAP, HEIGHTS, TYPE, whereMap } from "@/lib/where-map";
 import { NO_LIMIT, SetLimits } from "./limits";
 import { MapOrList, OthersButton } from "./where-look";
 
@@ -29,7 +28,7 @@ const [USUAL, UNSEEN] = ["hidden pl-3 text-right @min-[38rem]/where:table-cell",
 
 /**
  * "Para onde foi": each category of a month (`YYYY-MM`) with what was spent on it, against its limit when it has one, and else beside what is usual for it.
- * As a map, each as large as its share, or as the list with the bars, the limits and what is usual (`inList`, kept on the device); where a name or an amount would be cut in the map, only the list is there (src/lib/where-map.ts). `label`: how the month stands to others.
+ * As a map, each as large as its share, or as the list with the bars, the limits and what is usual (`inList`, kept on the device); its blocks are arranged by the room there is, and where a name or an amount would be cut in any arrangement only the list is there (src/lib/where-map.ts). `label`: how the month stands to others.
  * `spent`: all that was spent; `limits`, `usual`: null when they could not be read, and what is usual is of no month before it (`usualThen`); `member`: may set them; `nothing`: the month has no transaction.
  */
 export function WhereBlock({ byCategory, limits, usual, month, categories, spent, member, nothing, inList, label }: { byCategory: TotalRow[]; limits: Limit[] | null; usual: Usual | null; month: string; categories: Category[]; spent: number; member: boolean; nothing: boolean; inList: boolean; label: React.ReactNode }) {
@@ -48,6 +47,7 @@ export function WhereBlock({ byCategory, limits, usual, month, categories, spent
   const href = (w: { name: string }) => listHref(period, { kind: "expense", category: categoryOf(w) });
   // What a month to come takes of a limit, or has of a category, is what is launched for it: the map is of what was spent in one that has begun, or is launched for one that has not.
   const map = whereMap(all.map((w): MapLine => ({ key: categoryOf(w)?.id ?? w.name, name: w.name, total: w.total, mark: w.limit?.over ? "teto" : overUsualWords(w, state) ? "costume" : null })));
+  const drawn = (size: "phone" | "desk") => (map?.[size] ?? []).map(({ least, rows }) => ({ least, map: <Tiles rows={rows} height={HEIGHTS[size]} href={href} /> }));
   // The empty page says it already.
   if (nothing && limits && all.length === 0) return null;
 
@@ -104,7 +104,7 @@ export function WhereBlock({ byCategory, limits, usual, month, categories, spent
       {byCategory.length > 0 || all.some((w) => w.coming !== 0) ? null : !nothing ? <Empty>Nenhuma despesa neste mês. O que você lançar aparece aqui, somado por categoria.</Empty> : limits?.length === 0 ? <Empty>{NO_LIMIT}</Empty> : null}
       <MapOrList
         inList={inList}
-        fits={map}
+        maps={{ phone: drawn("phone"), desk: drawn("desk") }}
         label={label}
         controls={
           <>
@@ -119,7 +119,6 @@ export function WhereBlock({ byCategory, limits, usual, month, categories, spent
             {member && limits ? <SetLimits limits={limits} categories={categories} /> : null}
           </>
         }
-        map={map ? <Tiles map={map} href={href} /> : null}
       >
         {all.length > 0 ? (
           <div className="@container/pair">
@@ -229,15 +228,15 @@ const MARKS = {
   costume: { icon: "up", tone: "text-warning", said: "acima do costume" },
 } as const;
 
-/** The map itself: each block leads where its line does, and that of the others opens the list. All is drawn by the measures that say whether it fits. */
-function Tiles({ map, href }: { map: WhereMap; href: (of: { name: string }) => string }) {
+/** One arrangement of the map: each block leads where its line does, and that of the others opens the list. All is drawn by the measures that say whether it fits. */
+function Tiles({ rows, height, href }: { rows: Row[]; height: number; href: (of: { name: string }) => string }) {
   /** Where each stands, in parts of what the gaps leave. */
   const part = (share: number, gaps: number) => `calc((100% - ${gaps * GAP}rem) * ${share})`;
   const from = (shares: number[], gaps: number, i: number) => `calc((100% - ${gaps * GAP}rem) * ${shares.slice(0, i).reduce((a, b) => a + b, 0)} + ${i * GAP}rem)`;
-  const highs = map.rows.map((r) => r.high);
+  const highs = rows.map((r) => r.high);
   return (
-    <ul style={{ "--phone": `${HEIGHTS.phone}rem`, "--desk": `${HEIGHTS.desk}rem` } as CSSProperties} className="relative h-(--phone) desk:h-(--desk)">
-      {map.rows.flatMap((row, r) =>
+    <ul style={{ height: `${height}rem` }} className="relative">
+      {rows.flatMap((row, r) =>
         row.blocks.map((block, b) => {
           const type = TYPE[block.small ? "small" : "large"];
           const wides = row.blocks.map((one) => one.wide);

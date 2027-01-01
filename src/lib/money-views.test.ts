@@ -262,7 +262,7 @@ test("where each address of before leads", () => {
   }
   assert.equal(moved("/financas?ver=parcelas"), "/financas/compromissos");
   assert.equal(moved("/financas?ver=parcelas&ordem=parcela&encerradas=1"), "/financas/compromissos?ordem=parcela&encerradas=1");
-  assert.equal(moved("/financas?ver=recorrencias"), "/financas/compromissos");
+  assert.equal(moved("/financas?ver=recorrencias"), "/financas/compromissos?parte=todo-mes");
   // The tab that became a page, with each thing that its address could ask for.
   for (const asked of ["", "?mes=2031-03", "?inicio=2031-01-01&fim=2031-12-31", "?todas=1", "?ordem=parcela", "?mes=2031-03&todas=1&ordem=falta", "?ver=abc"]) {
     assert.equal(moved(`/financas/futuro${asked}`), `/financas/compromissos${asked}`);

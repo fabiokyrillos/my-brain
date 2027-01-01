@@ -61,8 +61,8 @@ test("the turn of the year: the year only when it is neither this one nor within
 test("the day is that of the member's own time zone", () => {
   // The same instant: 23:30 of the 7th in Recife, 11:30 of the 8th in Tokyo.
   const [due, now] = [at("2031-05-07", "23:30").toISOString(), at("2031-05-07", "22:00").getTime()];
-  assert.deepEqual(placeOf(due, RECIFE, now), { group: "today", words: "23:30", tone: "quiet" });
-  assert.deepEqual(placeOf(due, "Asia/Tokyo", now), { group: "today", words: "11:30", tone: "quiet" });
+  assert.deepEqual(placeOf(due, RECIFE, now), { group: "today", words: "23:30", short: "23:30", tone: "quiet" });
+  assert.deepEqual(placeOf(due, "Asia/Tokyo", now), { group: "today", words: "11:30", short: "11:30", tone: "quiet" });
   assert.deepEqual(placeOf(due, "Europe/Lisbon", at("2031-05-07", "19:30").getTime()).words, "amanhã, 3:30");
   assert.equal(wholeMoment(due, RECIFE), "quarta, 7 de maio de 2031, 23:30");
   assert.equal(wholeMoment(due, "Asia/Tokyo"), "quinta, 8 de maio de 2031, 11:30");
@@ -108,4 +108,13 @@ test("what the button says", () => {
   assert.equal(remindWords("2032-01-05", "14:30", "2030-12-28"), "Lembrar segunda, 5 de janeiro de 2032, 14:30");
   assert.equal(remindWords("", "09:00", "2030-12-28"), "Lembrar");
   assert.equal(remindWords("2030-12-29", "", "2030-12-28"), "Lembrar");
+});
+
+test("the words of a line, where its group says the rest", () => {
+  const short = (due: [string, string], now: [string, string] = ["2030-12-28", "08:00"]) => placeOf(at(...due).toISOString(), RECIFE, at(...now).getTime()).short; // a Saturday
+  assert.deepEqual([short(["2030-12-24", "09:00"]), short(["2030-12-27", "09:00"]), short(["2030-12-28", "07:30"])], ["há 4 dias", "ontem", "7:30"]);
+  assert.deepEqual([short(["2030-12-28", "18:00"]), short(["2030-12-29", "10:00"]), short(["2031-01-05", "09:00"])], ["18:00", "amanhã, 10:00", "5 jan"]);
+  // The year only when the long words have it too.
+  assert.deepEqual([short(["2031-06-28", "09:00"]), short(["2031-06-29", "09:00"])], ["28 jun", "29 jun 2031"]);
+  assert.deepEqual([short(["2031-05-08", "20:00"], ["2031-05-06", "08:00"]), short(["2031-05-10", "09:00"], ["2031-05-06", "08:00"])], ["qui, 20:00", "sáb, 9:00"]);
 });

@@ -1,11 +1,8 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { amountSize } from "@/components/amount-row";
-import { Row, Rows } from "@/components/block";
 import { button } from "@/components/button";
-import { Fold } from "@/components/fold";
 import { Field, Select, inputClass, sideClass } from "@/components/fields";
-import { Figure, Figures } from "@/components/figure";
+import { Figures } from "@/components/figure";
 import { Icon } from "@/components/icons";
 import { LinkPending } from "@/components/link-pending";
 import type { Edit } from "@/components/edit-dialog";
@@ -15,14 +12,9 @@ import {
   AMOUNT_KINDS,
   type PriceChange,
   type Recurring,
-  amountOf,
-  changedCount,
-  changedFirst,
   differenceWords,
   launchHref,
-  monthOfRow,
   monthsHref,
-  paidNow,
   paidWords,
   priceWords,
   recurringChanges,
@@ -33,58 +25,20 @@ import {
 import { longDay } from "@/lib/time";
 import { PAYMENT_METHODS } from "@/lib/vocab";
 import { deleteRecurring, saveRecurring, setRecurringActive } from "../actions";
-import { Costs } from "./costs";
-import { Some } from "./some";
+import type { CostList } from "./cost-list";
+import type { Costs } from "./costs";
 
-/** The costs that stand before the fold. */
-const FIRST = 8;
-
-/** What `RecurringBlock` shows. */
+/** What "Todo mês" shows. */
 export async function readRecurring(db: SupabaseClient) {
   const [rows, changes, totals, categories] = await Promise.all([recurringCosts(db), recurringChanges(db), recurringTotals(db), readCategories(db)]);
   return { rows, changes, totals, categories };
 }
 
-/** "Todo mês": what comes back every month, with what each costs, whether it is paid this month, whether a month is missing and whether its price changed. */
-export function RecurringBlock({ rows, changes, totals, categories }: Awaited<ReturnType<typeof readRecurring>>) {
+/** "Todo mês": what comes back every month, with what each costs, whether it is paid this month, whether one is missing and whether its price changed. `List`: the table of a computer, or the list of a phone. */
+export function RecurringBlock({ List, rows, changes, totals, categories }: { List: typeof Costs | typeof CostList } & Awaited<ReturnType<typeof readRecurring>>) {
   // The month that the database calls the current one.
   const today = houseToday();
-  const active = changedFirst(rows.filter((r) => r.is_active), changes);
-  const paused = rows.filter((r) => !r.is_active);
-  const average = formatMoney(totals.monthly_average);
-  const paid = paidNow(totals, today);
-  const changeOf = (r: Recurring) => changes.find((c) => c.id === r.id);
-  const line = (r: Recurring) => <CostRow key={r.id} r={r} change={changeOf(r)} today={today} edit={edits.get(r.id)!} />;
-  const edits = new Map(rows.map((r) => [r.id, editOf(r, changeOf(r), today, categories)]));
-  return (
-    <Costs lines={rows.map((r) => ({ ...r, edit: edits.get(r.id)! }))} changes={changes} totals={totals} today={today} fields={<CostFields categories={categories} />}>
-      {active.length > 0 ? (
-        <div className="flex flex-col gap-1 pb-1">
-          {totals.monthly_average > 0 ? <Figure as="words" value={average} beside="em um mês médio" /> : null}
-          <p className="text-label text-muted">
-            {paid.said}
-            {paid.amount ? (
-              <>
-                {" · "}
-                <span className="fit-label/6 whitespace-nowrap">{paid.amount}</span>
-              </>
-            ) : null}
-          </p>
-          {changes.length > 0 ? <p className="text-label text-warning">{changedCount(changes.length)}</p> : null}
-        </div>
-      ) : null}
-      {active.length > 0 ? (
-        <Some all={active} first={FIRST} label={`Ver as ${active.length} recorrências`}>
-          {line}
-        </Some>
-      ) : null}
-      {paused.length > 0 ? (
-        <Fold list label={paused.length === 1 ? "Ver a pausada" : `Ver as ${paused.length} pausadas`}>
-          <Rows>{paused.map(line)}</Rows>
-        </Fold>
-      ) : null}
-    </Costs>
-  );
+  return <List lines={rows.map((r) => ({ ...r, edit: editOf(r, changes.find((c) => c.id === r.id), today, categories) }))} changes={changes} totals={totals} today={today} fields={<CostFields categories={categories} />} />;
 }
 
 /** What its dialog has, and what is open beside the table of a computer. A save is undone by sending `before`. */
@@ -104,47 +58,6 @@ const editOf = (r: Recurring, change: PriceChange | undefined, today: string, ca
   },
   remove: { action: deleteRecurring, id: r.id, label: "Apagar", confirmLabel: "Confirmar: apagar", also: "Os lançamentos ficam.", said: "Recorrência apagada." },
 });
-
-function CostRow({ r, change, today, edit }: { r: Recurring; change?: PriceChange; today: string; edit: Edit & { name: string } }) {
-  const month = monthOfRow(r, today);
-  const amount = amountOf(r);
-  return (
-    <Row
-      quiet={!r.is_active}
-      foot={change ? <Price change={change} /> : null}
-      title={r.name}
-      meta={whatOf(r)}
-      trail={
-        <span className={`flex flex-col items-end ${r.is_active ? "" : "text-muted"}`}>
-          {amount ? (
-            <>
-              <span className={`font-semibold whitespace-nowrap ${amountSize(amount.value)}`}>{amount.value}</span>
-              <span className="text-meta text-muted">{amount.note}</span>
-            </>
-          ) : (
-            <>
-              <span aria-hidden>—</span>
-              <span className="sr-only">sem valor ainda</span>
-            </>
-          )}
-        </span>
-      }
-      edit={{ ...edit, look: "line" }}
-    >
-      <span className="text-meta text-muted">
-        {month.state === "paid" ? (
-          <span className={r.is_active ? "text-positive" : ""}>
-            <Icon name="check" size={14} stroke={3} className="mr-1 inline-block align-[-2px]" />
-            {month.text}
-          </span>
-        ) : (
-          month.text
-        )}
-        {month.missed ? <span className={r.is_active ? "text-warning" : ""}> · {month.missed}</span> : null}
-      </span>
-    </Row>
-  );
-}
 
 /** From what to what its price went, and when: the arrow and the words say it, not the colour alone. */
 function Price({ change }: { change: PriceChange }) {
@@ -166,6 +79,7 @@ function About({ r, change, today }: { r: Recurring; change?: PriceChange; today
   ];
   return (
     <div className="flex flex-col gap-3 pb-2">
+      <p className="text-label font-normal text-muted">{whatOf(r)}</p>
       {figures.length > 0 ? <Figures size="m" figures={figures} /> : null}
       {change ? (
         <div>

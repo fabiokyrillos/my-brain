@@ -6,6 +6,7 @@ import { button } from "./button";
 import { lineAmount } from "./amount-row";
 import { type Done, useSay } from "./done-line";
 import { Icon } from "./icons";
+import { Initial } from "./people";
 import { Saved, useSaved } from "./saved";
 
 /** The rest of a list, and a label that begins with "Ver", have their pair; any other says what it reads when open. */
@@ -62,37 +63,12 @@ export function GroupFold({ title, count, open = false, turned, children }: { ti
   );
 }
 
-/** The mark of a person: the first letter of their name, and the name for a screen reader. Null: nobody is said to have done it. */
-export const Initial = ({ name }: { name: string | null }) => (
-  <span className="relative grid size-6 shrink-0 place-items-center rounded-full bg-well text-meta font-bold uppercase desk:size-5.5">
-    <span aria-hidden>{name ? [...name][0] : "?"}</span>
-    <span className="sr-only">{name ?? "sem autor"}</span>
-  </span>
-);
-
-/** What a person did in a day, as one line that is cut at its end: the day, who, and the things. It opens them in place, each whole. */
-export function DayFold({ day, name, words, children }: { day: string; name: string | null; words: string; children: React.ReactNode }) {
-  return (
-    <details className="group/part under-top" onKeyDown={shutByEscape}>
-      <summary onClick={keepPlace} className="press flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-field py-1 desk:min-h-row [&::-webkit-details-marker]:hidden">
-        <span className="min-w-16 shrink-0 text-label font-normal text-muted">{day}</span>
-        <Initial name={name} />
-        <span className="min-w-0 flex-1 truncate group-open/part:invisible">{words}</span>
-        <Icon name="down" size={18} className="shrink-0 text-muted transition-transform duration-fast group-open/part:rotate-180" />
-      </summary>
-      {children}
-    </details>
-  );
-}
-
 /** What is with another person, as one quiet line under what is of the one who looks: "Otávio tem 2". It opens them in place, and is closed to begin with. */
 export function PersonFold({ name, count, children }: { name: string; count: number; children: React.ReactNode }) {
   return (
     <details className="group/part under-top" onKeyDown={shutByEscape}>
       <summary onClick={keepPlace} className="inline-flex min-h-control cursor-pointer list-none items-center gap-2 rounded-field text-label font-normal text-muted [&::-webkit-details-marker]:hidden">
-        <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-well text-meta font-bold text-ink uppercase desk:size-5.5">
-          {[...name][0]}
-        </span>
+        <Initial name={name} said={null} className="size-6 desk:size-5.5" />
         <span className="min-w-0 wrap-anywhere">
           {name} tem {count}
           <span className="sr-only">{count === 1 ? " tarefa da casa" : " tarefas da casa"}</span>

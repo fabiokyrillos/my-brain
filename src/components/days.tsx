@@ -2,10 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { button } from "@/components/button";
-import { reread } from "@/components/reread";
 import { todayLocal } from "@/lib/time";
 import type { dayNamed } from "@/lib/today";
+import { reread } from "./reread";
 
 /** `dots`: one for each thing that is open, true for one that is late. */
 export type DayShown = ReturnType<typeof dayNamed> & { date: string; dots: boolean[]; list: React.ReactNode };
@@ -67,21 +66,5 @@ export function Days({ days, timezone }: { days: DayShown[]; timezone: string })
         </section>
       ))}
     </div>
-  );
-}
-
-/** All of the day is done: it says so, and opens what was, each to be put back. */
-export function AllDone({ children }: { children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <div className="flex flex-col items-center gap-1 pt-5 pb-3 text-center">
-        <p className="font-display text-title-2 font-bold">Tudo feito por hoje</p>
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={button.tonal}>
-          {open ? "Esconder o que foi feito" : "Ver o que foi feito"}
-        </button>
-      </div>
-      {open ? children : null}
-    </>
   );
 }

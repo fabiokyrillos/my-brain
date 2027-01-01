@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { uncut } from "./finance.ts";
-import { type Account, type Verdict, OUT_PARTS, accountFoot, accountGiven, accountHero, accountLink, accountName, accountParts, accountTitle, accountWords, certainLeft, comingWords, missingWords, moneyLine, monthOut, usualLevel, usualWords, verdictHero } from "./account.ts";
+import { type Account, type Verdict, OUT_PARTS, accountFoot, accountGiven, accountHero, accountLink, accountName, accountParts, accountTitle, accountWords, certainLeft, missingWords, moneyLine, monthOut, usualLevel, usualWords, verdictHero } from "./account.ts";
 
 const none = { total: 0, items: 0 };
 const nothing = { cards: [], other_cards: none, card_recurring: none, direct_later: none, direct_recurring: none, cards_total: 0, total: 0 };
@@ -344,11 +344,9 @@ test("a month of the chart: the figures of the answer, untouched, and what a scr
   assert.deepEqual([back.foreseen, plain(back.said)], [true, "Agosto de 2030: R$ 260,05, já saiu R$ 300,05"]);
 });
 
-test("the line of the usual income, and the sentence of the months to come", () => {
+test("the line of the usual income", () => {
   const level = usualLevel([judged(), judged()])!;
   assert.deepEqual([level.value, level.name, plain(level.said)], [1850.1, "entra no costume", "A linha é o que entra no costume: R$ 1.850,10"]);
   assert.deepEqual([usualLevel([judged({ income_usual: null })]), usualLevel([])], [null, null]);
   assert.equal(usualLevel([judged({ income_usual: 0 })])?.value, 0);
-  assert.equal(comingWords([judged(), judged({ state: "ahead" })]), "Dos meses que vêm, só o que já se sabe.");
-  assert.equal(comingWords([judged(), judged({ state: "past" })]), null);
 });

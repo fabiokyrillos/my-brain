@@ -1,12 +1,13 @@
 import { shiftMonth } from "./finance.ts";
 import { type Tone, lateWords, reminderLate } from "./late.ts";
-import { addDays, daysBetween, isStale, localParts, longDay, weekdayName, zonedInstant } from "./time.ts";
+import { addDays, daysBetween, isStale, localParts, longDay, relativeDay, shortDay, weekdayName, zonedInstant } from "./time.ts";
 
 /** Where an open reminder stands in "Lembretes", the words of its day, and what a new one is offered. By the member's own days. The browser uses it too. Tested in reminder-days.test.ts. */
 
 /** `old`: open for so long that only "Pendências" has it. */
 export type Group = "late" | "today" | "week" | "ahead" | "old";
-export type Place = { group: Group; words: string; tone: Tone };
+/** `short`: what its line says, where its group says the rest: how late, the hour, the day and the hour, or only the date. */
+export type Place = { group: Group; words: string; short: string; tone: Tone };
 
 /** 0 on a Monday, 6 on a Sunday. */
 const sinceMonday = (date: string) => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
@@ -27,11 +28,12 @@ export function placeOf(due_at: string, timeZone: string, now: number): Place {
   const today = localParts(new Date(now), timeZone).date;
   const { date, time } = localParts(due_at, timeZone);
   const { days, tone } = reminderLate({ date, due_at }, today, now);
-  if (isStale(-days)) return { group: "old", words: lateWords(days), tone };
-  if (tone !== "quiet") return { group: "late", words: days > 0 ? lateWords(days) : `hoje, ${clock(time)}`, tone };
-  if (date === today) return { group: "today", words: clock(time), tone };
-  const words = date > endOfWeek(today) ? farDay(date, today) : date === addDays(today, 1) ? "amanhã" : weekday(date);
-  return { group: date > endOfWeek(today) ? "ahead" : "week", words: `${words}, ${clock(time)}`, tone };
+  if (isStale(-days)) return { group: "old", words: lateWords(days), short: relativeDay(date, today), tone };
+  if (tone !== "quiet") return { group: "late", words: days > 0 ? lateWords(days) : `hoje, ${clock(time)}`, short: days > 0 ? relativeDay(date, today) : clock(time), tone };
+  if (date === today) return { group: "today", words: clock(time), short: clock(time), tone };
+  if (date > endOfWeek(today)) return { group: "ahead", words: `${farDay(date, today)}, ${clock(time)}`, short: shortDay(date, farDay(date, today) === longDay(date) ? date.slice(0, 4) : today.slice(0, 4)), tone };
+  const name = date === addDays(today, 1) ? "amanhã" : weekday(date);
+  return { group: "week", words: `${name}, ${clock(time)}`, short: `${name === "amanhã" ? name : name.slice(0, 3)}, ${clock(time)}`, tone };
 }
 
 /** The same in a sentence, whether it has passed or not: "hoje, 18:00", "quarta, 10:00", "28 de janeiro, 10:00". */

@@ -34,13 +34,13 @@ const Heading = ({ control = false }: { control?: boolean }) => (
   </div>
 );
 
-const LEADS = { none: null, disc: "size-7 rounded-full", tile: "size-10 rounded-field", day: "h-8 w-9 rounded-field" };
+const LEADS = { none: null, disc: "size-7 rounded-full", ring: "size-10.5 rounded-full", tile: "size-10 rounded-field", day: "h-8 w-9 rounded-field" };
 
 /** A list: its heading, then its rows, with what stands before each and, with `amount`, at its end. */
-export function RowsShape({ rows, lead = "none", amount = false, bars = false, control = false, head = true, on = "ground" }: { rows: number; lead?: keyof typeof LEADS; amount?: boolean; bars?: boolean; control?: boolean; head?: boolean; on?: Ground }) {
+export function RowsShape({ rows, lead = "none", amount = false, bars = false, control = false, head = true, small = false, on = "ground" }: { rows: number; lead?: keyof typeof LEADS; amount?: boolean; bars?: boolean; control?: boolean; head?: boolean; small?: boolean; on?: Ground }) {
   return (
     <Surface on={on} className="flex min-w-0 flex-col gap-2">
-      {head ? <Heading control={control} /> : null}
+      {small ? <Bar className="h-3 w-24" /> : head ? <Heading control={control} /> : null}
       <div className="divide-y divide-line">
         {each(rows).map((row) => (
           <div key={row} className="flex min-h-row items-center gap-3 py-2 desk:py-1.5">
@@ -189,6 +189,19 @@ export const MonthPanelShape = () => (
   </Surface>
 );
 
+/** The panel of the months ahead of a phone: the words, the amount and the small bars. */
+export const BarsPanelShape = () => (
+  <Surface on="panel" room="px-4.5 pt-4.5 pb-4" className="flex min-w-0 flex-col gap-3">
+    <Bar tone={TONES.panel} className="h-3.5 w-48" />
+    <Bar tone={TONES.panel} className="mb-1 h-9 w-52" />
+    <span className="flex h-28 items-end gap-1">
+      {[...HEIGHTS, ...HEIGHTS.slice(0, 4)].map((height, i) => (
+        <span key={i} className={`flex-1 rounded-field ${TONES.panel} ${height}`} />
+      ))}
+    </span>
+  </Surface>
+);
+
 /** "Para onde foi" as a map: its head, the label with the button beside it, and the blocks. */
 export const MapShape = () => (
   <div className="flex min-w-0 flex-col gap-2">
@@ -229,19 +242,6 @@ export const ChartShape = () => (
   </Surface>
 );
 
-/** What the chart of the months around holds, inside its card: its sentence, the month that is chosen with its figure and its parts, the plot with its names, and the way to its table. */
-export const MonthsShape = () => (
-  <div className="flex min-w-0 flex-col gap-3">
-    <Bar className="h-3 w-60" />
-    <Bar className="mt-3 h-4 w-36" />
-    <Bar className="mt-1 h-6 w-40" />
-    <Bar className="h-3 w-56" />
-    <Plot className="mt-5 h-40" />
-    <Bar className="h-3 w-full" />
-    <Bar className="my-5 h-3.5 w-44" />
-  </div>
-);
-
 /** The same with the chosen month at the right, as the card of a computer has it. */
 export const BesideShape = () => (
   <div className="grid grid-cols-[minmax(0,1fr)_30%] gap-6">
@@ -271,14 +271,6 @@ export const CommitmentsShape = () => (
       ))}
     </div>
   </>
-);
-
-/** The same on its card, while the page is on its way. */
-export const MonthsCardShape = () => (
-  <Surface className="flex min-w-0 flex-col gap-2">
-    <Heading />
-    <MonthsShape />
-  </Surface>
 );
 
 /** What is known by its picture: cards with one at the left, or `tiles` with one above. */
@@ -384,6 +376,39 @@ export const ReleasesShape = () => (
         <Bar className="h-3.5 w-11/12" />
         <Bar className="h-3.5 w-3/4" />
       </Surface>
+    ))}
+  </div>
+);
+
+/** The strip of the seven days and the list of one: Hoje and "Tarefas". */
+export const WeekShape = ({ rows }: { rows: number }) => (
+  <div className="flex min-w-0 flex-col gap-2.5">
+    <div className="flex gap-0.5 desk:gap-1.5">
+      {each(7).map((i) => (
+        <span key={i} className="flex h-16.5 max-w-15 min-w-0 flex-1 flex-col items-center justify-center gap-2">
+          <Bar className="h-2.5 w-7" />
+          <Bar className="h-4 w-5" />
+        </span>
+      ))}
+    </div>
+    <div className="divide-y divide-line">
+      {each(rows).map((i) => (
+        <div key={i} className="flex min-h-14 items-center gap-3">
+          <span className="size-7 shrink-0 rounded-full bg-well" />
+          <Bar className={`h-3.5 ${i % 2 ? "w-1/2" : "w-2/3"}`} />
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+/** The quiet lines under a list. */
+export const QuietShape = ({ rows }: { rows: number }) => (
+  <div className="divide-y divide-line border-y border-line">
+    {each(rows).map((row) => (
+      <div key={row} className="flex min-h-12 items-center">
+        <Bar className={`h-3 ${row % 2 ? "w-32" : "w-44"}`} />
+      </div>
     ))}
   </div>
 );

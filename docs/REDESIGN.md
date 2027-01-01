@@ -550,6 +550,16 @@ What "Resumo" is now; where it differs from the sections before, this one stands
 5. "Mês a mês" is eight bars with no axis and no table: the month after the one shown is chosen, its amount stands in the head, and a press on it opens the month.
 6. On a computer two columns of one width: the panel, the line and the months; the map.
 
+## 39. Cleaner Compromissos, Tarefas and Lembretes (phase 71)
+
+Where it differs from the sections before, this one stands.
+
+1. The map of "Para onde foi" has several arrangements of its six blocks, each with the least width that it needs; the page shows the first that fits, and the list only when none does.
+2. "Compromissos" on a phone: one amount, that of the next month, over twelve small bars; then "Parcelas" or "Todo mês", never both. A purchase is a ring with how much of it is paid, its name, what it costs a month and until when; the rest is in its sheet. A cost is its day, its name, its amount, and a tick when it is paid; only what asks for something says more, and comes first. The computer keeps its chart and its two tables.
+3. "Tarefas" is the strip and the line of "Hoje", with one list for the two. The letter at the end of a line says whose turn it is. The division, what was done, what stands still and every chore are four quiet lines, each of which opens the rest.
+4. Each of the two has one colour, by the order of the members: the first yellow, the second lilac, wherever their letter or their part of a bar is.
+5. "Lembretes" is the line of "Hoje" in its four groups, whose small titles have no count. The name opens what puts it off.
+
 ### Every page of the app, and the phase in which it was redone
 
 | Page | Phase |
@@ -558,19 +568,19 @@ What "Resumo" is now; where it differs from the sections before, this one stands
 | "Hoje" | 58; one list with seven days, 69 |
 | "Pendências" | 63 |
 | The conversation | 59 |
-| "Finanças": "Resumo" | 44, 46 to 49, 51; one answer and the map, 70 |
+| "Finanças": "Resumo" | 44, 46 to 49, 51; one answer and the map, 70; the map on more phones, 71 |
 | "Finanças": "Lançamentos" | 53 on a phone, 56 on a computer |
 | "Finanças": "Análise" | 54 |
-| "Finanças": "Compromissos" | 57 |
+| "Finanças": "Compromissos" | 57; on a phone, 71 |
 | "Finanças": "Importar fatura" | 55 |
 | "Finanças": "Novo lançamento" | 64 |
-| "Casa": "Tarefas", "Compras", "Datas" | 60 |
+| "Casa": "Tarefas", "Compras", "Datas" | 60; "Tarefas" in one list with seven days, 71 |
 | "Nós": "Viagens", a trip | 61; its album, 65; its costs by city and the past trips in cards, 66; "Quanto custou cada uma", and the order of the lists, 66.1 |
 | "Nós": a tip | 64 |
 | "Nós": "Cidades", a city, "Lugares", a place, "Retrospectiva" | 62; the jar, 63 |
 | "Trabalho", a meeting, "Anotar reunião", "Empresas" | 68 |
 | "Registros", "Guardar", a record | 63; what is of work, 68 |
-| "Lembretes" | 63 |
+| "Lembretes" | 63; the line of "Hoje", 71 |
 | "Conta" | 63 |
 
 Not redone, page by page: "Para arrumar", "Subcategorias", "Calendário no celular", "Exportar meus dados", "Novidades", "Onde já estivemos", and the pages of an error and of an address that does not exist: they stay as they are, by the coordinator. They have the frame, the colours, the type and the controls of the redesign, which came to every page at once, and the content and the order of before.

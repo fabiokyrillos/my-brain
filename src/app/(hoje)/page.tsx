@@ -12,11 +12,14 @@ import { type Dated, type Thing, dayNamed, headDay, inDays, nearestTrip, sunOf, 
 import { readTrips } from "@/lib/trips";
 import { type Item, itemTitle, readDone, readItems } from "@/lib/work";
 import { Empty, Row, Rows } from "@/components/block";
+import { Days } from "@/components/days";
 import { PersonFold } from "@/components/fold";
 import { RisingSun } from "@/components/night";
 import { Page } from "@/components/page";
 import { Part, early } from "@/components/part";
+import { People } from "@/components/people";
 import { PartShapes } from "@/components/shapes";
+import { KindIcon, ThingRow } from "@/components/thing-row";
 import { PutBackTick } from "@/components/tick";
 import { Unread } from "@/components/unread";
 import { Board } from "../board";
@@ -26,9 +29,8 @@ import { reminderEdit } from "../lembretes/fields";
 import { amountHidden, anyMoney, readMoney } from "../money";
 import { MoneyCard, MoneyUnread } from "../money-card";
 import { TripCard } from "../trip-card";
-import { AllDone, Days } from "./days";
+import { AllDone } from "./all-done";
 import { PaperShape, TileShape, Tiles, TodayColumns } from "./layout-parts";
-import { KindIcon, ThingRow } from "./thing-row";
 
 /** The colour over the page on a phone, that of its night; `TodayHead` turns it to paper once the night has gone up. */
 export const viewport: Viewport = { themeColor: "#221b36" };
@@ -162,26 +164,28 @@ export default async function TodayPage() {
           </>
         ) : null}
       </TodayHead>
-      <TodayColumns
-        side={
-          <>
-            <Tiles>
-              {money ? (
-                <Part what="Não consegui ler quanto sobra no mês." failed={<MoneyUnread />} waiting={<PartShapes><TileShape /></PartShapes>} read={money}>
-                  {({ amount, ...line }) => <MoneyCard {...line} amount={hidden ? null : amount} resumo={TABS.resumo} attention={`${TABS.resumo}#${ATTENTION_ID}`} />}
-                </Part>
-              ) : null}
-              {/* One that could not be read has its place, to say so. */}
-              {trip ? <TripCard trip={trip} today={today} /> : trips === null ? <p className="self-center text-meta text-muted">Não consegui ver se há uma viagem perto.</p> : null}
-            </Tiles>
-            <Part what="Não consegui ler o mural agora." safe="Os recados estão guardados." waiting={<PartShapes><PaperShape /></PartShapes>} read={board}>
-              {([open, ticked]) => <Board open={open.map(shown)} ticked={ticked.notes.map(shown)} tickedCount={ticked.count} max={NOTE_MAX} />}
-            </Part>
-          </>
-        }
-      >
-        <Days days={strip} timezone={tz} />
-      </TodayColumns>
+      <People names={members.map((m) => m.display_name)}>
+        <TodayColumns
+          side={
+            <>
+              <Tiles>
+                {money ? (
+                  <Part what="Não consegui ler quanto sobra no mês." failed={<MoneyUnread />} waiting={<PartShapes><TileShape /></PartShapes>} read={money}>
+                    {({ amount, ...line }) => <MoneyCard {...line} amount={hidden ? null : amount} resumo={TABS.resumo} attention={`${TABS.resumo}#${ATTENTION_ID}`} />}
+                  </Part>
+                ) : null}
+                {/* One that could not be read has its place, to say so. */}
+                {trip ? <TripCard trip={trip} today={today} /> : trips === null ? <p className="self-center text-meta text-muted">Não consegui ver se há uma viagem perto.</p> : null}
+              </Tiles>
+              <Part what="Não consegui ler o mural agora." safe="Os recados estão guardados." waiting={<PartShapes><PaperShape /></PartShapes>} read={board}>
+                {([open, ticked]) => <Board open={open.map(shown)} ticked={ticked.notes.map(shown)} tickedCount={ticked.count} max={NOTE_MAX} />}
+              </Part>
+            </>
+          }
+        >
+          <Days days={strip} timezone={tz} />
+        </TodayColumns>
+      </People>
     </Page>
   );
 }

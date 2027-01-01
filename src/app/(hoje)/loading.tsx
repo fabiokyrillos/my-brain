@@ -1,6 +1,7 @@
 import { PageLoading } from "@/components/loading";
+import { WeekShape } from "@/components/shapes";
 import { TodayBar, TodayHead } from "../heads";
-import { DaysShape, PaperShape, TileShape, Tiles, TodayColumns } from "./layout-parts";
+import { PaperShape, TileShape, Tiles, TodayColumns } from "./layout-parts";
 
 /** Of "Hoje" alone, which is why both are in a folder of their own: "Entrar" would show it first. Its sun comes with the page, which knows how high it is. */
 export default function Loading() {
@@ -22,7 +23,7 @@ export default function Loading() {
           </>
         }
       >
-        <DaysShape rows={5} />
+        <WeekShape rows={5} />
       </TodayColumns>
     </PageLoading>
   );

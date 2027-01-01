@@ -82,8 +82,8 @@ export function PutOff({ words = false, ...thing }: PutOffThing & { words?: bool
   );
 }
 
-/** The name of a reminder or a chore of the day (Hoje), which answers for its whole line: what it opens has its days to be put off to and "Editar", which takes its place. */
-export function NameToPutOff({ edit, children, ...thing }: PutOffThing & { edit: Edit; children: React.ReactNode }) {
+/** The name of a reminder or a chore, which answers for its whole line: what it opens has its days to be put off to and "Editar", which takes its place. `note`: what else there is to say of it, under its name. */
+export function NameToPutOff({ edit, note, children, ...thing }: PutOffThing & { edit: Edit; note?: string; children: React.ReactNode }) {
   const { opener, show: showEdit, dialog } = useEdit(edit);
   const { open, show, closed } = useSheet();
   const [under, setUnder] = useState<Under | null>(null);
@@ -106,7 +106,7 @@ export function NameToPutOff({ edit, children, ...thing }: PutOffThing & { edit:
       </button>
       {open ? (
         <Sheet title={<span className="line-clamp-3 wrap-anywhere">{thing.title}</span>} size={FIT} field under={under} closed={closed} opener={opener}>
-          <Days {...thing} onChoose={choose} named>
+          <Days {...thing} onChoose={choose} named note={note}>
             <li>
               <button type="button" aria-haspopup="dialog" onClick={() => inPlace(() => showEdit())} className={`${line} font-semibold`}>
                 Editar
@@ -124,7 +124,7 @@ export function NameToPutOff({ edit, children, ...thing }: PutOffThing & { edit:
 const line = "press flex min-h-row w-full flex-wrap items-center justify-between gap-x-3 py-1 text-left";
 
 /** The days that are offered, and any other in a field that comes in the place of its line. `named`: the sheet has the name of the thing, and here is what the days are for; `children`: what else is done to it. */
-function Days({ title, today, time, onChoose, named = false, children }: PutOffThing & { onChoose: (day: string) => void; named?: boolean; children?: React.ReactNode }) {
+function Days({ title, today, time, onChoose, named = false, note, children }: PutOffThing & { onChoose: (day: string) => void; named?: boolean; note?: string; children?: React.ReactNode }) {
   const close = useCloseSheet();
   const [other, setOther] = useState(false);
   const { check, said } = useProblems();
@@ -141,6 +141,7 @@ function Days({ title, today, time, onChoose, named = false, children }: PutOffT
         if (check(e)) choose(String(new FormData(e.currentTarget).get("day")));
       }}
     >
+      {note ? <p className="-mt-2 shrink-0 text-label font-normal wrap-anywhere text-muted">{note}</p> : null}
       <p className="line-clamp-3 shrink-0 text-meta wrap-anywhere text-muted">{named ? "Adiar para" : title}</p>
       <ul className="-mt-2 shrink-0 divide-y divide-line">
         {choices(today).map(({ label, day }, i) => (

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatMoney, lastTwelve, methodLabel, monthName, uncut } from "./finance.ts";
-import { address, listHref } from "./money-views.ts";
+import { COMMITMENTS, address, listHref } from "./money-views.ts";
 import { counted, isId } from "./text.ts";
 
 // "Todo mês": what comes back every month. A recurring cost keeps no amount: its transactions are the expenses whose
@@ -29,6 +29,9 @@ export type Recurring = {
 
 /** Where "Todo mês" is in "Compromissos", in an address. */
 export const MONTHLY = "todo-mes";
+/** What says in that address which of its two lists a phone shows: that one, or else the purchases in instalments. */
+export const PART = "parte";
+export const MONTHLY_HREF = `${address(COMMITMENTS, { [PART]: MONTHLY })}#${MONTHLY}`;
 
 const orNull = (value: unknown) => (value === null || value === undefined ? null : Number(value));
 
@@ -83,8 +86,9 @@ export function changedFirst<T extends { id: string }>(rows: T[], changes: Pick<
 export const AMOUNT_KINDS = { fixed: "Fixo", variable: "Variável" } as const;
 export type AmountKind = keyof typeof AMOUNT_KINDS;
 
-/** How many of the active ones are paid in the current month, and what that adds up to: null when none is. */
+/** How many of the active ones are paid in the current month, and what that adds up to: null when none is. `short`: what a phone says. */
 export const paidNow = (t: RecurringTotals, today: string) => ({
+  short: `${t.paid_this_month} de ${t.active} ${t.active === 1 ? "paga" : "pagas"} em ${monthName(today)}`,
   said: `${t.paid_this_month} de ${t.active} já ${t.active === 1 ? "paga" : "pagas"} em ${monthName(today)}`,
   amount: t.paid_this_month > 0 ? formatMoney(t.this_month) : null,
 });

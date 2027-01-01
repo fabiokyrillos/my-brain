@@ -1,11 +1,10 @@
 "use client";
 
-import { useContext, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { button } from "@/components/button";
 import { useCloseSheet, useLeaveSheet } from "@/components/dialog";
 import { Field, Select, inputClass, lineClass, pairClass, sideClass } from "@/components/fields";
-import { InPane } from "@/components/pane";
 import { useProblems } from "@/components/problems";
 import { Surface } from "@/components/surface";
 import { isChanged } from "@/components/unsaved";
@@ -33,7 +32,7 @@ export type Registered = { by: string; on: string };
 export function RegisterDone({ members, userId, today, send }: { members: HouseMember[]; userId: string; today: string; send: (sent: Registered) => void }) {
   const id = useId();
   const box = useRef<HTMLElement>(null);
-  const [form, beside] = [useRef<HTMLFormElement>(null), useContext(InPane)];
+  const form = useRef<HTMLFormElement>(null);
   const [close, leave] = [useCloseSheet(), useLeaveSheet()];
   const { check, said } = useProblems();
   const [changed, setChanged] = useState(false);
@@ -45,8 +44,7 @@ export function RegisterDone({ members, userId, today, send }: { members: HouseM
   const go = () => {
     const sent = typed();
     setChanged(false);
-    // Beside a list it stays, until its line leaves.
-    if (!beside) close();
+    close();
     send(sent);
   };
   return (
