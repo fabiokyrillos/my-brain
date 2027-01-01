@@ -2,6 +2,12 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.29.0 · média · 2026-12-31
+Resumo mais limpo
+- O mês responde uma coisa só: quanto deve sobrar ou faltar, com o que entra e o que sai.
+- "Para onde foi" virou um mapa: quanto maior o bloco, maior o gasto. A lista com os tetos está a um toque.
+- Toque no valor grande para ver a conta do mês, as faturas e quem pagou.
+
 ## 4.28.0 · média · 2026-12-31
 Hoje mais limpo
 - Tudo o que é para fazer está numa lista só, com os próximos sete dias em cima.

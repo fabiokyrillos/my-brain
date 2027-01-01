@@ -11,6 +11,7 @@ import {
   change,
   changeWords,
   comparedWith,
+  comparedLabel,
   comparedWords,
   comparisons,
   completeMonths,
@@ -39,7 +40,6 @@ import {
   repetition,
   share,
   sameDays,
-  sharedWhy,
   shareText,
   uncomparedWords,
   untilTodayWords,
@@ -365,13 +365,10 @@ test("until when the figures of the month under way count", () => {
   assert.equal(untilTodayWords("2032-02-28", false), "Os totais contam só até hoje.");
 });
 
-test("one reason for all: only when none is compared, and all for the same one", () => {
-  const [none, other] = [{ why: "Sem registros de abril para comparar.", compared: false }, { why: "Sem registros de maio para comparar.", compared: false }];
-  assert.equal(sharedWhy([none, { ...none }]), none.why);
-  assert.equal(sharedWhy([none, other]), null);
-  assert.equal(sharedWhy([none, { ...none, compared: true }]), null, "one of them is compared with another month");
-  assert.equal(sharedWhy([{ ...none, compared: true }, { ...none, compared: true }]), null);
-  assert.equal(sharedWhy([{ why: "", compared: true }, none]), null);
-  assert.equal(sharedWhy([{ why: "", compared: false }, { why: "", compared: false }]), null);
-  assert.equal(sharedWhy([]), null);
+test("the label of a comparison: the same in fewer words, with its way", () => {
+  assert.deepEqual(comparedLabel(1000, 790, "novembro"), { way: "less", text: "21% menos que novembro" });
+  assert.deepEqual(comparedLabel(1000, 1200, "dezembro de 2029"), { way: "more", text: "20% mais que dezembro de 2029" });
+  assert.deepEqual(comparedLabel(1000, 1001, "novembro"), { way: "same", text: "igual a novembro" });
+  assert.deepEqual(comparedLabel(1, 5000, "novembro"), { way: "more", text: "mais de 10 vezes novembro" });
+  assert.equal(comparedLabel(0, 5000, "novembro"), null);
 });

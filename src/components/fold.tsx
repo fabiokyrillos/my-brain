@@ -104,20 +104,6 @@ export function PersonFold({ name, count, children }: { name: string; count: num
   );
 }
 
-/** One line of small type that opens the line that goes with it. `one`: of all those of this name on a page, one is open at a time. */
-export function LineFold({ one, line, children }: { one: string; line: React.ReactNode; children: React.ReactNode }) {
-  return (
-    // A finger has its 44 px, of which the lines beside it share the edges, where there are no words.
-    <details name={one} className="group/line -my-1.5 under-top fit-meta/4.75 leading-snug desk:-my-1" onKeyDown={shutByEscape}>
-      <summary onClick={keepPlace} className="flex min-h-control list-none items-center gap-1 rounded-field [&::-webkit-details-marker]:hidden">
-        {line}
-        <Icon name="down" size={14} className="ml-auto text-muted transition-transform duration-fast group-open/line:rotate-180" />
-      </summary>
-      <p className="-mt-1.5 pb-2.5 pl-5 text-muted">{children}</p>
-    </details>
-  );
-}
-
 const Brief = ({ brief, children }: { brief: string; children: React.ReactNode }) => (
   <>
     <span aria-hidden className="broad:hidden phone:hidden">

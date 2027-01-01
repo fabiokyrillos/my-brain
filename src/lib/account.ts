@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { launched } from "./bulk.ts";
-import type { Look } from "./chart.ts";
+import { type Piece, inAndOut } from "./chart.ts";
 import { formatMoney, methodLabel, monthLabel, monthName, namedMonth, spanWords, uncut } from "./finance.ts";
 import { finals } from "./statement.ts";
 import type { PaymentMethod } from "./vocab.ts";
@@ -75,14 +75,12 @@ export async function readSeries(db: SupabaseClient, from: string, months: numbe
 }
 
 export const FORECAST = "Previsto";
-/** What "Importar fatura" says of it too. */
 /** The sentence of a month with nothing else to say of it. */
 const MADE = "O que é pago neste mês: as faturas que vencem nele e o que foi pago sem cartão.";
 const NO_TOTAL = "sem o total da fatura";
 /** Beside the name of a month that lacks a statement. */
 export const PARTIAL = "parcial";
-export const NO_INVOICES = "Nenhuma fatura que vence neste mês foi importada.";
-export const SOME_WITHOUT_TOTAL = "Fatura sem total não entra na soma.";
+const SOME_WITHOUT_TOTAL = "Fatura sem total não entra na soma.";
 
 /** The heading of a `YYYY-MM` month; the one of a month to come has the mark `FORECAST` beside it. */
 export const accountTitle = (state: Account["state"], month: string, today: string) => `${state === "ahead" ? "Previsto para sair" : "Sai da conta"} em ${namedMonth(month, today)}`;
@@ -118,9 +116,6 @@ function invoiceRow(i: Account["invoices"][number], today: string): AccountRow {
     ...(i.total === null ? { words: NO_TOTAL } : {}),
   };
 }
-
-/** The statements of the month one by one; `coming`: its day has not passed. */
-export const invoiceRows = (a: Account) => a.invoices.map((i) => ({ ...invoiceRow(i, a.today), coming: i.due_on >= a.today }));
 
 /** What is foreseen, as the lines that have something, by what each stands on. */
 function forecastRows(f: NonNullable<Account["forecast"]>) {
@@ -173,31 +168,54 @@ export function accountFoot(a: Account) {
   };
 }
 
-/** What "Resumo" opens with. All but the first three only with the verdict of the month. */
+/** One of the two bars of a month, on the scale of both: its name, its amount, and `said`, the whole of it in words, its parts too. */
+export type HeroBar = { name: "Entra" | "Sai"; value: number; pieces: Piece[]; said: string };
+
+/** What "Resumo" opens with. The last two only with the verdict of the month. */
 export type Hero = {
+  /** What it is, without its month, which stands over it; `label` has both. */
+  what: string;
   label: string;
-  /** Without its sign when the label says that it lacks. */
+  /** Without its sign when the words say that it lacks. */
   value: number;
-  words: string;
+  /** Null for what is only foreseen to leave, which is neither. */
+  good: boolean | null;
+  /** What comes in, when there is a figure of it, and what leaves. */
+  bars: HeroBar[];
   /** What a usual income would leave of a month to come: a forecast. */
   usual?: string;
   /** The verdict, in words; `bad`: under zero. */
   tag?: { text: string; bad: boolean };
-  /** What the bar is made of, each part that is above zero, and what is left or lacks. */
-  parts?: { name: string; look: Look; value: number }[];
-  /** What is left with what is certain alone, when that is another figure. */
-  certain?: string;
 };
 
-/** The same without the verdict, of a `YYYY-MM` month: what is left in the account and what it is made of, or, of a month to come, what is foreseen to leave it. */
+type Named = { name: string; value: number };
+const partsSaid = (of: Named, parts: Named[]) => {
+  const some = parts.filter((p) => p.value > 0).map((p) => `${p.name.toLowerCase()} ${uncut(p.value)}`);
+  return `${of.name} ${uncut(of.value)}${some.length > 0 ? `: ${some.join(", ")}` : ""}`;
+};
+
+/** The two bars, or that of what leaves alone, of a month to come. */
+function barsOf(income: { came: number; coming: number; all: number } | null, out: number, parts: Named[]): HeroBar[] {
+  const pieces = inAndOut({ came: income?.came ?? 0, coming: income?.coming ?? 0, out, ahead: income === null });
+  return [
+    ...(income ? [{ name: "Entra" as const, value: income.all, pieces: pieces.income, said: partsSaid({ name: "Entra", value: income.all }, [{ name: IN_PARTS[0], value: income.came }, { name: IN_PARTS[1], value: income.coming }]) }] : []),
+    { name: "Sai" as const, value: out, pieces: pieces.out, said: partsSaid({ name: "Sai", value: out }, parts) },
+  ];
+}
+/** What comes in, by how sure it is. */
+export const IN_PARTS = ["Já entrou", "Ainda deve entrar"] as const;
+
+/** The same without the verdict, of a `YYYY-MM` month: what is left in the account, or, of a month to come, what is foreseen to leave it. */
 export function accountHero(a: Account, month: string): Hero {
-  const [foot, words] = [accountFoot(a), accountWords(a)];
-  if (!foot) return { label: accountTitle(a.state, month, a.today), value: a.total, words };
-  const made = `Entraram ${uncut(a.income_total)}${a.state === "current" ? " até hoje" : ""} e saem ${uncut(a.out_total)}.`;
+  const foot = accountFoot(a);
+  if (!foot) return { what: "Previsto para sair", label: accountTitle(a.state, month, a.today), value: a.total, good: null, bars: barsOf(null, a.total, []) };
+  const what = foot.left.value < 0 ? "Falta na conta" : foot.left.label;
   return {
-    label: `${foot.left.value < 0 ? "Falta na conta" : foot.left.label} em ${namedMonth(month, a.today)}`,
+    what,
+    label: `${what} em ${namedMonth(month, a.today)}`,
     value: Math.abs(foot.left.value),
-    words: words === MADE ? made : `${made} ${words}`,
+    good: foot.left.value >= 0,
+    bars: barsOf({ came: a.income_total, coming: 0, all: a.income_total }, a.out_total, []),
   };
 }
 
@@ -212,13 +230,13 @@ function leftSaid(v: Verdict) {
 }
 
 const verdictSaid = (v: Verdict) => (v.verdict ? `Mês ${v.verdict}` : null);
-const NO_USUAL = "Ainda não há meses completos para prever a renda.";
+export const NO_USUAL = "Ainda não há meses completos para prever a renda.";
 
 /** What leaves the account in a month, by how sure it is. */
-const outParts = (v: Verdict): NonNullable<Hero["parts"]> => [
-  { name: "Já saiu", look: "paid", value: v.out_paid },
-  { name: "Ainda vence", look: "due", value: v.out_due },
-  { name: FORECAST, look: "foreseen", value: v.out_foreseen },
+const outParts = (v: Verdict): Named[] => [
+  { name: "Já saiu", value: v.out_paid },
+  { name: "Ainda vence", value: v.out_due },
+  { name: FORECAST, value: v.out_foreseen },
 ];
 
 /**
@@ -232,35 +250,35 @@ function wouldLeave(v: Verdict) {
 }
 const BEFORE_THE_DAY = "antes das compras do dia a dia";
 
-/** What "Resumo" opens with, by the verdict of a `YYYY-MM` month: what is left with all that is expected, and what stands behind it. */
+/** What "Resumo" opens with, by the verdict of a `YYYY-MM` month: what is left with all that is expected, and the two that it stands between. */
 export function verdictHero(a: Account, v: Verdict, month: string): Hero {
-  const about = accountWords(a);
   if (v.state === "ahead") {
     const would = wouldLeave(v);
     return {
+      what: "Previsto para sair",
       label: accountTitle(v.state, month, v.today),
       value: v.out_expected,
-      words: about,
+      good: null,
+      bars: barsOf(null, v.out_expected, outParts(v)),
       ...(would ? { usual: `${would} ${unsigned(v.left)} ${BEFORE_THE_DAY}.` } : {}),
     };
   }
-  const past = v.state === "past";
-  const words = past
-    ? [`Entraram ${uncut(v.income_in)} e saíram ${uncut(v.out_expected)}.`, about === MADE ? null : about]
-    : [`Entraram ${uncut(v.income_in)} até hoje${v.income_to_come > 0 ? ` e ainda devem entrar ${uncut(v.income_to_come)}` : ""}.`, `Saem ${uncut(v.out_expected)} no mês.`, v.income_usual === null ? NO_USUAL : null];
   const said = verdictSaid(v);
-  const parts: NonNullable<Hero["parts"]> = [
-    ...outParts(v),
-    v.left < 0 ? { name: "Falta", look: "paid-past", value: Math.abs(v.left) } : { name: "Sobra", look: "left", value: v.left },
-  ];
+  const what = leftSaid(v);
   return {
-    label: `${leftSaid(v)} em ${namedMonth(month, v.today)}`,
+    what,
+    label: `${what} em ${namedMonth(month, v.today)}`,
     value: Math.abs(v.left),
-    words: words.filter(Boolean).join(" "),
+    good: v.left >= 0,
+    bars: barsOf({ came: v.income_in, coming: v.income_to_come, all: v.income_expected }, v.out_expected, outParts(v)),
     ...(said ? { tag: { text: said, bad: v.verdict === "negativo" } } : {}),
-    parts: parts.filter((p) => p.value > 0),
-    ...(!past && v.left_certain !== null && v.left_certain !== v.left ? { certain: `Pelo que já é certo: ${v.left_certain < 0 ? "falta" : "sobra"} ${unsigned(v.left_certain)}` } : {}),
   };
+}
+
+/** What closes the sheet of a month: what is left with what is certain alone, when that is another figure than the one it opens with; else what is left in the account. Null for a month to come. */
+export function certainLeft(a: Account, v: Verdict | null) {
+  if (v && v.state === "current" && v.left_certain !== null && v.left_certain !== v.left) return { label: `Pelo que já é certo, ${v.left_certain < 0 ? "falta" : "sobra"}`, value: Math.abs(v.left_certain) };
+  return accountFoot(a)?.left ?? null;
 }
 
 /**
@@ -316,6 +334,8 @@ export const comingWords = (series: Verdict[]) => (series.some((v) => v.state ==
 /** What counts as a usual income, and of which months; null when there is none. */
 export const usualWords = (v: Verdict) => (v.income_usual === null ? null : `Renda de costume: a mediana de ${spanWords(v.usual_months)}, ${uncut(v.income_usual)}`);
 
+/** The name of the sheet with all that is known of the account of a month. */
+export const accountName = (month: string, today: string) => `A conta de ${namedMonth(month, today)}`;
 export const accountLink = (month: string, today: string) => `Ver a conta de ${namedMonth(month, today)}`;
 
 const money = (value: number) => ({ amount: value, amount_text: formatMoney(value) });

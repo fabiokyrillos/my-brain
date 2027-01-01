@@ -28,8 +28,6 @@ export const iconButton = {
   corner: "press absolute -top-2 -right-2 grid size-line place-items-start justify-items-end rounded-full disabled:opacity-60",
   /** Inside a field, whose padding is of one size. */
   inField: `${round} size-[44px] text-muted desk:size-7`,
-  /** To the one before or after what is between the two: of one size, so that the name between them keeps its room. */
-  step: `${round} size-[44px] edge border-ink desk:size-8`,
 };
 
 type Look = { name: string; icon: IconName; look?: keyof typeof iconButton; size?: number; stroke?: number; className?: string; children?: React.ReactNode };

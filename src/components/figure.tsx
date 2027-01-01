@@ -34,8 +34,6 @@ export type FigureOf = {
   beside?: React.ReactNode;
   /** Under it: what it is made of. */
   note?: React.ReactNode;
-  /** Its name and its value in one line where both fit, and what is under it from one side to the other. For one with no `state`, `mark` or `note`. */
-  inline?: boolean;
   /** A screen reader hears its name and its value as one: "Falta na conta em agosto: R$ 10,00". */
   asOne?: boolean;
 };
@@ -45,12 +43,12 @@ export type FigureOf = {
  * `term` of a `Figures` or of another `<dl>`; a `heading`, when it names its block; `words`, alone. `on`: a ground of its own.
  * It is as wide as its place, never as its words: in a line that shares its room, it is given a width.
  */
-export function Figure({ label, said, state, apart = false, value, size = "l", like = value, tone = "", mark, beside, note, inline = false, asOne = false, as = "term", on = "ground", className = "", children }: FigureOf & { as?: "term" | "heading" | "words"; on?: Ground; className?: string; children?: React.ReactNode }) {
+export function Figure({ label, said, state, apart = false, value, size = "l", like = value, tone = "", mark, beside, note, asOne = false, as = "term", on = "ground", className = "" }: FigureOf & { as?: "term" | "heading" | "words"; on?: Ground; className?: string }) {
   const [Label, Line] = ({ term: ["dt", "dd"], heading: ["h2", "p"], words: ["p", "p"] } as const)[as];
   const { fontSize } = fitted(like, MOST[size]);
   const name = label ? <Label aria-label={asOne ? `${label}: ${value}` : undefined} className={`${apart && state ? "min-w-0 flex-1 basis-36" : ""} font-sans text-overline wrap-anywhere hyphens-auto text-muted uppercase`}>{said ? <><span aria-hidden>{label}</span><span className="sr-only">{said}</span></> : label}</Label> : null;
   return (
-    <Surface on={on} data-figure={size} className={`@container flex min-w-0 ${inline ? "flex-wrap items-baseline justify-between gap-x-3" : "flex-col gap-0.5"} ${className}`}>
+    <Surface on={on} data-figure={size} className={`@container flex min-w-0 flex-col gap-0.5 ${className}`}>
       {state ? (
         <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${apart ? "min-h-6" : ""}`}>
           {name}
@@ -72,7 +70,6 @@ export function Figure({ label, said, state, apart = false, value, size = "l", l
         {typeof beside === "string" ? <span className="text-label text-muted">{beside}</span> : beside}
       </Line>
       {note ? <Line className="text-meta text-muted">{note}</Line> : null}
-      {children}
     </Surface>
   );
 }

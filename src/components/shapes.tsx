@@ -178,6 +178,38 @@ export const PanelShape = () => (
   </Surface>
 );
 
+/** The panel of a month: its name between the arrows, which only a phone has there, the words, the amount and the two bars. */
+export const MonthPanelShape = () => (
+  <Surface on="panel" room="px-5 pt-5 pb-5" className="flex min-w-0 flex-col gap-3">
+    <Bar tone={TONES.panel} className="mx-auto mb-1 h-3.5 w-28 desk:hidden" />
+    <Bar tone={TONES.panel} className="h-2.5 w-40" />
+    <Bar tone={TONES.panel} className="h-10 w-52" />
+    <Bar tone={TONES.panel} className="mt-1 h-3.5 w-full" />
+    <Bar tone={TONES.panel} className="h-3.5 w-full" />
+  </Surface>
+);
+
+/** "Para onde foi" as a map: its head, the label with the button beside it, and the blocks. */
+export const MapShape = () => (
+  <div className="flex min-w-0 flex-col gap-2">
+    <Heading control />
+    <div className="flex h-control items-center">
+      <Bar className="h-8 w-48" />
+    </div>
+    <div className="grid h-67.5 grid-cols-3 grid-rows-3 gap-1.25 desk:h-85">
+      {each(3).flatMap((row) => [<span key={`${row}a`} className={`rounded-card bg-well ${row === 2 ? "" : "col-span-2"}`} />, <span key={`${row}b`} className={`rounded-card bg-well ${row === 2 ? "col-span-2" : ""}`} />])}
+    </div>
+  </div>
+);
+
+/** "Mês a mês": its head and its bars. */
+export const BarsShape = () => (
+  <div className="flex min-w-0 flex-col gap-2">
+    <Heading control />
+    <Plot className="h-28" />
+  </div>
+);
+
 const HEIGHTS = ["h-full", "h-4/5", "h-3/5", "h-3/4", "h-2/5", "h-1/2", "h-1/3", "h-2/3"];
 /** The columns of a chart on their way. */
 const Plot = ({ className }: { className: string }) => (
@@ -299,18 +331,12 @@ export const PapersShape = ({ papers }: { papers: number }) => (
 );
 
 /** A line that is a control as wide as the page: a search, tabs of a second level, a step from month to month, two years to choose. */
-export const LineShape = ({ look }: { look: "search" | "segments" | "month" | "years" }) =>
+export const LineShape = ({ look }: { look: "search" | "segments" | "years" }) =>
   look === "years" ? (
     <div className="flex min-h-field items-center gap-3 desk:hidden">
       <Bar className="h-field w-24" />
       <Bar className="h-3 w-24" />
       <Bar className="h-field w-24" />
-    </div>
-  ) : look === "month" ? (
-    <div className="flex min-h-control items-center justify-between gap-2 desk:hidden">
-      <Bar className="size-11" />
-      <Bar className="h-5 w-40" />
-      <Bar className="size-11" />
     </div>
   ) : look === "search" ? (
     <span className="block h-field w-full rounded-field border border-line bg-card" />

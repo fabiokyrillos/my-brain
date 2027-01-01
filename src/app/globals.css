@@ -25,6 +25,9 @@
   --color-night: #221b36; /* the primary button, what is selected, the filled part of a bar */
   --color-on-night: #ffffff;
   --color-on-night-muted: #b9b2cc;
+  --color-on-night-positive: #8fe0ba; /* what comes in, and what is left, on night: positive is too dark there */
+  --color-on-night-danger: #ff9db0; /* what lacks, always beside the word that says so */
+  --color-on-night-past: #ff6f8d; /* the part of a bar past what comes in; never text */
   --color-dark: #0e0a16; /* the window of a large photo */
   --color-sun: #ffc933; /* a fill on night, and "you are here" under an ink icon; never text or a lone mark on a light ground */
   --color-sun-tint: #ffe9a8; /* today */
@@ -173,11 +176,6 @@
 }
 @utility fit-in-* {
   font-size: min(--value(--text-*), calc(--modifier(number) * 1cqw));
-}
-
-/* The longest month with its year, beside its arrow, in one line; in two where large text would make one too small to read. */
-@utility fit-month {
-  font-size: min(var(--text-title-2), max(calc((100cqw - 1.75rem) / 9.6), min(1rem, calc((100cqw - 1.75rem) / 5))));
 }
 
 /* A count over the corner of a control, which it never covers, however large the text. */
