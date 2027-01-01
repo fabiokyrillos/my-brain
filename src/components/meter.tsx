@@ -4,6 +4,9 @@ import { type Look, type Piece, ratio } from "@/lib/chart";
 export const LOOKS: Record<Look, string> = {
   done: "bg-night",
   other: "bg-control",
+  // The two of the house, each in the colour of their letter, with an edge that is seen on any ground.
+  first: "bg-sun inset-ring inset-ring-control",
+  second: "bg-place-2 inset-ring inset-ring-control",
   /** What it is of the largest of its list, where the other bars are of a limit. */
   share: "bg-compare",
   none: "track",

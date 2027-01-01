@@ -44,7 +44,7 @@ test("each row leads to where it is solved", () => {
   const rows = attentionRows(of([LIMITS, WAITS, UP, STALE, TIDY]));
   const category = { id: "c1", kind: "expense", name: "Mercado", is_active: true, subcategories: [] } as unknown as Category;
   assert.equal(rows[0].href, listHref(monthRange("2031-05"), { kind: "expense", category }));
-  assert.deepEqual(rows.slice(2).map((r) => r.href), ["/financas/compromissos#todo-mes", "/financas/compromissos#todo-mes", "/financas/importar", "/mais/arrumar"]);
+  assert.deepEqual(rows.slice(2).map((r) => r.href), ["/financas/compromissos?parte=todo-mes#todo-mes", "/financas/compromissos?parte=todo-mes#todo-mes", "/financas/importar", "/mais/arrumar"]);
   assert.deepEqual(rows.map((r) => r.launch).filter(Boolean), ["/financas/novo?custo=r1"]);
 });
 

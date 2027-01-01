@@ -299,7 +299,8 @@ export function movedTo(path: string, params: URLSearchParams): string | null {
   // "Explorar" was of the incomes when its address named no kind.
   if (path === "/financas/explorar") return address(LIST, { ...rest, tipo: param("tipo") === "expense" ? "expense" : "income", visao: "meses" });
   if (path !== TABS.resumo) return null;
-  if (["parcelas", "recorrencias"].includes(param("ver"))) return address(COMMITMENTS, rest);
+  // "Todo mês" is one of the two lists of a phone (`PART` and `MONTHLY` in recurring.ts).
+  if (["parcelas", "recorrencias"].includes(param("ver"))) return address(COMMITMENTS, { ...rest, parte: param("ver") === "parcelas" ? "" : "todo-mes" });
   const month = monthOf(readPeriod(param, "2000-01-01"));
   return !month || OF_A_LIST.some(param) ? address(LIST, rest) : null;
 }

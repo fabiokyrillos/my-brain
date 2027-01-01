@@ -1,8 +1,9 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import { Columns } from "@/components/columns";
 import { PageLoading } from "@/components/loading";
-import { RowsShape } from "@/components/shapes";
+import { QuietShape, RowsShape, WeekShape } from "@/components/shapes";
 import { HouseTabs } from "../views";
 
 export default function Loading() {
@@ -18,11 +19,7 @@ export default function Loading() {
           <RowsShape rows={3} lead="tile" />
         </>
       ) : (
-        <>
-          <RowsShape rows={3} lead="disc" />
-          <RowsShape rows={3} lead="disc" />
-          <RowsShape rows={3} lead="tile" />
-        </>
+        <Columns wide="left" left={<WeekShape rows={4} />} right={<QuietShape rows={4} />} />
       )}
     </PageLoading>
   );

@@ -10,16 +10,23 @@ export type MapLine = { key: string; name: string; total: number; mark: MapMark 
 /** `line`: null for the block of the others. `wide`, `high`: its part of the row, and of the map, from 0 to 1. `tint`: from 1 to 6, 0 for the others. `small`: its letters are the small ones. `from`: where its mark may begin, from its left edge, in rem: after the amount, where it is too low for the two to stand one over the other. */
 export type Block = { line: MapLine | null; name: string; amount: string; mark: MapMark | null; wide: number; small: boolean; tint: number; from: number };
 export type Row = { high: number; blocks: Block[] };
-/** `phone`, `desk`: the least width, in rem, at which nothing in it is cut, by the height that it has there; null when none is enough. */
-export type WhereMap = { rows: Row[]; phone: number | null; desk: number | null };
+/** One arrangement of the blocks. `least`: the width, in rem, from which it is the one that is shown, until that of the next; nothing in it is cut from there on. */
+export type Layout = { least: number; rows: Row[] };
+/** The arrangements for a phone and for a computer, by the width they need, the narrowest first; none where no width is enough. */
+type WhereMap = { phone: Layout[]; desk: Layout[] };
 
 /** The height of the map, in rem, on a phone and on a computer, and the gap between two blocks. */
 export const HEIGHTS = { phone: 16.875, desk: 21.25 };
 export const GAP = 0.3125;
-/** The categories that have a block of their own, and the fewest that make a map. */
-const [LARGEST, FEWEST] = [5, 4];
-/** The first stands with the fourth, the second with the fifth, the third with the others. */
-const PAIRS = [[0, 3], [1, 4], [2, 5]];
+/** How many of the largest have a block of their own, the first that fits; and the fewest categories that make a map. */
+const OWN = [5, 4, 3];
+const FEWEST = 4;
+/** A row has at most so many blocks, and the map so many rows. */
+const [IN_A_ROW, ROWS] = [3, 4];
+/** The widths, in rem, at which the arrangement is chosen again: those of a phone of 320, 360, 375, 390, 402, 412, 430 px and of wider ones, and those of the column of a computer. */
+const WIDTHS = { phone: [18, 20.5, 21.4375, 22.375, 23.125, 23.75, 24.875, 32, 44], desk: [20, 24, 29, 34, 40, 50] };
+/** Rooms to spare that differ by less than this, in rem, are alike. */
+const ALIKE = 0.75;
 /** Under this part of its row a block has the small letters. */
 const SMALL = 0.32;
 
@@ -62,59 +69,111 @@ function markFrom(name: string, amount: string, small: boolean, height: number) 
 /** What the gaps leave of the height of the map. */
 const inside = (height: number, rows: number) => height - GAP * (rows - 1);
 
-/** The least width at which every block of a map of this height holds what it says, rounded up. */
-function leastWidth(rows: Row[], height: number) {
-  const room = inside(height, rows.length);
-  const needs = rows.flatMap((row) =>
-    row.blocks.map((block) => {
-      const own = widthOf(block, room * row.high);
-      return own === null ? null : own / block.wide + GAP * (row.blocks.length - 1);
-    }),
-  );
-  return needs.some((n) => n === null) ? null : Math.ceil(Math.max(...(needs as number[])) * 100) / 100;
+/**
+ * The tint of each of the largest, the largest first: its own, by its id, and no two have the same, so that none that touch do
+ * in any arrangement. The one that finds its own taken by a larger takes one that is of nobody.
+ */
+export function tintsOf(ids: string[]) {
+  const own = ids.map(groundOf);
+  const tints = own.map((tint, i) => (own.indexOf(tint) === i ? tint : 0));
+  return tints.map((tint, i) => {
+    if (tint > 0) return tint;
+    let next = own[i];
+    for (let n = 0; n < 6 && tints.includes(next); n++) next = (next % 6) + 1;
+    return (tints[i] = next);
+  });
 }
 
-/** The tint of each of the largest, by its own id. Where two that touch would have the same one, the smaller takes the next that is free. */
-export function tintsOf(ids: string[]) {
-  const tints: number[] = [];
-  const rowOf = (i: number) => PAIRS.findIndex((pair) => pair.includes(i));
-  ids.forEach((id, i) => {
-    const near = tints.filter((_, j) => Math.abs(rowOf(j) - rowOf(i)) <= 1);
-    let tint = groundOf(id);
-    while (near.includes(tint)) tint = (tint % 6) + 1;
-    tints.push(tint);
-  });
-  return tints;
+/** Every way to put so many blocks in rows, each of them the largest first, the rows by the first of each, and the last block in the last row. */
+function waysOf(count: number): number[][][] {
+  const ways: number[][][] = [];
+  const put = (i: number, rows: number[][]) => {
+    if (i === count) {
+      const last = rows.find((row) => row.includes(count - 1))!;
+      return void ways.push([...rows.filter((row) => row !== last), last]);
+    }
+    rows.forEach((row, r) => row.length < IN_A_ROW && put(i + 1, rows.map((one, k) => (k === r ? [...row, i] : one))));
+    if (rows.length < ROWS) put(i + 1, [...rows, [i]]);
+  };
+  put(0, []);
+  return ways;
+}
+
+/** How far an arrangement is from having the largest first, as it is read. */
+const turned = (way: number[][]) => way.flat().reduce((n, a, i, all) => n + all.slice(i + 1).filter((b) => b < a).length, 0);
+
+type Piece = { line: MapLine | null; name: string; amount: string; total: number; tint: number };
+/** What each block needs, beside what it is given: its part of its row, and what the gaps of the row take. */
+type Need = { own: number; wide: number; gaps: number };
+type Way = { rows: Row[]; needs: Need[]; least: number; turned: number };
+
+/** One way to put the blocks in a map of this height, with what it needs; null where a row is too low for its words. */
+function laidOut(pieces: Piece[], way: number[][], height: number): Way | null {
+  const whole = sum(pieces.map((p) => p.total));
+  const needs: Need[] = [];
+  const rows: Row[] = [];
+  for (const row of way) {
+    const together = sum(row.map((i) => pieces[i].total));
+    const high = together / whole;
+    const room = inside(height, way.length) * high;
+    const blocks: Block[] = [];
+    for (const i of row) {
+      const { line, name, amount, total, tint } = pieces[i];
+      const wide = total / together;
+      const small = wide < SMALL;
+      const block: Block = { line, name, amount, mark: line?.mark ?? null, wide, small, tint, from: markFrom(name, amount, small, room) };
+      const own = widthOf(block, room);
+      if (own === null) return null;
+      needs.push({ own, wide, gaps: GAP * (row.length - 1) });
+      blocks.push(block);
+    }
+    rows.push({ high, blocks });
+  }
+  return { rows, needs, least: Math.ceil(Math.max(...needs.map((n) => n.own / n.wide + n.gaps)) * 100) / 100, turned: turned(way) };
+}
+
+/** What the tightest block of a map of this width has to spare. */
+const spare = (way: Way, width: number) => Math.min(...way.needs.map((n) => (width - n.gaps) * n.wide - n.own));
+
+/** Of the ways that fit this width, the one whose tightest block has the most to spare; among those that are alike, the one that has the largest first. */
+function best(ways: Way[], width: number) {
+  const fit = ways.filter((w) => w.least <= width).map((way) => ({ way, room: spare(way, width) }));
+  const most = Math.max(...fit.map((f) => f.room));
+  return fit.filter((f) => f.room >= most - ALIKE).sort((a, b) => a.way.turned - b.way.turned || b.room - a.room)[0]?.way ?? null;
 }
 
 /**
- * The map of the categories of a month, the largest first: the five largest and, in one block, the others, in three rows of
- * two. A row is as high as its share of the whole, and each block as wide as its share of the row. Null where there is no map:
- * with fewer than four categories, or with one that has less than nothing (a refund), which is part of no whole.
+ * The map of the categories of a month, the largest first, in rows of one to three blocks: a row is as high as its share of
+ * the whole, and each block as wide as its share of the row. The five largest have a block of their own where that fits, else
+ * the four, else the three, and the others are in one, in the last row. Nobody knows here how wide the map will be, so it is
+ * made for every width: each arrangement with the one from which it is shown. Null where there is no map: with fewer than four
+ * categories, or with one that has less than nothing (a refund), which is part of no whole.
  */
 export function whereMap(all: MapLine[]): WhereMap | null {
   const lines = all.filter((l) => l.total !== 0);
   if (lines.length < FEWEST || lines.some((l) => l.total < 0)) return null;
-  // One alone past the largest has its own name.
-  const own = lines.slice(0, lines.length === LARGEST + 1 ? LARGEST + 1 : LARGEST);
-  const others = lines.slice(own.length);
-  const tints = tintsOf(own.map((l) => l.key));
-  const amounts = [...own.map((l) => l.total), ...(others.length > 0 ? [sum(others.map((l) => l.total))] : [])];
-  const whole = sum(amounts);
-  const pairs = PAIRS.map((pair) => pair.filter((i) => i < amounts.length)).filter((pair) => pair.length > 0);
-  const rows = pairs.map((pair): Row => {
-    const together = sum(pair.map((i) => amounts[i]));
-    return {
-      high: together / whole,
-      blocks: pair.map((i) => {
-        const line = own[i] ?? null;
-        const [wide, name, amount] = [amounts[i] / together, line?.name ?? `Outras ${others.length}`, bareMoney(amounts[i])];
-        const small = wide < SMALL;
-        return { line, name, amount, mark: line?.mark ?? null, wide, small, tint: tints[i] ?? 0, from: markFrom(name, amount, small, inside(HEIGHTS.phone, pairs.length) * (together / whole)) };
-      }),
-    };
+  const tints = tintsOf(lines.slice(0, OWN[0] + 1).map((l) => l.key));
+  const tiers = OWN.map((n) => {
+    // One alone past them has its own name.
+    const own = lines.slice(0, lines.length === n + 1 ? n + 1 : n);
+    const others = lines.slice(own.length);
+    const pieces = own.map((line, i): Piece => ({ line, name: line.name, amount: bareMoney(line.total), total: line.total, tint: tints[i] }));
+    if (others.length === 0) return pieces;
+    const total = sum(others.map((l) => l.total));
+    return [...pieces, { line: null, name: `Outras ${others.length}`, amount: bareMoney(total), total, tint: 0 }];
   });
-  return { rows, phone: leastWidth(rows, HEIGHTS.phone), desk: leastWidth(rows, HEIGHTS.desk) };
+  const layouts = (height: number, widths: number[]) => {
+    const ways = tiers.map((pieces) => waysOf(pieces.length).flatMap((way) => laidOut(pieces, way, height) ?? []));
+    const narrowest = ways.filter((tier) => tier.length > 0).map((tier) => Math.min(...tier.map((w) => w.least)));
+    const shown: Layout[] = [];
+    for (const width of [...new Set([...widths, ...narrowest])].sort((a, b) => a - b)) {
+      const tier = ways.find((some) => some.some((w) => w.least <= width));
+      const way = tier && best(tier, width);
+      if (way && way.rows !== shown.at(-1)?.rows) shown.push({ least: width, rows: way.rows });
+    }
+    return shown;
+  };
+  return { phone: layouts(HEIGHTS.phone, WIDTHS.phone), desk: layouts(HEIGHTS.desk, WIDTHS.desk) };
 }
 
 /** Kept on the device, and read by the server: that the list was chosen in the place of the map. */

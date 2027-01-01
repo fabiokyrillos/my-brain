@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type CostSort, type PlanSort, costHead, monthShortly, paidShort, planHead, readCostSort, readPlanSort, sortCosts, sortPlans, wasWords } from "./commitments.ts";
+import { type CostSort, type PlanSort, asksFirst, costHead, lacksLaunch, monthShortly, paidShort, planHead, readCostSort, readPlanOrder, readPlanSort, ringWords, sortCosts, sortPlans, stillOwed, untilWords, wasWords } from "./commitments.ts";
 import type { Plan } from "./finance.ts";
 import type { Recurring } from "./recurring.ts";
 
@@ -96,4 +96,39 @@ test("the short words of a row", () => {
   assert.deepEqual(monthShortly({ ...COSTS[1], months_paid: 7 }, today), { state: "waiting", text: "ainda não", rest: " em maio", missed: "faltou em 2 de 9 meses" });
   assert.deepEqual(monthShortly(COSTS[2], today), { state: "never", text: "sem lançamentos ainda", rest: "", missed: null });
   assert.equal(wasWords({ before_amount: 1039.9 }), "era 1.039,90");
+});
+
+test("the head of the purchases of a phone: what is left of those that are open, in cents, and until when", () => {
+  const owed = stillOwed(PLANS)!;
+  assert.deepEqual([owed.left, owed.words], [155.5, "3 compras, até setembro de 2031"]);
+  assert.equal(stillOwed([plan("a", "a", 1, "2031-09-01", 0.1, 1, 0.1), plan("b", "b", 1, "2031-08-01", 0.2, 1, 0.2)])!.left, 0.3);
+  assert.equal(stillOwed([plan("b", "bicicleta", 4, "2031-07-01", 35.5, 1, 35.5)])!.words, "1 compra, até julho de 2031");
+  assert.deepEqual([stillOwed([]), stillOwed(PLANS.filter((p) => p.remaining === 0))], [null, null]);
+});
+
+test("the ring and the last month of a purchase, with the year when it is not the next one of that name", () => {
+  const p = PLANS[0];
+  assert.deepEqual([ringWords(p), ringWords({ ...p, total_is_known: false })], ["2/5", "2/5+"]);
+  const until = (last: string) => untilWords(last, "2031-12-31");
+  assert.deepEqual(["2031-12-05", "2032-01-05", "2032-11-30", "2032-12-01", "2034-01-05", "2031-11-05"].map(until), ["até dez", "até jan", "até nov", "até dez 32", "até jan 34", "até nov 31"]);
+});
+
+test("a phone has the three orders of before, and the first for one that only a head gives", () => {
+  assert.deepEqual(["termina", "parcela", "pagar", "pagas", "compra-za", "toString", "", null].map(readPlanOrder), ["termina", "parcela", "pagar", "termina", "termina", "termina", "termina", "termina"]);
+});
+
+test("what should have been launched: its usual day has passed in this month, and it is not on the card", () => {
+  const lacks = (more: Partial<Recurring>, today = "2031-05-20") => lacksLaunch(cost("x", "x", { this_month_items: 0, this_month: null, ...more }), today);
+  assert.equal(lacks({}), true);
+  // Its day is today, or still to come.
+  assert.deepEqual([lacks({ due_day: 20 }), lacks({ due_day: 28 })], [false, false]);
+  // With no day, that of the last time.
+  assert.deepEqual([lacks({ due_day: null }), lacks({ due_day: null, last_on: "2031-04-25" })], [true, false]);
+  assert.deepEqual([lacks({ payment_method: "credit_card", due_day: null }), lacks({ is_active: false }), lacks({ average: null, last_on: null }), lacks({ this_month_items: 1 })], [false, false, false, false]);
+});
+
+test("on a phone what asks for something is first, and each part is by day, with no day at its end", () => {
+  const rows = [cost("a", "a", { due_day: null, payment_method: "credit_card" }), cost("b", "b", { due_day: 25 }), cost("c", "c", { due_day: 3 }), cost("d", "d", { due_day: 9, this_month_items: 0 }), cost("e", "e", { due_day: 30 })];
+  assert.equal(asksFirst(rows, [{ id: "e" }, { id: "a" }], "2031-05-20").map((r) => r.id).join(""), "deacb");
+  assert.equal(asksFirst(rows, [], "2031-05-08").map((r) => r.id).join(""), "cdbea");
 });

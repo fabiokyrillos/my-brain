@@ -11,6 +11,7 @@ import { NoticeForm, type NoticeAction } from "@/components/notice-form";
 import { leavePane } from "@/components/pane";
 import { usePaneList } from "@/components/pane-list";
 import { Reach } from "@/components/reach";
+import { Opener } from "@/components/sheet";
 import { SortHead } from "@/components/sort-head";
 import { SubmitButton } from "@/components/submit-button";
 import { COSTS_BY, type CostHead, type CostSort, costHead, monthShortly, readCostSort, sortCosts, wasWords } from "@/lib/commitments";
@@ -39,12 +40,25 @@ const create: NoticeAction = async (previous, typed) => {
   return { done: { ...done, made: id, undo: () => deleteRecurring(null, idForm(id)) } };
 };
 
+const NewCost = ({ fields }: { fields: React.ReactNode }) => (
+  <NoticeForm action={create} submit={<SubmitButton className="self-end">Salvar</SubmitButton>}>
+    {fields}
+  </NoticeForm>
+);
+
+/** Where nothing comes back every month yet, on a phone and on a computer. */
+export const NoCost = ({ fields, instead }: { fields: React.ReactNode; instead?: (from: HTMLElement | null) => boolean }) => (
+  <Empty title="Nenhuma recorrência ainda." opens={{ label: "Nova recorrência", look: "button", dock: null, instead, form: <NewCost fields={fields} /> }}>
+    Aluguel, escola, assinaturas: o que se repete todo mês fica aqui, com o que já foi pago e o que falta.
+  </Empty>
+);
+
 /**
  * "Todo mês". Where there is room for a table: one line each, in the order of the head that was pressed, opened beside it
- * (`usePaneList`); `children`: what stands there on a phone. `fields`: those of a new one; `today`: the day that the
- * database calls the current one.
+ * (`usePaneList`). A phone has `CostList` in its place, and from here only the way to a new one, in its "⋯". `fields`:
+ * those of a new one; `today`: the day that the database calls the current one.
  */
-export function Costs({ lines, changes, totals, today, fields, children }: { lines: CostLine[]; changes: PriceChange[]; totals: RecurringTotals; today: string; fields: React.ReactNode; children: React.ReactNode }) {
+export function Costs({ lines, changes, totals, today, fields }: { lines: CostLine[]; changes: PriceChange[]; totals: RecurringTotals; today: string; fields: React.ReactNode }) {
   const { params, to } = useHere();
   const order = readCostSort(params.get(COSTS_BY));
   const [unfolded, setUnfolded] = useState(false);
@@ -61,28 +75,22 @@ export function Costs({ lines, changes, totals, today, fields, children }: { lin
   /** Another order is another list: what is open beside it is left first. */
   const put = (next: CostSort) => leavePane(() => window.history.replaceState(null, "", to({ [COSTS_BY]: next === "dia" ? "" : next })));
 
-  const opens = {
-    label: "Nova",
-    title: "Nova recorrência",
-    named: "Nova recorrência",
-    dock: "more" as const,
-    instead: createHere,
-    form: (
-      <NoticeForm action={create} submit={<SubmitButton className="self-end">Salvar</SubmitButton>}>
-        {fields}
-      </NoticeForm>
-    ),
-  };
   const paid = paidNow(totals, today);
   const fold = paused.length === 1 ? "Ver a pausada" : `Ver as ${paused.length} pausadas`;
   const month = monthName(today);
 
   return (
     <div ref={box} className="min-w-0">
+      {lines.length > 0 ? (
+        // Its place is in the frame, on a phone too, where the table is not.
+        <Opener label="Nova recorrência" dock="more" instead={createHere}>
+          <NewCost fields={fields} />
+        </Opener>
+      ) : null}
+      <div className="untabled:hidden">
       <Block
         id={MONTHLY}
         title="Todo mês"
-        opens={lines.length > 0 ? opens : undefined}
         figure={active.length > 0 && totals.monthly_average > 0 ? formatMoney(totals.monthly_average) : null}
         under={
           active.length > 0 ? (
@@ -111,7 +119,7 @@ export function Costs({ lines, changes, totals, today, fields, children }: { lin
             <button
               type="button"
               aria-expanded={shown}
-              className={`${button.tonal} untabled:hidden`}
+              className={button.tonal}
               onClick={() => {
                 const shut = () => setUnfolded(false);
                 if (!shown) setUnfolded(true);
@@ -126,15 +134,12 @@ export function Costs({ lines, changes, totals, today, fields, children }: { lin
       >
         <Reach id={MONTHLY} />
         {lines.length === 0 ? (
-          <Empty title="Nenhuma recorrência ainda." opens={{ ...opens, label: "Nova recorrência", look: "button", dock: null }}>
-            Aluguel, escola, assinaturas: o que se repete todo mês fica aqui, com o que já foi pago e o que falta.
-          </Empty>
+          <NoCost fields={fields} instead={createHere} />
         ) : active.length === 0 ? (
           <Empty>Todas estão pausadas.</Empty>
         ) : null}
-        <div className="contents tabled:hidden">{children}</div>
         {active.length > 0 || shown ? (
-          <table className={`${tableLook} untabled:hidden`}>
+          <table className={tableLook}>
             <thead>
               <tr>
                 {HEADS.map(([name, look]) => {
@@ -152,6 +157,7 @@ export function Costs({ lines, changes, totals, today, fields, children }: { lin
           </table>
         ) : null}
       </Block>
+      </div>
       {pane}
     </div>
   );

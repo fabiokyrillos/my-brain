@@ -130,7 +130,7 @@ export type Opens = {
   /** The control's words, or its name when it is an icon; and, with no `title`, the name of the sheet. */
   label: string;
   title?: React.ReactNode;
-  look?: "button" | "main" | "tonal" | "more";
+  look?: "button" | "main" | "tonal" | "more" | "line";
   /** Before its word, on the page. */
   icon?: IconName;
   /** An address may open it. */

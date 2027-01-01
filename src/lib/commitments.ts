@@ -1,9 +1,11 @@
-import { type Plan, type PlanOrder, bareMoney, cents, monthName, orderPlans, paidOf } from "./finance.ts";
+import { type Plan, type PlanOrder, PLAN_ORDERS, bareMoney, cents, monthLabel, monthName, monthShort, orderPlans, paidOf, shiftMonth, sum } from "./finance.ts";
 import { DOWN, UP, saysSort } from "./list-order.ts";
+import { counted } from "./text.ts";
 import { type PriceChange, type Recurring, changedFirst, costOf, monthOfRow } from "./recurring.ts";
 
-// "Compromissos" on a computer: two tables that are whole on the page, each put in another order by its heads. The order of
-// each is in the address by a name of its own, so that one keeps its order when the other changes. No figure is made here.
+// "Compromissos". On a computer, two tables that are whole on the page, each put in another order by its heads: the order of
+// each is in the address by a name of its own, so that one keeps its order when the other changes. On a phone, two lists.
+// The one figure that is made here is what is still to pay of all the purchases, in cents, from what each has left.
 
 /** The names of what the address says: the order of the purchases, that of "Todo mês", and which chart is shown. */
 export const PLANS_BY = "ordem";
@@ -61,6 +63,26 @@ export function sortPlans(rows: Plan[], order: PlanSort): Plan[] {
 
 /** "3 de 4", under a head that says "Pagas"; the whole of `paidOf` when the first instalments predate the records. */
 export const paidShort = (p: Plan) => (p.total_is_known ? `${p.paid} de ${p.installments}` : paidOf(p));
+
+/** The three orders that a phone offers; one that only a head gives is there the first of them. */
+export const readPlanOrder = (asked: string | null): PlanOrder => pick<PlanOrder>(PLAN_ORDERS, asked, "termina");
+
+/** The head of the purchases of a phone: what is left of all of them, how many they are, and the last month that has an instalment; null when none is open. */
+export function stillOwed(plans: Plan[]) {
+  const open = plans.filter((p) => p.remaining > 0);
+  if (open.length === 0) return null;
+  const last = open.map((p) => p.last_on).reduce((a, b) => (b > a ? b : a));
+  return { left: sum(open.map((p) => p.remaining_amount)), words: `${counted(open.length, "compra", "compras")}, até ${monthLabel(last.slice(0, 7))}` };
+}
+
+/** "3/4", in the ring of a purchase; with a "+" when it had instalments before the records. */
+export const ringWords = (p: Plan) => `${p.paid}/${p.installments}${p.total_is_known ? "" : "+"}`;
+
+/** "até jan", under what it costs a month; with the year when that is not the next January to come: "até jan 28". */
+export function untilWords(last: string, today: string) {
+  const [month, now] = [last.slice(0, 7), today.slice(0, 7)];
+  return `até ${monthShort(month)}${month >= now && month < shiftMonth(now, 12) ? "" : ` ${month.slice(2, 4)}`}`;
+}
 
 /** The orders of "Todo mês". The last has no head: it is that of the line that says how many changed. */
 const COST_WAYS = {
@@ -130,6 +152,16 @@ export function monthShortly(r: Recurring, today: string) {
   const month = monthOfRow(r, today);
   const rest = month.state === "never" ? "" : ` em ${monthName(today)}`;
   return { ...month, text: rest ? month.text.slice(0, -rest.length) : month.text, rest };
+}
+
+/** One that should have been launched by now: the day it is usually paid has passed in this month, and it is not on the card, whose statement brings it. The same rule as that of "Pede atenção". */
+export const lacksLaunch = (r: Recurring, today: string) =>
+  r.is_active && r.payment_method !== "credit_card" && r.average !== null && r.this_month_items === 0 && (r.due_day ?? Number(r.last_on?.slice(8, 10))) < Number(today.slice(8, 10));
+
+/** The rows of a phone: those that ask for something first, and then the others, by day. */
+export function asksFirst<T extends Recurring>(given: T[], changes: Pick<PriceChange, "id">[], today: string): T[] {
+  const asks = (r: Recurring) => Number(lacksLaunch(r, today) || changes.some((c) => c.id === r.id));
+  return sortCosts(given, "dia", changes).sort((a, b) => asks(b) - asks(a));
 }
 
 /** "era 39,90", after the name of one whose price changed. */

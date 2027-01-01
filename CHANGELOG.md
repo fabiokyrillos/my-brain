@@ -2,6 +2,13 @@
 
 O que mudou em cada versão, da mais nova para a mais antiga. As regras do número estão em `VERSIONING.md`.
 
+## 4.30.0 · média · 2026-12-31
+Compromissos, Tarefas e Lembretes mais limpos
+- As parcelas mostram num anel quanto já foi pago, e as contas de todo mês ficam numa aba própria.
+- As tarefas da casa estão numa lista só, com os próximos sete dias em cima e a letra de quem é a vez.
+- Nos lembretes, toque no nome para adiar.
+- O mapa de "Para onde foi" cabe no celular em mais meses.
+
 ## 4.29.0 · média · 2026-12-31
 Resumo mais limpo
 - O mês responde uma coisa só: quanto deve sobrar ou faltar, com o que entra e o que sai.

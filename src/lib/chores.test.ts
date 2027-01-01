@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Completion, dayName, doneDays, dueChores, stillWords, turnFor } from "./chores.ts";
+import { type Completion, allChores, choreDays, dayName, doneDays, lastDone, stillWords, turnFor } from "./chores.ts";
 import type { Chore, ChoreTurn } from "./house.ts";
 
 const chore = (title: string, days_until: number, is_active = true): Chore => ({
@@ -16,22 +16,22 @@ const chore = (title: string, days_until: number, is_active = true): Chore => ({
   is_active,
 });
 const turn = (chore_id: string, member_id: string, basis: ChoreTurn["basis"] = "turn"): [string, ChoreTurn] => [chore_id, { chore_id, member_id, display_name: member_id === "lia" ? "Lia" : "Otávio", basis }];
-const names = (chores: Chore[]) => chores.map((c) => c.title);
 
-test("what is due is of who looks, with what has no turn known, or of the other", () => {
-  const chores = [chore("Lixo", 0), chore("Banheiro", -8), chore("Plantas", -1), chore("Filtro", -15), chore("Forno", -16), chore("Vidros", 3), chore("Antiga", -2, false)];
-  const turns = new Map([turn("Lixo", "lia"), turn("Banheiro", "ota", "assigned"), turn("Plantas", "ota", "usual"), turn("Forno", "ota")]);
-  const lia = dueChores(chores, turns, "lia");
-  assert.deepEqual(names(lia.yours), ["Filtro", "Lixo"]);
-  assert.deepEqual(lia.theirs.map((t) => [t.name, names(t.chores)]), [["Otávio", ["Banheiro", "Plantas"]]]);
-  assert.equal(lia.still, 1);
-  const ota = dueChores(chores, turns, "ota");
-  assert.deepEqual(names(ota.yours), ["Filtro", "Banheiro", "Plantas"]);
-  assert.deepEqual(ota.theirs.map((t) => [t.name, names(t.chores)]), [["Lia", ["Lixo"]]]);
+test("the seven days: today has what is late, with one's own first, and what stands still is only counted", () => {
+  const chores = [chore("Lixo", 0), chore("Banheiro", -8), chore("Plantas", -1), chore("Filtro", -15), chore("Forno", -16), chore("Vidros", 3), chore("Tapetes", 6), chore("Calhas", 7), chore("Antiga", -2, false)];
+  const turns = new Map([turn("Lixo", "lia"), turn("Banheiro", "ota", "assigned"), turn("Plantas", "ota", "usual"), turn("Forno", "ota"), turn("Vidros", "ota")]);
+  const seen = (who: string) => choreDays(chores, turns, who, "2026-12-28");
+  const names = (who: string) => seen(who).days.map((d) => d.things.map((t) => t.title).join(" "));
+  assert.deepEqual(names("lia"), ["Filtro Lixo Banheiro Plantas", "", "", "Vidros", "", "", "Tapetes"]);
+  assert.deepEqual(names("ota"), ["Filtro Banheiro Plantas Lixo", "", "", "Vidros", "", "", "Tapetes"]);
+  assert.deepEqual([seen("lia").still, seen("lia").days[0].things.map((t) => t.late)], [1, [15, 0, 8, 1]]);
+  assert.deepEqual([seen("lia").days[0].date, seen("lia").days[6].date], ["2026-12-28", "2027-01-03"]);
+  assert.deepEqual(choreDays([], new Map(), "lia", "2026-12-28").days.map((d) => d.things.length), [0, 0, 0, 0, 0, 0, 0]);
 });
 
-test("with nothing due there is nobody", () => {
-  assert.deepEqual(dueChores([chore("Vidros", 1)], new Map(), "lia"), { yours: [], theirs: [], still: 0 });
+test("every chore in one list: by the next day, and those that are not active at the end", () => {
+  const on = (title: string, next_due_on: string, is_active = true) => ({ ...chore(title, 0, is_active), next_due_on });
+  assert.deepEqual(allChores([on("Parada", "2026-01-01", false), on("Órgão", "2027-01-02"), on("Água", "2027-01-02"), on("Lixo", "2026-12-20")]).map((c) => c.title), ["Lixo", "Água", "Órgão", "Parada"]);
 });
 
 test("a turn in the words of who looks", () => {
@@ -74,4 +74,10 @@ test("one line for each person in each day, and what can be undone", () => {
     ],
   );
   assert.deepEqual(doneDays([], [], "2026-12-28"), []);
+});
+
+test("the line of what was done: the last day, and how many things the two did in it", () => {
+  const days = (day: string) => doneDays([made("1", "Lixo", day, 9, lia), made("2", "Louça", day, 11, ota), made("3", "Plantas", "2026-12-20", 10, lia)], [], "2026-12-28");
+  assert.deepEqual(["2026-12-28", "2026-12-26", "2026-12-21"].map((d) => lastDone(days(d))), ["Feitas · hoje, 2", "Feitas · sábado, 2", "Feitas · 21 dez, 2"]);
+  assert.equal(lastDone([]), null);
 });

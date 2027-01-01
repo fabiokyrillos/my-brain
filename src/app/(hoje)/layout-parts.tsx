@@ -32,25 +32,3 @@ export const PaperShape = () => (
     </span>
   </Surface>
 );
-
-/** The strip of the days and the list of one. */
-export const DaysShape = ({ rows }: { rows: number }) => (
-  <div className="flex min-w-0 flex-col gap-2.5">
-    <div className="flex gap-0.5 desk:gap-1.5">
-      {Array.from({ length: 7 }, (_, i) => (
-        <span key={i} className="flex h-16.5 max-w-15 min-w-0 flex-1 flex-col items-center justify-center gap-2">
-          <span className={`${bar} h-2.5 w-7`} />
-          <span className={`${bar} h-4 w-5`} />
-        </span>
-      ))}
-    </div>
-    <div className="divide-y divide-line">
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex min-h-14 items-center gap-3">
-          <span className="size-7 shrink-0 rounded-full bg-well" />
-          <span className={`${bar} h-3.5 ${i % 2 ? "w-1/2" : "w-2/3"}`} />
-        </div>
-      ))}
-    </div>
-  </div>
-);

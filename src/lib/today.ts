@@ -38,11 +38,11 @@ export function inDays<T extends Dated>(things: T[], today: string): Day<T>[] {
   });
 }
 
-/** What the strip says of a day: "hoje" or "sex", its number and, for a screen reader, all of it: "sexta-feira, 1 de janeiro, 2 coisas". */
-export function dayNamed(date: string, today: string, things: number) {
+/** What the strip says of a day: "hoje" or "sex", its number and, for a screen reader, all of it: "sexta-feira, 1 de janeiro, 2 coisas". `named`: what they are called, one and many. */
+export function dayNamed(date: string, today: string, things: number, named: [string, string] = ["coisa", "coisas"]) {
   const name = date === today ? "hoje" : weekdayName(date);
   const long = `${name}, ${longDay(date)}`;
-  return { short: name.slice(0, date === today ? 4 : 3), number: Number(date.slice(8)), long, said: `${long}, ${things === 0 ? "nada marcado" : counted(things, "coisa", "coisas")}` };
+  return { short: name.slice(0, date === today ? 4 : 3), number: Number(date.slice(8)), long, said: `${long}, ${things === 0 ? "nada marcado" : counted(things, ...named)}` };
 }
 
 /** The day over the name: "quinta, 31 de dezembro". */
