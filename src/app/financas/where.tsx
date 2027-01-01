@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { AmountRow, lineAmount } from "@/components/amount-row";
 import { Block, Empty } from "@/components/block";
@@ -12,7 +13,9 @@ import { type Category, type TotalRow, formatMoney, monthRange, periodState, sha
 import { houseToday } from "@/lib/house";
 import { type Limit, type Usual, type Where, countingWords, inView, limitWords, overUsualWords, tickOf, usualMonthsWords, usualThen, whereItWent, whereScale } from "@/lib/limits";
 import { listHref } from "@/lib/money-views";
+import { type MapLine, type WhereMap, GAP, HEIGHTS, TYPE, whereMap } from "@/lib/where-map";
 import { NO_LIMIT, SetLimits } from "./limits";
+import { MapOrList, OthersButton } from "./where-look";
 
 /** The rows that stand before the fold, with every other that passed its limit (`inView`). */
 const FIRST = 5;
@@ -26,9 +29,10 @@ const [USUAL, UNSEEN] = ["hidden pl-3 text-right @min-[38rem]/where:table-cell",
 
 /**
  * "Para onde foi": each category of a month (`YYYY-MM`) with what was spent on it, against its limit when it has one, and else beside what is usual for it.
+ * As a map, each as large as its share, or as the list with the bars, the limits and what is usual (`inList`, kept on the device); where a name or an amount would be cut in the map, only the list is there (src/lib/where-map.ts). `label`: how the month stands to others.
  * `spent`: all that was spent; `limits`, `usual`: null when they could not be read, and what is usual is of no month before it (`usualThen`); `member`: may set them; `nothing`: the month has no transaction.
  */
-export function WhereBlock({ byCategory, limits, usual, month, categories, spent, member, nothing }: { byCategory: TotalRow[]; limits: Limit[] | null; usual: Usual | null; month: string; categories: Category[]; spent: number; member: boolean; nothing: boolean }) {
+export function WhereBlock({ byCategory, limits, usual, month, categories, spent, member, nothing, inList, label }: { byCategory: TotalRow[]; limits: Limit[] | null; usual: Usual | null; month: string; categories: Category[]; spent: number; member: boolean; nothing: boolean; inList: boolean; label: React.ReactNode }) {
   const period = monthRange(month);
   // The month that the database calls the current one.
   const state = periodState(period, houseToday());
@@ -40,7 +44,12 @@ export function WhereBlock({ byCategory, limits, usual, month, categories, spent
   const { seen, rest } = inView(all, FIRST);
   const restTotal = sum(rest.map((w) => w.total));
   const restShare = restTotal > 0 ? shareText(restTotal, spent) : null;
-  const href = (w: Where) => listHref(period, { kind: "expense", category: categories.find((c) => c.kind === "expense" && c.name === w.name) });
+  const categoryOf = (w: { name: string }) => categories.find((c) => c.kind === "expense" && c.name === w.name);
+  const href = (w: { name: string }) => listHref(period, { kind: "expense", category: categoryOf(w) });
+  // What a month to come takes of a limit, or has of a category, is what is launched for it: the map is of what was spent in one that has begun, or is launched for one that has not.
+  const map = whereMap(all.map((w): MapLine => ({ key: categoryOf(w)?.id ?? w.name, name: w.name, total: w.total, mark: w.limit?.over ? "teto" : overUsualWords(w, state) ? "costume" : null })));
+  // The empty page says it already.
+  if (nothing && limits && all.length === 0) return null;
 
   const line = (w: Where) => {
     const beside = w.share ? <span className="text-meta text-muted"> {w.share}</span> : null;
@@ -83,116 +92,198 @@ export function WhereBlock({ byCategory, limits, usual, month, categories, spent
     <Block
       title="Para onde foi"
       action={
-        <>
-          {usual && ticks ? (
-            // On the narrowest phones it goes under the name, and not the control.
-            <Explained why={usualMonthsWords(usual.usual_months)} className="max-[22.5rem]:order-last">
-              {/* The table has no bars, and so no tick. */}
-              <span aria-hidden data-swatch="usual" className={`mr-0.5 h-4 ${USUAL_TICK} ${ROWS}`} />
-              costume
-            </Explained>
-          ) : null}
-          {member && limits ? <SetLimits limits={limits} categories={categories} /> : null}
-        </>
+        spent === 0 ? null : (
+          <p className="font-semibold whitespace-nowrap">
+            <span className="sr-only">{state === "ahead" ? "Já lançado: " : "Gasto no mês: "}</span>
+            {formatMoney(spent)}
+          </p>
+        )
       }
     >
       {limits ? null : <Unread safe="Eles estão guardados.">Não consegui ler os tetos agora.</Unread>}
       {byCategory.length > 0 || all.some((w) => w.coming !== 0) ? null : !nothing ? <Empty>Nenhuma despesa neste mês. O que você lançar aparece aqui, somado por categoria.</Empty> : limits?.length === 0 ? <Empty>{NO_LIMIT}</Empty> : null}
-      {all.length > 0 ? (
-        <div className="@container/where">
-          <div className={ROWS}>
-            <ul>{seen.map(line)}</ul>
-            {rest.length > 0 ? (
-              <div className="group">
-                <p className="flex min-h-control flex-wrap items-center gap-x-3 text-muted group-has-open:hidden">
-                  <span className="flex-1 basis-24">
-                    Outras {rest.length} categorias
-                    {restShare ? <span className="text-meta text-muted"> {restShare}</span> : null}
-                  </span>
-                  <span className={`shrink-0 ${lineAmount}`}>{formatMoney(restTotal)}</span>
-                </p>
-                <Fold list rest label={`Ver as ${all.length} categorias`}>
-                  <ul>{rest.map(line)}</ul>
-                </Fold>
-              </div>
+      <MapOrList
+        inList={inList}
+        fits={map}
+        label={label}
+        controls={
+          <>
+            {usual && ticks ? (
+              // On the narrowest phones it goes under the name, and not the control.
+              <Explained why={usualMonthsWords(usual.usual_months)} className="max-[22.5rem]:order-last">
+                {/* The table has no bars, and so no tick. */}
+                <span aria-hidden data-swatch="usual" className={`mr-0.5 h-4 ${USUAL_TICK} ${ROWS}`} />
+                costume
+              </Explained>
             ) : null}
-          </div>
-          <table className={`w-full table-fixed text-left ${TABLE} ${TETO} ${known ? "@min-[38rem]/where:[--teto:calc(28cqw-1.5rem)]" : ""}`}>
-            <thead>
-              <tr className="border-b border-line text-label text-muted *:py-1.5 *:font-semibold">
-                <th scope="col">Categoria</th>
-                <th scope="col" className="w-23 text-right @min-[34rem]/where:w-34">
-                  Compras
-                </th>
-                <th scope="col" className={`w-16 pl-2 text-right @min-[34rem]/where:w-26 @min-[34rem]/where:pl-3 ${known ? "@min-[38rem]/where:w-20" : ""}`}>
-                  Do total
-                </th>
-                {known ? (
-                  <th scope="col" className={`w-30 ${USUAL}`}>
-                    Costume
+            {member && limits ? <SetLimits limits={limits} categories={categories} /> : null}
+          </>
+        }
+        map={map ? <Tiles map={map} href={href} /> : null}
+      >
+        {all.length > 0 ? (
+          <div className="@container/pair">
+            <div className="@container/where">
+            <div className={ROWS}>
+              <ul>{seen.map(line)}</ul>
+              {rest.length > 0 ? (
+                <div className="group">
+                  <p className="flex min-h-control flex-wrap items-center gap-x-3 text-muted group-has-open:hidden">
+                    <span className="flex-1 basis-24">
+                      Outras {rest.length} categorias
+                      {restShare ? <span className="text-meta text-muted"> {restShare}</span> : null}
+                    </span>
+                    <span className={`shrink-0 ${lineAmount}`}>{formatMoney(restTotal)}</span>
+                  </p>
+                  <Fold list rest label={`Ver as ${all.length} categorias`}>
+                    <ul>{rest.map(line)}</ul>
+                  </Fold>
+                </div>
+              ) : null}
+            </div>
+            <table className={`w-full table-fixed text-left ${TABLE} ${TETO} ${known ? "@min-[38rem]/where:[--teto:calc(28cqw-1.5rem)]" : ""}`}>
+              <thead>
+                <tr className="border-b border-line text-label text-muted *:py-1.5 *:font-semibold">
+                  <th scope="col">Categoria</th>
+                  <th scope="col" className="w-23 text-right @min-[34rem]/where:w-34">
+                    Compras
                   </th>
-                ) : null}
-                <th scope="col" className={`w-[36%] pl-2 @min-[34rem]/where:pl-6 ${known ? "@min-[38rem]/where:w-[28%]" : ""}`}>
-                  Do teto
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {all.map((w) => {
-                const words = w.limit ? limitWords(w.limit, state) : null;
-                const [tick, over] = [tickOf(w), overUsualWords(w, state)];
-                const counting = words ? words.counting : countingWords(w.coming, w.total);
-                return (
-                  <tr key={w.name} className={`answers relative h-9 *:py-1 ${over || counting ? "*:align-baseline" : ""}`}>
-                    <td className="wrap-anywhere">
-                      <Link href={href(w)} className="stretch">
-                        {w.name}
-                        <LinkPending />
-                      </Link>
-                      {tick === null ? null : <span className={UNSEEN}> costume: {formatMoney(tick)}</span>}
-                      {over || counting ? (
-                        // What is said of the row at length: in one line, which goes on under the amount and the share.
-                        <span className="block w-max max-w-[calc(100%+8.5rem)] text-meta">
-                          <BesideUsual over={over} counting={counting} spent={w.total} />
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className="text-right font-semibold whitespace-nowrap">{formatMoney(w.total)}</td>
-                    <td className="pl-2 text-right text-meta text-muted @min-[34rem]/where:pl-3 @min-[34rem]/where:whitespace-nowrap">{w.share}</td>
-                    {known ? (
-                      <td className={`text-meta whitespace-nowrap text-muted ${USUAL}`}>
-                        {w.usual === null ? (
-                          <>
-                            <span aria-hidden>—</span>
-                            <span className="sr-only">sem costume</span>
-                          </>
-                        ) : (
-                          formatMoney(w.usual)
-                        )}
-                      </td>
-                    ) : null}
-                    <td className="pl-2 text-meta text-muted @min-[34rem]/where:pl-6">
-                      {w.limit && words ? (
-                        <>
-                          <span style={inTeto(words.of)} className="block">
-                            {words.of}
+                  <th scope="col" className={`w-16 pl-2 text-right @min-[34rem]/where:w-26 @min-[34rem]/where:pl-3 ${known ? "@min-[38rem]/where:w-20" : ""}`}>
+                    Do total
+                  </th>
+                  {known ? (
+                    <th scope="col" className={`w-30 ${USUAL}`}>
+                      Costume
+                    </th>
+                  ) : null}
+                  <th scope="col" className={`w-[36%] pl-2 @min-[34rem]/where:pl-6 ${known ? "@min-[38rem]/where:w-[28%]" : ""}`}>
+                    Do teto
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {all.map((w) => {
+                  const words = w.limit ? limitWords(w.limit, state) : null;
+                  const [tick, over] = [tickOf(w), overUsualWords(w, state)];
+                  const counting = words ? words.counting : countingWords(w.coming, w.total);
+                  return (
+                    <tr key={w.name} className={`answers relative h-9 *:py-1 ${over || counting ? "*:align-baseline" : ""}`}>
+                      <td className="wrap-anywhere">
+                        <Link href={href(w)} className="stretch">
+                          {w.name}
+                          <LinkPending />
+                        </Link>
+                        {tick === null ? null : <span className={UNSEEN}> costume: {formatMoney(tick)}</span>}
+                        {over || counting ? (
+                          // What is said of the row at length: in one line, which goes on under the amount and the share.
+                          <span className="block w-max max-w-[calc(100%+8.5rem)] text-meta">
+                            <BesideUsual over={over} counting={counting} spent={w.total} />
                           </span>
-                          <Against limit={w.limit} style={inTeto(words.left, w.limit.over)}>
-                            {words.left}
-                          </Against>
-                        </>
-                      ) : limits ? (
-                        "sem teto"
+                        ) : null}
+                      </td>
+                      <td className="text-right font-semibold whitespace-nowrap">{formatMoney(w.total)}</td>
+                      <td className="pl-2 text-right text-meta text-muted @min-[34rem]/where:pl-3 @min-[34rem]/where:whitespace-nowrap">{w.share}</td>
+                      {known ? (
+                        <td className={`text-meta whitespace-nowrap text-muted ${USUAL}`}>
+                          {w.usual === null ? (
+                            <>
+                              <span aria-hidden>—</span>
+                              <span className="sr-only">sem costume</span>
+                            </>
+                          ) : (
+                            formatMoney(w.usual)
+                          )}
+                        </td>
                       ) : null}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
+                      <td className="pl-2 text-meta text-muted @min-[34rem]/where:pl-6">
+                        {w.limit && words ? (
+                          <>
+                            <span style={inTeto(words.of)} className="block">
+                              {words.of}
+                            </span>
+                            <Against limit={w.limit} style={inTeto(words.left, w.limit.over)}>
+                              {words.left}
+                            </Against>
+                          </>
+                        ) : limits ? (
+                          "sem teto"
+                        ) : null}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            </div>
+          </div>
+        ) : null}
+      </MapOrList>
     </Block>
+  );
+}
+
+const TINTS = ["bg-well", "bg-place-1", "bg-place-2", "bg-place-3", "bg-place-4", "bg-place-5", "bg-place-6"];
+/** The mark of a block, and all of it for a screen reader. */
+const MARKS = {
+  teto: { icon: "warning", tone: "text-danger", said: "passou do teto" },
+  costume: { icon: "up", tone: "text-warning", said: "acima do costume" },
+} as const;
+
+/** The map itself: each block leads where its line does, and that of the others opens the list. All is drawn by the measures that say whether it fits. */
+function Tiles({ map, href }: { map: WhereMap; href: (of: { name: string }) => string }) {
+  /** Where each stands, in parts of what the gaps leave. */
+  const part = (share: number, gaps: number) => `calc((100% - ${gaps * GAP}rem) * ${share})`;
+  const from = (shares: number[], gaps: number, i: number) => `calc((100% - ${gaps * GAP}rem) * ${shares.slice(0, i).reduce((a, b) => a + b, 0)} + ${i * GAP}rem)`;
+  const highs = map.rows.map((r) => r.high);
+  return (
+    <ul style={{ "--phone": `${HEIGHTS.phone}rem`, "--desk": `${HEIGHTS.desk}rem` } as CSSProperties} className="relative h-(--phone) desk:h-(--desk)">
+      {map.rows.flatMap((row, r) =>
+        row.blocks.map((block, b) => {
+          const type = TYPE[block.small ? "small" : "large"];
+          const wides = row.blocks.map((one) => one.wide);
+          const mark = block.mark && MARKS[block.mark];
+          const words = (
+            <>
+              <span className="block font-semibold" style={{ fontSize: `${type.name}rem`, lineHeight: `${type.nameLine}rem` }}>
+                {block.name}
+              </span>
+              <span className="block whitespace-nowrap" style={{ fontSize: `${type.amount}rem`, lineHeight: `${type.amountLine}rem` }}>
+                <span className="sr-only">R$ </span>
+                {block.amount}
+              </span>
+              {mark ? (
+                // Its word is on a line of its own, out of sight, where there is room for the icon alone.
+                <span className={`absolute flex h-4 flex-wrap justify-end gap-x-1 overflow-hidden leading-4 font-bold whitespace-nowrap ${mark.tone}`} style={{ fontSize: `${TYPE.mark.size}rem`, left: `${block.from}rem`, right: `${type.x}rem`, bottom: `${type.y}rem` }}>
+                  <span className="grid h-4 items-center">
+                    <Icon name={mark.icon} size={13} stroke={2.4} />
+                  </span>
+                  <span aria-hidden>{block.mark}</span>
+                  <span className="sr-only">{mark.said}</span>
+                </span>
+              ) : null}
+            </>
+          );
+          const look = { className: "stretch flex size-full flex-col items-start rounded-card text-left", style: { padding: `${type.y}rem ${type.x}rem` } };
+          return (
+            <li
+              key={block.line?.key ?? "outras"}
+              data-tile
+              style={{ left: from(wides, wides.length - 1, b), width: part(block.wide, wides.length - 1), top: from(highs, highs.length - 1, r), height: part(row.high, highs.length - 1) }}
+              className={`answers absolute rounded-card ${TINTS[block.tint]}`}
+            >
+              {block.line ? (
+                <Link href={href(block.line)} {...look}>
+                  {words}
+                  <LinkPending />
+                </Link>
+              ) : (
+                <OthersButton {...look}>{words}</OthersButton>
+              )}
+            </li>
+          );
+        }),
+      )}
+    </ul>
   );
 }
 

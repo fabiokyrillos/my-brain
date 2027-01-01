@@ -24,8 +24,6 @@ export type ChartMonth = {
   partial?: boolean;
   /** After the current month: what is already launched for it. */
   ahead?: boolean;
-  /** The month that the page around the chart is of: a mark under its name. */
-  here?: boolean;
   /** Under way, in a chart of a `line`: its column has stripes, as it is not over. */
   going?: boolean;
 };
@@ -160,7 +158,6 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
   const names = months.map((m) => m.month);
   const room = long ? "many" : months.length > 6 ? "some" : "few";
   const january = names.findIndex((m) => m.endsWith("-01"));
-  const here = months.findIndex((m) => m.here);
   /** The figures of a row of the table: how many, when the view says it, and the amounts; or that there is nothing. */
   const cells = ({ values, items }: { values: Values; items?: number }) =>
     items === 0 ? (
@@ -352,10 +349,9 @@ export function ColumnChart({ months, views, start = months.length - 1, nothing,
         ) : null}
         <div aria-hidden className="grid pt-2.5" style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}>
           {months.map((m, i) => (
-            <span key={m.month} className={`flex flex-col items-center fit-in-nav/5 leading-[1.17] tracking-tight whitespace-nowrap ${i === at ? "font-extrabold" : "font-semibold"} ${m.empty ? "text-warning" : i === at ? "" : "text-muted"} ${NAMED[room].map((every, k) => (isNamed(names, i, every, here < 0 ? undefined : here) ? "" : HIDDEN[room][k])).join(" ")}`}>
+            <span key={m.month} className={`flex flex-col items-center fit-in-nav/5 leading-[1.17] tracking-tight whitespace-nowrap ${i === at ? "font-extrabold" : "font-semibold"} ${m.empty ? "text-warning" : i === at ? "" : "text-muted"} ${NAMED[room].map((every, k) => (isNamed(names, i, every) ? "" : HIDDEN[room][k])).join(" ")}`}>
               {monthShort(m.month)}
-              {here >= 0 ? <span data-here={m.here} className={`my-0.5 h-[3px] w-4 max-w-full rounded-full ${m.here ? "bg-ink" : ""}`} /> : null}
-              {years ? <span className={`h-[1lh] font-normal text-muted ${here < 0 ? "" : "visible"}`}>{i === january || m.month.endsWith("-01") || (i === 0 && (january < 0 || january > 2)) ? m.month.slice(0, 4) : ""}</span> : null}
+              {years ? <span className="h-[1lh] font-normal text-muted">{i === january || m.month.endsWith("-01") || (i === 0 && (january < 0 || january > 2)) ? m.month.slice(0, 4) : ""}</span> : null}
             </span>
           ))}
         </div>

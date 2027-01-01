@@ -9,9 +9,11 @@ const clamp = (value: number, least: number, most: number) => Math.min(Math.max(
 export const ratio = (part: number, whole: number) => (whole > 0 ? clamp(part / whole, 0, 1) : 0);
 
 /** What a piece of a bar is: what there is, the other of two, what is of neither, what is still to come, and what there is or is to come past a limit. */
-export type Look = "done" | "other" | "share" | "none" | "coming" | "past" | "past-coming" | MonthLook | `${Exclude<MonthLook, "left">}-past`;
-/** The pieces of a month of the account: what left it, what is due, what is foreseen to leave, and what is left. */
-type MonthLook = "paid" | "due" | "foreseen" | "left";
+export type Look = "done" | "other" | "share" | "none" | "coming" | "past" | "past-coming" | MonthLook | SunLook;
+/** The pieces of a month of the account: what came in, what is still to, what leaves, what of that passes what comes in, and what is only foreseen to leave. */
+type MonthLook = "came" | "still-in" | "out" | "out-past" | "out-ahead";
+/** A count on yellow, as that of a checklist over a photo. */
+type SunLook = "left";
 /** `size`: how much of the bar, from 0 to 1. */
 export type Piece = { size: number; look: Look };
 
@@ -51,28 +53,18 @@ export function sharePieces({ spent, coming, largest }: { spent: number; coming:
 }
 
 /**
- * The bar of a month of the account. Its whole is the larger of what comes in and of what leaves; on it stand, one after the
- * other, what left, what is due and what is foreseen, then what is left. When more leaves than comes in, the `mark` is where
- * the income ends, and each is cut there. None begins before the end of another (a refund may be foreseen): together they
- * are never more than the whole. Counted in cents, so that nothing is left of a month that ends in zero.
+ * The two bars of a month of the account, on one scale, the larger of the two: what came in, then what is still to; and what
+ * leaves, cut where it passes all that comes in. `ahead`: a month to come, of which only what leaves is known.
  */
-export function monthPieces(of: { income: number; paid: number; due: number; foreseen: number }): { mark?: number; pieces: Piece[] } {
-  const [income, paid, due, foreseen] = [of.income, of.paid, of.due, of.foreseen].map((v) => Math.round(v * 100));
-  const out = paid + due + foreseen;
+export function inAndOut({ came, coming, out, ahead = false }: { came: number; coming: number; out: number; ahead?: boolean }): { income: Piece[]; out: Piece[] } {
+  const income = Math.max(came, 0) + Math.max(coming, 0);
   const whole = Math.max(income, out);
-  let at = 0;
-  const upTo = (end: number, look: Look, past: Look = look): Piece[] => {
-    const [from, to] = [at, clamp(end, at, Math.max(whole, at))];
-    const line = clamp(income, from, to);
-    at = to;
-    return [
-      { size: ratio(line - from, whole), look },
-      { size: ratio(to - line, whole), look: past },
-    ];
-  };
+  const some = (pieces: Piece[]) => pieces.filter((p) => p.size > 0);
+  if (ahead) return { income: [], out: some([{ size: ratio(out, whole), look: "out-ahead" }]) };
   return {
-    ...(out > income ? { mark: ratio(income, whole) } : {}),
-    pieces: [...upTo(paid, "paid", "paid-past"), ...upTo(paid + due, "due", "due-past"), ...upTo(out, "foreseen", "foreseen-past"), ...upTo(income, "left")].filter((p) => p.size > 0),
+    income: some([{ size: ratio(came, whole), look: "came" }, { size: ratio(coming, whole), look: "still-in" }]),
+    // In cents, so that nothing passes in a month that ends in zero.
+    out: some([{ size: ratio(Math.min(out, income), whole), look: "out" }, { size: ratio(Math.round((out - income) * 100) / 100, whole), look: "out-past" }]),
   };
 }
 
@@ -162,7 +154,8 @@ export function runsOf(months: string[]) {
   return runs;
 }
 
-/** Whether a month has its name under the plot when only one of each `every` has: counted from the first January, or from the month at `from`, which always has. */
-export function isNamed(months: string[], at: number, every: number, from = Math.max(months.findIndex((m) => m.endsWith("-01")), 0)) {
+/** Whether a month has its name under the plot when only one of each `every` has: counted from the first January, or from the first. */
+export function isNamed(months: string[], at: number, every: number) {
+  const from = Math.max(months.findIndex((m) => m.endsWith("-01")), 0);
   return (((at - from) % every) + every) % every === 0;
 }

@@ -77,3 +77,11 @@ test("the assistant is given the same sentences, what stands under one after it"
     "175 coisas para arrumar nos lançamentos",
   ]);
 });
+
+test("what Resumo shows in one line: the same, with no amount in it", () => {
+  const rows = attentionRows(of([LIMITS, WAITS, UP, STALE, { kind: "statement_missing", count: 1, banks: ["Banco Azul"] }, TIDY]));
+  assert.ok(rows.length >= 4);
+  for (const r of rows) assert.ok(!/R\$|\d,\d/.test(r.short) && r.short.length > 0, r.short);
+  // What is only to be put in order is never the first.
+  assert.equal(rows.at(-1)!.kind, "tidy");
+});

@@ -428,9 +428,6 @@ export function uncomparedWords(others: { words: string; known: boolean }[]) {
   return [of(false) && `Registros incompletos para comparar com ${of(false)}.`, of(true) && `Sem registros de ${of(true)} para comparar.`].filter(Boolean).join(" ");
 }
 
-/** The one reason why none of these figures is compared with anything, which is then said once for all of them; null when one is compared, has nothing to say, or has another reason. */
-export const sharedWhy = (figures: { why: string; compared: boolean }[]) => (figures.length > 0 && figures.every((f) => f.why && !f.compared && f.why === figures[0].why) ? figures[0].why : null);
-
 /**
  * How a month's total stands to that of another, `before`, in one line: `text` is the way ("12% a mais", "5% a menos", "mais de 10
  * vezes" when a percentage would say nothing) and `than` the other month after it ("que novembro"); of one that rounds to no
@@ -442,6 +439,12 @@ export function comparedWords(before: number, after: number, name: string) {
   if (percent === 0) return { way: "same" as const, text: `igual a ${name}`, than: "" };
   if (value < 0) return { way: "less" as const, text: `${percent}% a menos`, than: `que ${name}` };
   return percent > 999 ? { way: "more" as const, text: "mais de 10 vezes", than: name } : { way: "more" as const, text: `${percent}% a mais`, than: `que ${name}` };
+}
+
+/** The same in the few words of a label: "21% menos que novembro", "igual a novembro". */
+export function comparedLabel(before: number, after: number, name: string) {
+  const said = comparedWords(before, after, name);
+  return said && { way: said.way, text: [said.text.replace("% a ", "% "), said.than].filter(Boolean).join(" ") };
 }
 
 /** What a comparison opens when it is pressed, the amount of the other month, or of its days: "Novembro: R$ …", "Até 26 de novembro: R$ …". */

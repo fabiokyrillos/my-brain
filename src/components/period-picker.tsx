@@ -11,6 +11,7 @@ import {
   monthOf,
   monthRange,
   monthShort,
+  namedMonth,
   periodParams,
   periodWords,
   shiftPeriod,
@@ -39,7 +40,8 @@ const cell = "justify-center px-1!";
  * the page is about a month, and no other period is offered. `beside`: the period is the first chip of a line, without
  * arrows, and the chips of the filters come after it, under `note`, what it holds, at its right. `twelve`: what is chosen is seen month by month, so a single month
  * is the twelve that end with it, and the address keeps the month, which the other views go back to. `bar`: the one at the
- * top of a computer, which there is in the place of the one on the page.
+ * top of a computer, which there is in the place of the one on the page. With neither it is the head of the panel that a
+ * page about a month opens with: it lies over it, beside it in the page, as its sheet would take the colours of night.
  */
 export function PeriodPicker({ path, period, today, months, keep = {}, only, twelve = false, beside, note, mark, bar = false }: {
   path: string;
@@ -52,7 +54,7 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
   twelve?: boolean;
   beside?: React.ReactNode;
   note?: React.ReactNode;
-  /** What stands with the period while it holds, a badge: under it, or, with `beside`, in the head of the sheet. */
+  /** What stands with the period while it holds, a badge: beside it in the bar, or, with `beside`, in the head of the sheet. */
   mark?: React.ReactNode;
   bar?: boolean;
 }) {
@@ -94,9 +96,9 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
     ["Últimos 12 meses", lastTwelve(today)],
   ];
 
-  const name = (look: string) => (
+  const name = (look: string, shorter?: string) => (
     <button ref={opener} data-period type="button" aria-haspopup="dialog" aria-label={`${choose}, ${words}`} onClick={choosePeriod} className={`inline-flex min-h-control max-w-full items-center gap-2 ${look}`}>
-      <span className={month ? "first-letter:uppercase" : ""}>{words}</span>
+      <span className={month && !shorter ? "first-letter:uppercase" : ""}>{shorter ?? words}</span>
       <Icon name="down" size={16} />
     </button>
   );
@@ -168,25 +170,26 @@ export function PeriodPicker({ path, period, today, months, keep = {}, only, twe
     );
   }
 
+  if (beside === undefined) {
+    return (
+      <>
+        <div className="flex items-center justify-between gap-1 rounded-panel bg-night text-on-night desk:hidden">
+          {back ? <IconButton href={href(back)} name={size[0]} icon="left" /> : null}
+          <h2 className="min-w-0 flex-1 text-center font-sans fit-body/5.5">{name("press rounded-full px-[8px] font-semibold", month ? namedMonth(month, today) : words)}</h2>
+          {next ? <IconButton href={href(next)} name={size[1]} icon="right" /> : null}
+        </div>
+        {sheet}
+      </>
+    );
+  }
+
   return (
-    <div className={`flex flex-col gap-3 ${beside === undefined ? "desk:hidden" : "phone:-mt-3 desk:not-has-[li:not([data-phone])]:hidden"}`}>
-      {beside === undefined ? (
-        <div className="flex items-center justify-between gap-2">
-          {back ? <Step href={href(back)} label={size[0]} icon="left" /> : null}
-          {/* The longest month and its year stay in one line, whatever the size of the text. */}
-          <h2 className="@container min-w-0 flex-1 text-center">{name(only ? "justify-center fit-month" : "justify-center")}</h2>
-          {next ? <Step href={href(next)} label={size[1]} icon="right" /> : null}
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          {name(`${pill(false)} border-ink! desk:hidden`)}
-          {note ? <p className="min-w-0 flex-1 basis-20 text-right text-meta text-muted desk:hidden">{note}</p> : null}
-          {beside}
-        </div>
-      )}
-
-      {mark && beside === undefined ? <div className="-my-2 flex justify-center desk:hidden">{mark}</div> : null}
-
+    <div className="flex flex-col gap-3 phone:-mt-3 desk:not-has-[li:not([data-phone])]:hidden">
+      <div className="flex flex-wrap items-center gap-2">
+        {name(`${pill(false)} border-ink! desk:hidden`)}
+        {note ? <p className="min-w-0 flex-1 basis-20 text-right text-meta text-muted desk:hidden">{note}</p> : null}
+        {beside}
+      </div>
       {sheet}
     </div>
   );
@@ -263,6 +266,3 @@ function OwnDates({ period, isShown, href }: { period: Period; isShown: (p: Peri
   );
 }
 
-function Step({ href, label, icon }: { href: string; label: string; icon: "left" | "right" }) {
-  return <IconButton look="step" href={href} name={label} icon={icon} />;
-}

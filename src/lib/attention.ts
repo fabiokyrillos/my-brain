@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { type Account, missingWords } from "./account.ts";
-import { monthName, namedMonth, uncut } from "./finance.ts";
+import { listOf, monthName, namedMonth, uncut } from "./finance.ts";
 import { COMMITMENTS, address, monthHref } from "./money-views.ts";
 import { MONTHLY, priceWords } from "./recurring.ts";
 import { counted } from "./text.ts";
@@ -27,8 +27,8 @@ export async function readAttention(db: SupabaseClient, month: string): Promise<
   return data as Attention;
 }
 
-/** One sentence, what stands under it, where it is solved, and `launch`, the form of what was not launched. */
-export type AttentionRow = { key: string; kind: AttentionItem["kind"]; said: string; under?: string; href: string; launch?: string };
+/** One sentence, `said`, and `short`, the same with no amount, which "Resumo" shows; what stands under it, where it is solved, and `launch`, the form of what was not launched. */
+export type AttentionRow = { key: string; kind: AttentionItem["kind"]; said: string; short: string; under?: string; href: string; launch?: string };
 
 const IMPORT = "/financas/importar";
 const MONTHLY_HREF = `${COMMITMENTS}#${MONTHLY}`;
@@ -39,13 +39,14 @@ function rowsOf(item: AttentionItem, month: string, missing: Account["missing"])
   switch (kind) {
     case "statement_missing": {
       const said = missingWords(item.banks.map((bank) => missing.find((m) => m.bank === bank) ?? { bank, have: 0, usual: 1 }));
-      return said ? [{ key: kind, kind, said, href: IMPORT }] : [];
+      return said ? [{ key: kind, kind, said, short: `Falta fatura: ${listOf(item.banks)}`, href: IMPORT }] : [];
     }
     case "limit_over":
       return item.rows.map((r) => ({
         key: `${kind} ${r.category_id}`,
         kind,
         said: `${r.category} passou ${uncut(r.over_by)} do teto`,
+        short: `${r.category} passou do teto`,
         href: monthHref(month.slice(0, 7), { tipo: "expense", categoria: r.category_id }),
       }));
     case "recurring_not_launched":
@@ -53,22 +54,26 @@ function rowsOf(item: AttentionItem, month: string, missing: Account["missing"])
         key: `${kind} ${r.id}`,
         kind,
         said: `Falta lançar ${r.name} em ${monthName(month)}`,
+        short: `Falta lançar ${r.name}`,
         under: `costuma ser dia ${r.expected_day}, cerca de ${uncut(r.average)}`,
         href: MONTHLY_HREF,
         launch: address("/financas/novo", { custo: r.id }),
       }));
     case "recurring_up":
       // It is of this item because its price changed in the month.
-      return item.rows.map((r) => ({ key: `${kind} ${r.id}`, kind, said: `${r.name} ${priceWords({ ...r, changed_on: month, went: "up" })}`, href: MONTHLY_HREF }));
+      return item.rows.map((r) => ({ key: `${kind} ${r.id}`, kind, said: `${r.name} ${priceWords({ ...r, changed_on: month, went: "up" })}`, short: `${r.name} ficou mais caro`, href: MONTHLY_HREF }));
     case "card_stale":
       return item.rows.map((r) => ({
         key: `${kind} ${r.bank}`,
         kind,
         said: `O cartão ${r.bank} está sem fatura desde ${namedMonth(r.last_due_on.slice(0, 7), month)}. As compras dele saíram da previsão.`,
+        short: `O cartão ${r.bank} está sem fatura`,
         href: IMPORT,
       }));
-    case "tidy":
-      return [{ key: kind, kind, said: `${counted(item.count, "coisa", "coisas")} para arrumar nos lançamentos`, href: "/mais/arrumar" }];
+    case "tidy": {
+      const said = `${counted(item.count, "coisa", "coisas")} para arrumar nos lançamentos`;
+      return [{ key: kind, kind, said, short: said, href: "/mais/arrumar" }];
+    }
     default:
       // A kind that a later version of the function gives, and this one does not know.
       return [];

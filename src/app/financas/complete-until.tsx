@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/badge";
+import { Row } from "@/components/block";
 import { EditDialog } from "@/components/edit-dialog";
 import { Field, Select } from "@/components/fields";
 import { Icon } from "@/components/icons";
@@ -24,7 +25,7 @@ async function save(_: string | null, form: FormData) {
 }
 
 /** "Registros completos": until which month everything is launched, moved by the person and by nothing else. */
-export function CompleteUntil({ until, today, invoice, look, children }: Completeness & { look: "mark" | "line"; children: React.ReactNode }) {
+function CompleteUntil({ until, today, invoice, look, children }: Completeness & { look: "mark" | "line"; children: React.ReactNode }) {
   const saved = until.slice(0, 7);
   return (
     <EditDialog
@@ -49,6 +50,20 @@ export function CompleteUntil({ until, today, invoice, look, children }: Complet
     </EditDialog>
   );
 }
+
+/** The line that says it, and opens the same choice. */
+export const CompleteRow = (complete: Completeness) => (
+  <Row
+    leads
+    lead={<Icon name="calendar" />}
+    title={
+      <CompleteUntil look="line" {...complete}>
+        Registros completos
+      </CompleteUntil>
+    }
+    meta={`até ${monthLabel(complete.until.slice(0, 7))}`}
+  />
+);
 
 /** Beside the period of a page whose figures go past the complete records: a quiet mark, which opens the same choice. */
 export const CompleteMark = (complete: Completeness) => (

@@ -539,6 +539,17 @@ The measure of this page is what is not there. Whatever comes to it takes the pl
 6. The money and the trip are two tiles, side by side from 22rem of page, one under the other below that. The board is one paper, with the latest note; pressed, it opens in its place.
 7. On a computer the list is the wider column, and the tiles and the paper stand at its right.
 
+## 38. A cleaner Resumo (phase 70)
+
+What "Resumo" is now; where it differs from the sections before, this one stands.
+
+1. One answer: the month between its arrows, the words, the amount, and two bars on one scale, "Entra" and "Sai". What is still to come is hatched; what goes beyond what comes in has another colour. No sentence, no legend, no badge of the verdict. All of it but the month opens the sheet of the account.
+2. The sheet has the rest: what came in and is still to come, who paid, what is left with what is certain alone, what goes out, the statements, until when the records are complete.
+3. "Pede atenção" is one line with no amount, and "+2" when there are others. What is only to be put in order is never the first while there is another.
+4. "Para onde foi" is a map of six blocks, in the tints of the places with ink on them, where every name and amount fits; else, or when chosen, the list with the limits. One comparison under its amount, and a press brings the next.
+5. "Mês a mês" is eight bars with no axis and no table: the month after the one shown is chosen, its amount stands in the head, and a press on it opens the month.
+6. On a computer two columns of one width: the panel, the line and the months; the map.
+
 ### Every page of the app, and the phase in which it was redone
 
 | Page | Phase |
@@ -547,7 +558,7 @@ The measure of this page is what is not there. Whatever comes to it takes the pl
 | "Hoje" | 58; one list with seven days, 69 |
 | "Pendências" | 63 |
 | The conversation | 59 |
-| "Finanças": "Resumo" | 44, 46 to 49, 51 |
+| "Finanças": "Resumo" | 44, 46 to 49, 51; one answer and the map, 70 |
 | "Finanças": "Lançamentos" | 53 on a phone, 56 on a computer |
 | "Finanças": "Análise" | 54 |
 | "Finanças": "Compromissos" | 57 |

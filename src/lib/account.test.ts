@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { uncut } from "./finance.ts";
-import { type Account, type Verdict, OUT_PARTS, accountFoot, accountGiven, accountHero, accountLink, accountParts, accountTitle, accountWords, comingWords, invoiceRows, missingWords, moneyLine, monthOut, usualLevel, usualWords, verdictHero } from "./account.ts";
+import { type Account, type Verdict, OUT_PARTS, accountFoot, accountGiven, accountHero, accountLink, accountName, accountParts, accountTitle, accountWords, certainLeft, comingWords, missingWords, moneyLine, monthOut, usualLevel, usualWords, verdictHero } from "./account.ts";
 
 const none = { total: 0, items: 0 };
 const nothing = { cards: [], other_cards: none, card_recurring: none, direct_later: none, direct_recurring: none, cards_total: 0, total: 0 };
@@ -124,31 +124,25 @@ test("the foot: what came in and what is left, by state", () => {
   assert.equal(labels({ state: "ahead", left: null, forecast: nothing }), null);
 });
 
-test("what Resumo opens with: what is left, with what came in and what leaves, by state", () => {
+test("what Resumo opens with when there is no verdict: what is left, by state, and the two sums it stands between", () => {
   const said = (more: Partial<Account>, month: string) => {
-    const { label, value, words } = accountHero(one(more), month);
-    return [label, value, plain(words)];
+    const { what, label, value, good, bars } = accountHero(one(more), month);
+    assert.ok(label.startsWith(`${what} em `));
+    return [label, value, good, ...bars.map((b) => plain(b.said))];
   };
   const sums = { income_total: 700, out_total: 412.3, left: 287.7 };
-  assert.deepEqual(said({ ...sums, invoices: [invoice()] }, "2030-05"), ["Sobra na conta em maio", 287.7, "Entraram R$ 700,00 e saem R$ 412,30."]);
-  assert.equal(said({ ...sums, invoices: [invoice()] }, "2029-05")[0], "Sobra na conta em maio de 2029");
-  assert.equal(said(sums, "2030-05")[2], "Entraram R$ 700,00 e saem R$ 412,30. Nenhuma fatura com vencimento neste mês foi importada. Aqui está só o que foi pago sem cartão.");
+  const both = ["Entra R$ 700,00: já entrou R$ 700,00", "Sai R$ 412,30"];
+  assert.deepEqual(said(sums, "2030-05"), ["Sobra na conta em maio", 287.7, true, ...both]);
+  assert.equal(said(sums, "2029-05")[0], "Sobra na conta em maio de 2029");
   const current = { ...sums, state: "current" as const };
-  assert.deepEqual(said({ ...current, forecast: nothing }, "2030-08"), ["Sobra na conta em agosto", 287.7, "Entraram R$ 700,00 até hoje e saem R$ 412,30."]);
-  assert.deepEqual(said({ ...current, forecast: { ...nothing, total: 205 } }, "2030-08"), ["Sobra do que já é certo em agosto", 287.7, "Entraram R$ 700,00 até hoje e saem R$ 412,30. R$ 412,30 já certos e R$ 205,00 previstos."]);
+  assert.deepEqual(said({ ...current, forecast: { ...nothing, total: 205 } }, "2030-08"), ["Sobra do que já é certo em agosto", 287.7, true, ...both]);
   // Under zero the word says it, and the figure has no sign.
-  assert.deepEqual(said({ ...current, left: -12.5, forecast: { ...nothing, total: 205 } }, "2030-08").slice(0, 2), ["Falta na conta em agosto", 12.5]);
-  assert.equal(said({ left: 0 }, "2030-05")[0], "Sobra na conta em maio");
-  const ahead = one({ state: "ahead", left: null, forecast: { ...nothing, total: 5 }, total: 5 });
-  assert.deepEqual(accountHero(ahead, "2030-09"), { label: "Previsto para sair em setembro", value: 5, words: accountWords(ahead) });
-  assert.ok(!accountHero(one(sums), "2030-05").words.includes("R$ "));
+  assert.deepEqual(said({ ...current, left: -12.5, forecast: { ...nothing, total: 205 } }, "2030-08").slice(0, 3), ["Falta na conta em agosto", 12.5, false]);
+  assert.deepEqual(said({ left: 0 }, "2030-05").slice(0, 3), ["Sobra na conta em maio", 0, true]);
+  // Of a month to come there is no sum of what comes in.
+  assert.deepEqual(said({ state: "ahead", left: null, forecast: { ...nothing, total: 5 }, total: 5 }, "2030-09"), ["Previsto para sair em setembro", 5, null, "Sai R$ 5,00"]);
   assert.deepEqual([accountLink("2030-05", "2030-08-14"), accountLink("2031-01", "2030-08-14")], ["Ver a conta de maio", "Ver a conta de janeiro de 2031"]);
-});
-
-test("the statements at the side: the same lines, and which are still to be paid", () => {
-  const a = one({ today: "2030-05-09", invoices: [invoice({ id: "i0", due_on: "2030-05-08" }), invoice(), invoice({ id: "i2", due_on: "2030-05-20", total: null })] });
-  assert.deepEqual(invoiceRows(a).map((r) => [r.under, r.coming]), [["venceu dia 8", false], ["vence dia 9", true], ["vence dia 20", true]]);
-  assert.deepEqual(invoiceRows(a), accountParts(a)[0].rows.map((row, i) => ({ ...row, coming: i > 0 })));
+  assert.equal(accountName("2030-05", "2030-08-14"), "A conta de maio");
 });
 
 test("what the assistant is given of the invoices: one figure foreseen for a month that is not over, beside what came", () => {
@@ -256,40 +250,37 @@ test("the line of money of Hoje: the label and the figure of the hero, and one s
   assert.equal(plain(moneyLine(now, null, "2030-08").amount), plain(uncut(value)));
 });
 
-test("the hero's sentence, in each state", () => {
-  const words = (more: Partial<Verdict>) => plain(verdictHero(now, judged(more), "2030-08").words);
-  assert.equal(words({}), "Entraram R$ 1.000,00 até hoje e ainda devem entrar R$ 850,10. Saem R$ 450,10 no mês.");
-  assert.equal(words(settled), "Entraram R$ 1.000,00 até hoje. Saem R$ 1.000,00 no mês.");
-  assert.equal(words({ ...settled, income_usual: null }), "Entraram R$ 1.000,00 até hoje. Saem R$ 1.000,00 no mês. Ainda não há meses completos para prever a renda.");
-  const over = (a: Account) => plain(verdictHero(a, past({ out_expected: 412.3 }), "2030-05").words);
-  assert.equal(over(one({ invoices: [invoice()] })), "Entraram R$ 1.000,00 e saíram R$ 412,30.");
-  // No statement in a month that is over is still said, as before.
-  assert.equal(over(one()), `Entraram R$ 1.000,00 e saíram R$ 412,30. ${accountWords(one())}`);
+test("the bars of the hero: the two sums of the verdict, each with its parts in words", () => {
+  const bars = (more: Partial<Verdict>) => verdictHero(now, judged(more), "2030-08").bars;
+  assert.deepEqual(bars({}).map((b) => [b.name, b.value, plain(b.said)]), [
+    ["Entra", 1850.1, "Entra R$ 1.850,10: já entrou R$ 1.000,00, ainda deve entrar R$ 850,10"],
+    ["Sai", 450.1, "Sai R$ 450,10: já saiu R$ 300,05, ainda vence R$ 99,90, previsto R$ 50,15"],
+  ]);
+  assert.deepEqual(bars({}).map((b) => b.pieces.map((p) => p.look)), [["came", "still-in"], ["out"]]);
+  assert.deepEqual(bars({ out_expected: 2000, left: -149.9 })[1].pieces.map((p) => p.look), ["out", "out-past"]);
+  // Over, and with nothing more to come: nothing is hatched.
+  const over = verdictHero(one(), past({ out_expected: 412.3 }), "2030-05").bars;
+  assert.deepEqual(over.flatMap((b) => b.pieces.map((p) => p.look)), ["came", "out"]);
 });
 
 test("the hero of a month to come: what is foreseen to leave, and what a usual income would leave", () => {
   const a = one({ state: "ahead", left: null, forecast: { ...nothing, total: 450.1 }, total: 450.1 });
   const hero = (more: Partial<Verdict> = {}) => verdictHero(a, judged({ month: "2030-09-01", state: "ahead", verdict: null, verdict_why: "ahead", left_certain: null, ...more }), "2030-09");
-  const { usual, ...rest } = hero();
-  assert.deepEqual(rest, accountHero(a, "2030-09"));
+  const { what, value, good, bars, usual } = hero();
+  assert.deepEqual([what, value, good, bars.map((b) => [b.name, b.value, b.pieces.map((p) => p.look)])], ["Previsto para sair", 450.1, null, [["Sai", 450.1, ["out-ahead"]]]]);
   assert.equal(plain(usual!), "Com a renda de costume, sobrariam R$ 1.400,00 antes das compras do dia a dia.");
   assert.equal(plain(hero({ left: -20.5 }).usual!), "Com a renda de costume, faltariam R$ 20,50 antes das compras do dia a dia.");
-  assert.deepEqual(hero({ income_usual: null, left: -450.1 }), accountHero(a, "2030-09"));
+  assert.equal(hero({ income_usual: null, left: -450.1 }).usual, undefined);
 });
 
-test("the parts under the bar: only those above zero, and what is left or lacks", () => {
-  const parts = (more: Partial<Verdict>) => verdictHero(now, judged(more), "2030-08").parts!.map((p) => `${p.name} ${p.value} ${p.look}`);
-  assert.deepEqual(parts({}), ["Já saiu 300.05 paid", "Ainda vence 99.9 due", "Previsto 50.15 foreseen", "Sobra 1400 left"]);
-  assert.deepEqual(parts({ out_due: 0, out_foreseen: -3, left: -20.5 }), ["Já saiu 300.05 paid", "Falta 20.5 paid-past"]);
-  assert.deepEqual(parts({ ...settled, out_paid: 0 }), []);
-});
-
-test("what is already certain: said only of the month under way, and only when it is another figure", () => {
-  const certain = (more: Partial<Verdict>) => verdictHero(now, judged(more), "2030-08").certain;
-  assert.equal(plain(certain({})!), "Pelo que já é certo: sobra R$ 600,05");
-  assert.equal(plain(certain({ left_certain: -12 })!), "Pelo que já é certo: falta R$ 12,00");
-  assert.equal(certain({ left_certain: 1400 }), undefined);
-  assert.equal(verdictHero(one(), past({ left_certain: 5 }), "2030-05").certain, undefined);
+test("what closes the sheet: what is certain alone, while that is another figure than the one it opens with", () => {
+  const certain = (more: Partial<Verdict>) => certainLeft(now, judged(more));
+  assert.deepEqual(certain({}), { label: "Pelo que já é certo, sobra", value: 600.05 });
+  assert.deepEqual(certain({ left_certain: -12 }), { label: "Pelo que já é certo, falta", value: 12 });
+  // The same figure, a month that is over, and no verdict: what is left in the account.
+  for (const left of [certain({ left_certain: 1400 }), certainLeft(now, null)]) assert.deepEqual(left, accountFoot(now)!.left);
+  assert.deepEqual(certainLeft(one({ left: 5 }), past({ left_certain: 5 })), accountFoot(one({ left: 5 }))!.left);
+  assert.equal(certainLeft(one({ state: "ahead", left: null, forecast: nothing }), null), null);
 });
 
 test("the usual income, with the months it is made of", () => {
